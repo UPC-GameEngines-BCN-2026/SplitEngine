@@ -267,11 +267,15 @@ int main()
     float rotation = 0.0f;
     const float SPEED = 100.0f;
 
-    bool isRunning = true;
     FrameBufferObject frameBufferObject;
     CreateFBO(SCREEN_WIDTH, SCREEN_HEIGHT, frameBufferObject, false);
     ImVec2 sceneWindowSize(SCREEN_WIDTH, SCREEN_HEIGHT);
+
     bool shouldRefreshSceneWindow = false;
+    bool isRunning = true;
+
+    bool showAboutWindow = false;
+	bool showDemoWindow = false;
 
     while (isRunning)
     {
@@ -286,16 +290,11 @@ int main()
                 isRunning = false;
             }
 
-            if (event.type == SDL_EVENT_MOUSE_BUTTON_UP 
-                && event.button.button == SDL_BUTTON_RIGHT)
-            {
-            }
+            if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_RIGHT)
+            {}
 
-            if ((event.type == SDL_EVENT_MOUSE_BUTTON_DOWN 
-                && event.button.button == SDL_BUTTON_RIGHT))
-            {
-            }
-
+            if ((event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_RIGHT))
+            {}
         }
 
         // SDL KEYS
@@ -401,27 +400,135 @@ int main()
         ImGuizmo::BeginFrame();
 
         const bool gizmoActive = ImGuizmo::IsOver() || ImGuizmo::IsUsing();
-        ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
+        ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_MenuBar;
         if (gizmoActive)
         {
             flags |= ImGuiWindowFlags_NoMove;
         }
 
-        ImGui::Begin("Scene", nullptr, flags);
-        ImVec2 cursorScreenPos = ImGui::GetCursorScreenPos();
-        ImVec2 newSceneWindowSize = ImGui::GetContentRegionAvail();
-        shouldRefreshSceneWindow = (newSceneWindowSize.x != sceneWindowSize.x || newSceneWindowSize.y != sceneWindowSize.y);
-        sceneWindowSize = newSceneWindowSize;
-        ImGui::Image(frameBufferObject.RENDER_TO_TEXTURE_ID, newSceneWindowSize, ImVec2(0, 1), ImVec2(1, 0));
+        if (ImGui::Begin("Split Engine", nullptr, flags)) 
+        {
+            if (ImGui::BeginMenuBar())
+            {
+                if (ImGui::BeginMenu("File"))
+                {
+                    if (ImGui::MenuItem("Exit")) 
+                        isRunning = false;
 
-        glDisable(GL_DEPTH_TEST);
-        ImGuizmo::SetRect(cursorScreenPos.x, cursorScreenPos.y, newSceneWindowSize.x, newSceneWindowSize.y);
-        ImGuizmo::SetDrawlist();
-        ImGuizmo::Manipulate(glm::value_ptr(viewMatrix), glm::value_ptr(projectionMatrix), ImGuizmo::TRANSLATE, ImGuizmo::WORLD, glm::value_ptr(modelMatrix));
-        glEnable(GL_DEPTH_TEST);
+                    ImGui::EndMenu();
+                }
+
+                if (ImGui::BeginMenu("View"))
+                {
+                    ImGui::Checkbox("Show/Hide Demo Window", &showDemoWindow);
+                    ImGui::Checkbox("Show/Hide About Window", &showAboutWindow);
+                    ImGui::EndMenu();
+                }
+
+                if (ImGui::BeginMenu("Help"))
+                {
+                    if (ImGui::MenuItem("Github Documentation"))
+                    {
+                        SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/docs");
+                    }
+                    if (ImGui::MenuItem("Report a Bug"))
+                    {
+                        SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/issues");
+                    }
+                    if (ImGui::MenuItem("Download Latest"))
+                    {
+                        SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/releases");
+                    }
+                    if (ImGui::MenuItem("About"))
+                    {
+                        showAboutWindow = true;
+                    }
+
+                    ImGui::EndMenu();
+                }
+
+                ImGui::EndMenuBar();
+            }
+            else std::cout << "Failed to create menu bar" << std::endl;
+
+            if (showAboutWindow)
+            {
+                ImGui::Begin("About Split Engine", &showAboutWindow);
+
+                ImGui::Text("Split Engine");
+                ImGui::Text("Version 0.0.1");
+
+                ImGui::Separator();
+
+                ImGui::Text("Team");
+                ImGui::BulletText("Oscar Jimenez Benitez");
+                ImGui::BulletText("Joel Marin Lluset");
+                ImGui::BulletText("Daniel Martinez Ortega");
+
+                ImGui::Separator();
+
+                ImGui::Text("Libraries");
+                ImGui::BulletText("OpenGL %s", reinterpret_cast<const char*>(glGetString(GL_VERSION)));
+                ImGui::BulletText("GLAD %d", gladLoadGL);
+                ImGui::BulletText("%s", GLM_VERSION_MESSAGE);
+                ImGui::BulletText("SDL3 %d", SDL_GetVersion());
+                ImGui::BulletText("ImGui %s", ImGui::GetVersion());
+                ImGui::BulletText("ImGuizmo 1.89");
+
+                ImGui::Separator();
+
+                ImGui::Text("License:");
+                ImGui::Text("MIT License");
+
+                ImGui::BeginChild("LicenseText", ImVec2(0, 400), true, ImGuiWindowFlags_HorizontalScrollbar);
+
+                ImGui::TextWrapped(
+                    "Copyright (c) 2026 Óscar Jiménez Benítez, Joel Marin Lluset, Daniel Martínez Ortega\n\n"
+                    "Permission is hereby granted, free of charge, to any person obtaining a copy "
+                    "of this software and associated documentation files (the \"Software\"), to deal "
+                    "in the Software without restriction, including without limitation the rights "
+                    "to use, copy, modify, merge, publish, distribute, sublicense, and/or sell "
+                    "copies of the Software, and to permit persons to whom the Software is "
+                    "furnished to do so, subject to the following conditions:\n\n"
+
+                    "The above copyright notice and this permission notice shall be included in all "
+                    "copies or substantial portions of the Software.\n\n"
+
+                    "THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR "
+                    "IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, "
+                    "FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE "
+                    "AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER "
+                    "LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, "
+                    "OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE "
+                    "SOFTWARE."
+                );
+
+                ImGui::EndChild();
+
+                ImGui::End();
+            }
+
+			// Get the current cursor position and the available content region size for the scene window
+            ImVec2 cursorScreenPos = ImGui::GetCursorScreenPos();
+            ImVec2 newSceneWindowSize = ImGui::GetContentRegionAvail();
+
+            shouldRefreshSceneWindow = (newSceneWindowSize.x != sceneWindowSize.x || newSceneWindowSize.y != sceneWindowSize.y);
+            sceneWindowSize = newSceneWindowSize;
+
+            ImGui::Image(frameBufferObject.RENDER_TO_TEXTURE_ID, newSceneWindowSize, ImVec2(0, 1), ImVec2(1, 0));
+
+            glDisable(GL_DEPTH_TEST);
+
+            ImGuizmo::SetRect(cursorScreenPos.x, cursorScreenPos.y, newSceneWindowSize.x, newSceneWindowSize.y);
+            ImGuizmo::SetDrawlist();
+            ImGuizmo::Manipulate(glm::value_ptr(viewMatrix), glm::value_ptr(projectionMatrix), ImGuizmo::TRANSLATE, ImGuizmo::WORLD, glm::value_ptr(modelMatrix));
+            
+            glEnable(GL_DEPTH_TEST);
+        }
+
         ImGui::End();
 
-        ImGui::ShowDemoWindow();
+        if (showDemoWindow) ImGui::ShowDemoWindow();
 
         // Render ImGui
         ImGui::Render();
