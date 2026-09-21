@@ -9,6 +9,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)       # optional: disable compiler-specific extens
 
 project (GameEngineTemplate)
 
+option(ENGINE_DISABLE_RTTI "Disable RTTI" ON)
+option(ENGINE_DISABLE_EXCEPTIONS "Disable C++ exceptions" ON)
+
 find_package(glm CONFIG REQUIRED)
 find_package(SDL3 CONFIG REQUIRED)
 find_package(OpenGL REQUIRED)
@@ -18,6 +21,16 @@ find_package(imguizmo CONFIG REQUIRED)
 
 # Add source to this project's executable.
 add_executable (${PROJECT_NAME} "GameEngineTemplate.cpp")
+
+if (MSVC)
+    if (ENGINE_DISABLE_RTTI)
+        target_compile_options(${PROJECT_NAME} PRIVATE /GR-)
+    endif()
+
+    if (ENGINE_DISABLE_EXCEPTIONS)
+        target_compile_options(${PROJECT_NAME} PRIVATE /EHs-c-)
+    endif()
+endif()
 
 target_link_libraries(${PROJECT_NAME} PRIVATE glm::glm)
 target_link_libraries(${PROJECT_NAME} PRIVATE SDL3::SDL3)
