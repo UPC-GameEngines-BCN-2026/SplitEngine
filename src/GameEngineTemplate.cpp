@@ -449,7 +449,7 @@ int main()
                 {
                     if (ImGui::MenuItem("Github Documentation"))
                     {
-                        SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/docs");
+                        SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/tree/main/docs");
                     }
                     if (ImGui::MenuItem("Report a Bug"))
                     {
