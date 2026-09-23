@@ -12,7 +12,6 @@ public:
 
 public:
     bool showWindow = true;
-    bool showWindow = true;
 
     // If its false, the window will not appear in the View menu, but can still be opened programmatically.
     bool showInViewMenu = true;

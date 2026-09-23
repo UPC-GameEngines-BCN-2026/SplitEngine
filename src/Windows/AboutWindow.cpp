@@ -65,9 +65,9 @@ void AboutWindow::DrawWindow()
         );
 
         ImGui::EndChild();
-
-        ImGui::End();
 	}
+
+    ImGui::End();
 }
 
 // Auto-registration of the ConfigurationWindow in the WindowRegistry
