@@ -1,0 +1,156 @@
+#include "Console.h"
+
+#include <algorithm>
+
+Console::Console() {
+    autoScroll = true;
+    showInfo = true;
+    showWarnings = true;
+    showErrors = true;
+    logs = std::vector<LogEntry>();
+    reloadCache = true;
+    filteredLogsCache = std::vector<const LogEntry*>();
+}
+
+void Console::printInfo(std::string text) {
+    addLog(LogEntry(text, LogLevel::INFO));
+}
+
+void Console::printWarning(std::string text) {
+    addLog(LogEntry(text, LogLevel::WARNING));
+}
+
+void Console::printError(std::string text) {
+    addLog(LogEntry(text, LogLevel::ERROR));
+}
+
+void Console::clearConsole() {
+    logs.clear();
+    invalidateCache();
+}
+
+void Console::draw() {
+    if (!ImGui::Begin("Console")) {
+        ImGui::End();
+        return;
+    }
+    showWindow();
+    ImGui::End();
+}
+
+void Console::addLog(LogEntry log) {
+    logs.push_back(log);
+    invalidateCache();
+}
+
+void Console::showWindow() {
+    // Toolbar
+    if (ImGui::Button("Clear")) clearConsole();
+    ImGui::SameLine();
+    if (ImGui::Button("Copy")) copyLogs();
+    ImGui::SameLine();
+    ImGui::Checkbox("Auto-scroll", &autoScroll);
+
+    std::string infoLbl = "Info(" + std::to_string(infoLogCount) + ")";
+    std::string warningLbl = "Warnings(" + std::to_string(warningLogCount) + ")";
+    std::string errorLbl = "Errors(" + std::to_string(errorLogCount) + ")";
+
+    ImGuiStyle& style = ImGui::GetStyle();
+    ImVec4 defCheckboxColor = style.Colors[ImGuiCol_CheckMark];
+    ImVec4 defTextColor = style.Colors[ImGuiCol_Text];
+
+    ImGui::SameLine();
+    style.Colors[ImGuiCol_CheckMark] = infoColor;
+    style.Colors[ImGuiCol_Text] = infoColor;
+    if (ImGui::Checkbox(infoLbl.c_str(), &showInfo)) invalidateCache();
+    ImGui::SameLine();
+    style.Colors[ImGuiCol_CheckMark] = warningColor;
+    style.Colors[ImGuiCol_Text] = warningColor;
+    if (ImGui::Checkbox(warningLbl.c_str(), &showWarnings)) invalidateCache();
+    ImGui::SameLine();
+    style.Colors[ImGuiCol_CheckMark] = errorColor;
+    style.Colors[ImGuiCol_Text] = errorColor;
+    if (ImGui::Checkbox(errorLbl.c_str(), &showErrors)) invalidateCache();
+    
+    style.Colors[ImGuiCol_CheckMark] = defCheckboxColor;
+    style.Colors[ImGuiCol_Text] = defTextColor;
+
+    ImGui::SetNextItemWidth(400);
+    if (ImGui::InputText("Filter", textFilter, IM_ARRAYSIZE(textFilter))) invalidateCache();
+    ImGui::Separator();
+
+    // Scrolling log area
+    ImGui::BeginChild("ScrollRegion", ImVec2(0, 0), false, ImGuiWindowFlags_HorizontalScrollbar);
+
+    for (auto& log : getFilteredLogs()) {
+        ImVec4 color;
+        bool hasColor = true;
+        switch (log->level) {
+        case LogLevel::WARNING: color = warningColor; break;
+        case LogLevel::ERROR:   color = errorColor; break;
+        default: hasColor = false; break; // INFO stays default (white) text
+        }
+        if (hasColor) ImGui::PushStyleColor(ImGuiCol_Text, color);
+        ImGui::TextUnformatted(log->print().c_str());
+        if (hasColor) ImGui::PopStyleColor();
+    }
+
+    if (autoScroll && ImGui::GetScrollY() >= ImGui::GetScrollMaxY())
+        ImGui::SetScrollHereY(1.0f);
+
+    ImGui::EndChild();
+}
+
+void Console::copyLogs() {
+    ImGui::SetClipboardText(logsToString(getFilteredLogs()).c_str());
+}
+
+void Console::invalidateCache() {
+    reloadCache = true;
+}
+
+const std::vector<const LogEntry*>& Console::getFilteredLogs() {
+    if (!reloadCache)
+        return filteredLogsCache;
+
+    filteredLogsCache.clear();
+    infoLogCount = 0;
+    warningLogCount = 0;
+    errorLogCount = 0;
+    
+    for (auto& log : logs) {
+
+        std::string lowerText = log.text;
+        std::transform(lowerText.begin(), lowerText.end(), lowerText.begin(), [](unsigned char c) { return std::tolower(c); });
+
+        std::string lowerFilter = textFilter;
+        std::transform(lowerFilter.begin(), lowerFilter.end(), lowerFilter.begin(), [](unsigned char c) { return std::tolower(c); });
+
+        bool matchesFilter = true;
+        if (textFilter[0] != '\0' && lowerText.find(lowerFilter) == std::string::npos) matchesFilter = false;
+
+        switch (log.level) {
+        case LogLevel::INFO:
+            ++infoLogCount;
+            if (showInfo && matchesFilter) filteredLogsCache.push_back(&log);
+            break;
+        case LogLevel::WARNING:
+            ++warningLogCount;
+            if (showWarnings && matchesFilter) filteredLogsCache.push_back(&log);
+            break;
+        case LogLevel::ERROR:
+            ++errorLogCount;
+            if (showErrors && matchesFilter) filteredLogsCache.push_back(&log);
+            break;
+        }
+    }
+
+    reloadCache = false;
+    return filteredLogsCache;
+}
+
+std::string Console::logsToString(const std::vector<const LogEntry*>& logs) {
+    std::string logsStr = "";
+    for (auto* log : logs) logsStr += log->print() + "\n";
+    return logsStr;
+}

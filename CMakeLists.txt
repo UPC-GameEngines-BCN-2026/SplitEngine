@@ -20,7 +20,7 @@ find_package(imgui CONFIG REQUIRED)
 find_package(imguizmo CONFIG REQUIRED)
 
 # Add source to this project's executable.
-add_executable (${PROJECT_NAME} "GameEngineTemplate.cpp")
+add_executable (${PROJECT_NAME} "GameEngineTemplate.cpp" "Console.cpp" "Console.h" "LogEntry.cpp" "LogEntry.h" "LogLevel.h")
 
 if (MSVC)
     if (ENGINE_DISABLE_RTTI)

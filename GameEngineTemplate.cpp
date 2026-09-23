@@ -16,6 +16,8 @@
 
 #include "ImGuizmo.h"
 
+#include "Console.h"
+
 // Setup VS and PS in GLSL
 const char* vertexShaderSource = "\n"
 "#version 460 core\n"
@@ -277,6 +279,14 @@ int main()
     bool showAboutWindow = false;
 	bool showDemoWindow = false;
 
+    Console* console = new Console();
+
+    console->printInfo("OpenGL library loaded");
+    console->printInfo("ImGui library loaded");
+    console->printError("Glad library could not load");
+    console->printWarning("SDL3 library loaded is outdated");
+    console->printError("GLM library could not load");
+
     while (isRunning)
     {
         // INPUT
@@ -300,8 +310,11 @@ int main()
         // SDL KEYS
         int numKeys;
         const bool* keys = SDL_GetKeyboardState(&numKeys);
-        if (keys[SDL_SCANCODE_W])
+        if (keys[SDL_SCANCODE_LSHIFT])
         {
+            if (keys[SDL_SCANCODE_Q]) console->printInfo("This is an info log example");
+            if (keys[SDL_SCANCODE_W]) console->printWarning("This is a warning log example");
+            if (keys[SDL_SCANCODE_E]) console->printError("This is an error log example");
         }
 
         // UPDATE
@@ -529,6 +542,8 @@ int main()
         ImGui::End();
 
         if (showDemoWindow) ImGui::ShowDemoWindow();
+
+        console->draw();
 
         // Render ImGui
         ImGui::Render();
