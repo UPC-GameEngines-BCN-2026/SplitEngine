@@ -4,8 +4,9 @@
 #include <vector>
 #include "imgui.h"
 #include "LogEntry.h"
+#include "Windows/WindowsManager.h"
 
-class Console {
+class Console : WindowsManager {
 
     public:
         Console();
@@ -13,11 +14,11 @@ class Console {
         void printWarning(std::string text);
         void printError(std::string text);
         void clearConsole();
-        void draw();
+        void DrawWindow() override;
     
     private:
         void addLog(LogEntry log);
-        void showWindow();
+        void ShowWindow();
         void copyLogs();
         void invalidateCache();
         const std::vector<const LogEntry*>& getFilteredLogs();
@@ -40,4 +41,7 @@ class Console {
         const ImVec4 infoColor = ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
         const ImVec4 warningColor = ImVec4(1.0f, 0.85f, 0.3f, 1.0f);
         const ImVec4 errorColor = ImVec4(1.0f, 0.35f, 0.35f, 1.0f);
+
+    public:
+        bool showWindow = true;
 };

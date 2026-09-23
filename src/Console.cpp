@@ -3,6 +3,7 @@
 #include <algorithm>
 
 Console::Console() {
+    this->showWindow = showWindow;
     autoScroll = true;
     showInfo = true;
     showWarnings = true;
@@ -29,12 +30,13 @@ void Console::clearConsole() {
     invalidateCache();
 }
 
-void Console::draw() {
+void Console::DrawWindow() {
+    
     if (!ImGui::Begin("Console")) {
         ImGui::End();
         return;
     }
-    showWindow();
+    ShowWindow();
     ImGui::End();
 }
 
@@ -43,7 +45,7 @@ void Console::addLog(LogEntry log) {
     invalidateCache();
 }
 
-void Console::showWindow() {
+void Console::ShowWindow() {
     // Toolbar
     if (ImGui::Button("Clear")) clearConsole();
     ImGui::SameLine();

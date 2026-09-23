@@ -19,6 +19,7 @@
 #include "ConfigurationWindow.h"
 #include "Console.h"
 #include "Utility/Log.h"
+#include <Windows/AboutWindow.h>
 
 // Setup VS and PS in GLSL
 const char* vertexShaderSource = "\n"
@@ -280,11 +281,11 @@ int main()
     bool shouldRefreshSceneWindow = false;
     bool isRunning = true;
 
-    bool showAboutWindow = false;
 	bool showDemoWindow = false;
 
     ConfigurationWindow* config = new ConfigurationWindow();
     Console* console = new Console();
+    AboutWindow* aboutWindow = new AboutWindow();
 
     console->printInfo("OpenGL library loaded");
     console->printInfo("ImGui library loaded");
@@ -441,7 +442,7 @@ int main()
                 if (ImGui::BeginMenu("View"))
                 {
                     ImGui::Checkbox("Show/Hide Demo Window", &showDemoWindow);
-                    ImGui::Checkbox("Show/Hide About Window", &showAboutWindow);
+                    ImGui::Checkbox("Show/Hide About Window", &aboutWindow->showWindow);
                     ImGui::EndMenu();
                 }
 
@@ -461,7 +462,7 @@ int main()
                     }
                     if (ImGui::MenuItem("About"))
                     {
-                        showAboutWindow = true;
+                        aboutWindow->showWindow = true;
                     }
 
                     ImGui::EndMenu();
@@ -494,62 +495,7 @@ int main()
             else LOG("Failed to create menu bar");
 
             // Information shown in about window
-            if (showAboutWindow)
-            {
-                ImGui::Begin("About Split Engine", &showAboutWindow);
-
-                ImGui::Text("Split Engine");
-                ImGui::Text("Version 0.0.1");
-
-                ImGui::Separator();
-
-                ImGui::Text("Team");
-                ImGui::BulletText("Oscar Jimenez Benitez");
-                ImGui::BulletText("Joel Marin Lluset");
-                ImGui::BulletText("Daniel Martinez Ortega");
-
-                ImGui::Separator();
-
-                ImGui::Text("Libraries");
-                ImGui::BulletText("OpenGL %s", reinterpret_cast<const char*>(glGetString(GL_VERSION)));
-                ImGui::BulletText("GLAD %d", gladLoadGL);
-                ImGui::BulletText("%s", GLM_VERSION_MESSAGE);
-                ImGui::BulletText("SDL3 %d", SDL_GetVersion());
-                ImGui::BulletText("ImGui %s", ImGui::GetVersion());
-                ImGui::BulletText("ImGuizmo 1.89");
-
-                ImGui::Separator();
-
-                ImGui::Text("License:");
-                ImGui::Text("MIT License");
-
-                ImGui::BeginChild("LicenseText", ImVec2(0, 400), true, ImGuiWindowFlags_HorizontalScrollbar);
-
-                ImGui::TextWrapped(
-                    "Copyright (c) 2026 Óscar Jiménez Benítez, Joel Marin Lluset, Daniel Martínez Ortega\n\n"
-                    "Permission is hereby granted, free of charge, to any person obtaining a copy "
-                    "of this software and associated documentation files (the \"Software\"), to deal "
-                    "in the Software without restriction, including without limitation the rights "
-                    "to use, copy, modify, merge, publish, distribute, sublicense, and/or sell "
-                    "copies of the Software, and to permit persons to whom the Software is "
-                    "furnished to do so, subject to the following conditions:\n\n"
-
-                    "The above copyright notice and this permission notice shall be included in all "
-                    "copies or substantial portions of the Software.\n\n"
-
-                    "THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR "
-                    "IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, "
-                    "FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE "
-                    "AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER "
-                    "LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, "
-                    "OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE "
-                    "SOFTWARE."
-                );
-
-                ImGui::EndChild();
-
-                ImGui::End();
-            }
+            aboutWindow->DrawWindow();
 
 			// Get the current cursor position and the available content region size for the scene window
             ImVec2 cursorScreenPos = ImGui::GetCursorScreenPos();
@@ -574,7 +520,7 @@ int main()
         if (showDemoWindow) ImGui::ShowDemoWindow();
 
         config->draw();
-        console->draw();
+        console->DrawWindow();
 
         // Render ImGui
         ImGui::Render();
