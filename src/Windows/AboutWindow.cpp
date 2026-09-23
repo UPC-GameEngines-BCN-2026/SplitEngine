@@ -3,10 +3,11 @@
 #include <glad/glad.h>
 #include <SDL3/SDL_version.h>
 #include <glm/glm.hpp>
+#include "WindowRegistry.h"
 
 AboutWindow::AboutWindow()
 {
-    this->showWindow = showWindow;
+    this->name = "About";
 }
 
 void AboutWindow::DrawWindow()
@@ -67,4 +68,10 @@ void AboutWindow::DrawWindow()
 
         ImGui::End();
 	}
+}
+
+// Auto-registration of the ConfigurationWindow in the WindowRegistry
+namespace
+{
+    bool registered = WindowRegistry::Register([]() -> std::unique_ptr<WindowsManager> { return std::make_unique<AboutWindow>(); });
 }

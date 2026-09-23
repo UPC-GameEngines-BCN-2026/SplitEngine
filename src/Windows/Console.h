@@ -4,17 +4,19 @@
 #include <vector>
 #include "imgui.h"
 #include "LogEntry.h"
-#include "Windows/WindowsManager.h"
+#include "WindowsManager.h"
 
-class Console : WindowsManager {
+class Console : public WindowsManager {
 
     public:
         Console();
+
+        void DrawWindow() override;
+
         void printInfo(std::string text);
         void printWarning(std::string text);
         void printError(std::string text);
         void clearConsole();
-        void DrawWindow() override;
     
     private:
         void addLog(LogEntry log);
@@ -41,7 +43,4 @@ class Console : WindowsManager {
         const ImVec4 infoColor = ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
         const ImVec4 warningColor = ImVec4(1.0f, 0.85f, 0.3f, 1.0f);
         const ImVec4 errorColor = ImVec4(1.0f, 0.35f, 0.35f, 1.0f);
-
-    public:
-        bool showWindow = true;
 };

@@ -16,10 +16,11 @@
 
 #include "ImGuizmo.h"
 
-#include "ConfigurationWindow.h"
-#include "Console.h"
 #include "Utility/Log.h"
+#include "Windows/ConfigurationWindow.h"
+#include "Windows/Console.h"
 #include <Windows/AboutWindow.h>
+#include <Windows/WindowsManagerSystem.h>
 
 // Setup VS and PS in GLSL
 const char* vertexShaderSource = "\n"
@@ -283,15 +284,14 @@ int main()
 
 	bool showDemoWindow = false;
 
-    ConfigurationWindow* config = new ConfigurationWindow();
-    Console* console = new Console();
-    AboutWindow* aboutWindow = new AboutWindow();
+    WindowsManagerSystem* windowsManager = new WindowsManagerSystem();
+    SetConsole(windowsManager->GetConsole());
 
-    console->printInfo("OpenGL library loaded");
-    console->printInfo("ImGui library loaded");
-    console->printError("Glad library could not load");
-    console->printWarning("SDL3 library loaded is outdated");
-    console->printError("GLM library could not load");
+    LOG("OpenGL library loaded");
+    LOG("ImGui library loaded");
+    LOG_ERROR("Glad library could not load");
+    LOG_WARNING("SDL3 library loaded is outdated");
+    LOG_ERROR("GLM library could not load");
 
     while (isRunning)
     {
@@ -318,9 +318,9 @@ int main()
         const bool* keys = SDL_GetKeyboardState(&numKeys);
         if (keys[SDL_SCANCODE_LSHIFT])
         {
-            if (keys[SDL_SCANCODE_Q]) console->printInfo("This is an info log example");
-            if (keys[SDL_SCANCODE_W]) console->printWarning("This is a warning log example");
-            if (keys[SDL_SCANCODE_E]) console->printError("This is an error log example");
+            if (keys[SDL_SCANCODE_Q]) LOG("This is an info log example");
+            if (keys[SDL_SCANCODE_W]) LOG_WARNING("This is a warning log example");
+            if (keys[SDL_SCANCODE_E]) LOG_ERROR("This is an error log example");
         }
 
         // UPDATE
@@ -433,16 +433,15 @@ int main()
                 // Creation of the header menu buttons
                 if (ImGui::BeginMenu("File"))
                 {
-                    if (ImGui::MenuItem("Exit")) 
-                        isRunning = false;
+                    if (ImGui::MenuItem("Exit")) isRunning = false;
 
                     ImGui::EndMenu();
                 }
 
                 if (ImGui::BeginMenu("View"))
                 {
-                    ImGui::Checkbox("Show/Hide Demo Window", &showDemoWindow);
-                    ImGui::Checkbox("Show/Hide About Window", &aboutWindow->showWindow);
+					ImGui::Checkbox("Show/Hide Demo Window", &showDemoWindow); // Demo window is not a managed window, so we handle it here
+                    windowsManager->DrawMenuCheckboxes();
                     ImGui::EndMenu();
                 }
 
@@ -462,7 +461,7 @@ int main()
                     }
                     if (ImGui::MenuItem("About"))
                     {
-                        aboutWindow->showWindow = true;
+                        windowsManager->GetWindow("About")->showWindow = !windowsManager->GetWindow("About")->showWindow;
                     }
 
                     ImGui::EndMenu();
@@ -494,9 +493,6 @@ int main()
             }
             else LOG("Failed to create menu bar");
 
-            // Information shown in about window
-            aboutWindow->DrawWindow();
-
 			// Get the current cursor position and the available content region size for the scene window
             ImVec2 cursorScreenPos = ImGui::GetCursorScreenPos();
             ImVec2 newSceneWindowSize = ImGui::GetContentRegionAvail();
@@ -519,8 +515,8 @@ int main()
 
         if (showDemoWindow) ImGui::ShowDemoWindow();
 
-        config->draw();
-        console->DrawWindow();
+		// Draw all the windows managed by the WindowsManagerSystem
+        windowsManager->DrawWindows();
 
         // Render ImGui
         ImGui::Render();

@@ -1,10 +1,10 @@
 #pragma once
 #include "WindowsManager.h"
 
-class AboutWindow : WindowsManager
+class AboutWindow : public WindowsManager
 {
 public:
 	AboutWindow();
+
 	void DrawWindow() override;
-	bool showWindow = true;
 };

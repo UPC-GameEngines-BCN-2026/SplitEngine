@@ -1,9 +1,11 @@
 #include "Console.h"
+#include "WindowRegistry.h"
 
 #include <algorithm>
 
 Console::Console() {
-    this->showWindow = showWindow;
+    this->name = "Console";
+
     autoScroll = true;
     showInfo = true;
     showWarnings = true;
@@ -31,7 +33,8 @@ void Console::clearConsole() {
 }
 
 void Console::DrawWindow() {
-    
+
+    if (!showWindow) return;
     if (!ImGui::Begin("Console")) {
         ImGui::End();
         return;
@@ -73,7 +76,7 @@ void Console::ShowWindow() {
     style.Colors[ImGuiCol_CheckMark] = errorColor;
     style.Colors[ImGuiCol_Text] = errorColor;
     if (ImGui::Checkbox(errorLbl.c_str(), &showErrors)) invalidateCache();
-    
+
     style.Colors[ImGuiCol_CheckMark] = defCheckboxColor;
     style.Colors[ImGuiCol_Text] = defTextColor;
 
@@ -119,7 +122,7 @@ const std::vector<const LogEntry*>& Console::getFilteredLogs() {
     infoLogCount = 0;
     warningLogCount = 0;
     errorLogCount = 0;
-    
+
     for (auto& log : logs) {
 
         std::string lowerText = log.text;
@@ -155,4 +158,10 @@ std::string Console::logsToString(const std::vector<const LogEntry*>& logs) {
     std::string logsStr = "";
     for (auto* log : logs) logsStr += log->print() + "\n";
     return logsStr;
+}
+
+// Auto-registration of the Console in the WindowRegistry
+namespace
+{
+    bool registered = WindowRegistry::Register([]() -> std::unique_ptr<WindowsManager> { return std::make_unique<Console>(); });
 }

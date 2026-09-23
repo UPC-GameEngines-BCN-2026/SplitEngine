@@ -1,28 +1,81 @@
 #include "Log.h"
+#include "Windows/Console.h"
+
 #include <iostream>
-#include <cstdarg>
-#include <cstdio>
 #include <string>
+#include <cstdio>
+#include <cstring>
+
+namespace
+{
+    Console* console = nullptr;
+
+    std::string GetFileName(const char file[])
+    {
+        const char* fileName = strrchr(file, '/');
+
+        if (fileName == nullptr) fileName = strrchr(file, '\\');
+        if (fileName != nullptr) return std::string(fileName + 1);
+
+        return std::string(file);
+    }
+
+    std::string FormatMessage(const char file[], int line, const char* format, va_list args)
+    {
+        char buffer[4096];
+
+        vsnprintf(buffer, sizeof(buffer), format, args);
+
+        return GetFileName(file) + "(" + std::to_string(line) + ") : " + buffer;
+    }
+}
+
+void SetConsole(Console* newConsole) { console = newConsole; }
 
 void Log(const char file[], int line, const char* format, ...)
 {
-    static char tmpString1[4096];
-    static va_list ap;
+    va_list args;
+    va_start(args, format);
 
-    const char* fileName = strrchr(file, '/');
+    std::string message = FormatMessage(file, line, format, args);
 
-    if(fileName == nullptr) fileName = strrchr(file, '\\');
-    if (fileName != nullptr) fileName++;
-    else fileName = file;
+    va_end(args);
 
-    // Construct the string from variable arguments
-    va_start(ap, format);
-    vsnprintf(tmpString1, 4096, format, ap);
-    va_end(ap);
+    // Print to the engine console.
+    if (console != nullptr) console->printInfo(message);
 
-    // Construct the final log message
-    std::string logMessage = std::string() + fileName + "(" + std::to_string(line) + ") : " + tmpString1 + "\n";
+    // Print to the standard error output.
+    std::cout << message << std::endl;
+}
 
-    // Print the formatted string to the standard error stream
-    std::cerr << logMessage << std::endl;
+void LogWarning(const char file[], int line, const char* format, ...)
+{
+    va_list args;
+    va_start(args, format);
+
+    std::string message = FormatMessage(file, line, format, args);
+
+    va_end(args);
+
+    // Print to the engine console.
+    if (console != nullptr) console->printWarning(message);
+
+    // Print to the standard error output.
+    std::cout << "[WARNING] " << message << std::endl;
+}
+
+void LogError(const char file[], int line, const char* format, ...)
+{
+    va_list args;
+    va_start(args, format);
+
+    std::string message = FormatMessage(file, line, format, args);
+
+    va_end(args);
+
+    // Print to the engine console.
+	if (console != nullptr) console->printError(message);
+
+    // Print to the standard error output.
+    std::cout << "[ERROR] " << message << std::endl;
 }
