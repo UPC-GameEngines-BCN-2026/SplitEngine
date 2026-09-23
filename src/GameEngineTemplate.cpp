@@ -285,7 +285,7 @@ int main()
 	bool showDemoWindow = false;
 
     WindowsManagerSystem* windowsManager = new WindowsManagerSystem();
-    SetConsole(windowsManager->GetConsole());
+	SetConsole(windowsManager->GetConsole()); // Set Console to WindowsManagerSystem so that we can use LOG
 
     LOG("OpenGL library loaded");
     LOG("ImGui library loaded");
