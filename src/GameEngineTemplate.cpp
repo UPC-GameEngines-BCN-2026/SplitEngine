@@ -88,7 +88,7 @@ void CreateFBO(int width, int height, FrameBufferObject& frameBufferObject, bool
     glBindFramebuffer(GL_FRAMEBUFFER, frameBufferObject.FBO_ID);
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
     {
-        std::cout << "Frame buffer incomplete" << std::endl;
+        LOG("Frame buffer incomplete");
     }
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
@@ -458,16 +458,14 @@ int main()
 
                 if (ImGui::Button("-", { menuBarButtonsSize }))
                 {
-                    std::cout << "Minimize button" << std::endl;
-                    //LOG("Minimize button");
+                    LOG("Minimize button");
                 }
 
                 ImGui::SameLine(SCREEN_WIDTH - 108);
 
                 if (ImGui::Button("M", { menuBarButtonsSize }))
                 {
-                    std::cout << "Maximize button" << std::endl;
-                    //LOG("Maximize button");
+                    LOG("Maximize button");
                 }
 
                 ImGui::SameLine(SCREEN_WIDTH - 58);
@@ -479,7 +477,7 @@ int main()
 
                 ImGui::EndMainMenuBar();
             }
-            else std::cout << "Failed to create menu bar" << std::endl;
+            else LOG("Failed to create menu bar");
 
             // Information shown in about window
             if (showAboutWindow)
