@@ -17,6 +17,7 @@
 #include "ImGuizmo.h"
 
 #include "Console.h"
+#include "Log.h"
 
 // Setup VS and PS in GLSL
 const char* vertexShaderSource = "\n"
@@ -88,7 +89,7 @@ void CreateFBO(int width, int height, FrameBufferObject& frameBufferObject, bool
     glBindFramebuffer(GL_FRAMEBUFFER, frameBufferObject.FBO_ID);
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
     {
-        std::cout << "Frame buffer incomplete" << std::endl;
+        LOG("Frame buffer incomplete");
     }
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
@@ -273,6 +274,8 @@ int main()
     CreateFBO(SCREEN_WIDTH, SCREEN_HEIGHT, frameBufferObject, false);
     ImVec2 sceneWindowSize(SCREEN_WIDTH, SCREEN_HEIGHT);
 
+    const ImVec2 menuBarButtonsSize = { 50,20 };
+
     bool shouldRefreshSceneWindow = false;
     bool isRunning = true;
 
@@ -332,7 +335,7 @@ int main()
         prevTime = currentTime;
 
         // Clear screen color
-        glClearColor(0.1f, 0.2f, 0.2f, 1.0f);
+        glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
 
         // Clear Color Buffer and Depth Buffer
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -419,10 +422,12 @@ int main()
             flags |= ImGuiWindowFlags_NoMove;
         }
 
+        // Creates the scene window
         if (ImGui::Begin("Split Engine", nullptr, flags)) 
         {
-            if (ImGui::BeginMenuBar())
+            if (ImGui::BeginMainMenuBar())
             {
+                // Creation of the header menu buttons
                 if (ImGui::BeginMenu("File"))
                 {
                     if (ImGui::MenuItem("Exit")) 
@@ -460,10 +465,33 @@ int main()
                     ImGui::EndMenu();
                 }
 
-                ImGui::EndMenuBar();
-            }
-            else std::cout << "Failed to create menu bar" << std::endl;
+                // Creation of Minimize - Maximize - Close buttons
+                ImGui::SameLine(SCREEN_WIDTH - 158);
 
+                if (ImGui::Button("-", { menuBarButtonsSize }))
+                {
+                    LOG("Minimize button");
+                }
+
+                ImGui::SameLine(SCREEN_WIDTH - 108);
+
+                if (ImGui::Button("M", { menuBarButtonsSize }))
+                {
+                    LOG("Maximize button");
+                }
+
+                ImGui::SameLine(SCREEN_WIDTH - 58);
+
+                if (ImGui::Button("X", { menuBarButtonsSize }))
+                {
+                    isRunning = false;
+                }
+
+                ImGui::EndMainMenuBar();
+            }
+            else LOG("Failed to create menu bar");
+
+            // Information shown in about window
             if (showAboutWindow)
             {
                 ImGui::Begin("About Split Engine", &showAboutWindow);

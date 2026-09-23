@@ -19,8 +19,14 @@ find_package(glad CONFIG REQUIRED)
 find_package(imgui CONFIG REQUIRED)
 find_package(imguizmo CONFIG REQUIRED)
 
+# Find all source files
+file(GLOB_RECURSE SOURCES "${CMAKE_SOURCE_DIR}/src/*.cpp*")
+
 # Add source to this project's executable.
-add_executable (${PROJECT_NAME} "GameEngineTemplate.cpp" "Console.cpp" "Console.h" "LogEntry.cpp" "LogEntry.h" "LogLevel.h")
+add_executable (${PROJECT_NAME} ${SOURCES})
+
+# Include directories
+target_include_directories(${PROJECT_NAME} PRIVATE %{CMAKE_SOURCE_DIR}/src)
 
 if (MSVC)
     if (ENGINE_DISABLE_RTTI)
