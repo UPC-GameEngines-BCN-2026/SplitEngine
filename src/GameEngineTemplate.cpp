@@ -16,6 +16,7 @@
 
 #include "ImGuizmo.h"
 
+#include "ConfigurationWindow.h"
 #include "Console.h"
 #include "Log.h"
 
@@ -282,6 +283,7 @@ int main()
     bool showAboutWindow = false;
 	bool showDemoWindow = false;
 
+    ConfigurationWindow* config = new ConfigurationWindow();
     Console* console = new Console();
 
     console->printInfo("OpenGL library loaded");
@@ -571,6 +573,7 @@ int main()
 
         if (showDemoWindow) ImGui::ShowDemoWindow();
 
+        config->draw();
         console->draw();
 
         // Render ImGui
