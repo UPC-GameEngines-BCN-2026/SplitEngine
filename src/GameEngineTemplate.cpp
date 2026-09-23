@@ -16,7 +16,7 @@
 
 #include "ImGuizmo.h"
 
-#include "Log.h"
+#include "Utility/Log.h"
 
 // Setup VS and PS in GLSL
 const char* vertexShaderSource = "\n"
