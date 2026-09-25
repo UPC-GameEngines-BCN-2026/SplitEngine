@@ -40,6 +40,7 @@ void ConfigurationWindow::DrawWindow()
 void ConfigurationWindow::drawApplicationTab()
 {
     if (ImGui::TreeNodeEx("Application", ImGuiTreeNodeFlags_Framed)) {
+        // CONTENT...
         ImGui::TreePop();
     }
 }
@@ -47,10 +48,12 @@ void ConfigurationWindow::drawApplicationTab()
 void ConfigurationWindow::drawWindowTab()
 {
     if (ImGui::TreeNodeEx("Window", ImGuiTreeNodeFlags_Framed)) {
+        // CONTENT...
         ImGui::TreePop();
     }
 }
 
+// Holds GPU information.
 struct GpuInfo {
     bool idsValid = false;
     bool memValid = false;
@@ -63,6 +66,7 @@ struct GpuInfo {
 };
 
 #ifdef _WIN32
+// Queries GPU information using DXGI on Windows.
 static GpuInfo getDxgiGpuInfo()
 {
     GpuInfo info;
@@ -97,6 +101,7 @@ static GpuInfo getDxgiGpuInfo()
 
 #ifdef __linux__
 
+// TODO: Queries GPU information on Linux.
 static GpuInfo getLinuxGpuInfo() {
     return GpuInfo();
 }
@@ -110,6 +115,7 @@ static std::string bytesToMb(uint64_t bytes)
     return buf;
 }
 
+// Queries and returns hardware information including CPU count, RAM size, CPU capabilities, GPU brand, and VRAM usage.
 HardwareInfo ConfigurationWindow::getHardwareInfo() {
     HardwareInfo info = HardwareInfo();
     
@@ -173,6 +179,7 @@ HardwareInfo ConfigurationWindow::getHardwareInfo() {
     return info;
 }
 
+// Draws the hardware tab with CPU, RAM, Caps, GPU and VRAM information.
 void ConfigurationWindow::drawHardwareTab()
 {
     HardwareInfo info = getHardwareInfo();
@@ -197,6 +204,7 @@ void ConfigurationWindow::drawHardwareTab()
     }
 }
 
+// Dinamically draws a hardware specification line with a label and value, optionally wrapping the value text.
 void ConfigurationWindow::drawHardwareSpec(const char* label, const char* value, bool wrap) {
     std::string finalLabel(label);
     finalLabel.append(": ");
