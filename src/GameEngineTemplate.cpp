@@ -16,9 +16,11 @@
 
 #include "ImGuizmo.h"
 
-#include "ConfigurationWindow.h"
-#include "Console.h"
 #include "Utility/Log.h"
+#include "Windows/ConfigurationWindow.h"
+#include "Windows/Console.h"
+#include <Windows/AboutWindow.h>
+#include <Windows/WindowsManagerSystem.h>
 
 // Setup VS and PS in GLSL
 const char* vertexShaderSource = "\n"
@@ -280,17 +282,16 @@ int main()
     bool shouldRefreshSceneWindow = false;
     bool isRunning = true;
 
-    bool showAboutWindow = false;
 	bool showDemoWindow = false;
 
-    ConfigurationWindow* config = new ConfigurationWindow();
-    Console* console = new Console();
+    WindowsManagerSystem* windowsManager = new WindowsManagerSystem();
+	SetConsole(windowsManager->GetConsole()); // Set Console to WindowsManagerSystem so that we can use LOG
 
-    console->printInfo("OpenGL library loaded");
-    console->printInfo("ImGui library loaded");
-    console->printError("Glad library could not load");
-    console->printWarning("SDL3 library loaded is outdated");
-    console->printError("GLM library could not load");
+    LOG("OpenGL library loaded");
+    LOG("ImGui library loaded");
+    LOG_ERROR("Glad library could not load");
+    LOG_WARNING("SDL3 library loaded is outdated");
+    LOG_ERROR("GLM library could not load");
 
     while (isRunning)
     {
@@ -317,9 +318,9 @@ int main()
         const bool* keys = SDL_GetKeyboardState(&numKeys);
         if (keys[SDL_SCANCODE_LSHIFT])
         {
-            if (keys[SDL_SCANCODE_Q]) console->printInfo("This is an info log example");
-            if (keys[SDL_SCANCODE_W]) console->printWarning("This is a warning log example");
-            if (keys[SDL_SCANCODE_E]) console->printError("This is an error log example");
+            if (keys[SDL_SCANCODE_Q]) LOG("This is an info log example");
+            if (keys[SDL_SCANCODE_W]) LOG_WARNING("This is a warning log example");
+            if (keys[SDL_SCANCODE_E]) LOG_ERROR("This is an error log example");
         }
 
         // UPDATE
@@ -432,16 +433,15 @@ int main()
                 // Creation of the header menu buttons
                 if (ImGui::BeginMenu("File"))
                 {
-                    if (ImGui::MenuItem("Exit")) 
-                        isRunning = false;
+                    if (ImGui::MenuItem("Exit")) isRunning = false;
 
                     ImGui::EndMenu();
                 }
 
                 if (ImGui::BeginMenu("View"))
                 {
-                    ImGui::Checkbox("Show/Hide Demo Window", &showDemoWindow);
-                    ImGui::Checkbox("Show/Hide About Window", &showAboutWindow);
+					ImGui::Checkbox("Show/Hide Demo Window", &showDemoWindow); // Demo window is not a managed window, so we handle it here
+                    windowsManager->DrawMenuCheckboxes();
                     ImGui::EndMenu();
                 }
 
@@ -449,7 +449,7 @@ int main()
                 {
                     if (ImGui::MenuItem("Github Documentation"))
                     {
-                        SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/docs");
+                        SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/tree/main/docs");
                     }
                     if (ImGui::MenuItem("Report a Bug"))
                     {
@@ -461,7 +461,7 @@ int main()
                     }
                     if (ImGui::MenuItem("About"))
                     {
-                        showAboutWindow = true;
+                        windowsManager->GetWindow("About")->showWindow = !windowsManager->GetWindow("About")->showWindow;
                     }
 
                     ImGui::EndMenu();
@@ -493,64 +493,6 @@ int main()
             }
             else LOG("Failed to create menu bar");
 
-            // Information shown in about window
-            if (showAboutWindow)
-            {
-                ImGui::Begin("About Split Engine", &showAboutWindow);
-
-                ImGui::Text("Split Engine");
-                ImGui::Text("Version 0.0.1");
-
-                ImGui::Separator();
-
-                ImGui::Text("Team");
-                ImGui::BulletText("Oscar Jimenez Benitez");
-                ImGui::BulletText("Joel Marin Lluset");
-                ImGui::BulletText("Daniel Martinez Ortega");
-
-                ImGui::Separator();
-
-                ImGui::Text("Libraries");
-                ImGui::BulletText("OpenGL %s", reinterpret_cast<const char*>(glGetString(GL_VERSION)));
-                ImGui::BulletText("GLAD %d", gladLoadGL);
-                ImGui::BulletText("%s", GLM_VERSION_MESSAGE);
-                ImGui::BulletText("SDL3 %d", SDL_GetVersion());
-                ImGui::BulletText("ImGui %s", ImGui::GetVersion());
-                ImGui::BulletText("ImGuizmo 1.89");
-
-                ImGui::Separator();
-
-                ImGui::Text("License:");
-                ImGui::Text("MIT License");
-
-                ImGui::BeginChild("LicenseText", ImVec2(0, 400), true, ImGuiWindowFlags_HorizontalScrollbar);
-
-                ImGui::TextWrapped(
-                    "Copyright (c) 2026 Óscar Jiménez Benítez, Joel Marin Lluset, Daniel Martínez Ortega\n\n"
-                    "Permission is hereby granted, free of charge, to any person obtaining a copy "
-                    "of this software and associated documentation files (the \"Software\"), to deal "
-                    "in the Software without restriction, including without limitation the rights "
-                    "to use, copy, modify, merge, publish, distribute, sublicense, and/or sell "
-                    "copies of the Software, and to permit persons to whom the Software is "
-                    "furnished to do so, subject to the following conditions:\n\n"
-
-                    "The above copyright notice and this permission notice shall be included in all "
-                    "copies or substantial portions of the Software.\n\n"
-
-                    "THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR "
-                    "IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, "
-                    "FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE "
-                    "AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER "
-                    "LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, "
-                    "OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE "
-                    "SOFTWARE."
-                );
-
-                ImGui::EndChild();
-
-                ImGui::End();
-            }
-
 			// Get the current cursor position and the available content region size for the scene window
             ImVec2 cursorScreenPos = ImGui::GetCursorScreenPos();
             ImVec2 newSceneWindowSize = ImGui::GetContentRegionAvail();
@@ -573,8 +515,8 @@ int main()
 
         if (showDemoWindow) ImGui::ShowDemoWindow();
 
-        config->draw();
-        console->draw();
+		// Draw all the windows managed by the WindowsManagerSystem
+        windowsManager->DrawWindows();
 
         // Render ImGui
         ImGui::Render();

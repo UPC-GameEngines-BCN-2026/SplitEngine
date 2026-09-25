@@ -4,20 +4,23 @@
 #include <vector>
 #include "imgui.h"
 #include "LogEntry.h"
+#include "WindowsManager.h"
 
-class Console {
+class Console : public WindowsManager {
 
     public:
         Console();
+
+        void DrawWindow() override;
+
         void printInfo(std::string text);
         void printWarning(std::string text);
         void printError(std::string text);
         void clearConsole();
-        void draw();
     
     private:
         void addLog(LogEntry log);
-        void showWindow();
+        void ShowWindow();
         void copyLogs();
         void invalidateCache();
         const std::vector<const LogEntry*>& getFilteredLogs();

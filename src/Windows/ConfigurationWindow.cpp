@@ -1,4 +1,6 @@
 #include "ConfigurationWindow.h"
+#include "WindowRegistry.h"
+
 #include <glad/glad.h>
 #include <SDL3/SDL.h>
 
@@ -17,7 +19,13 @@ using Microsoft::WRL::ComPtr;
 
 #endif
 
-void ConfigurationWindow::draw() {
+ConfigurationWindow::ConfigurationWindow()
+{
+	this->name = "Configuration";
+}
+
+void ConfigurationWindow::DrawWindow()
+{
     if (!ImGui::Begin("Configuration")) {
         ImGui::End();
         return;
@@ -199,4 +207,10 @@ void ConfigurationWindow::drawHardwareSpec(const char* label, const char* value,
     if (wrap) ImGui::TextWrapped("%s", value);
     else ImGui::TextUnformatted(value);
     ImGui::PopStyleColor();
+}
+
+// Auto-registration of the ConfigurationWindow in the WindowRegistry
+namespace
+{
+    bool registered = WindowRegistry::Register([]() -> std::unique_ptr<WindowsManager> { return std::make_unique<ConfigurationWindow>(); });
 }
