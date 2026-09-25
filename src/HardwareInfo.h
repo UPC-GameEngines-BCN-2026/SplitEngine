@@ -12,4 +12,8 @@ struct HardwareInfo {
     std::string vramUsage = "";
     std::string vramAvailable = "";
     std::string vramReserved = "";
+    uint64_t vramBudgetBytes = 0;
+    uint64_t vramUsageBytes = 0;
+    uint64_t vramAvailableBytes = 0;
+    uint64_t vramReservedBytes = 0;
 };

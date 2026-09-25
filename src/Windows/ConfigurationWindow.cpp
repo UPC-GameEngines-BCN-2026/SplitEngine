@@ -174,9 +174,92 @@ HardwareInfo ConfigurationWindow::getHardwareInfo() {
         info.vramUsage = bytesToMb(gpuInfo.usageBytes);
         info.vramAvailable = bytesToMb(gpuInfo.availableBytes);
         info.vramReserved  = bytesToMb(gpuInfo.reservedBytes);
+
+        info.vramBudgetBytes = gpuInfo.budgetBytes;
+        info.vramUsageBytes = gpuInfo.usageBytes;
+        info.vramAvailableBytes = gpuInfo.availableBytes;
+        info.vramReservedBytes = gpuInfo.reservedBytes;
     }
     
     return info;
+}
+
+static ImPlotColormap vramColormap = -1;
+
+static void initVRAMColormap()
+{
+    if (vramColormap == -1)
+    {
+        const ImVec4 colors[] = {
+            ImVec4(0.78f, 0.48f, 0.48f, 1.0f), // Usage (RED)
+            ImVec4(0.48f, 0.70f, 0.55f, 1.0f), // Available (GREEN)
+			ImVec4(0.78f, 0.63f, 0.42f, 1.0f)  // Reserved (ORANGE)
+        };
+
+        vramColormap = ImPlot::AddColormap("VRAM", colors, IM_ARRAYSIZE(colors), false);
+    }
+}
+
+static void drawVRAMPieChart(uint64_t vramBudget, uint64_t vramUsage, uint64_t vramAvailable, uint64_t vramReserved) {
+    const char* labels[] = { "Usage", "Available", "Reserved" };
+    const float data[] = { vramUsage / (1024.0 * 1024.0), vramAvailable / (1024.0 * 1024.0), vramReserved / (1024.0 * 1024.0) };
+
+    initVRAMColormap();
+
+    ImPlot::PushColormap(vramColormap);
+
+    if (ImPlot::BeginPlot("VRAM Snapshot", ImVec2(ImGui::GetTextLineHeight() * 32, ImGui::GetTextLineHeight() * 32), ImPlotFlags_Equal | ImPlotFlags_NoMouseText))
+    {
+        ImPlot::SetupAxes(nullptr, nullptr, ImPlotAxisFlags_NoDecorations | ImPlotAxisFlags_NoGridLines, ImPlotAxisFlags_NoDecorations | ImPlotAxisFlags_NoGridLines);
+
+        ImPlot::SetupAxesLimits(0, 1, 0, 1);
+
+        ImPlot::PlotPieChart(labels, data, 3, 0.5f, 0.5f, 0.4f, "%.1f Mb", 0);
+
+        ImPlot::EndPlot();
+    }
+
+    ImPlot::PopColormap();
+}
+
+static std::vector<float> vramTimes;
+static std::vector<float> vramUsageHistory;
+
+static void updateVRAMHistory(float time, float usageMB)
+{
+    constexpr size_t MaxSamples = 8000;
+
+    vramTimes.push_back(time);
+    vramUsageHistory.push_back(usageMB);
+
+    if (vramTimes.size() > MaxSamples) {
+        vramTimes.erase(vramTimes.begin());
+        vramUsageHistory.erase(vramUsageHistory.begin());
+    }
+}
+
+static void drawVRAMPlot(uint64_t vramBudget, uint64_t vramUsage) {
+
+    updateVRAMHistory(ImGui::GetTime(), vramUsage / (1024.0 * 1024.0));
+
+    ImPlot::PushColormap(vramColormap);
+
+    if (ImPlot::BeginPlot("VRAM Usage History", ImVec2(-1, 200), ImPlotFlags_NoMouseText))
+    {
+        const float time = static_cast<float>(ImGui::GetTime());
+
+        ImPlot::SetupAxes("Time (s)", "Usage (MB)");
+
+        ImPlot::SetupAxisLimits(ImAxis_X1, time - 30.0, time, ImGuiCond_Always);
+
+        ImPlot::SetupAxisLimits(ImAxis_Y1, 0, vramBudget / (1024.0 * 1024.0), ImGuiCond_Always);
+
+        ImPlot::PlotLine("Usage", vramTimes.data(), vramUsageHistory.data(), static_cast<int>(vramTimes.size()), ImPlotLineFlags_Shaded);
+
+        ImPlot::EndPlot();
+    }
+
+    ImPlot::PopColormap();
 }
 
 // Draws the hardware tab with CPU, RAM, Caps, GPU and VRAM information.
@@ -199,6 +282,12 @@ void ConfigurationWindow::drawHardwareTab()
         drawHardwareSpec("VRAM Usage", info.vramUsage.c_str());
         drawHardwareSpec("VRAM Available", info.vramAvailable.c_str());
         drawHardwareSpec("VRAM Reserved", info.vramReserved.c_str());
+
+        ImGui::Separator();
+
+        drawVRAMPieChart(info.vramBudgetBytes, info.vramUsageBytes, info.vramAvailableBytes, info.vramReservedBytes);
+        ImGui::SameLine();
+        drawVRAMPlot(info.vramBudgetBytes, info.vramUsageBytes);
 
         ImGui::TreePop();
     }

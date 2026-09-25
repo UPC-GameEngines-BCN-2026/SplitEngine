@@ -96,12 +96,10 @@ void CreateFBO(int width, int height, FrameBufferObject& frameBufferObject, bool
     }
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
-
+    
 int main()
 {
     // Window Resolution
-    const int SCREEN_WIDTH = 1920;
-    const int SCREEN_HEIGHT = 1080;
 
     // Init SDL
     if (!SDL_Init(SDL_INIT_VIDEO))
@@ -149,6 +147,7 @@ int main()
     // IMGUI
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
+    ImPlot::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;     // Enable Keyboard Controls
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;      // Enable Gamepad Controls
@@ -538,6 +537,7 @@ int main()
     // Deinit ImGui
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplSDL3_Shutdown();
+    ImPlot::DestroyContext();
     ImGui::DestroyContext();
 
     // DeInit SDL

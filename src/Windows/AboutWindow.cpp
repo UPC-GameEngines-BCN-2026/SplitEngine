@@ -35,6 +35,7 @@ void AboutWindow::DrawWindow()
         ImGui::BulletText("SDL3 %d", SDL_GetVersion());
         ImGui::BulletText("ImGui %s", ImGui::GetVersion());
         ImGui::BulletText("ImGuizmo 1.89");
+        ImGui::BulletText("ImPlot v0.16");
 
         ImGui::Separator();
 
