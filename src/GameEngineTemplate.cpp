@@ -54,9 +54,6 @@ const char* fragmentShaderSource = "\n"
 "   FragColor = vec4(vertexColor * brightness, 1.0f) + vec4(isOutline, isOutline, isOutline, isOutline);\n"
 "}\0";
 
-#define SCREEN_WIDTH    1280
-#define SCREEN_HEIGHT   720
-
 struct FrameBufferObject
 {
     GLuint FBO_ID = 0;
