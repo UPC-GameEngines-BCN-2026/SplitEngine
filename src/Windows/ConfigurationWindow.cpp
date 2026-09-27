@@ -55,8 +55,75 @@ void ConfigurationWindow::drawApplicationTab()
 
 void ConfigurationWindow::drawWindowTab()
 {
-    if (ImGui::TreeNodeEx("Window", ImGuiTreeNodeFlags_Framed)) {
-        // CONTENT...
+    if (ImGui::TreeNodeEx("Window", ImGuiTreeNodeFlags_Framed))
+    {
+        // Active
+        ImGui::Checkbox("Active", &windowActive); // No sé que se supone que debe de hacer el active pero bueno
+
+        // Icon
+        ImGui::Text("Icon");
+        ImGui::SameLine();
+
+		// Creates a dropdown menu
+		const char* icons[] = { "*default*", "Ns 1", "Ns 2"}; // Creo que esto es para cambiar el icono de la ventana, 
+        // para distinguir entre varias instancias de la aplicación, así que hasta que no lo tenga claro lo dejo así
+        // (esto es lo que he encontrado en internet al menos)
+        if (ImGui::Combo("##Icon", &selectedIcon, icons, IM_ARRAYSIZE(icons)))
+        {
+            if (window && selectedIcon > 0)
+            {
+                static const char* iconPaths[] = { nullptr, "Assets/icon1.bmp", "Assets/icon2.bmp" };
+                if (SDL_Surface* icon = SDL_LoadBMP(iconPaths[selectedIcon]))
+                {
+                    SDL_SetWindowIcon(window, icon);
+                    SDL_DestroySurface(icon);
+                }
+            }
+        }
+
+        // Brightness
+        ImGui::SliderFloat("Brightness", &brightness, 0.0f, 1.0f, "%.3f");
+
+        // Width
+        if (ImGui::SliderInt("Width", &width, 320, 3840))
+        {
+            SDL_SetWindowSize(window, width, height);
+        }
+
+        // Height
+        if (ImGui::SliderInt("Height", &height, 240, 2160))
+        {
+            SDL_SetWindowSize(window, width, height);
+        }
+
+        // Refresh rate
+        if (window)
+        {
+            SDL_DisplayID display = SDL_GetDisplayForWindow(window);
+            if (const SDL_DisplayMode* mode = SDL_GetCurrentDisplayMode(display))
+                refreshRate = (int)mode->refresh_rate;
+        }
+        ImGui::Text("Refresh rate: %d", refreshRate);
+
+        // Fullscreen
+        if (ImGui::Checkbox("Fullscreen", &fullscreen))
+        {
+            SDL_SetWindowFullscreen(window, fullscreen);
+        }
+        ImGui::SameLine();
+
+        // Resizable
+        if (ImGui::Checkbox("Resizable", &resizable))
+        {
+            SDL_SetWindowResizable(window, resizable);
+        }
+
+        // Borderless
+        if (ImGui::Checkbox("Borderless", &borderless))
+        {
+            SDL_SetWindowBordered(window, !borderless);
+        }
+
         ImGui::TreePop();
     }
 }

@@ -39,10 +39,11 @@ const char* fragmentShaderSource = "\n"
 "#version 460 core\n"
 "in vec3 vertexColor;\n"
 "uniform float isOutline;\n"
+"uniform float brightness;\n"
 "out vec4 FragColor;\n"
 "void main()\n"
 "{\n"
-"   FragColor = vec4(vertexColor, 1.0f) + vec4(isOutline, isOutline, isOutline, isOutline);\n"
+"   FragColor = vec4(vertexColor * brightness, 1.0f) + vec4(isOutline, isOutline, isOutline, isOutline);\n"
 "}\0";
 
 struct FrameBufferObject
@@ -117,7 +118,7 @@ int main()
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 
     // Create OpenGL window using SDL
-    SDL_Window* window = SDL_CreateWindow("EnginishGL",
+    SDL_Window* window = SDL_CreateWindow("Split Engine",
         SCREEN_WIDTH, SCREEN_HEIGHT,
         SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE
     );
@@ -231,6 +232,7 @@ int main()
     // Create ModelViewProjection matrix
     GLuint modelViewProjLocation = glGetUniformLocation(shaderProgram, "modelViewProj");
     GLint isOutlineLocation = glGetUniformLocation(shaderProgram, "isOutline");
+    GLint brightnessLocation = glGetUniformLocation(shaderProgram, "brightness");
 
     // Create VAO & VBO & EBO
     GLuint VAO;
@@ -286,6 +288,7 @@ int main()
 	bool showDemoWindow = false;
 
     WindowsManagerSystem* windowsManager = new WindowsManagerSystem();
+    windowsManager->GetWindow("Configuration")->SetWindow(window);
 	SetConsole(windowsManager->GetConsole()); // Set Console to WindowsManagerSystem so that we can use LOG
 
     LOG("OpenGL library loaded");
@@ -382,6 +385,7 @@ int main()
         glUseProgram(shaderProgram);
         glUniformMatrix4fv (modelViewProjLocation, 1, GL_FALSE, glm::value_ptr(modelViewProj));
         glUniform1f(isOutlineLocation, 0.0f);  // set the value
+		glUniform1f(brightnessLocation, windowsManager->GetWindow("Configuration")->GetBrightness()); // Set the brightness value
 
         glBindVertexArray(VAO);
 
@@ -427,7 +431,7 @@ int main()
         }
 
         // Creates the scene window
-        if (ImGui::Begin("Split Engine", nullptr, flags)) 
+        if (ImGui::Begin("Scene", nullptr, flags)) 
         {
             if (ImGui::BeginMainMenuBar())
             {

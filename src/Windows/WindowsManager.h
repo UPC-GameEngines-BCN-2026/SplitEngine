@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <SDL3/SDL.h>
 
 class WindowsManager
 {
@@ -9,6 +10,8 @@ public:
     virtual ~WindowsManager() = default;
 
     virtual void DrawWindow() = 0;
+    virtual void SetWindow(SDL_Window*) {};
+    virtual float GetBrightness() const { return 1.0f; }
 
 public:
     bool showWindow = true;
