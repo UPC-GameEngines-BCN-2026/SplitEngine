@@ -1,4 +1,6 @@
 ﻿#include <iostream>
+#include <sstream>
+#include <iomanip>
 
 // OpenGL
 #include <glad/glad.h>
@@ -21,6 +23,12 @@
 #include "Windows/Console.h"
 #include <Windows/AboutWindow.h>
 #include <Windows/WindowsManagerSystem.h>
+#include "Windows/Config.h"
+
+#include "Utility/Timer.h"
+#include "Utility/PerfTimer.h"
+
+
 
 // Setup VS and PS in GLSL
 const char* vertexShaderSource = "\n"
@@ -44,6 +52,9 @@ const char* fragmentShaderSource = "\n"
 "{\n"
 "   FragColor = vec4(vertexColor, 1.0f) + vec4(isOutline, isOutline, isOutline, isOutline);\n"
 "}\0";
+
+#define SCREEN_WIDTH    1280
+#define SCREEN_HEIGHT   720
 
 struct FrameBufferObject
 {
@@ -292,6 +303,10 @@ int main()
     LOG_WARNING("SDL3 library loaded is outdated");
     LOG_ERROR("GLM library could not load");
 
+    PerfTimer frameTime = PerfTimer();
+    PerfTimer lastSecFrameTime = PerfTimer();
+    int lastSecFrameCount = 0;
+
     while (isRunning)
     {
         // INPUT
@@ -332,7 +347,10 @@ int main()
         SDL_Time currentTime;
         SDL_GetCurrentTime(&currentTime);
 
-        const float dt = (currentTime - prevTime) / 1000000000.0f;
+        double currentDt = frameTime.ReadMs(); //Get Delta Time
+        float maxFrameDuration = 1000.0f / targetFrameRate;
+        dt = (float)frameTime.ReadMs();
+
         rotation += SPEED * dt;
         prevTime = currentTime;
 
@@ -525,7 +543,23 @@ int main()
         SDL_GL_SwapWindow(window);
 
         // FRAME CONTROL
-        // [...]
+        //Cap the framerate
+        if (targetFrameRate > 0 && currentDt < maxFrameDuration) {
+            Uint32 delay = (Uint32)(maxFrameDuration - currentDt);
+            PerfTimer delayTimer = PerfTimer();
+            SDL_Delay(delay);  
+        }
+
+        lastSecFrameCount++;
+
+        //Updates current FPS every second
+        if (lastSecFrameTime.ReadMs() > 1000) {
+            lastSecFrameTime.Start();
+            fps_log.push_back(lastSecFrameCount);
+            currentFPS = lastSecFrameCount;
+            LOG("%d", lastSecFrameCount);
+            lastSecFrameCount = 0;
+        }
     }
 
     // Delete VAO, VBO and shader program
