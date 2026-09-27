@@ -16,4 +16,10 @@ struct HardwareInfo {
     uint64_t vramUsageBytes = 0;
     uint64_t vramAvailableBytes = 0;
     uint64_t vramReservedBytes = 0;
+    std::string cpuUsagePercentageStr = "";
+    std::string totalRamAvailableStr = "";
+    std::string ramUsageStr = "";
+    float cpuUsagePercentage = 0.f;
+    uint64_t totalRamAvailable = 0;
+    uint64_t ramUsage = 0;
 };
