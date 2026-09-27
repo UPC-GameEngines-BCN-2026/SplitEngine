@@ -100,6 +100,8 @@ void CreateFBO(int width, int height, FrameBufferObject& frameBufferObject, bool
 int main()
 {
     // Window Resolution
+    const int SCREEN_WIDTH = 1920;
+    const int SCREEN_HEIGHT = 1080;
 
     // Init SDL
     if (!SDL_Init(SDL_INIT_VIDEO))
