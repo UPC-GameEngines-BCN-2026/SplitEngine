@@ -305,12 +305,13 @@ int main()
     LOG_WARNING("SDL3 library loaded is outdated");
     LOG_ERROR("GLM library could not load");
 
-    PerfTimer frameTime = PerfTimer();
-    PerfTimer lastSecFrameTime = PerfTimer();
+    //Initialize time and counter for framerate operations
+    int initialTime = SDL_GetTicks();
     int lastSecFrameCount = 0;
 
     while (isRunning)
     {
+        int frameTime = SDL_GetTicks();
         // INPUT
         // SDL EVENTS
         SDL_Event event;
@@ -349,11 +350,7 @@ int main()
         SDL_Time currentTime;
         SDL_GetCurrentTime(&currentTime);
 
-        double currentDt = frameTime.ReadMs(); //Get Delta Time
-        float maxFrameDuration = 1000.0f / targetFrameRate;
-        dt = (float)frameTime.ReadMs();
-
-        rotation += SPEED * dt;
+        rotation += SPEED * 1;
         prevTime = currentTime;
 
         // Clear screen color
@@ -547,22 +544,33 @@ int main()
 
         // FRAME CONTROL
         //Cap the framerate
-        if (targetFrameRate > 0 && currentDt < maxFrameDuration) {
-            Uint32 delay = (Uint32)(maxFrameDuration - currentDt);
-            PerfTimer delayTimer = PerfTimer();
-            SDL_Delay(delay);  
-        }
+        double currentDt = SDL_GetTicks()-frameTime; //Get Delta Time
+        float maxFrameDuration = 1000.0f / Config::targetFrameRate;
 
         lastSecFrameCount++;
 
+
+        if (Config::targetFrameRate > 0 && currentDt < maxFrameDuration) {
+            Uint32 delay = (Uint32)(maxFrameDuration - currentDt);
+            SDL_Delay(delay);  
+        }
+
+        Config::dt = SDL_GetTicks() - frameTime;
+
         //Updates current FPS every second
-        if (lastSecFrameTime.ReadMs() > 1000) {
-            lastSecFrameTime.Start();
-            fps_log.push_back(lastSecFrameCount);
-            currentFPS = lastSecFrameCount;
-            LOG("%d", lastSecFrameCount);
+        LOG("%d", SDL_GetTicks() - initialTime);
+        if ((SDL_GetTicks() - initialTime) > 1000) {
+            initialTime = SDL_GetTicks();
+           /* if (Config::fps_log.size() == 20) {
+                Config::fps_log.erase(Config::fps_log.begin());
+                Config::ms_log.erase(Config::ms_log.begin());
+            }*/
+            Config::fps_log.push_back(lastSecFrameCount);
+            Config::ms_log.push_back(Config::dt);
+            Config::currentFPS = lastSecFrameCount;
             lastSecFrameCount = 0;
         }
+        
     }
 
     // Delete VAO, VBO and shader program

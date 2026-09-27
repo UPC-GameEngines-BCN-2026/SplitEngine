@@ -1,10 +1,13 @@
 #pragma once
 #include <vector>
 
-namespace {
-	int targetFrameRate = 60;
-	std::vector<float> fps_log(25, 30);
-	std::vector<float> ms_log(25, 30);
-	float dt;
-	int currentFPS;
-}
+class Config {
+public:
+
+	Config() {}
+	inline static int targetFrameRate = 60;
+	inline static std::vector<float> fps_log;
+	inline static std::vector<float> ms_log;
+	inline static float dt;
+	inline static int currentFPS;
+};

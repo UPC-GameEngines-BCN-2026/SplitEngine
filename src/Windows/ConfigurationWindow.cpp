@@ -57,18 +57,24 @@ void ConfigurationWindow::drawApplicationTab()
         ImGui::Button("UPC CITM"); ImGui::SameLine();
         ImGui::Text("Organization");
 
-        ImGui::SliderInt("Max FPS", &targetFrameRate, 0, 144);
-        if (targetFrameRate ==0) ImGui::Text("Limit Framerate: None");
-        else ImGui::Text("Limit Framerate: %d", targetFrameRate);
-
-        ImGui::Text("Current Framerate %d", currentFPS);
-        
+        ImGui::SliderInt("Max FPS", &Config::targetFrameRate, 24, 144);
+        static bool unlockFPS = false;
+        ImGui::Checkbox("Unlock FPS", &unlockFPS);
+        if (unlockFPS) {
+            Config::targetFrameRate = 0;
+            ImGui::Text("Limit Framerate: None");
+        }
+        else ImGui::Text("Limit Framerate: %d", Config::targetFrameRate);
        
+        if (Config::fps_log.size() == 0) {
+            ImGui::TreePop();
+            return;
+        }
         char title[25];
-        sprintf_s(title, 25, "Framerate%.1f", fps_log[fps_log.size() - 1]);
-        ImGui::PlotHistogram("##framerate", &fps_log[0], fps_log.size(), 0, title, 0.0f, 100.0f, ImVec2(310, 100));
-        sprintf_s(title, 25, "Milliseconds%.1f", ms_log[fps_log.size() - 1]);
-        ImGui::PlotHistogram("##milliseconds", &ms_log[0], ms_log.size(), 0, title, 0.0f, 40.0f, ImVec2(310, 100));
+        sprintf_s(title, 25, "Framerate%.1f", Config::fps_log[Config::fps_log.size() - 1]);
+        ImGui::PlotHistogram("##framerate", &Config::fps_log[0], Config::fps_log.size(), 0, title, 0.0f, 100.0f, ImVec2(310, 100));
+        sprintf_s(title, 25, "Milliseconds%.1f", Config::ms_log[Config::fps_log.size() - 1]);
+        ImGui::PlotHistogram("##milliseconds", &Config::ms_log[0], Config::ms_log.size(), 0, title, 0.0f, 40.0f, ImVec2(310, 100));
 
         ImGui::TreePop();
     }
