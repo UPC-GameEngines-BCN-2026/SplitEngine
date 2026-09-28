@@ -28,8 +28,7 @@
 
 #include "Utility/Timer.h"
 #include "Utility/PerfTimer.h"
-
-
+#include <Camera.h>
 
 // Setup VS and PS in GLSL
 const char* vertexShaderSource = "\n"
@@ -236,6 +235,8 @@ int main()
         6, 7, 4,
     };
 
+    Camera* camera = new Camera();
+
     // View Matrix
     glm::vec3 position(0.0f, 0.0f, -5.0f);
     glm::vec3 forward(0.0f, 0.0f, 1.0f);
@@ -348,6 +349,7 @@ int main()
             if (keys[SDL_SCANCODE_W]) LOG_WARNING("This is a warning log example");
             if (keys[SDL_SCANCODE_E]) LOG_ERROR("This is an error log example");
         }*/
+        camera->GatherCameraInput();
 
         // UPDATE
         // Model Matrix
