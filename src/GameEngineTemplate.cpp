@@ -21,6 +21,12 @@
 #include "Windows/Console.h"
 #include <Windows/AboutWindow.h>
 #include <Windows/WindowsManagerSystem.h>
+#include "Windows/Config.h"
+
+#include "Utility/Timer.h"
+#include "Utility/PerfTimer.h"
+
+#include "Utility/Json.h"
 
 // Setup VS and PS in GLSL
 const char* vertexShaderSource = "\n"
@@ -291,6 +297,16 @@ int main()
     LOG_ERROR("Glad library could not load");
     LOG_WARNING("SDL3 library loaded is outdated");
     LOG_ERROR("GLM library could not load");
+
+    //Initialize time and counter for framerate operations
+    PerfTimer initialTime = PerfTimer();
+    int lastSecFrameCount = 0;
+    
+    Config c1 = Config();
+    c1.targetFrameRate = 123;
+    Json::Save("Data/test.json", c1);
+    Config c2 = Json::Load<Config>("Data/test.json");
+    LOG(std::to_string(c2.targetFrameRate).c_str());
 
     while (isRunning)
     {
