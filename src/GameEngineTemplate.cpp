@@ -13,6 +13,7 @@
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_opengl3.h"
+#include "imgui_internal.h"
 
 #include "ImGuizmo.h"
 
@@ -93,7 +94,7 @@ void CreateFBO(int width, int height, FrameBufferObject& frameBufferObject, bool
     glBindFramebuffer(GL_FRAMEBUFFER, frameBufferObject.FBO_ID);
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
     {
-        LOG("Frame buffer incomplete");
+        LOG_ERROR("Frame buffer incomplete");
     }
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
@@ -118,10 +119,21 @@ int main()
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 
     // Create OpenGL window using SDL
-    SDL_Window* window = SDL_CreateWindow("Split Engine",
-        SCREEN_WIDTH, SCREEN_HEIGHT,
-        SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE
-    );
+    SDL_WindowFlags flags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_MAXIMIZED;
+    SDL_Window* window = SDL_CreateWindow("Split Engine", SCREEN_WIDTH, SCREEN_HEIGHT, flags);
+
+    WindowsManagerSystem* windowsManager = new WindowsManagerSystem();
+    windowsManager->GetWindow("Configuration")->SetWindow(window);
+    SetConsole(windowsManager->GetConsole()); // Set Console to WindowsManagerSystem so that we can use LOG
+
+    const char* iconPath = "Assets/EngineIcon.bmp";
+    SDL_Surface* iconSurface = SDL_LoadBMP(iconPath);
+    if (iconSurface == nullptr) LOG_WARNING("Engine Icon not found in %s", iconPath);
+    else
+    {
+        SDL_SetWindowIcon(window, iconSurface);
+        SDL_DestroySurface(iconSurface);
+    }
 
     // Early out if window not valid
     if (window == nullptr)
@@ -154,6 +166,7 @@ int main()
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;     // Enable Keyboard Controls
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;      // Enable Gamepad Controls
+    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;         // Enable Docking
 
     // Setup Platform/Renderer backends
     ImGui_ImplSDL3_InitForOpenGL(window, glContext);
@@ -287,15 +300,11 @@ int main()
 
 	bool showDemoWindow = false;
 
-    WindowsManagerSystem* windowsManager = new WindowsManagerSystem();
-    windowsManager->GetWindow("Configuration")->SetWindow(window);
-	SetConsole(windowsManager->GetConsole()); // Set Console to WindowsManagerSystem so that we can use LOG
-
-    LOG("OpenGL library loaded");
-    LOG("ImGui library loaded");
-    LOG_ERROR("Glad library could not load");
-    LOG_WARNING("SDL3 library loaded is outdated");
-    LOG_ERROR("GLM library could not load");
+    //LOG("OpenGL library loaded");
+    //LOG("ImGui library loaded");
+    //LOG_ERROR("Glad library could not load");
+    //LOG_WARNING("SDL3 library loaded is outdated");
+    //LOG_ERROR("GLM library could not load");
 
     while (isRunning)
     {
@@ -320,12 +329,12 @@ int main()
         // SDL KEYS
         int numKeys;
         const bool* keys = SDL_GetKeyboardState(&numKeys);
-        if (keys[SDL_SCANCODE_LSHIFT])
+        /*if (keys[SDL_SCANCODE_LSHIFT])
         {
             if (keys[SDL_SCANCODE_Q]) LOG("This is an info log example");
             if (keys[SDL_SCANCODE_W]) LOG_WARNING("This is a warning log example");
             if (keys[SDL_SCANCODE_E]) LOG_ERROR("This is an error log example");
-        }
+        }*/
 
         // UPDATE
         // Model Matrix
@@ -430,6 +439,33 @@ int main()
             flags |= ImGuiWindowFlags_NoMove;
         }
 
+        ImGuiID dockspace_id = ImGui::GetID("Default Dockspace");
+        ImGuiViewport* viewport = ImGui::GetMainViewport();
+
+        // Create settings
+        if (ImGui::DockBuilderGetNode(dockspace_id) == nullptr)
+        {
+            ImGui::DockBuilderAddNode(dockspace_id, ImGuiDockNodeFlags_DockSpace);
+            ImGui::DockBuilderSetNodeSize(dockspace_id, viewport->Size);
+
+            ImGuiID dock_id_left = 0;
+            ImGuiID dock_id_main = dockspace_id;
+
+            ImGui::DockBuilderSplitNode(dock_id_main, ImGuiDir_Left, 0.20f, &dock_id_left, &dock_id_main);
+
+            ImGuiID dock_id_left_top = 0;
+            ImGuiID dock_id_left_bottom = 0;
+
+            ImGui::DockBuilderSplitNode(dock_id_left, ImGuiDir_Up, 0.50f, &dock_id_left_top, &dock_id_left_bottom);
+            ImGui::DockBuilderDockWindow("Game", dock_id_main);
+            ImGui::DockBuilderDockWindow("Properties", dock_id_left_top);
+            ImGui::DockBuilderDockWindow("Scene", dock_id_left_bottom);
+            ImGui::DockBuilderFinish(dockspace_id);
+        }
+
+        // Submit dockspace
+        ImGui::DockSpaceOverViewport(dockspace_id, viewport, ImGuiDockNodeFlags_PassthruCentralNode);
+
         // Creates the scene window
         if (ImGui::Begin("Scene", nullptr, flags)) 
         {
@@ -470,28 +506,6 @@ int main()
                     }
 
                     ImGui::EndMenu();
-                }
-
-                // Creation of Minimize - Maximize - Close buttons
-                ImGui::SameLine(SCREEN_WIDTH - 158);
-
-                if (ImGui::Button("-", { menuBarButtonsSize }))
-                {
-                    LOG("Minimize button");
-                }
-
-                ImGui::SameLine(SCREEN_WIDTH - 108);
-
-                if (ImGui::Button("M", { menuBarButtonsSize }))
-                {
-                    LOG("Maximize button");
-                }
-
-                ImGui::SameLine(SCREEN_WIDTH - 58);
-
-                if (ImGui::Button("X", { menuBarButtonsSize }))
-                {
-                    isRunning = false;
                 }
 
                 ImGui::EndMainMenuBar();
