@@ -57,14 +57,18 @@ void ConfigurationWindow::drawApplicationTab()
         ImGui::Button("UPC CITM"); ImGui::SameLine();
         ImGui::Text("Organization");
 
-        ImGui::SliderInt("Max FPS", &Config::targetFrameRate, 24, 144);
+        static int targetFrameRate;
+        ImGui::SliderInt("Max FPS", &targetFrameRate, 24, 144);
         static bool unlockFPS = false;
         ImGui::Checkbox("Unlock FPS", &unlockFPS);
         if (unlockFPS) {
             Config::targetFrameRate = 0;
             ImGui::Text("Limit Framerate: None");
         }
-        else ImGui::Text("Limit Framerate: %d", Config::targetFrameRate);
+        else {
+            ImGui::Text("Limit Framerate: %d", targetFrameRate);
+            Config::targetFrameRate = targetFrameRate;
+        }
        
         if (Config::fps_log.size() == 0) {
             ImGui::TreePop();
