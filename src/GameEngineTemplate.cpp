@@ -237,20 +237,6 @@ int main()
 
     Camera* camera = new Camera();
 
-    // View Matrix
-    glm::vec3 position(0.0f, 0.0f, -5.0f);
-    glm::vec3 forward(0.0f, 0.0f, 1.0f);
-    glm::vec3 up(0.0f, 1.0f, 0.0f);
-    glm::mat4 viewMatrix = glm::lookAt(position             // Camera Position
-                                     , position + forward   // Target Position
-                                     , up);                 // Up Vector
-    // Projection Matrix
-    const float FOV = 45.0f;
-    const float NEAR_PLANE = 0.1f;
-    const float FAR_PLANE = 100.0f;
-    glm::mat4 projectionMatrix = glm::perspective(glm::radians(FOV), static_cast<float>(SCREEN_WIDTH) / static_cast<float>(SCREEN_HEIGHT), NEAR_PLANE, FAR_PLANE);
-
-
     // Create ModelViewProjection matrix
     GLuint modelViewProjLocation = glGetUniformLocation(shaderProgram, "modelViewProj");
     GLint isOutlineLocation = glGetUniformLocation(shaderProgram, "isOutline");
@@ -302,18 +288,16 @@ int main()
     CreateFBO(SCREEN_WIDTH, SCREEN_HEIGHT, frameBufferObject, false);
     ImVec2 sceneWindowSize(SCREEN_WIDTH, SCREEN_HEIGHT);
 
+	// View and Projection matrices
+    glm::mat4 viewMatrix = camera->GetViewMatrix();
+    glm::mat4 projectionMatrix = camera->GetProjectionMatrix(sceneWindowSize.x / sceneWindowSize.y);
+
     const ImVec2 menuBarButtonsSize = { 50,20 };
 
     bool shouldRefreshSceneWindow = false;
     bool isRunning = true;
 
 	bool showDemoWindow = false;
-
-    //LOG("OpenGL library loaded");
-    //LOG("ImGui library loaded");
-    //LOG_ERROR("Glad library could not load");
-    //LOG_WARNING("SDL3 library loaded is outdated");
-    //LOG_ERROR("GLM library could not load");
 
     //Initialize time and counter for framerate operations
     PerfTimer initialTime = PerfTimer();
@@ -329,9 +313,7 @@ int main()
         {
             ImGui_ImplSDL3_ProcessEvent(&event);
             if (event.type == SDL_EVENT_QUIT)
-            {
-                isRunning = false;
-            }
+            { isRunning = false; }
 
             if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_RIGHT)
             {}
@@ -349,12 +331,12 @@ int main()
             if (keys[SDL_SCANCODE_W]) LOG_WARNING("This is a warning log example");
             if (keys[SDL_SCANCODE_E]) LOG_ERROR("This is an error log example");
         }*/
-        camera->GatherCameraInput();
 
         // UPDATE
         // Model Matrix
         glm::mat4 modelMatrix(1.0f);
         modelMatrix = glm::rotate(modelMatrix, glm::radians(rotation), glm::vec3(0.0f, 1.0f, 0.0f));
+
         glm::mat4 modelViewProj = projectionMatrix * viewMatrix * modelMatrix;
 
         // Perform Rotation
@@ -483,6 +465,19 @@ int main()
         // Creates the scene window
         if (ImGui::Begin("Scene", nullptr, flags)) 
         {
+            // Get the current scene size
+            ImVec2 newSceneWindowSize = ImGui::GetContentRegionAvail();
+            sceneWindowSize = newSceneWindowSize;
+
+            // Update camera only when interacting with Scene
+            if (ImGui::IsWindowHovered()) camera->Update(Config::dt);
+
+            // Update camera matrices
+            viewMatrix = camera->GetViewMatrix();
+
+            float aspectRatio = sceneWindowSize.x / sceneWindowSize.y;
+            projectionMatrix = camera->GetProjectionMatrix(aspectRatio);
+
             if (ImGui::BeginMainMenuBar())
             {
                 // Creation of the header menu buttons
@@ -528,7 +523,6 @@ int main()
 
 			// Get the current cursor position and the available content region size for the scene window
             ImVec2 cursorScreenPos = ImGui::GetCursorScreenPos();
-            ImVec2 newSceneWindowSize = ImGui::GetContentRegionAvail();
 
             shouldRefreshSceneWindow = (newSceneWindowSize.x != sceneWindowSize.x || newSceneWindowSize.y != sceneWindowSize.y);
             sceneWindowSize = newSceneWindowSize;
