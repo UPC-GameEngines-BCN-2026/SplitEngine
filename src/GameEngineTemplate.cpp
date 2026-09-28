@@ -279,8 +279,8 @@ int main()
     glEnable(GL_DEPTH_TEST);
 
     // Rotate the cube over time
-    SDL_Time prevTime;
-    SDL_GetCurrentTime(&prevTime);
+    /*SDL_Time prevTime;
+    SDL_GetCurrentTime(&prevTime);*/
     float rotation = 0.0f;
     const float SPEED = 100.0f;
 
@@ -306,12 +306,12 @@ int main()
     LOG_ERROR("GLM library could not load");
 
     //Initialize time and counter for framerate operations
-    int initialTime = SDL_GetTicks();
+    PerfTimer initialTime = PerfTimer();
     int lastSecFrameCount = 0;
 
     while (isRunning)
     {
-        int frameTime = SDL_GetTicks();
+        PerfTimer frameTime = PerfTimer();
         // INPUT
         // SDL EVENTS
         SDL_Event event;
@@ -347,11 +347,11 @@ int main()
         glm::mat4 modelViewProj = projectionMatrix * viewMatrix * modelMatrix;
 
         // Perform Rotation
-        SDL_Time currentTime;
-        SDL_GetCurrentTime(&currentTime);
-
-        rotation += SPEED * 1;
-        prevTime = currentTime;
+ /*       SDL_Time currentTime;
+        SDL_GetCurrentTime(&currentTime);*/
+;
+        rotation += SPEED * Config::dt/1000;
+        /*prevTime = currentTime;*/
 
         // Clear screen color
         glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
@@ -544,7 +544,7 @@ int main()
 
         // FRAME CONTROL
         //Cap the framerate
-        double currentDt = SDL_GetTicks()-frameTime; //Get Delta Time
+        double currentDt = frameTime.ReadMs(); //Get Delta Time
         float maxFrameDuration = 1000.0f / Config::targetFrameRate;
 
         lastSecFrameCount++;
@@ -555,18 +555,19 @@ int main()
             SDL_Delay(delay);  
         }
 
-        Config::dt = SDL_GetTicks() - frameTime;
+        Config::dt = frameTime.ReadMs(); //Delta Time of current frame
+        if (Config::ms_log.size() == 30) {
+            Config::ms_log.erase(Config::ms_log.begin());
+        }
+        Config::ms_log.push_back(Config::dt);
 
         //Updates current FPS every second
-        LOG("%d", SDL_GetTicks() - initialTime);
-        if ((SDL_GetTicks() - initialTime) > 1000) {
-            initialTime = SDL_GetTicks();
-           /* if (Config::fps_log.size() == 20) {
+        if ((initialTime.ReadMs()) > 1000) {
+            initialTime.Start();
+            if (Config::fps_log.size() == 30) {
                 Config::fps_log.erase(Config::fps_log.begin());
-                Config::ms_log.erase(Config::ms_log.begin());
-            }*/
+            }
             Config::fps_log.push_back(lastSecFrameCount);
-            Config::ms_log.push_back(Config::dt);
             Config::currentFPS = lastSecFrameCount;
             lastSecFrameCount = 0;
         }
