@@ -1,4 +1,6 @@
 ﻿#include <iostream>
+#include <sstream>
+#include <iomanip>
 
 // OpenGL
 #include <glad/glad.h>
@@ -45,10 +47,11 @@ const char* fragmentShaderSource = "\n"
 "#version 460 core\n"
 "in vec3 vertexColor;\n"
 "uniform float isOutline;\n"
+"uniform float brightness;\n"
 "out vec4 FragColor;\n"
 "void main()\n"
 "{\n"
-"   FragColor = vec4(vertexColor, 1.0f) + vec4(isOutline, isOutline, isOutline, isOutline);\n"
+"   FragColor = vec4(vertexColor * brightness, 1.0f) + vec4(isOutline, isOutline, isOutline, isOutline);\n"
 "}\0";
 
 struct FrameBufferObject
@@ -106,6 +109,8 @@ void CreateFBO(int width, int height, FrameBufferObject& frameBufferObject, bool
 int main()
 {
     // Window Resolution
+    const int SCREEN_WIDTH = 1920;
+    const int SCREEN_HEIGHT = 1080;
 
     // Init SDL
     if (!SDL_Init(SDL_INIT_VIDEO))
@@ -121,7 +126,7 @@ int main()
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 
     // Create OpenGL window using SDL
-    SDL_Window* window = SDL_CreateWindow("EnginishGL",
+    SDL_Window* window = SDL_CreateWindow("Split Engine",
         SCREEN_WIDTH, SCREEN_HEIGHT,
         SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE
     );
@@ -235,6 +240,7 @@ int main()
     // Create ModelViewProjection matrix
     GLuint modelViewProjLocation = glGetUniformLocation(shaderProgram, "modelViewProj");
     GLint isOutlineLocation = glGetUniformLocation(shaderProgram, "isOutline");
+    GLint brightnessLocation = glGetUniformLocation(shaderProgram, "brightness");
 
     // Create VAO & VBO & EBO
     GLuint VAO;
@@ -273,8 +279,8 @@ int main()
     glEnable(GL_DEPTH_TEST);
 
     // Rotate the cube over time
-    SDL_Time prevTime;
-    SDL_GetCurrentTime(&prevTime);
+    /*SDL_Time prevTime;
+    SDL_GetCurrentTime(&prevTime);*/
     float rotation = 0.0f;
     const float SPEED = 100.0f;
 
@@ -290,6 +296,7 @@ int main()
 	bool showDemoWindow = false;
 
     WindowsManagerSystem* windowsManager = new WindowsManagerSystem();
+    windowsManager->GetWindow("Configuration")->SetWindow(window);
 	SetConsole(windowsManager->GetConsole()); // Set Console to WindowsManagerSystem so that we can use LOG
 
     LOG("OpenGL library loaded");
@@ -310,6 +317,7 @@ int main()
 
     while (isRunning)
     {
+        PerfTimer frameTime = PerfTimer();
         // INPUT
         // SDL EVENTS
         SDL_Event event;
@@ -345,12 +353,11 @@ int main()
         glm::mat4 modelViewProj = projectionMatrix * viewMatrix * modelMatrix;
 
         // Perform Rotation
-        SDL_Time currentTime;
-        SDL_GetCurrentTime(&currentTime);
-
-        const float dt = (currentTime - prevTime) / 1000000000.0f;
-        rotation += SPEED * dt;
-        prevTime = currentTime;
+ /*       SDL_Time currentTime;
+        SDL_GetCurrentTime(&currentTime);*/
+;
+        rotation += SPEED * Config::dt/1000;
+        /*prevTime = currentTime;*/
 
         // Clear screen color
         glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
@@ -396,6 +403,7 @@ int main()
         glUseProgram(shaderProgram);
         glUniformMatrix4fv (modelViewProjLocation, 1, GL_FALSE, glm::value_ptr(modelViewProj));
         glUniform1f(isOutlineLocation, 0.0f);  // set the value
+		glUniform1f(brightnessLocation, windowsManager->GetWindow("Configuration")->GetBrightness()); // Set the brightness value
 
         glBindVertexArray(VAO);
 
@@ -441,7 +449,7 @@ int main()
         }
 
         // Creates the scene window
-        if (ImGui::Begin("Split Engine", nullptr, flags)) 
+        if (ImGui::Begin("Scene", nullptr, flags)) 
         {
             if (ImGui::BeginMainMenuBar())
             {
@@ -541,7 +549,35 @@ int main()
         SDL_GL_SwapWindow(window);
 
         // FRAME CONTROL
-        // [...]
+        //Cap the framerate
+        double currentDt = frameTime.ReadMs(); //Get Delta Time
+        float maxFrameDuration = 1000.0f / Config::targetFrameRate;
+
+        lastSecFrameCount++;
+
+
+        if (Config::targetFrameRate > 0 && currentDt < maxFrameDuration) {
+            Uint32 delay = (Uint32)(maxFrameDuration - currentDt);
+            SDL_Delay(delay);  
+        }
+
+        Config::dt = frameTime.ReadMs(); //Delta Time of current frame
+        if (Config::ms_log.size() == 30) {
+            Config::ms_log.erase(Config::ms_log.begin());
+        }
+        Config::ms_log.push_back(Config::dt);
+
+        //Updates current FPS every second
+        if ((initialTime.ReadMs()) > 1000) {
+            initialTime.Start();
+            if (Config::fps_log.size() == 30) {
+                Config::fps_log.erase(Config::fps_log.begin());
+            }
+            Config::fps_log.push_back(lastSecFrameCount);
+            Config::currentFPS = lastSecFrameCount;
+            lastSecFrameCount = 0;
+        }
+        
     }
 
     // Delete VAO, VBO and shader program
