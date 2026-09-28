@@ -1,4 +1,6 @@
 ﻿#include <iostream>
+#include <sstream>
+#include <iomanip>
 
 // OpenGL
 #include <glad/glad.h>
@@ -22,6 +24,12 @@
 #include "Windows/Console.h"
 #include <Windows/AboutWindow.h>
 #include <Windows/WindowsManagerSystem.h>
+#include "Windows/Config.h"
+
+#include "Utility/Timer.h"
+#include "Utility/PerfTimer.h"
+
+
 
 // Setup VS and PS in GLSL
 const char* vertexShaderSource = "\n"
@@ -284,8 +292,8 @@ int main()
     glEnable(GL_DEPTH_TEST);
 
     // Rotate the cube over time
-    SDL_Time prevTime;
-    SDL_GetCurrentTime(&prevTime);
+    /*SDL_Time prevTime;
+    SDL_GetCurrentTime(&prevTime);*/
     float rotation = 0.0f;
     const float SPEED = 100.0f;
 
@@ -306,8 +314,13 @@ int main()
     //LOG_WARNING("SDL3 library loaded is outdated");
     //LOG_ERROR("GLM library could not load");
 
+    //Initialize time and counter for framerate operations
+    PerfTimer initialTime = PerfTimer();
+    int lastSecFrameCount = 0;
+
     while (isRunning)
     {
+        PerfTimer frameTime = PerfTimer();
         // INPUT
         // SDL EVENTS
         SDL_Event event;
@@ -343,12 +356,11 @@ int main()
         glm::mat4 modelViewProj = projectionMatrix * viewMatrix * modelMatrix;
 
         // Perform Rotation
-        SDL_Time currentTime;
-        SDL_GetCurrentTime(&currentTime);
-
-        const float dt = (currentTime - prevTime) / 1000000000.0f;
-        rotation += SPEED * dt;
-        prevTime = currentTime;
+ /*       SDL_Time currentTime;
+        SDL_GetCurrentTime(&currentTime);*/
+;
+        rotation += SPEED * Config::dt/1000;
+        /*prevTime = currentTime;*/
 
         // Clear screen color
         glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
@@ -545,7 +557,35 @@ int main()
         SDL_GL_SwapWindow(window);
 
         // FRAME CONTROL
-        // [...]
+        //Cap the framerate
+        double currentDt = frameTime.ReadMs(); //Get Delta Time
+        float maxFrameDuration = 1000.0f / Config::targetFrameRate;
+
+        lastSecFrameCount++;
+
+
+        if (Config::targetFrameRate > 0 && currentDt < maxFrameDuration) {
+            Uint32 delay = (Uint32)(maxFrameDuration - currentDt);
+            SDL_Delay(delay);  
+        }
+
+        Config::dt = frameTime.ReadMs(); //Delta Time of current frame
+        if (Config::ms_log.size() == 30) {
+            Config::ms_log.erase(Config::ms_log.begin());
+        }
+        Config::ms_log.push_back(Config::dt);
+
+        //Updates current FPS every second
+        if ((initialTime.ReadMs()) > 1000) {
+            initialTime.Start();
+            if (Config::fps_log.size() == 30) {
+                Config::fps_log.erase(Config::fps_log.begin());
+            }
+            Config::fps_log.push_back(lastSecFrameCount);
+            Config::currentFPS = lastSecFrameCount;
+            lastSecFrameCount = 0;
+        }
+        
     }
 
     // Delete VAO, VBO and shader program
