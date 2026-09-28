@@ -78,7 +78,7 @@ void ConfigurationWindow::drawApplicationTab()
         sprintf_s(title, 25, "Framerate%.1f", Config::fps_log[Config::fps_log.size() - 1]);
         ImGui::PlotHistogram("##framerate", &Config::fps_log[0], Config::fps_log.size(), 0, title, 0.0f, 100.0f, ImVec2(310, 100));
         sprintf_s(title, 25, "Milliseconds%.1f", Config::ms_log[Config::fps_log.size() - 1]);
-        ImGui::PlotHistogram("##milliseconds", &Config::ms_log[0], Config::ms_log.size(), 0, title, 0.0f, 40.0f, ImVec2(310, 100));
+        ImGui::PlotHistogram("##milliseconds", &Config::ms_log[0], Config::ms_log.size(), 0, title, 0.0f, 44.0f, ImVec2(310, 100));
 
         ImGui::TreePop();
     }
