@@ -11,8 +11,9 @@
       ]
     },
     "imguizmo",
+    "implot",
     "opengl",
     "sdl3",
-    "implot"
+    "nlohmann-json"
   ]
 }

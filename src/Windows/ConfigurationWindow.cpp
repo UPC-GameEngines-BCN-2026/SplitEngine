@@ -57,7 +57,7 @@ void ConfigurationWindow::drawApplicationTab()
         ImGui::Button("UPC CITM"); ImGui::SameLine();
         ImGui::Text("Organization");
 
-        static int targetFrameRate;
+        static int targetFrameRate = 60;
         ImGui::SliderInt("Max FPS", &targetFrameRate, 24, 240);
         static bool unlockFPS = false;
         ImGui::Checkbox("Unlock FPS", &unlockFPS);
@@ -89,7 +89,7 @@ void ConfigurationWindow::drawWindowTab()
     if (ImGui::TreeNodeEx("Window", ImGuiTreeNodeFlags_Framed))
     {
         // Active
-        ImGui::Checkbox("Active", &windowActive); // No sé que se supone que debe de hacer el active pero bueno
+        ImGui::Checkbox("Active", &windowActive); // No sï¿½ que se supone que debe de hacer el active pero bueno
 
         // Icon
         ImGui::Text("Icon");
@@ -97,7 +97,7 @@ void ConfigurationWindow::drawWindowTab()
 
 		// Creates a dropdown menu
 		const char* icons[] = { "*default*", "Ns 1", "Ns 2"}; // Creo que esto es para cambiar el icono de la ventana, 
-        // para distinguir entre varias instancias de la aplicación, así que hasta que no lo tenga claro lo dejo así
+        // para distinguir entre varias instancias de la aplicaciï¿½n, asï¿½ que hasta que no lo tenga claro lo dejo asï¿½
         // (esto es lo que he encontrado en internet al menos)
         if (ImGui::Combo("##Icon", &selectedIcon, icons, IM_ARRAYSIZE(icons)))
         {
