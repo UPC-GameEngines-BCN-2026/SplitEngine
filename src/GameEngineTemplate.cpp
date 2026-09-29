@@ -28,6 +28,8 @@
 #include "Utility/Timer.h"
 #include "Utility/PerfTimer.h"
 
+#include "GameObjects/Cube.h" //sería entity manager el que controlaría esto
+
 
 
 // Setup VS and PS in GLSL
@@ -188,6 +190,8 @@ int main()
     glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
 
+    Cube cube;
+    cube.Start(shaderProgram);
     // Local Space
 
     ////CUBE
@@ -514,7 +518,7 @@ int main()
 
     // Link GL_ELEMENT_ARRAY_BUFFER to indices data
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(GLfloat) * sphereIndices.size(), sphereIndices.data(), GL_STATIC_DRAW);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(GLint) * sphereIndices.size(), sphereIndices.data(), GL_STATIC_DRAW);
 
     // Define Vertex layout and set attribute index
     glEnableVertexAttribArray(0);
@@ -594,15 +598,15 @@ int main()
             if (keys[SDL_SCANCODE_E]) LOG_ERROR("This is an error log example");
         }
 
+        cube.Update(projectionMatrix, viewMatrix);
+
         // UPDATE
         // Model Matrix
         glm::mat4 modelMatrix(1.0f);
         modelMatrix = glm::rotate(modelMatrix, glm::radians(rotation), glm::vec3(0.0f, 1.0f, 0.0f));
+        modelMatrix = glm::translate(modelMatrix, glm::vec3(0.1f, 0.1f, 0.0f));
         glm::mat4 modelViewProj = projectionMatrix * viewMatrix * modelMatrix;
 
-        // Perform Rotation
- /*       SDL_Time currentTime;
-        SDL_GetCurrentTime(&currentTime);*/
 ;
         rotation += SPEED * Config::dt/1000;
         /*prevTime = currentTime;*/
@@ -648,6 +652,8 @@ int main()
         glStencilMask(0xFF);
 
         // Use shader program & bind VAO
+        cube.Render();
+
         glUseProgram(shaderProgram);
         glUniformMatrix4fv (modelViewProjLocation, 1, GL_FALSE, glm::value_ptr(modelViewProj));
         glUniform1f(isOutlineLocation, 0.0f);  // set the value
