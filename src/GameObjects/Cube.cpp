@@ -1,5 +1,4 @@
 #include "Cube.h"
-#include "Windows/Config.h"
 #include <glad/glad.h>
 #include <SDL3/SDL.h>
 #include <glm/glm.hpp>
@@ -7,17 +6,22 @@
 #include <glm/gtc/type_ptr.hpp>
 
 
-Cube::Cube() = default;
+Cube::Cube(){}
+
+bool Cube::Start() {
+    return true;
+}
 
 
-void Cube::Start(GLuint _shaderProgram)
+bool Cube::CreateCube(GLuint _shaderProgram, float _h, float _w, float _d, std::vector<float> _c)
 {
     shaderProgram = _shaderProgram;
-    //CUBE
-    float h = 1.0f; //height
-    float w = 4.0f; //width
-    float d = 1.0f; //depth
-    std::vector<float> c = { 1.0f,0.0f,0.0f }; //color (Red)
+    
+    h = _h; //height
+    w = _w; //width
+    d = _d; //depth
+    c = _c; //color 
+
     cuberVertices =
     {
     //  Position                      Color
@@ -90,42 +94,44 @@ void Cube::Start(GLuint _shaderProgram)
     isOutlineLocation = glGetUniformLocation(shaderProgram, "isOutline");
     brightnessLocation = glGetUniformLocation(shaderProgram, "brightness");
 
-
+    return true;
 }
 
-void Cube::Update(glm::mat4 projectionMatrix, glm::mat4 viewMatrix) //get values, don't pass them
+bool Cube::Update(float dt,glm::mat4 projectionMatrix, glm::mat4 viewMatrix) //get values, don't pass them
 {    
-    rot += Config::dt/100;
-    if (position.y > 5) increase = false;
+    rot += dt/100;
+    /*if (position.y > 5) increase = false;
     else if (-5 > position.y) increase = true;
     if (increase) position.y+=0.01;
-    else position.y-=0.01;
+    else position.y-=0.01;*/
     glm::mat4 modelMatrix(1.0f);
     modelMatrix = glm::rotate(modelMatrix, glm::radians(rot), glm::vec3(1.0f, 0.0f, 1.0f)); //update rotation
     modelMatrix = glm::translate(modelMatrix, position);                                    //update translation
     modelViewProj = projectionMatrix * viewMatrix * modelMatrix;
-
+    return true;
 }
 
-void Cube::Render()
+bool Cube::Draw(float dt)
 {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     // Use shader program & bind VAO
     glUseProgram(shaderProgram);
     glUniformMatrix4fv(modelViewProjLocation, 1, GL_FALSE, glm::value_ptr(modelViewProj));
     glUniform1f(isOutlineLocation, 0.0f);  // set the value
-    glUniform1f(brightnessLocation, 0.5f); // Set the brightness value
+    glUniform1f(brightnessLocation, 1.0f); // Set the brightness value
 
     glBindVertexArray(VAO);
 
     //Draw Cube
     glDrawElements(GL_TRIANGLES, NUM_INDICES, GL_UNSIGNED_INT, 0);
+    return true;
 }
 
-void Cube::CleanUp() {
+bool Cube::CleanUp() {
     // Delete VAO, VBO and shader program
     glDeleteVertexArrays(1, &VAO);
     glDeleteBuffers(1, &VBO);
     glDeleteBuffers(1, &EBO);
     glDeleteProgram(shaderProgram);
+    return true;
 }

@@ -29,6 +29,7 @@
 #include "Utility/PerfTimer.h"
 
 #include "GameObjects/Cube.h" //sería entity manager el que controlaría esto
+#include "GameObjects/GameObjectManager.h"
 
 
 
@@ -57,6 +58,10 @@ const char* fragmentShaderSource = "\n"
 "}\0";
 
 #define PI 3.1415926535
+
+std::shared_ptr<GameObjectManager> gameObjectManager = std::make_shared<GameObjectManager>();
+
+//public variables for game objects
 
 struct FrameBufferObject
 {
@@ -111,7 +116,7 @@ void CreateFBO(int width, int height, FrameBufferObject& frameBufferObject, bool
 }
     
 int main()
- {
+ { 
     // Window Resolution
     const int SCREEN_WIDTH = 1920;
     const int SCREEN_HEIGHT = 1080;
@@ -190,8 +195,13 @@ int main()
     glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
 
-    Cube cube;
-    cube.Start(shaderProgram);
+    //Loading entities test
+    gameObjectManager->Start();
+    std::shared_ptr<Cube> cube = std::make_shared<Cube>();
+    cube->CreateCube(shaderProgram,4.0f,1.0f,2.0f,{0.0f,0.0f,0.7f});
+    gameObjectManager->AddGameObject(cube);
+
+
     // Local Space
 
     ////CUBE
@@ -598,7 +608,8 @@ int main()
             if (keys[SDL_SCANCODE_E]) LOG_ERROR("This is an error log example");
         }
 
-        cube.Update(projectionMatrix, viewMatrix);
+        //update all entites
+        gameObjectManager->Update(Config::dt, projectionMatrix, viewMatrix);
 
         // UPDATE
         // Model Matrix
@@ -652,7 +663,9 @@ int main()
         glStencilMask(0xFF);
 
         // Use shader program & bind VAO
-        cube.Render();
+        
+        //draw all entites
+        gameObjectManager->Draw(Config::dt);
 
         glUseProgram(shaderProgram);
         glUniformMatrix4fv (modelViewProjLocation, 1, GL_FALSE, glm::value_ptr(modelViewProj));

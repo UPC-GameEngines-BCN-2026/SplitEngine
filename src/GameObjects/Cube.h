@@ -3,36 +3,23 @@
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 #include <SDL3/SDL.h>
+#include "GameObject.h"
 
-class Cube 
+class Cube : public GameObject
 {
 public:
 	Cube();
 
-	void Start(GLuint _shaderProgram);
-	void Render();
-	void Update(glm::mat4 projectionMatrix, glm::mat4 viewMatrix);
-	void CleanUp();
-
-	glm::vec3 position = { 0.0f, 0.0f, 0.0f };
-	glm::vec3 rotation;
-	glm::vec3 size;
+	bool Start();
+	bool CreateCube(GLuint _shaderProgram, float _h = 1.0f, float _w = 1.0f, float _d = 1.0f, std::vector<float> _c = {1.0f,1.0f,1.0f});
+	bool Update(float dt, glm::mat4 projectionMatrix, glm::mat4 viewMatrix);
+	bool Draw(float dt);
+	bool CleanUp();	
 
 private:
-	std::vector<GLfloat> cuberVertices;
-	std::vector<GLint> cubeIndices;
-	unsigned int NUM_INDICES;
-	GLuint VAO;
-	GLuint VBO;
-	GLuint EBO;
-
-	GLuint modelViewProjLocation;
-	GLint isOutlineLocation;
-	GLint brightnessLocation;
-
-	GLuint shaderProgram;
-
-	glm::mat4 modelViewProj;
+	float h; //height
+	float w; //width
+	float d; //depth
 
 	float rot = 0.0f;
 	bool increase = true;
