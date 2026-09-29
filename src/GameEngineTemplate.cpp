@@ -229,33 +229,38 @@ int main()
     //    6, 7, 4,
     //};
 
+    //int sectorCount = 8; //sectors
     //float rT = 0.5f; //radius top
     //float rB = 1.0f; //radius base
     //float h = 2.0f; //height
+
+    //std::vector<GLfloat> cilyndreVertices;
+    //std::vector<GLuint> cilyndreIndices;
+
     //GLfloat cilynderVertices[]
     //{
     //    //  Position                        Color
     //        //Bottom vertices
-    //        -rB, -h/2.f, 0.0f,               1.0f, 0.0f, 0.0f,
-    //        -0.707*rB, -h/2.f, -0.707*rB,     0.0f, 1.0f, 0.0f,
-    //        0.0f, -h/2.f, -rB,               0.0f ,0.0f, 1.0f,
-    //        0.707f*rB, -h/2.f, -0.707*rB,     1.0f, 0.0f, 0.0f,
-    //        rB, -h/2.f, 0.0f,                0.0f, 1.0f, 1.0f,
-    //        0.707f*rB, -h/2.f, 0.707*rB,      1.0f, 1.0f, 0.0f,
-    //        0.0f, -h/2.f, rB,                1.0f, 0.0f, 1.0f,
-    //        -0.707f*rB, -h/2.f, 0.707*rB,     1.0f, 1.0f, 1.0f,
-    //        0.0f, -h/2.f, 0.0f,             1.0f, 1.0f, 1.0f,
-    //       
+    //        -rB, -h / 2.f, 0.0f,               1.0f, 0.0f, 0.0f,
+    //        -0.707 * rB, -h / 2.f, -0.707 * rB,     0.0f, 1.0f, 0.0f,
+    //        0.0f, -h / 2.f, -rB,               0.0f ,0.0f, 1.0f,
+    //        0.707f * rB, -h / 2.f, -0.707 * rB,     1.0f, 0.0f, 0.0f,
+    //        rB, -h / 2.f, 0.0f,                0.0f, 1.0f, 1.0f,
+    //        0.707f * rB, -h / 2.f, 0.707 * rB,      1.0f, 1.0f, 0.0f,
+    //        0.0f, -h / 2.f, rB,                1.0f, 0.0f, 1.0f,
+    //        -0.707f * rB, -h / 2.f, 0.707 * rB,     1.0f, 1.0f, 1.0f,
+    //        0.0f, -h / 2.f, 0.0f,             1.0f, 1.0f, 1.0f,
+
     //        //Top vertices
-    //        -rT, h/2.f, 0.0f,                1.0f, 0.0f, 0.0f,
-    //        -0.707*rT, h/2.f, -0.707*rT,      0.0f, 1.0f, 0.0f,
-    //        0.0f, h/2.f, -rT,                0.0f, 0.0f, 1.0f,
-    //        0.707f*rT, h/2.f, -0.707*rT,      1.0f, 0.0f, 0.0f,
-    //        rT, h/2.f, 0.0f,                 0.0f, 1.0f, 1.0f,
-    //        0.707f*rT, h/2.f, 0.707*rT,       1.0f, 1.0f, 0.0f,
-    //        0.0f, h/2.f, rT,                 1.0f, 0.0f, 1.0f,
-    //        -0.707f*rT, h/2.f, 0.707*rT,      1.0f, 1.0f, 1.0f,
-    //        0.0f, h/2.f, 0.0f,              1.0f, 1.0f, 1.0f,
+    //        -rT, h / 2.f, 0.0f,                1.0f, 0.0f, 0.0f,
+    //        -0.707 * rT, h / 2.f, -0.707 * rT,      0.0f, 1.0f, 0.0f,
+    //        0.0f, h / 2.f, -rT,                0.0f, 0.0f, 1.0f,
+    //        0.707f * rT, h / 2.f, -0.707 * rT,      1.0f, 0.0f, 0.0f,
+    //        rT, h / 2.f, 0.0f,                 0.0f, 1.0f, 1.0f,
+    //        0.707f * rT, h / 2.f, 0.707 * rT,       1.0f, 1.0f, 0.0f,
+    //        0.0f, h / 2.f, rT,                 1.0f, 0.0f, 1.0f,
+    //        -0.707f * rT, h / 2.f, 0.707 * rT,      1.0f, 1.0f, 1.0f,
+    //        0.0f, h / 2.f, 0.0f,              1.0f, 1.0f, 1.0f,
     //};
 
     //const unsigned int NUM_INDICES = 96;
@@ -282,9 +287,9 @@ int main()
     //    16, 9, 17,
 
     //    // Surface
-    //    1, 0, 9, 
+    //    1, 0, 9,
     //    9, 10, 1,
-    //    
+
     //    2,  1, 10,
     //    10, 11, 2,
 
@@ -308,110 +313,224 @@ int main()
 
     //};
 
-    int sectorCount = 32; //sectors
-    int stackCount = 16; //stack
-    float r = 1.0f; //radius
+    int sectorCount = 8; //sectors
+    float rT = 0.5f; //radius top
+    float rB = 1.0f; //radius base
+    float h = 2.0f; //height
     std::vector<float> c = {1.0f,0.0f,0.0f}; //color (Red)
 
-    std::vector<GLfloat> sphereVertices;
-    std::vector<GLuint> sphereIndices;
+    std::vector<GLfloat> cilynderVertices;
+    std::vector<GLuint> cilynderIndices;
+
+   GLfloat x, y, z;                              // vertex position
+
+   GLfloat sectorStep = 2 * PI / sectorCount;
+   GLfloat sectorAngle;
+
+   z = 0.5f * h;
+
+   //first vertex
+   cilynderVertices.push_back(0.0f);
+   cilynderVertices.push_back(z);
+   cilynderVertices.push_back(0.0f);
+   cilynderVertices.push_back(c[0]);
+   cilynderVertices.push_back(c[1]);
+   cilynderVertices.push_back(c[2]);
+
+   for (int j = 0; j < sectorCount; ++j)
+   {
+       sectorAngle = j * sectorStep;           // starting from 0 to 2pi
+
+       // vertex position (x, y, z)
+       x = rT*cosf(sectorAngle);             // r * cos(u) * cos(v)
+       y = rT*sinf(sectorAngle);             // r * cos(u) * sin(v)
+       cilynderVertices.push_back(y);
+       cilynderVertices.push_back(z);
+       cilynderVertices.push_back(x);
+       cilynderVertices.push_back(c[0]);
+       cilynderVertices.push_back(c[1]);
+       cilynderVertices.push_back(c[2]);
+   }
+
+   z = 0.5f * -h;
+
+   for (int j = 0; j < sectorCount; ++j)
+   {
+       sectorAngle = j * sectorStep;           // starting from 0 to 2pi
+
+       // vertex position (x, y, z)
+       x = rB*cosf(sectorAngle);             // r * cos(u) * cos(v)
+       y = rB*sinf(sectorAngle);             // r * cos(u) * sin(v)
+       cilynderVertices.push_back(y);
+       cilynderVertices.push_back(z);
+       cilynderVertices.push_back(x);
+       cilynderVertices.push_back(c[0]);
+       cilynderVertices.push_back(c[1]);
+       cilynderVertices.push_back(c[2]);
+   }
+
+   cilynderVertices.push_back(0.0f);
+   cilynderVertices.push_back(z);
+   cilynderVertices.push_back(0.0f);
+   cilynderVertices.push_back(c[0]);
+   cilynderVertices.push_back(c[1]);
+   cilynderVertices.push_back(c[2]);
+     
+   int k1 = 0;
+   int k2 = 1;
+   int k1Initial, k2Initial;
+   bool last = false;
+
+   for (int i = 0; i < sectorCount; ++i) {
+       cilynderIndices.push_back(k1);
+       cilynderIndices.push_back(k2);
+       cilynderIndices.push_back((k2%sectorCount) + 1);
+       ++k2;
+   }
+
+   for (int i = 1; i < 3; ++i)
+   {
+       k1 = 1 + (sectorCount*(i-1));     // beginning of current stack
+       k2 = k1 + sectorCount;            // beginning of next stack
+       k1Initial = k1;
+       k2Initial = k2;
+
+       for (int j = 0; j < sectorCount; ++j)
+       {
+           cilynderIndices.push_back(k1);
+           if (k1 == (k2Initial - 1)) last = true;
+           if (last) {
+               cilynderIndices.push_back(k2Initial);
+               cilynderIndices.push_back(k1Initial);
+           }
+           else {
+               cilynderIndices.push_back(k2 + 1);
+               cilynderIndices.push_back(k1 + 1);
+           }
+
+           cilynderIndices.push_back(k1);
+           cilynderIndices.push_back(k2);
+           if (last) {
+               cilynderIndices.push_back(k2Initial);
+               last = false;
+           }
+           else cilynderIndices.push_back(k2 + 1);
+
+           ++k1;
+           ++k2;
+       } 
+   }
+   for (int i = 0; i < sectorCount; ++i) {
+       cilynderIndices.push_back(k2);
+       cilynderIndices.push_back(k1 + i);
+       cilynderIndices.push_back(k1 + ((i + 1) % sectorCount));
+   }
+   const unsigned int NUM_INDICES = cilynderIndices.size();
 
 
-    GLfloat x, y, z, xy;                              // vertex position
+    //int sectorCount = 32; //sectors
+    //int stackCount = 16; //stack
+    //float r = 1.0f; //radius
+    //std::vector<float> c = {1.0f,0.0f,0.0f}; //color (Red)
 
-    GLfloat sectorStep = 2 * PI / sectorCount;
-    GLfloat stackStep = PI / stackCount;
-    GLfloat sectorAngle, stackAngle;
+    //std::vector<GLfloat> sphereVertices;
+    //std::vector<GLuint> sphereIndices;
 
-    //first vertex
-    sphereVertices.push_back(0.0f);
-    sphereVertices.push_back(r);
-    sphereVertices.push_back(0.0f);
-    sphereVertices.push_back(c[0]);
-    sphereVertices.push_back(c[1]);
-    sphereVertices.push_back(c[2]);
 
-    for (int i = 1; i < stackCount; ++i)
-    {
-        stackAngle = PI / 2 - i * stackStep;        // starting from pi/2 to -pi/2
-        xy = r * cosf(stackAngle);             // r * cos(u)
-        z = r *  sinf(stackAngle);              // r * sin(u)
+    //GLfloat x, y, z, xy;                              // vertex position
 
-        // add (sectorCount+1) vertices per stack
-        // first and last vertices have same position and normal, but different tex coords
-        for (int j = 0; j < sectorCount; ++j)
-        {
-            sectorAngle = j * sectorStep;           // starting from 0 to 2pi
+    //GLfloat sectorStep = 2 * PI / sectorCount;
+    //GLfloat stackStep = PI / stackCount;
+    //GLfloat sectorAngle, stackAngle;
 
-            // vertex position (x, y, z)
-            x = xy * cosf(sectorAngle);             // r * cos(u) * cos(v)
-            y = xy * sinf(sectorAngle);             // r * cos(u) * sin(v)
-            sphereVertices.push_back(y);
-            sphereVertices.push_back(z);
-            sphereVertices.push_back(x);
-            sphereVertices.push_back(c[0]);
-            sphereVertices.push_back(c[1]);
-            sphereVertices.push_back(c[2]);
-        }
-    }
-    sphereVertices.push_back(0.0f);
-    sphereVertices.push_back(-r);
-    sphereVertices.push_back(0.0f);
-    sphereVertices.push_back(c[0]);
-    sphereVertices.push_back(c[1]);
-    sphereVertices.push_back(c[2]);
-      
-    int k1 = 0;
-    int k2 = 1;
-    int k1Initial, k2Initial;
-    bool last = false;
+    ////first vertex
+    //sphereVertices.push_back(0.0f);
+    //sphereVertices.push_back(r);
+    //sphereVertices.push_back(0.0f);
+    //sphereVertices.push_back(c[0]);
+    //sphereVertices.push_back(c[1]);
+    //sphereVertices.push_back(c[2]);
 
-    for (int i = 0; i < sectorCount; ++i) {
-        sphereIndices.push_back(k1);
-        sphereIndices.push_back(k2);
-        sphereIndices.push_back((k2%sectorCount) + 1);
-        ++k2;
-    }
+    //for (int i = 1; i < stackCount; ++i)
+    //{
+    //    stackAngle = PI / 2 - i * stackStep;        // starting from pi/2 to -pi/2
+    //    xy = r * cosf(stackAngle);             // r * cos(u)
+    //    z = r *  sinf(stackAngle);              // r * sin(u)
 
-    for (int i = 1; i < stackCount-1; ++i)
-    {
-        k1 = 1 + (sectorCount*(i-1));     // beginning of current stack
-        k2 = k1 + sectorCount;            // beginning of next stack
-        k1Initial = k1;
-        k2Initial = k2;
+    //    // add (sectorCount+1) vertices per stack
+    //    // first and last vertices have same position and normal, but different tex coords
+    //    for (int j = 0; j < sectorCount; ++j)
+    //    {
+    //        sectorAngle = j * sectorStep;           // starting from 0 to 2pi
 
-        for (int j = 0; j < sectorCount; ++j)
-        {
-            sphereIndices.push_back(k1);
-            if (k1 == (k2Initial - 1)) last = true;
-            if (last) {
-                sphereIndices.push_back(k2Initial);
-                sphereIndices.push_back(k1Initial);
-            }
-            else {
-                sphereIndices.push_back(k2 + 1);
-                sphereIndices.push_back(k1 + 1);
-            }
+    //        // vertex position (x, y, z)
+    //        x = xy * cosf(sectorAngle);             // r * cos(u) * cos(v)
+    //        y = xy * sinf(sectorAngle);             // r * cos(u) * sin(v)
+    //        sphereVertices.push_back(y);
+    //        sphereVertices.push_back(z);
+    //        sphereVertices.push_back(x);
+    //        sphereVertices.push_back(c[0]);
+    //        sphereVertices.push_back(c[1]);
+    //        sphereVertices.push_back(c[2]);
+    //    }
+    //}
+    //sphereVertices.push_back(0.0f);
+    //sphereVertices.push_back(-r);
+    //sphereVertices.push_back(0.0f);
+    //sphereVertices.push_back(c[0]);
+    //sphereVertices.push_back(c[1]);
+    //sphereVertices.push_back(c[2]);
+    //  
+    //int k1 = 0;
+    //int k2 = 1;
+    //int k1Initial, k2Initial;
+    //bool last = false;
 
-            sphereIndices.push_back(k1);
-            sphereIndices.push_back(k2);
-            if (last) {
-                sphereIndices.push_back(k2Initial);
-                last = false;
-            }
-            else sphereIndices.push_back(k2 + 1);
+    //for (int i = 0; i < sectorCount; ++i) {
+    //    sphereIndices.push_back(k1);
+    //    sphereIndices.push_back(k2);
+    //    sphereIndices.push_back((k2%sectorCount) + 1);
+    //    ++k2;
+    //}
 
-            ++k1;
-            ++k2;
-        }
+    //for (int i = 1; i < stackCount-1; ++i)
+    //{
+    //    k1 = 1 + (sectorCount*(i-1));     // beginning of current stack
+    //    k2 = k1 + sectorCount;            // beginning of next stack
+    //    k1Initial = k1;
+    //    k2Initial = k2;
 
-        for (int i = 0; i < sectorCount; ++i) {
-            sphereIndices.push_back(k2);
-            sphereIndices.push_back(k1 + i);
-            sphereIndices.push_back(k1 + ((i + 1)%sectorCount));
-        }
-    }
-    const unsigned int NUM_INDICES = sphereIndices.size();
+    //    for (int j = 0; j < sectorCount; ++j)
+    //    {
+    //        sphereIndices.push_back(k1);
+    //        if (k1 == (k2Initial - 1)) last = true;
+    //        if (last) {
+    //            sphereIndices.push_back(k2Initial);
+    //            sphereIndices.push_back(k1Initial);
+    //        }
+    //        else {
+    //            sphereIndices.push_back(k2 + 1);
+    //            sphereIndices.push_back(k1 + 1);
+    //        }
+
+    //        sphereIndices.push_back(k1);
+    //        sphereIndices.push_back(k2);
+    //        if (last) {
+    //            sphereIndices.push_back(k2Initial);
+    //            last = false;
+    //        }
+    //        else sphereIndices.push_back(k2 + 1);
+
+    //        ++k1;
+    //        ++k2;
+    //    }
+    //}
+    //for (int i = 0; i < sectorCount; ++i) {
+    //    sphereIndices.push_back(k2);
+    //    sphereIndices.push_back(k1 + i);
+    //    sphereIndices.push_back(k1 + ((i + 1) % sectorCount));
+    //}
+    //const unsigned int NUM_INDICES = sphereIndices.size();
 
  
 
@@ -449,11 +568,11 @@ int main()
 
     // Link GL_ARRAY_BUFFER to vertices data
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(GLfloat) * sphereVertices.size(), sphereVertices.data(), GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(GLfloat) * cilynderVertices.size(), cilynderVertices.data(), GL_STATIC_DRAW);
 
     // Link GL_ELEMENT_ARRAY_BUFFER to indices data
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(GLint) * sphereIndices.size(), sphereIndices.data(), GL_STATIC_DRAW);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(GLint) * cilynderIndices.size(), cilynderIndices.data(), GL_STATIC_DRAW);
 
     // Define Vertex layout and set attribute index
     glEnableVertexAttribArray(0);
