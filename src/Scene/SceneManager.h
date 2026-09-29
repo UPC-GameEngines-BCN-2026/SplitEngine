@@ -1,0 +1,33 @@
+#pragma once
+
+#include <unordered_map>
+#include "Scene.h"
+
+class SceneManager : public IGameLoop
+{
+public:
+	SceneManager();
+	~SceneManager();
+	void Init();
+	void Start();
+	void PreUpdate();
+	void Update();
+	void PostUpdate();
+	void Render();
+	void Enable();
+	void Disable();
+	void Destroy();
+	void AddScene(std::shared_ptr<Scene> scene);
+	void DeleteScene(std::shared_ptr<Scene> scene);
+	void DeleteScene(uint64_t sceneID);
+	std::shared_ptr<Scene> FindSceneById(uint64_t sceneID);
+	std::shared_ptr<Scene> FindScenesByName(std::string sceneName);
+	std::unordered_map<uint64_t, std::shared_ptr<Scene>> GetScenes();
+	void ChangeActiveScene(std::shared_ptr<Scene> scene);
+	void ChangeActiveScene(uint64_t sceneID);
+	std::shared_ptr<Scene> GetActiveScene();
+
+private:
+	std::shared_ptr<Scene> activeScene;
+	std::unordered_map<uint64_t, std::shared_ptr<Scene>> scenes;
+};
