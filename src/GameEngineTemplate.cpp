@@ -29,13 +29,14 @@
 #include "Utility/Timer.h"
 #include "Utility/PerfTimer.h"
 
+#include "Camera/SceneCameraContoller.h"
+#include "Utility/Json.h"
+
 #include "GameObjects/Cube.h" //testing
 #include "GameObjects/Sphere.h" //testing
 #include "GameObjects/Cilynder.h" //testing
 #include "GameObjects/Plane.h" //testing
 #include "GameObjects/GameObjectManager.h"
-
-#include <Camera.h>
 
 // Setup VS and PS in GLSL
 const char* vertexShaderSource = "\n"
@@ -234,16 +235,21 @@ int main()
 
     // Local Space
 
-    
      Camera* camera = new Camera();
+
+    SceneCameraController sceneCamera;
+
+    glm::mat4 viewMatrix = sceneCamera.GetViewMatrix();
+    glm::mat4 projectionMatrix = sceneCamera.GetProjectionMatrix();
+
+    // Create ModelViewProjection matrix
+    GLuint modelViewProjLocation = glGetUniformLocation(shaderProgram, "modelViewProj");
+    GLint isOutlineLocation = glGetUniformLocation(shaderProgram, "isOutline");
+    GLint brightnessLocation = glGetUniformLocation(shaderProgram, "brightness");
 
     FrameBufferObject frameBufferObject;
     CreateFBO(SCREEN_WIDTH, SCREEN_HEIGHT, frameBufferObject, false);
     ImVec2 sceneWindowSize(SCREEN_WIDTH, SCREEN_HEIGHT);
-
-	// View and Projection matrices
-    glm::mat4 viewMatrix = camera->GetViewMatrix();
-    glm::mat4 projectionMatrix = camera->GetProjectionMatrix(sceneWindowSize.x / sceneWindowSize.y);
 
     const ImVec2 menuBarButtonsSize = { 50,20 };
 
@@ -255,7 +261,6 @@ int main()
     //Initialize time and counter for framerate operations
     PerfTimer initialTime = PerfTimer();
     int lastSecFrameCount = 0;
-
 
     while (isRunning)
     {
@@ -381,16 +386,32 @@ int main()
         {
             // Get the current scene size
             ImVec2 newSceneWindowSize = ImGui::GetContentRegionAvail();
-            sceneWindowSize = newSceneWindowSize;
+
+            if (newSceneWindowSize.x > 0 && newSceneWindowSize.y > 0 && 
+                (newSceneWindowSize.x != sceneWindowSize.x || newSceneWindowSize.y != sceneWindowSize.y))
+            {
+                sceneWindowSize = newSceneWindowSize;
+                shouldRefreshSceneWindow = true;
+                sceneCamera.SetViewportSize(sceneWindowSize.x, sceneWindowSize.y);
+            }
 
             // Update camera only when interacting with Scene
-            if (ImGui::IsWindowHovered()) camera->Update(Config::dt);
+            if (ImGui::IsWindowHovered())
+            {
+				ImGuiIO& io = ImGui::GetIO();
+
+                CameraInput input;
+				input.mouseDelta = glm::vec2(io.MouseDelta.x, io.MouseDelta.y);
+				input.wheel = io.MouseWheel;
+				input.orbit = io.KeyAlt && ImGui::IsMouseDown(ImGuiMouseButton_Left);
+                input.pan = ImGui::IsMouseDown(ImGuiMouseButton_Middle);
+
+				sceneCamera.Update(input, Config::dt / 1000.0f); // Convert dt from milliseconds to seconds
+            }
 
             // Update camera matrices
-            viewMatrix = camera->GetViewMatrix();
-
-            float aspectRatio = sceneWindowSize.x / sceneWindowSize.y;
-            projectionMatrix = camera->GetProjectionMatrix(aspectRatio);
+            viewMatrix = sceneCamera.GetViewMatrix();
+            projectionMatrix = sceneCamera.GetProjectionMatrix();
 
             if (ImGui::BeginMainMenuBar())
             {
@@ -437,9 +458,6 @@ int main()
 
 			// Get the current cursor position and the available content region size for the scene window
             ImVec2 cursorScreenPos = ImGui::GetCursorScreenPos();
-
-            shouldRefreshSceneWindow = (newSceneWindowSize.x != sceneWindowSize.x || newSceneWindowSize.y != sceneWindowSize.y);
-            sceneWindowSize = newSceneWindowSize;
 
             ImGui::Image(frameBufferObject.RENDER_TO_TEXTURE_ID, newSceneWindowSize, ImVec2(0, 1), ImVec2(1, 0));
 
