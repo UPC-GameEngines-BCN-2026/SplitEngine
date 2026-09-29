@@ -305,12 +305,6 @@ int main()
     PerfTimer initialTime = PerfTimer();
     int lastSecFrameCount = 0;
     
-    Config c1 = Config();
-    c1.targetFrameRate = 123;
-    Json::Save("Data/test.json", c1);
-    Config c2 = Json::Load<Config>("Data/test.json");
-    LOG(std::to_string(c2.targetFrameRate).c_str());
-
     while (isRunning)
     {
         PerfTimer frameTime = PerfTimer();

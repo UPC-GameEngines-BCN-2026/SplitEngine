@@ -6,13 +6,13 @@
 
 /*
 	Register the serializable classes here.
-	For each serializable class call the macro NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE
+	For each serializable class call the macro NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT
 	The first parameter should be the class name, and the rest of parameters should be the field names that should be serialized.
 	For example:
-	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(Person, name, age, eyeColor);
+	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(Person, name, age, eyeColor);
 */
 // -------------------------------- Serialization registry --------------------------------
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(Config, targetFrameRate);
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(Config, targetFrameRate);
 // ----------------------------------------------------------------------------------------
 
 using json = nlohmann::json;
@@ -42,8 +42,8 @@ inline T Json::Load(const char* path)
 {
 	std::ifstream inFile;
 	inFile.open(path, std::ofstream::in);
-	std::string js;
+	if (!inFile.good() || inFile.fail()) return T();
+	json js;
 	inFile >> js;
-	json j = js;
-	return j.get<T>();
+	return js.get<T>();
 }
