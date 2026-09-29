@@ -58,7 +58,7 @@ void ConfigurationWindow::drawApplicationTab()
         ImGui::Text("Organization");
 
         static int targetFrameRate = 60;
-        ImGui::SliderInt("Max FPS", &targetFrameRate, 24, 144);
+        ImGui::SliderInt("Max FPS", &targetFrameRate, 24, 240);
         static bool unlockFPS = false;
         ImGui::Checkbox("Unlock FPS", &unlockFPS);
         if (unlockFPS) {
@@ -78,7 +78,7 @@ void ConfigurationWindow::drawApplicationTab()
         sprintf_s(title, 25, "Framerate%.1f", Config::fps_log[Config::fps_log.size() - 1]);
         ImGui::PlotHistogram("##framerate", &Config::fps_log[0], Config::fps_log.size(), 0, title, 0.0f, 100.0f, ImVec2(310, 100));
         sprintf_s(title, 25, "Milliseconds%.1f", Config::ms_log[Config::fps_log.size() - 1]);
-        ImGui::PlotHistogram("##milliseconds", &Config::ms_log[0], Config::ms_log.size(), 0, title, 0.0f, 40.0f, ImVec2(310, 100));
+        ImGui::PlotHistogram("##milliseconds", &Config::ms_log[0], Config::ms_log.size(), 0, title, 0.0f, 44.0f, ImVec2(310, 100));
 
         ImGui::TreePop();
     }
@@ -89,7 +89,7 @@ void ConfigurationWindow::drawWindowTab()
     if (ImGui::TreeNodeEx("Window", ImGuiTreeNodeFlags_Framed))
     {
         // Active
-        ImGui::Checkbox("Active", &windowActive); // No sé que se supone que debe de hacer el active pero bueno
+        ImGui::Checkbox("Active", &windowActive); // No sï¿½ que se supone que debe de hacer el active pero bueno
 
         // Icon
         ImGui::Text("Icon");
@@ -97,7 +97,7 @@ void ConfigurationWindow::drawWindowTab()
 
 		// Creates a dropdown menu
 		const char* icons[] = { "*default*", "Ns 1", "Ns 2"}; // Creo que esto es para cambiar el icono de la ventana, 
-        // para distinguir entre varias instancias de la aplicación, así que hasta que no lo tenga claro lo dejo así
+        // para distinguir entre varias instancias de la aplicaciï¿½n, asï¿½ que hasta que no lo tenga claro lo dejo asï¿½
         // (esto es lo que he encontrado en internet al menos)
         if (ImGui::Combo("##Icon", &selectedIcon, icons, IM_ARRAYSIZE(icons)))
         {
@@ -128,13 +128,7 @@ void ConfigurationWindow::drawWindowTab()
         }
 
         // Refresh rate
-        if (window)
-        {
-            SDL_DisplayID display = SDL_GetDisplayForWindow(window);
-            if (const SDL_DisplayMode* mode = SDL_GetCurrentDisplayMode(display))
-                refreshRate = (int)mode->refresh_rate;
-        }
-        ImGui::Text("Refresh rate: %d", refreshRate);
+        ImGui::Text("Refresh rate: %d", Config::currentFPS);
 
         // Fullscreen
         if (ImGui::Checkbox("Fullscreen", &fullscreen))

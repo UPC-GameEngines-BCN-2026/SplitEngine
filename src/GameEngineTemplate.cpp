@@ -15,6 +15,7 @@
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_opengl3.h"
+#include "imgui_internal.h"
 
 #include "ImGuizmo.h"
 
@@ -28,10 +29,10 @@
 #include "Utility/Timer.h"
 #include "Utility/PerfTimer.h"
 
-#include "GameObjects/Cube.h" //sería entity manager el que controlaría esto
+#include "GameObjects/Cube.h" //testing
 #include "GameObjects/GameObjectManager.h"
 
-
+#include <Camera.h>
 
 // Setup VS and PS in GLSL
 const char* vertexShaderSource = "\n"
@@ -110,7 +111,7 @@ void CreateFBO(int width, int height, FrameBufferObject& frameBufferObject, bool
     glBindFramebuffer(GL_FRAMEBUFFER, frameBufferObject.FBO_ID);
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
     {
-        LOG("Frame buffer incomplete");
+        LOG_ERROR("Frame buffer incomplete");
     }
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
@@ -135,10 +136,21 @@ int main()
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 
     // Create OpenGL window using SDL
-    SDL_Window* window = SDL_CreateWindow("Split Engine",
-        SCREEN_WIDTH, SCREEN_HEIGHT,
-        SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE
-    );
+    SDL_WindowFlags flags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_MAXIMIZED;
+    SDL_Window* window = SDL_CreateWindow("Split Engine", SCREEN_WIDTH, SCREEN_HEIGHT, flags);
+
+    WindowsManagerSystem* windowsManager = new WindowsManagerSystem();
+    windowsManager->GetWindow("Configuration")->SetWindow(window);
+    SetConsole(windowsManager->GetConsole()); // Set Console to WindowsManagerSystem so that we can use LOG
+
+    const char* iconPath = "Assets/EngineIcon.bmp";
+    SDL_Surface* iconSurface = SDL_LoadBMP(iconPath);
+    if (iconSurface == nullptr) LOG_WARNING("Engine Icon not found in %s", iconPath);
+    else
+    {
+        SDL_SetWindowIcon(window, iconSurface);
+        SDL_DestroySurface(iconSurface);
+    }
 
     // Early out if window not valid
     if (window == nullptr)
@@ -171,6 +183,7 @@ int main()
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;     // Enable Keyboard Controls
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;      // Enable Gamepad Controls
+    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;         // Enable Docking
 
     // Setup Platform/Renderer backends
     ImGui_ImplSDL3_InitForOpenGL(window, glContext);
@@ -490,19 +503,7 @@ int main()
 
  
 
-    // View Matrix
-    glm::vec3 position(0.0f, 0.0f, -5.0f);
-    glm::vec3 forward(0.0f, 0.0f, 1.0f);
-    glm::vec3 up(0.0f, 1.0f, 0.0f);
-    glm::mat4 viewMatrix = glm::lookAt(position             // Camera Position
-                                     , position + forward   // Target Position
-                                     , up);                 // Up Vector
-    // Projection Matrix
-    const float FOV = 45.0f;
-    const float NEAR_PLANE = 0.1f;
-    const float FAR_PLANE = 100.0f;
-    glm::mat4 projectionMatrix = glm::perspective(glm::radians(FOV), static_cast<float>(SCREEN_WIDTH) / static_cast<float>(SCREEN_HEIGHT), NEAR_PLANE, FAR_PLANE);
-
+    Camera* camera = new Camera();
 
     // Create ModelViewProjection matrix
     GLuint modelViewProjLocation = glGetUniformLocation(shaderProgram, "modelViewProj");
@@ -555,22 +556,16 @@ int main()
     CreateFBO(SCREEN_WIDTH, SCREEN_HEIGHT, frameBufferObject, false);
     ImVec2 sceneWindowSize(SCREEN_WIDTH, SCREEN_HEIGHT);
 
+	// View and Projection matrices
+    glm::mat4 viewMatrix = camera->GetViewMatrix();
+    glm::mat4 projectionMatrix = camera->GetProjectionMatrix(sceneWindowSize.x / sceneWindowSize.y);
+
     const ImVec2 menuBarButtonsSize = { 50,20 };
 
     bool shouldRefreshSceneWindow = false;
     bool isRunning = true;
 
 	bool showDemoWindow = false;
-
-    WindowsManagerSystem* windowsManager = new WindowsManagerSystem();
-    windowsManager->GetWindow("Configuration")->SetWindow(window);
-	SetConsole(windowsManager->GetConsole()); // Set Console to WindowsManagerSystem so that we can use LOG
-
-    LOG("OpenGL library loaded");
-    LOG("ImGui library loaded");
-    LOG_ERROR("Glad library could not load");
-    LOG_WARNING("SDL3 library loaded is outdated");
-    LOG_ERROR("GLM library could not load");
 
     //Initialize time and counter for framerate operations
     PerfTimer initialTime = PerfTimer();
@@ -587,9 +582,7 @@ int main()
         {
             ImGui_ImplSDL3_ProcessEvent(&event);
             if (event.type == SDL_EVENT_QUIT)
-            {
-                isRunning = false;
-            }
+            { isRunning = false; }
 
             if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_RIGHT)
             {}
@@ -601,12 +594,12 @@ int main()
         // SDL KEYS
         int numKeys;
         const bool* keys = SDL_GetKeyboardState(&numKeys);
-        if (keys[SDL_SCANCODE_LSHIFT])
+        /*if (keys[SDL_SCANCODE_LSHIFT])
         {
             if (keys[SDL_SCANCODE_Q]) LOG("This is an info log example");
             if (keys[SDL_SCANCODE_W]) LOG_WARNING("This is a warning log example");
             if (keys[SDL_SCANCODE_E]) LOG_ERROR("This is an error log example");
-        }
+        }*/
 
         //update all entites
         gameObjectManager->Update(Config::dt, projectionMatrix, viewMatrix);
@@ -715,9 +708,49 @@ int main()
             flags |= ImGuiWindowFlags_NoMove;
         }
 
+        ImGuiID dockspace_id = ImGui::GetID("Default Dockspace");
+        ImGuiViewport* viewport = ImGui::GetMainViewport();
+
+        // Create settings
+        if (ImGui::DockBuilderGetNode(dockspace_id) == nullptr)
+        {
+            ImGui::DockBuilderAddNode(dockspace_id, ImGuiDockNodeFlags_DockSpace);
+            ImGui::DockBuilderSetNodeSize(dockspace_id, viewport->Size);
+
+            ImGuiID dock_id_left = 0;
+            ImGuiID dock_id_main = dockspace_id;
+
+            ImGui::DockBuilderSplitNode(dock_id_main, ImGuiDir_Left, 0.20f, &dock_id_left, &dock_id_main);
+
+            ImGuiID dock_id_left_top = 0;
+            ImGuiID dock_id_left_bottom = 0;
+
+            ImGui::DockBuilderSplitNode(dock_id_left, ImGuiDir_Up, 0.50f, &dock_id_left_top, &dock_id_left_bottom);
+            ImGui::DockBuilderDockWindow("Game", dock_id_main);
+            ImGui::DockBuilderDockWindow("Properties", dock_id_left_top);
+            ImGui::DockBuilderDockWindow("Scene", dock_id_left_bottom);
+            ImGui::DockBuilderFinish(dockspace_id);
+        }
+
+        // Submit dockspace
+        ImGui::DockSpaceOverViewport(dockspace_id, viewport, ImGuiDockNodeFlags_PassthruCentralNode);
+
         // Creates the scene window
         if (ImGui::Begin("Scene", nullptr, flags)) 
         {
+            // Get the current scene size
+            ImVec2 newSceneWindowSize = ImGui::GetContentRegionAvail();
+            sceneWindowSize = newSceneWindowSize;
+
+            // Update camera only when interacting with Scene
+            if (ImGui::IsWindowHovered()) camera->Update(Config::dt);
+
+            // Update camera matrices
+            viewMatrix = camera->GetViewMatrix();
+
+            float aspectRatio = sceneWindowSize.x / sceneWindowSize.y;
+            projectionMatrix = camera->GetProjectionMatrix(aspectRatio);
+
             if (ImGui::BeginMainMenuBar())
             {
                 // Creation of the header menu buttons
@@ -757,35 +790,12 @@ int main()
                     ImGui::EndMenu();
                 }
 
-                // Creation of Minimize - Maximize - Close buttons
-                ImGui::SameLine(SCREEN_WIDTH - 158);
-
-                if (ImGui::Button("-", { menuBarButtonsSize }))
-                {
-                    LOG("Minimize button");
-                }
-
-                ImGui::SameLine(SCREEN_WIDTH - 108);
-
-                if (ImGui::Button("M", { menuBarButtonsSize }))
-                {
-                    LOG("Maximize button");
-                }
-
-                ImGui::SameLine(SCREEN_WIDTH - 58);
-
-                if (ImGui::Button("X", { menuBarButtonsSize }))
-                {
-                    isRunning = false;
-                }
-
                 ImGui::EndMainMenuBar();
             }
             else LOG("Failed to create menu bar");
 
 			// Get the current cursor position and the available content region size for the scene window
             ImVec2 cursorScreenPos = ImGui::GetCursorScreenPos();
-            ImVec2 newSceneWindowSize = ImGui::GetContentRegionAvail();
 
             shouldRefreshSceneWindow = (newSceneWindowSize.x != sceneWindowSize.x || newSceneWindowSize.y != sceneWindowSize.y);
             sceneWindowSize = newSceneWindowSize;
