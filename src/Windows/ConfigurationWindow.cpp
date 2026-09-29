@@ -57,7 +57,7 @@ void ConfigurationWindow::drawApplicationTab()
         ImGui::Button("UPC CITM"); ImGui::SameLine();
         ImGui::Text("Organization");
 
-        static int targetFrameRate;
+        static int targetFrameRate = 60;
         ImGui::SliderInt("Max FPS", &targetFrameRate, 24, 144);
         static bool unlockFPS = false;
         ImGui::Checkbox("Unlock FPS", &unlockFPS);
