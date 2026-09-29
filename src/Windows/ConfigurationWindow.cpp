@@ -58,7 +58,7 @@ void ConfigurationWindow::drawApplicationTab()
         ImGui::Text("Organization");
 
         static int targetFrameRate;
-        ImGui::SliderInt("Max FPS", &targetFrameRate, 24, 144);
+        ImGui::SliderInt("Max FPS", &targetFrameRate, 24, 240);
         static bool unlockFPS = false;
         ImGui::Checkbox("Unlock FPS", &unlockFPS);
         if (unlockFPS) {
@@ -128,13 +128,7 @@ void ConfigurationWindow::drawWindowTab()
         }
 
         // Refresh rate
-        if (window)
-        {
-            SDL_DisplayID display = SDL_GetDisplayForWindow(window);
-            if (const SDL_DisplayMode* mode = SDL_GetCurrentDisplayMode(display))
-                refreshRate = (int)mode->refresh_rate;
-        }
-        ImGui::Text("Refresh rate: %d", refreshRate);
+        ImGui::Text("Refresh rate: %d", Config::currentFPS);
 
         // Fullscreen
         if (ImGui::Checkbox("Fullscreen", &fullscreen))
