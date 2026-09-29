@@ -25,7 +25,7 @@ file(GLOB_RECURSE SOURCES "${CMAKE_SOURCE_DIR}/src/*.cpp")
 file(GLOB_RECURSE HEADERS "${CMAKE_SOURCE_DIR}/src/*.h")
 
 # Add source to this project's executable.
-add_executable (${PROJECT_NAME} ${SOURCES} ${HEADERS} "src/Utility/Timer.cpp" "src/Utility/Timer.h" "src/Utility/PerfTimer.cpp" "src/Utility/PerfTimer.h"  "src/Windows/Config.h")
+add_executable (${PROJECT_NAME} ${SOURCES} ${HEADERS} "src/Utility/Timer.cpp" "src/Utility/Timer.h" "src/Utility/PerfTimer.cpp" "src/Utility/PerfTimer.h"  "src/Windows/Config.h" "src/GameObjects/Cube.cpp" "src/GameObjects/Cube.h" "src/GameObjects/GameObject.h" "src/GameObjects/GameObjectManager.h" "src/GameObjects/GameObjectManager.cpp")
 
 # Include directories
 target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/src)
