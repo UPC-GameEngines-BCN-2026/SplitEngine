@@ -2,17 +2,19 @@
 
 #include <string>
 
-#include "GameObjectManager.h"
+#include "GameObjects/GameObjectManager.h"
 #include "Interfaces/IGameLoop.h"
+#include "Utility/ID.h"
 
 class Scene : public IGameLoop
 {
 public:
-	uint64_t id;
-	std::string name;
-
-	Scene();
+	Scene(std::string name);
 	~Scene();
+
+	uint64_t GetId();
+	std::string GetName();
+	void SetName(std::string name);
 
 	void Init();
 	void Start();
@@ -28,8 +30,10 @@ public:
 	void DeleteGameObject(uint64_t id);
 	std::shared_ptr<GameObject> FindGameObjectById(uint64_t id);
 	std::shared_ptr<GameObject> FindGameObjectsByName(std::string name);
-	std::vector<std::shared_ptr<GameObject>> GetGameObjects();
+	std::list<std::shared_ptr<GameObject>> GetGameObjects();
 
 private:
+	uint64_t id = 0;
+	std::string name = "";
 	std::shared_ptr<GameObjectManager> gameObjectManager; // replace by std::unordered_map<uint64_t, <std::shared_ptr<GameObject>>
 };
