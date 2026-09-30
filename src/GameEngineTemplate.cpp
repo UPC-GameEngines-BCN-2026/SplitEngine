@@ -144,8 +144,14 @@ int main()
     SDL_Window* window = SDL_CreateWindow("Split Engine", SCREEN_WIDTH, SCREEN_HEIGHT, flags);
 
     WindowsManagerSystem* windowsManager = new WindowsManagerSystem();
-    windowsManager->GetWindow("Configuration")->SetWindow(window);
+
+    windowsManager->GetWindowByName("Configuration")->SetWindow(window);
     SetConsole(windowsManager->GetConsole()); // Set Console to WindowsManagerSystem so that we can use LOG
+
+    SceneWindow& sceneWindow = windowsManager->GetScene();
+
+    // Local Space
+    SceneCameraController& sceneCamera = sceneWindow.sceneCamera;
 
     const char* iconPath = "Assets/EngineIcon.bmp";
     SDL_Surface* iconSurface = SDL_LoadBMP(iconPath);
@@ -212,7 +218,6 @@ int main()
     glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
 
-
     //Loading entities test
     gameObjectManager->Start();
 
@@ -231,13 +236,6 @@ int main()
     std::shared_ptr<Plane> plane = std::make_shared<Plane>();
     plane->CreatePlane(shaderProgram, 4.0f, 4.0f,{ 0.2f,0.6f,0.2f });
     gameObjectManager->AddGameObject(plane);
-
-
-    // Local Space
-
-     Camera* camera = new Camera();
-
-    SceneCameraController sceneCamera;
 
     glm::mat4 viewMatrix = sceneCamera.GetViewMatrix();
     glm::mat4 projectionMatrix = sceneCamera.GetProjectionMatrix();
@@ -290,8 +288,6 @@ int main()
             if (keys[SDL_SCANCODE_W]) LOG_WARNING("This is a warning log example");
             if (keys[SDL_SCANCODE_E]) LOG_ERROR("This is an error log example");
         }*/
-
-      
 
         // UPDATE
         // Model Matrix
@@ -349,10 +345,7 @@ int main()
 
         const bool gizmoActive = ImGuizmo::IsOver() || ImGuizmo::IsUsing();
         ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_MenuBar;
-        if (gizmoActive)
-        {
-            flags |= ImGuiWindowFlags_NoMove;
-        }
+        if (gizmoActive) flags |= ImGuiWindowFlags_NoMove;
 
         ImGuiID dockspace_id = ImGui::GetID("Default Dockspace");
         ImGuiViewport* viewport = ImGui::GetMainViewport();
@@ -413,49 +406,6 @@ int main()
             viewMatrix = sceneCamera.GetViewMatrix();
             projectionMatrix = sceneCamera.GetProjectionMatrix();
 
-            if (ImGui::BeginMainMenuBar())
-            {
-                // Creation of the header menu buttons
-                if (ImGui::BeginMenu("File"))
-                {
-                    if (ImGui::MenuItem("Exit")) isRunning = false;
-
-                    ImGui::EndMenu();
-                }
-
-                if (ImGui::BeginMenu("View"))
-                {
-					ImGui::Checkbox("Show/Hide Demo Window", &showDemoWindow); // Demo window is not a managed window, so we handle it here
-                    windowsManager->DrawMenuCheckboxes();
-                    ImGui::EndMenu();
-                }
-
-                if (ImGui::BeginMenu("Help"))
-                {
-                    if (ImGui::MenuItem("Github Documentation"))
-                    {
-                        SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/tree/main/docs");
-                    }
-                    if (ImGui::MenuItem("Report a Bug"))
-                    {
-                        SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/issues");
-                    }
-                    if (ImGui::MenuItem("Download Latest"))
-                    {
-                        SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/releases");
-                    }
-                    if (ImGui::MenuItem("About"))
-                    {
-                        windowsManager->GetWindow("About")->showWindow = !windowsManager->GetWindow("About")->showWindow;
-                    }
-
-                    ImGui::EndMenu();
-                }
-
-                ImGui::EndMainMenuBar();
-            }
-            else LOG("Failed to create menu bar");
-
 			// Get the current cursor position and the available content region size for the scene window
             ImVec2 cursorScreenPos = ImGui::GetCursorScreenPos();
 
@@ -471,6 +421,49 @@ int main()
         }
 
         ImGui::End();
+
+        if (ImGui::BeginMainMenuBar())
+        {
+            // Creation of the header menu buttons
+            if (ImGui::BeginMenu("File"))
+            {
+                if (ImGui::MenuItem("Exit")) isRunning = false;
+
+                ImGui::EndMenu();
+            }
+
+            if (ImGui::BeginMenu("View"))
+            {
+                ImGui::Checkbox("Show/Hide Demo Window", &showDemoWindow); // Demo window is not a managed window, so we handle it here
+                windowsManager->DrawMenuCheckboxes();
+                ImGui::EndMenu();
+            }
+
+            if (ImGui::BeginMenu("Help"))
+            {
+                if (ImGui::MenuItem("Github Documentation"))
+                {
+                    SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/tree/main/docs");
+                }
+                if (ImGui::MenuItem("Report a Bug"))
+                {
+                    SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/issues");
+                }
+                if (ImGui::MenuItem("Download Latest"))
+                {
+                    SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/releases");
+                }
+                if (ImGui::MenuItem("About"))
+                {
+                    windowsManager->GetWindowByName("About")->showWindow = !windowsManager->GetWindowByName("About")->showWindow;
+                }
+
+                ImGui::EndMenu();
+            }
+
+            ImGui::EndMainMenuBar();
+        }
+        else LOG("Failed to create menu bar");
 
         if (showDemoWindow) ImGui::ShowDemoWindow();
 

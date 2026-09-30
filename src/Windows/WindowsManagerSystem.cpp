@@ -68,7 +68,7 @@ void WindowsManagerSystem::DrawMenuCheckboxes()
     }
 }
 
-WindowsManager* WindowsManagerSystem::GetWindow(const std::string& name)
+WindowsManager* WindowsManagerSystem::GetWindowByName(const std::string& name)
 {
     for (auto& window : windows)
     {
@@ -79,4 +79,6 @@ WindowsManager* WindowsManagerSystem::GetWindow(const std::string& name)
     return nullptr;
 }
 
-Console* WindowsManagerSystem::GetConsole() { return static_cast<Console*>(GetWindow("Console")); }
+Console* WindowsManagerSystem::GetConsole() { return static_cast<Console*>(GetWindowByName("Console")); }
+
+SceneWindow& WindowsManagerSystem::GetScene() { return static_cast<SceneWindow&>(*GetWindowByName("Scene")); }
