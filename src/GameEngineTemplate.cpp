@@ -29,6 +29,7 @@
 #include "Utility/Timer.h"
 #include "Utility/PerfTimer.h"
 
+#include "Camera/CameraComponent.h"
 #include "Camera/SceneCameraContoller.h"
 #include "Utility/Json.h"
 
@@ -38,6 +39,7 @@
 #include "GameObjects/Plane.h" //testing
 #include "GameObjects/Capsule.h" //testing
 #include "GameObjects/GameObjectManager.h"
+#include <Windows/GameWindow.h>
 
 // Setup VS and PS in GLSL
 const char* vertexShaderSource = "\n"
@@ -166,7 +168,7 @@ int main()
     glDeleteShader(fragmentShader);
 
     //Loading entities test
-    gameObjectManager->Start();
+    //gameObjectManager->Start();
 
     /*std::shared_ptr<Cube> cube = std::make_shared<Cube>();
     cube->CreateCube(shaderProgram,4.0f,1.0f,2.0f,{0.0f,0.0f,0.7f});
@@ -184,17 +186,22 @@ int main()
     plane->CreatePlane(shaderProgram, 4.0f, 4.0f,{ 0.2f,0.6f,0.2f });
     gameObjectManager->AddGameObject(plane);*/
 
+    // Creation of the GameObject Main Camera 
+    auto cameraGO = std::make_shared<GameObject>();
+    cameraGO->name = "MainCamera";
+    cameraGO->transform.position = { 0.0f, 2.0f, 10.0f };
+    cameraGO->AddComponent<CameraComponent>();
+    gameObjectManager->AddGameObject(cameraGO);
+
     std::shared_ptr<Capsule> capsule = std::make_shared<Capsule>();
     capsule->CreateCapsule(shaderProgram, 3.0f, 1.0f, { 0.9f,0.6f,0.2f });
     gameObjectManager->AddGameObject(capsule);
 
-    glm::mat4 viewMatrix = sceneCamera.GetViewMatrix();
-    glm::mat4 projectionMatrix = sceneCamera.GetProjectionMatrix();
+    // All the creation of the GameObjects must be before this two functions
+    gameObjectManager->Awake();
+    gameObjectManager->Start();
 
-    // Create ModelViewProjection matrix
-    GLuint modelViewProjLocation = glGetUniformLocation(shaderProgram, "modelViewProj");
-    GLint isOutlineLocation = glGetUniformLocation(shaderProgram, "isOutline");
-    GLint brightnessLocation = glGetUniformLocation(shaderProgram, "brightness");
+    GameWindow* gameWindow = static_cast<GameWindow*>(windowsManager->GetWindowByName("Game"));
 
     const ImVec2 menuBarButtonsSize = { 50,20 };
 
@@ -239,15 +246,11 @@ int main()
         // UPDATE
 
         //update all entites
-        gameObjectManager->Update(Config::dt, projectionMatrix, viewMatrix);
+        gameObjectManager->Update(Config::dt / 1000.0f);
        
-        //clear buffer
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        //draw all entites
-        gameObjectManager->Draw(Config::dt);
-
-        // Unbind frame buffer, back to default
+        // Default Framebuffer
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplSDL3_NewFrame();
@@ -326,10 +329,16 @@ int main()
 
         if (showDemoWindow) ImGui::ShowDemoWindow();
 
-		// Draw all the windows managed by the WindowsManagerSystem
-        sceneWindow.BeginRender();
+        // Draw all the windows managed by the WindowsManagerSystem
         windowsManager->DrawWindows();
+
+        // Draws all the Game Objects & the Scene Window
+        sceneWindow.BeginRender();
+        gameObjectManager->Draw(sceneWindow.GetView(), sceneWindow.GetProjection());
         sceneWindow.EndRender();
+
+        // Draws in the Game Window
+        gameWindow->Render();
 
         // Render ImGui
         ImGui::Render();
@@ -367,8 +376,11 @@ int main()
             Config::currentFPS = lastSecFrameCount;
             lastSecFrameCount = 0;
         }
-        
     }
+
+    // Cleans all the Game Objects & deletes the Shader Program
+    gameObjectManager->CleanUp();
+    glDeleteProgram(shaderProgram);
 
     // Deinit ImGui
     ImGui_ImplOpenGL3_Shutdown();

@@ -4,17 +4,20 @@
 
 #include "imgui.h"
 #include <SDL3/SDL.h>
-#include <CameraComponent.h>
 #include <FrameBufferObject.h>
 
 class GameWindow : public WindowsManager
 {
 public:
 	GameWindow();
+
 	void DrawWindow() override;
 
+	void Render();
+
 private:
-	CameraComponent* mainCamera;
-	ImVec2 gameWindowSize;
+	ImVec2 gameWindowSize = { 1920,1080 };
+	bool shouldRefresh = true;
+	bool hasCamera = false;
 	FrameBufferObject fbo;
 };

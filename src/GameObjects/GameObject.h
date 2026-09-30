@@ -17,53 +17,95 @@
 #include "imgui_internal.h"
 
 #include "ImGuizmo.h"
+#include <memory>
+#include "Transform.h"
+#include "Component.h"
+#include <string>
 
 #define PI 3.1415926535
 
 class GameObject
 {
 public:
-
 	GameObject() {}
+
+	template<typename T, typename... Args>
+	T* AddComponent(Args&&... args)
+	{
+		static_assert(std::is_base_of<Component, T>::value);
+
+		auto component = std::make_unique<T>(std::forward<Args>(args)...);
+		component->owner = this;
+		component->typeId = GetComponentTypeId<T>();
+
+		T* ptr = component.get();
+
+		components.push_back(std::move(component));
+		return ptr;
+	}
+
+	template<typename T>
+	T* GetComponent()
+	{
+		const ComponentTypeId id = GetComponentTypeId<T>();
+		for (auto& c : components)
+			if (c->typeId == id)
+				return static_cast<T*>(c.get());
+		return nullptr;
+	}
 
 	virtual bool Awake()
 	{
+		for (auto& c : components)
+			if (c->enabled)
+				c->Awake();
 		return true;
 	}
 
 	virtual bool Start()
 	{
+		for (auto& c : components) 
+			if (c->enabled)
+				c->Start();
 		return true;
 	}
 
-	virtual bool Update(float dt, glm::mat4 projectionMatrix, glm::mat4 viewMatrix)
+	virtual bool Update(float dt)
 	{
-		modelViewProj = projectionMatrix * viewMatrix * modelMatrix;
+		for (auto& c : components)
+			if (c->enabled) 
+				c->Update(dt);
 		return true;
 	}
 
-	virtual bool Draw(float dt)
+	virtual bool Draw(const glm::mat4& view, const glm::mat4& projection)
 	{
-		// Use shader program & bind VAO
-    glUseProgram(shaderProgram);
-    glUniformMatrix4fv(modelViewProjLocation, 1, GL_FALSE, glm::value_ptr(modelViewProj));
-    glUniform1f(isOutlineLocation, 0.0f);  // set the value
-    glUniform1f(brightnessLocation, 1.0f); // Set the brightness value
+		if (VAO == 0 || shaderProgram == 0) return true;
 
-    glBindVertexArray(VAO);
+		CacheUniforms();
 
-    //Draw Cube
-    glDrawElements(GL_TRIANGLES, NUM_INDICES, GL_UNSIGNED_INT, 0);
-    return true;
+		// Transforms local space to world
+		modelViewProj = projection * view * transform.GetWorldMatrix();
+
+		glUseProgram(shaderProgram);
+		glUniformMatrix4fv(modelViewProjLocation, 1, GL_FALSE, glm::value_ptr(modelViewProj));
+		glUniform1f(isOutlineLocation, 0.0f);
+		glUniform1f(brightnessLocation, 1.0f);
+
+		glBindVertexArray(VAO);
+		glDrawElements(GL_TRIANGLES, NUM_INDICES, GL_UNSIGNED_INT, 0);
+		return true;
 	}
 
 	virtual bool CleanUp()
 	{
-		// Delete VAO, VBO and shader program
-		glDeleteVertexArrays(1, &VAO);
-		glDeleteBuffers(1, &VBO);
-		glDeleteBuffers(1, &EBO);
-		glDeleteProgram(shaderProgram);
+		for (auto& c : components) c->OnDestroy();
+		components.clear();
+
+		// Shaderprogram is shared so is not destroyed here
+		if (VAO) { glDeleteVertexArrays(1, &VAO); VAO = 0; }
+		if (VBO) { glDeleteBuffers(1, &VBO); VBO = 0; }
+		if (EBO) { glDeleteBuffers(1, &EBO); EBO = 0; }
 		return true;
 	}
 
@@ -72,15 +114,12 @@ public:
 		return true;
 	}
 
-	virtual void BindVAO() 
+	virtual void BindVAO()
 	{
-
 		glGenVertexArrays(1, &VAO);
-
 		glGenBuffers(1, &VBO);
-
 		glGenBuffers(1, &EBO);
-
+		
 		// Bind VAO and VBO
 		glBindVertexArray(VAO);
 
@@ -96,62 +135,60 @@ public:
 		glEnableVertexAttribArray(0);
 		glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
 
+		// Unlink VAO
 		glEnableVertexAttribArray(1);
 		glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));
 
-		// Unlink VAO
 		glBindBuffer(GL_ARRAY_BUFFER, 0);
 		glBindVertexArray(0);
 		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 
 		// Enable depth test
 		glEnable(GL_DEPTH_TEST);
+		NUM_INDICES = (unsigned int)indicesList.size();
 	}
 
-	virtual void Translate(glm::vec3 _position) 
+	virtual void Translate(glm::vec3 delta) { transform.position += delta; }
+	virtual void Rotate(glm::vec3 eulerDegrees) { transform.rotation += eulerDegrees; }
+	virtual void Scale(glm::vec3 scale) { transform.scale *= scale; }
+
+private:
+	// Gets the ubication of the uniforms only the first time as it is slow
+	void CacheUniforms()
 	{
-		modelMatrix = glm::translate(modelMatrix, position);                                  
-	}
+		if (modelViewProjLocation >= 0) return;
 
-	virtual void Rotate(glm::vec3 _rotation)
-	{
-		modelMatrix = glm::rotate(modelMatrix, glm::radians(0.0f), _rotation); 
+		modelViewProjLocation = glGetUniformLocation(shaderProgram, "modelViewProj");
+		isOutlineLocation = glGetUniformLocation(shaderProgram, "isOutline");
+		brightnessLocation = glGetUniformLocation(shaderProgram, "brightness");
 	}
-
-	virtual void Scale(glm::vec3 _scale) 
-	{
-		modelMatrix = glm::scale(modelMatrix, _scale);
-	}
-
 
 public:
-
 	bool active = true;
 
-	glm::vec3 position = { 0.0f,0.0f,0.0f };
-	glm::vec3 rotation = { 0.0f,0.0f,0.0f };
-	glm::vec3 scale = { 1.0f,1.0f,1.0f };
+	std::string name = "GameObject";
+
+	Transform transform;
 
 	std::vector<float> c; //color
 
 	std::vector<GLfloat> verticesList;
 	std::vector<GLint> indicesList;
-	unsigned int NUM_INDICES;
 
-	GLuint VAO;
-	GLuint VBO;
-	GLuint EBO;
+	unsigned int NUM_INDICES = 0;
+	GLuint VAO = 0;
+	GLuint VBO = 0;
+	GLuint EBO = 0;
 
-	GLuint modelViewProjLocation;
-	GLint isOutlineLocation;
-	GLint brightnessLocation;
+	GLint modelViewProjLocation = -1;
+	GLint isOutlineLocation = -1;
+	GLint brightnessLocation = -1;
 
-	glm::mat4 modelViewProj;
-
-	GLuint shaderProgram;
+	glm::mat4 modelViewProj = glm::mat4(1.0f);
+	GLuint shaderProgram = 0;
 
 	glm::mat4 modelMatrix;
 
 private:
-	
+	std::vector<std::unique_ptr<Component>> components;
 };

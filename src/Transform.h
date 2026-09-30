@@ -1,15 +1,18 @@
 ﻿#pragma once
 #include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 class Transform
 {
 public:
-	Transform();
-
-	glm::mat4 GetWolrdMatrix() const;
+	glm::mat4 GetLocalMatrix() const;	// Gets the matrix relative to the parent
+	glm::mat4 GetWorldMatrix() const;	// Gets the matrix to the world position
 
 public:
-	glm::vec3 position = { 0.0f,0.0f,0.0f };
-	glm::vec3 rotation = { 0.0f,0.0f,0.0f };
-	glm::vec3 scale = { 1.0f,1.0f,1.0f };
+	const Transform* parent = nullptr;
+
+	glm::vec3 position	= { 0.0f,0.0f,0.0f };
+	glm::vec3 rotation	= { 0.0f,0.0f,0.0f };
+	glm::vec3 scale		= { 1.0f,1.0f,1.0f };
 };
