@@ -66,60 +66,6 @@ const char* fragmentShaderSource = "\n"
 #define PI 3.1415926535
 
 std::shared_ptr<GameObjectManager> gameObjectManager = std::make_shared<GameObjectManager>();
-
-//public variables for game objects
-
-struct FrameBufferObject
-{
-    GLuint FBO_ID = 0;
-    GLuint RENDER_TO_TEXTURE_ID = 0;
-    GLuint RBO_DEPTH_STENCIL_ID = 0;
-
-};
-
-void CreateFBO(int width, int height, FrameBufferObject& frameBufferObject, bool recreate)
-{
-    // Create frame buffer object if it didnt exist
-    if (frameBufferObject.FBO_ID == 0)
-    {
-        // Create FrameBuffer objects
-        glGenFramebuffers(1, &frameBufferObject.FBO_ID);
-        glBindFramebuffer(GL_FRAMEBUFFER, frameBufferObject.FBO_ID);
-
-        glGenTextures(1, &frameBufferObject.RENDER_TO_TEXTURE_ID);
-        glBindTexture(GL_TEXTURE_2D, frameBufferObject.RENDER_TO_TEXTURE_ID);
-
-        glGenRenderbuffers(1, &frameBufferObject.RBO_DEPTH_STENCIL_ID);
-        glBindRenderbuffer(GL_RENDERBUFFER, frameBufferObject.RBO_DEPTH_STENCIL_ID);
-
-        // Setup texture filtering params
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-        // Attach color + depth&stencil buffers
-        // We can attach more than one color fragment shader output simultanously. For our purpose, we only attach one. 
-        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, frameBufferObject.RENDER_TO_TEXTURE_ID, 0);
-        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, frameBufferObject.RBO_DEPTH_STENCIL_ID);
-    }
-
-    // Bind Render to Texture for resizing
-    glBindTexture(GL_TEXTURE_2D, frameBufferObject.RENDER_TO_TEXTURE_ID);
-    // glTexImage2D only reallocates color data within GPU memory inside existing ID
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
-
-    // Bind Depth&Stencil for resizing
-    glBindRenderbuffer(GL_RENDERBUFFER, frameBufferObject.RBO_DEPTH_STENCIL_ID);
-    // glRenderbufferStorage only reallocates depth&stencil data within GPU memory inside existing ID
-    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, width, height);
-
-    // Validation for creation/reuse of frame buffer
-    glBindFramebuffer(GL_FRAMEBUFFER, frameBufferObject.FBO_ID);
-    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
-    {
-        LOG_ERROR("Frame buffer incomplete");
-    }
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
-}
     
 int main()
  { 
@@ -250,10 +196,6 @@ int main()
     GLint isOutlineLocation = glGetUniformLocation(shaderProgram, "isOutline");
     GLint brightnessLocation = glGetUniformLocation(shaderProgram, "brightness");
 
-    FrameBufferObject frameBufferObject;
-    CreateFBO(SCREEN_WIDTH, SCREEN_HEIGHT, frameBufferObject, false);
-    ImVec2 sceneWindowSize(SCREEN_WIDTH, SCREEN_HEIGHT);
-
     const ImVec2 menuBarButtonsSize = { 50,20 };
 
     bool shouldRefreshSceneWindow = false;
@@ -295,45 +237,9 @@ int main()
         }*/
 
         // UPDATE
-        // Model Matrix
-        glm::mat4 modelMatrix(1.0f);
-        glm::mat4 modelViewProj = projectionMatrix * viewMatrix * modelMatrix;
 
         //update all entites
         gameObjectManager->Update(Config::dt, projectionMatrix, viewMatrix);
-
-        // Clear screen color
-        glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
-
-        // Clear Color Buffer and Depth Buffer
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-        // RENDER TO TEXTURE
-        if (shouldRefreshSceneWindow)
-        {
-            CreateFBO(sceneWindowSize.x, sceneWindowSize.y, frameBufferObject, true);
-            shouldRefreshSceneWindow = false;
-        }
-
-        glBindFramebuffer(GL_FRAMEBUFFER, frameBufferObject.FBO_ID);
-        GLenum drawBuffers[] = { GL_COLOR_ATTACHMENT0 };
-        glDrawBuffers(1, drawBuffers);
-
-        glViewport(0, 0, sceneWindowSize.x, sceneWindowSize.y);
-        
-        // Enable depth test
-        glEnable(GL_DEPTH_TEST);
-
-        // Enable Stencil test
-        glEnable(GL_STENCIL_TEST);
-
-        // Clear screen color from render to texture
-        glClearColor(0.0f, 0.1f, 0.1f, 1.0f);
-
-        // Clear Color Buffer and Depth Buffer from render to texture
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
-
-        // RENDER
        
         //clear buffer
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -347,10 +253,6 @@ int main()
         ImGui_ImplSDL3_NewFrame();
         ImGui::NewFrame();
         ImGuizmo::BeginFrame();
-
-        const bool gizmoActive = ImGuizmo::IsOver() || ImGuizmo::IsUsing();
-        ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_MenuBar;
-        if (gizmoActive) flags |= ImGuiWindowFlags_NoMove;
 
         ImGuiID dockspace_id = ImGui::GetID("Default Dockspace");
         ImGuiViewport* viewport = ImGui::GetMainViewport();
@@ -378,54 +280,6 @@ int main()
 
         // Submit dockspace
         ImGui::DockSpaceOverViewport(dockspace_id, viewport, ImGuiDockNodeFlags_PassthruCentralNode);
-
-        // Creates the scene window
-        if (ImGui::Begin("Scene", nullptr, flags)) 
-        {
-            // Get the current scene size
-            ImVec2 newSceneWindowSize = ImGui::GetContentRegionAvail();
-
-            if (newSceneWindowSize.x > 0 && newSceneWindowSize.y > 0 && 
-                (newSceneWindowSize.x != sceneWindowSize.x || newSceneWindowSize.y != sceneWindowSize.y))
-            {
-                sceneWindowSize = newSceneWindowSize;
-                shouldRefreshSceneWindow = true;
-                sceneCamera.SetViewportSize(sceneWindowSize.x, sceneWindowSize.y);
-            }
-
-            // Update camera only when interacting with Scene
-            if (ImGui::IsWindowHovered())
-            {
-				ImGuiIO& io = ImGui::GetIO();
-
-                CameraInput input;
-				input.mouseDelta = glm::vec2(io.MouseDelta.x, io.MouseDelta.y);
-				input.wheel = io.MouseWheel;
-				input.orbit = io.KeyAlt && ImGui::IsMouseDown(ImGuiMouseButton_Left);
-                input.pan = ImGui::IsMouseDown(ImGuiMouseButton_Middle);
-
-				sceneCamera.Update(input, Config::dt / 1000.0f); // Convert dt from milliseconds to seconds
-            }
-
-            // Update camera matrices
-            viewMatrix = sceneCamera.GetViewMatrix();
-            projectionMatrix = sceneCamera.GetProjectionMatrix();
-
-			// Get the current cursor position and the available content region size for the scene window
-            ImVec2 cursorScreenPos = ImGui::GetCursorScreenPos();
-
-            ImGui::Image(frameBufferObject.RENDER_TO_TEXTURE_ID, newSceneWindowSize, ImVec2(0, 1), ImVec2(1, 0));
-
-            glDisable(GL_DEPTH_TEST);
-
-            ImGuizmo::SetRect(cursorScreenPos.x, cursorScreenPos.y, newSceneWindowSize.x, newSceneWindowSize.y);
-            ImGuizmo::SetDrawlist();
-            ImGuizmo::Manipulate(glm::value_ptr(viewMatrix), glm::value_ptr(projectionMatrix), ImGuizmo::TRANSLATE, ImGuizmo::WORLD, glm::value_ptr(modelMatrix));
-            
-            glEnable(GL_DEPTH_TEST);
-        }
-
-        ImGui::End();
 
         if (ImGui::BeginMainMenuBar())
         {
@@ -473,7 +327,9 @@ int main()
         if (showDemoWindow) ImGui::ShowDemoWindow();
 
 		// Draw all the windows managed by the WindowsManagerSystem
+        sceneWindow.BeginRender();
         windowsManager->DrawWindows();
+        sceneWindow.EndRender();
 
         // Render ImGui
         ImGui::Render();
