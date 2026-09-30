@@ -65,10 +65,10 @@ void GameObjectManager::AddGameObject(std::shared_ptr<GameObject> gameObject)
 bool GameObjectManager::Update(float dt, glm::mat4 projectionMatrix, glm::mat4 viewMatrix)
 {
 	bool ret = true;
-	for (const auto entity : gameObjectList)
+	for (const auto gameObject : gameObjectList)
 	{
-		if (entity->active == false) continue;
-		ret = entity->Update(dt,projectionMatrix, viewMatrix);
+		if (gameObject->active == false) continue;
+		ret = gameObject->Update(dt,projectionMatrix, viewMatrix);
 	}
 	return ret;
 }
@@ -76,10 +76,10 @@ bool GameObjectManager::Update(float dt, glm::mat4 projectionMatrix, glm::mat4 v
 bool GameObjectManager::Draw(float dt)
 {
 	bool ret = true;
-	for (const auto entity : gameObjectList)
+	for (const auto gameObject : gameObjectList)
 	{
-		if (entity->active == false) continue;
-		ret = entity->Draw(dt);
+		if (gameObject->active == false) continue;
+		ret = gameObject->Draw(dt);
 	}
 	return ret;
 }

@@ -22,7 +22,7 @@ bool Cube::CreateCube(GLuint _shaderProgram, float _h, float _w, float _d, std::
     d = _d; //depth
     c = _c; //color 
 
-    cuberVertices =
+    verticesList =
     {
     //  Position                      Color
         -0.5f*w, -0.5f*h, -0.5f*d,    c[0], c[1], c[2],
@@ -36,7 +36,7 @@ bool Cube::CreateCube(GLuint _shaderProgram, float _h, float _w, float _d, std::
     };
 
     NUM_INDICES = 36;
-    cubeIndices =
+    indicesList =
     {
         // Top face
         3, 2, 6,
@@ -58,6 +58,10 @@ bool Cube::CreateCube(GLuint _shaderProgram, float _h, float _w, float _d, std::
         6, 7, 4,
     };
 
+    modelViewProjLocation = glGetUniformLocation(shaderProgram, "modelViewProj");
+    isOutlineLocation = glGetUniformLocation(shaderProgram, "isOutline");
+    brightnessLocation = glGetUniformLocation(shaderProgram, "brightness");
+
     glGenVertexArrays(1, &VAO);
 
     glGenBuffers(1, &VBO);
@@ -69,11 +73,11 @@ bool Cube::CreateCube(GLuint _shaderProgram, float _h, float _w, float _d, std::
 
     // Link GL_ARRAY_BUFFER to vertices data
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(GLfloat) * cuberVertices.size(), cuberVertices.data(), GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(GLfloat) * verticesList.size(), verticesList.data(), GL_STATIC_DRAW);
 
     // Link GL_ELEMENT_ARRAY_BUFFER to indices data
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(GLint) * cubeIndices.size(), cubeIndices.data(), GL_STATIC_DRAW);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(GLint) * indicesList.size(), indicesList.data(), GL_STATIC_DRAW);
 
     // Define Vertex layout and set attribute index
     glEnableVertexAttribArray(0);
@@ -90,9 +94,6 @@ bool Cube::CreateCube(GLuint _shaderProgram, float _h, float _w, float _d, std::
     // Enable depth test
     glEnable(GL_DEPTH_TEST);
 
-    modelViewProjLocation = glGetUniformLocation(shaderProgram, "modelViewProj");
-    isOutlineLocation = glGetUniformLocation(shaderProgram, "isOutline");
-    brightnessLocation = glGetUniformLocation(shaderProgram, "brightness");
 
     return true;
 }
@@ -113,7 +114,6 @@ bool Cube::Update(float dt,glm::mat4 projectionMatrix, glm::mat4 viewMatrix) //g
 
 bool Cube::Draw(float dt)
 {
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     // Use shader program & bind VAO
     glUseProgram(shaderProgram);
     glUniformMatrix4fv(modelViewProjLocation, 1, GL_FALSE, glm::value_ptr(modelViewProj));
@@ -124,6 +124,7 @@ bool Cube::Draw(float dt)
 
     //Draw Cube
     glDrawElements(GL_TRIANGLES, NUM_INDICES, GL_UNSIGNED_INT, 0);
+
     return true;
 }
 
