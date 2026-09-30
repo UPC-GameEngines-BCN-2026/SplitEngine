@@ -217,7 +217,7 @@ int main()
     //Loading entities test
     gameObjectManager->Start();
 
-    std::shared_ptr<Cube> cube = std::make_shared<Cube>();
+    /*std::shared_ptr<Cube> cube = std::make_shared<Cube>();
     cube->CreateCube(shaderProgram,4.0f,1.0f,2.0f,{0.0f,0.0f,0.7f});
     gameObjectManager->AddGameObject(cube);
 
@@ -231,7 +231,7 @@ int main()
 
     std::shared_ptr<Plane> plane = std::make_shared<Plane>();
     plane->CreatePlane(shaderProgram, 4.0f, 4.0f,{ 0.2f,0.6f,0.2f });
-    gameObjectManager->AddGameObject(plane);
+    gameObjectManager->AddGameObject(plane);*/
 
     std::shared_ptr<Capsule> capsule = std::make_shared<Capsule>();
     capsule->CreateCapsule(shaderProgram, 3.0f, 1.0f, { 0.9f,0.6f,0.2f });

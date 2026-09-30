@@ -8,10 +8,6 @@
 
 Capsule::Capsule() {}
 
-bool Capsule::Start() {
-    return true;
-}
-
 bool Capsule::CreateCapsule(GLuint _shaderProgram, float _h, float _r, std::vector<float> _c)
 {
     shaderProgram = _shaderProgram;
@@ -169,72 +165,9 @@ bool Capsule::CreateCapsule(GLuint _shaderProgram, float _h, float _r, std::vect
     isOutlineLocation = glGetUniformLocation(shaderProgram, "isOutline");
     brightnessLocation = glGetUniformLocation(shaderProgram, "brightness");
 
-    glGenVertexArrays(1, &VAO);
+    modelMatrix = glm::mat4(1.0f);
 
-    glGenBuffers(1, &VBO);
+    BindVAO();
 
-    glGenBuffers(1, &EBO);
-
-    // Bind VAO and VBO
-    glBindVertexArray(VAO);
-
-    // Link GL_ARRAY_BUFFER to vertices data
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(GLfloat) * verticesList.size(), verticesList.data(), GL_STATIC_DRAW);
-
-    // Link GL_ELEMENT_ARRAY_BUFFER to indices data
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(GLint) * indicesList.size(), indicesList.data(), GL_STATIC_DRAW);
-
-    // Define Vertex layout and set attribute index
-    glEnableVertexAttribArray(0);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
-
-    glEnableVertexAttribArray(1);
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));
-
-    // Unlink VAO
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
-    glBindVertexArray(0);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
-
-    // Enable depth test
-    glEnable(GL_DEPTH_TEST);
-
-
-    return true;
-}
-
-bool Capsule::Update(float dt, glm::mat4 projectionMatrix, glm::mat4 viewMatrix) //get values, don't pass them
-{
-    rot += dt / 100;
-    glm::mat4 modelMatrix(1.0f);
-    modelMatrix = glm::rotate(modelMatrix, glm::radians(rot), glm::vec3(1.0f, 0.0f, 1.0f)); //update rotation
-    modelMatrix = glm::translate(modelMatrix, position);                                    //update translation
-    modelViewProj = projectionMatrix * viewMatrix * modelMatrix;
-    return true;
-}
-
-bool Capsule::Draw(float dt)
-{
-    // Use shader program & bind VAO
-    glUseProgram(shaderProgram);
-    glUniformMatrix4fv(modelViewProjLocation, 1, GL_FALSE, glm::value_ptr(modelViewProj));
-    glUniform1f(isOutlineLocation, 0.0f);  // set the value
-    glUniform1f(brightnessLocation, 1.0f); // Set the brightness value
-
-    glBindVertexArray(VAO);
-
-    //Draw Cube
-    glDrawElements(GL_TRIANGLES, NUM_INDICES, GL_UNSIGNED_INT, 0);
-    return true;
-}
-
-bool Capsule::CleanUp() {
-    // Delete VAO, VBO and shader program
-    glDeleteVertexArrays(1, &VAO);
-    glDeleteBuffers(1, &VBO);
-    glDeleteBuffers(1, &EBO);
-    glDeleteProgram(shaderProgram);
     return true;
 }
