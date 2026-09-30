@@ -36,6 +36,7 @@
 #include "GameObjects/Sphere.h" //testing
 #include "GameObjects/Cilynder.h" //testing
 #include "GameObjects/Plane.h" //testing
+#include "GameObjects/Capsule.h" //testing
 #include "GameObjects/GameObjectManager.h"
 
 // Setup VS and PS in GLSL
@@ -231,6 +232,10 @@ int main()
     std::shared_ptr<Plane> plane = std::make_shared<Plane>();
     plane->CreatePlane(shaderProgram, 4.0f, 4.0f,{ 0.2f,0.6f,0.2f });
     gameObjectManager->AddGameObject(plane);
+
+    std::shared_ptr<Capsule> capsule = std::make_shared<Capsule>();
+    capsule->CreateCapsule(shaderProgram, 3.0f, 1.0f, { 0.9f,0.6f,0.2f });
+    gameObjectManager->AddGameObject(capsule);
 
 
     // Local Space
