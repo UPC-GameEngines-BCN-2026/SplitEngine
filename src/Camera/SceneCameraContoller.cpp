@@ -44,7 +44,7 @@ void SceneCameraController::Orbit(float deltaX, float deltaY)
 	const float yawAmount = -deltaX * mouseSensitivity;
 	const float pitchAmount = deltaY * mouseSensitivity;
 
-	const glm::quat yawRotation = glm::angleAxis(glm::radians(yawAmount), glm::vec3(0.0f, 1.0f, 0.0f));
+	const glm::quat yawRotation = glm::angleAxis(glm::radians(yawAmount), GetUp());
 	orientation = glm::normalize(yawRotation * orientation);
 
 	const glm::vec3 right = GetRight();

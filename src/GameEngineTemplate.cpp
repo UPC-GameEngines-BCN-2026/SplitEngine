@@ -29,6 +29,7 @@
 #include "Utility/Timer.h"
 #include "Utility/PerfTimer.h"
 
+#include "Camera/CameraComponent.h"
 #include "Camera/SceneCameraContoller.h"
 #include "Utility/Json.h"
 
@@ -36,7 +37,9 @@
 #include "GameObjects/Sphere.h" //testing
 #include "GameObjects/Cilynder.h" //testing
 #include "GameObjects/Plane.h" //testing
+#include "GameObjects/Capsule.h" //testing
 #include "GameObjects/GameObjectManager.h"
+#include <Windows/GameWindow.h>
 
 // Setup VS and PS in GLSL
 const char* vertexShaderSource = "\n"
@@ -65,60 +68,6 @@ const char* fragmentShaderSource = "\n"
 #define PI 3.1415926535
 
 std::shared_ptr<GameObjectManager> gameObjectManager = std::make_shared<GameObjectManager>();
-
-//public variables for game objects
-
-struct FrameBufferObject
-{
-    GLuint FBO_ID = 0;
-    GLuint RENDER_TO_TEXTURE_ID = 0;
-    GLuint RBO_DEPTH_STENCIL_ID = 0;
-
-};
-
-void CreateFBO(int width, int height, FrameBufferObject& frameBufferObject, bool recreate)
-{
-    // Create frame buffer object if it didnt exist
-    if (frameBufferObject.FBO_ID == 0)
-    {
-        // Create FrameBuffer objects
-        glGenFramebuffers(1, &frameBufferObject.FBO_ID);
-        glBindFramebuffer(GL_FRAMEBUFFER, frameBufferObject.FBO_ID);
-
-        glGenTextures(1, &frameBufferObject.RENDER_TO_TEXTURE_ID);
-        glBindTexture(GL_TEXTURE_2D, frameBufferObject.RENDER_TO_TEXTURE_ID);
-
-        glGenRenderbuffers(1, &frameBufferObject.RBO_DEPTH_STENCIL_ID);
-        glBindRenderbuffer(GL_RENDERBUFFER, frameBufferObject.RBO_DEPTH_STENCIL_ID);
-
-        // Setup texture filtering params
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-        // Attach color + depth&stencil buffers
-        // We can attach more than one color fragment shader output simultanously. For our purpose, we only attach one. 
-        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, frameBufferObject.RENDER_TO_TEXTURE_ID, 0);
-        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, frameBufferObject.RBO_DEPTH_STENCIL_ID);
-    }
-
-    // Bind Render to Texture for resizing
-    glBindTexture(GL_TEXTURE_2D, frameBufferObject.RENDER_TO_TEXTURE_ID);
-    // glTexImage2D only reallocates color data within GPU memory inside existing ID
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
-
-    // Bind Depth&Stencil for resizing
-    glBindRenderbuffer(GL_RENDERBUFFER, frameBufferObject.RBO_DEPTH_STENCIL_ID);
-    // glRenderbufferStorage only reallocates depth&stencil data within GPU memory inside existing ID
-    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, width, height);
-
-    // Validation for creation/reuse of frame buffer
-    glBindFramebuffer(GL_FRAMEBUFFER, frameBufferObject.FBO_ID);
-    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
-    {
-        LOG_ERROR("Frame buffer incomplete");
-    }
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
-}
     
 int main()
  { 
@@ -144,8 +93,14 @@ int main()
     SDL_Window* window = SDL_CreateWindow("Split Engine", SCREEN_WIDTH, SCREEN_HEIGHT, flags);
 
     WindowsManagerSystem* windowsManager = new WindowsManagerSystem();
-    windowsManager->GetWindow("Configuration")->SetWindow(window);
+
+    windowsManager->GetWindowByName("Configuration")->SetWindow(window);
     SetConsole(windowsManager->GetConsole()); // Set Console to WindowsManagerSystem so that we can use LOG
+
+    SceneWindow& sceneWindow = windowsManager->GetScene();
+
+    // Local Space
+    SceneCameraController& sceneCamera = sceneWindow.sceneCamera;
 
     const char* iconPath = "Assets/EngineIcon.bmp";
     SDL_Surface* iconSurface = SDL_LoadBMP(iconPath);
@@ -212,11 +167,10 @@ int main()
     glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
 
-
     //Loading entities test
-    gameObjectManager->Start();
+    //gameObjectManager->Start();
 
-    std::shared_ptr<Cube> cube = std::make_shared<Cube>();
+    /*std::shared_ptr<Cube> cube = std::make_shared<Cube>();
     cube->CreateCube(shaderProgram,4.0f,1.0f,2.0f,{0.0f,0.0f,0.7f});
     gameObjectManager->AddGameObject(cube);
 
@@ -230,26 +184,24 @@ int main()
 
     std::shared_ptr<Plane> plane = std::make_shared<Plane>();
     plane->CreatePlane(shaderProgram, 4.0f, 4.0f,{ 0.2f,0.6f,0.2f });
-    gameObjectManager->AddGameObject(plane);
+    gameObjectManager->AddGameObject(plane);*/
 
+    // Creation of the GameObject Main Camera 
+    auto cameraGO = std::make_shared<GameObject>();
+    cameraGO->name = "MainCamera";
+    cameraGO->transform.position = { 0.0f, 2.0f, 10.0f };
+    cameraGO->AddComponent<CameraComponent>();
+    gameObjectManager->AddGameObject(cameraGO);
 
-    // Local Space
+    std::shared_ptr<Capsule> capsule = std::make_shared<Capsule>();
+    capsule->CreateCapsule(shaderProgram, 3.0f, 1.0f, { 0.9f,0.6f,0.2f });
+    gameObjectManager->AddGameObject(capsule);
 
-     Camera* camera = new Camera();
+    // All the creation of the GameObjects must be before this two functions
+    gameObjectManager->Awake();
+    gameObjectManager->Start();
 
-    SceneCameraController sceneCamera;
-
-    glm::mat4 viewMatrix = sceneCamera.GetViewMatrix();
-    glm::mat4 projectionMatrix = sceneCamera.GetProjectionMatrix();
-
-    // Create ModelViewProjection matrix
-    GLuint modelViewProjLocation = glGetUniformLocation(shaderProgram, "modelViewProj");
-    GLint isOutlineLocation = glGetUniformLocation(shaderProgram, "isOutline");
-    GLint brightnessLocation = glGetUniformLocation(shaderProgram, "brightness");
-
-    FrameBufferObject frameBufferObject;
-    CreateFBO(SCREEN_WIDTH, SCREEN_HEIGHT, frameBufferObject, false);
-    ImVec2 sceneWindowSize(SCREEN_WIDTH, SCREEN_HEIGHT);
+    GameWindow* gameWindow = static_cast<GameWindow*>(windowsManager->GetWindowByName("Game"));
 
     const ImVec2 menuBarButtonsSize = { 50,20 };
 
@@ -291,68 +243,19 @@ int main()
             if (keys[SDL_SCANCODE_E]) LOG_ERROR("This is an error log example");
         }*/
 
-      
-
         // UPDATE
-        // Model Matrix
-        glm::mat4 modelMatrix(1.0f);
-        glm::mat4 modelViewProj = projectionMatrix * viewMatrix * modelMatrix;
 
         //update all entites
-        gameObjectManager->Update(Config::dt, projectionMatrix, viewMatrix);
-
-        // Clear screen color
-        glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
-
-        // Clear Color Buffer and Depth Buffer
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-        // RENDER TO TEXTURE
-        if (shouldRefreshSceneWindow)
-        {
-            CreateFBO(sceneWindowSize.x, sceneWindowSize.y, frameBufferObject, true);
-            shouldRefreshSceneWindow = false;
-        }
-
-        glBindFramebuffer(GL_FRAMEBUFFER, frameBufferObject.FBO_ID);
-        GLenum drawBuffers[] = { GL_COLOR_ATTACHMENT0 };
-        glDrawBuffers(1, drawBuffers);
-
-        glViewport(0, 0, sceneWindowSize.x, sceneWindowSize.y);
-        
-        // Enable depth test
-        glEnable(GL_DEPTH_TEST);
-
-        // Enable Stencil test
-        glEnable(GL_STENCIL_TEST);
-
-        // Clear screen color from render to texture
-        glClearColor(0.0f, 0.1f, 0.1f, 1.0f);
-
-        // Clear Color Buffer and Depth Buffer from render to texture
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
-
-        // RENDER
+        gameObjectManager->Update(Config::dt / 1000.0f);
        
-        //clear buffer
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        //draw all entites
-        gameObjectManager->Draw(Config::dt);
-
-        // Unbind frame buffer, back to default
+        // Default Framebuffer
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplSDL3_NewFrame();
         ImGui::NewFrame();
         ImGuizmo::BeginFrame();
-
-        const bool gizmoActive = ImGuizmo::IsOver() || ImGuizmo::IsUsing();
-        ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_MenuBar;
-        if (gizmoActive)
-        {
-            flags |= ImGuiWindowFlags_NoMove;
-        }
 
         ImGuiID dockspace_id = ImGui::GetID("Default Dockspace");
         ImGuiViewport* viewport = ImGui::GetMainViewport();
@@ -381,101 +284,61 @@ int main()
         // Submit dockspace
         ImGui::DockSpaceOverViewport(dockspace_id, viewport, ImGuiDockNodeFlags_PassthruCentralNode);
 
-        // Creates the scene window
-        if (ImGui::Begin("Scene", nullptr, flags)) 
+        if (ImGui::BeginMainMenuBar())
         {
-            // Get the current scene size
-            ImVec2 newSceneWindowSize = ImGui::GetContentRegionAvail();
-
-            if (newSceneWindowSize.x > 0 && newSceneWindowSize.y > 0 && 
-                (newSceneWindowSize.x != sceneWindowSize.x || newSceneWindowSize.y != sceneWindowSize.y))
+            // Creation of the header menu buttons
+            if (ImGui::BeginMenu("File"))
             {
-                sceneWindowSize = newSceneWindowSize;
-                shouldRefreshSceneWindow = true;
-                sceneCamera.SetViewportSize(sceneWindowSize.x, sceneWindowSize.y);
+                if (ImGui::MenuItem("Exit")) isRunning = false;
+
+                ImGui::EndMenu();
             }
 
-            // Update camera only when interacting with Scene
-            if (ImGui::IsWindowHovered())
+            if (ImGui::BeginMenu("View"))
             {
-				ImGuiIO& io = ImGui::GetIO();
-
-                CameraInput input;
-				input.mouseDelta = glm::vec2(io.MouseDelta.x, io.MouseDelta.y);
-				input.wheel = io.MouseWheel;
-				input.orbit = io.KeyAlt && ImGui::IsMouseDown(ImGuiMouseButton_Left);
-                input.pan = ImGui::IsMouseDown(ImGuiMouseButton_Middle);
-
-				sceneCamera.Update(input, Config::dt / 1000.0f); // Convert dt from milliseconds to seconds
+                ImGui::Checkbox("Show/Hide Demo Window", &showDemoWindow); // Demo window is not a managed window, so we handle it here
+                windowsManager->DrawMenuCheckboxes();
+                ImGui::EndMenu();
             }
 
-            // Update camera matrices
-            viewMatrix = sceneCamera.GetViewMatrix();
-            projectionMatrix = sceneCamera.GetProjectionMatrix();
-
-            if (ImGui::BeginMainMenuBar())
+            if (ImGui::BeginMenu("Help"))
             {
-                // Creation of the header menu buttons
-                if (ImGui::BeginMenu("File"))
+                if (ImGui::MenuItem("Github Documentation"))
                 {
-                    if (ImGui::MenuItem("Exit")) isRunning = false;
-
-                    ImGui::EndMenu();
+                    SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/tree/main/docs");
+                }
+                if (ImGui::MenuItem("Report a Bug"))
+                {
+                    SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/issues");
+                }
+                if (ImGui::MenuItem("Download Latest"))
+                {
+                    SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/releases");
+                }
+                if (ImGui::MenuItem("About"))
+                {
+                    windowsManager->GetWindowByName("About")->showWindow = !windowsManager->GetWindowByName("About")->showWindow;
                 }
 
-                if (ImGui::BeginMenu("View"))
-                {
-					ImGui::Checkbox("Show/Hide Demo Window", &showDemoWindow); // Demo window is not a managed window, so we handle it here
-                    windowsManager->DrawMenuCheckboxes();
-                    ImGui::EndMenu();
-                }
-
-                if (ImGui::BeginMenu("Help"))
-                {
-                    if (ImGui::MenuItem("Github Documentation"))
-                    {
-                        SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/tree/main/docs");
-                    }
-                    if (ImGui::MenuItem("Report a Bug"))
-                    {
-                        SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/issues");
-                    }
-                    if (ImGui::MenuItem("Download Latest"))
-                    {
-                        SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/releases");
-                    }
-                    if (ImGui::MenuItem("About"))
-                    {
-                        windowsManager->GetWindow("About")->showWindow = !windowsManager->GetWindow("About")->showWindow;
-                    }
-
-                    ImGui::EndMenu();
-                }
-
-                ImGui::EndMainMenuBar();
+                ImGui::EndMenu();
             }
-            else LOG("Failed to create menu bar");
 
-			// Get the current cursor position and the available content region size for the scene window
-            ImVec2 cursorScreenPos = ImGui::GetCursorScreenPos();
-
-            ImGui::Image(frameBufferObject.RENDER_TO_TEXTURE_ID, newSceneWindowSize, ImVec2(0, 1), ImVec2(1, 0));
-
-            glDisable(GL_DEPTH_TEST);
-
-            ImGuizmo::SetRect(cursorScreenPos.x, cursorScreenPos.y, newSceneWindowSize.x, newSceneWindowSize.y);
-            ImGuizmo::SetDrawlist();
-            ImGuizmo::Manipulate(glm::value_ptr(viewMatrix), glm::value_ptr(projectionMatrix), ImGuizmo::TRANSLATE, ImGuizmo::WORLD, glm::value_ptr(modelMatrix));
-            
-            glEnable(GL_DEPTH_TEST);
+            ImGui::EndMainMenuBar();
         }
-
-        ImGui::End();
+        else LOG("Failed to create menu bar");
 
         if (showDemoWindow) ImGui::ShowDemoWindow();
 
-		// Draw all the windows managed by the WindowsManagerSystem
+        // Draw all the windows managed by the WindowsManagerSystem
         windowsManager->DrawWindows();
+
+        // Draws all the Game Objects & the Scene Window
+        sceneWindow.BeginRender();
+        gameObjectManager->Draw(sceneWindow.GetView(), sceneWindow.GetProjection());
+        sceneWindow.EndRender();
+
+        // Draws in the Game Window
+        gameWindow->Render();
 
         // Render ImGui
         ImGui::Render();
@@ -513,8 +376,11 @@ int main()
             Config::currentFPS = lastSecFrameCount;
             lastSecFrameCount = 0;
         }
-        
     }
+
+    // Cleans all the Game Objects & deletes the Shader Program
+    gameObjectManager->CleanUp();
+    glDeleteProgram(shaderProgram);
 
     // Deinit ImGui
     ImGui_ImplOpenGL3_Shutdown();

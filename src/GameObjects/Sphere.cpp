@@ -162,7 +162,7 @@ bool Sphere::Update(float dt, glm::mat4 projectionMatrix, glm::mat4 viewMatrix) 
     rot += dt / 100;
     glm::mat4 modelMatrix(1.0f);
     modelMatrix = glm::rotate(modelMatrix, glm::radians(rot), glm::vec3(1.0f, 0.0f, 1.0f)); //update rotation
-    modelMatrix = glm::translate(modelMatrix, position);                                    //update translation
+    modelMatrix = glm::translate(modelMatrix, transform.position);                                    //update translation
     modelViewProj = projectionMatrix * viewMatrix * modelMatrix;
     return true;
 }

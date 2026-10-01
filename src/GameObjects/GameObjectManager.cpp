@@ -1,37 +1,57 @@
 #include "GameObjectManager.h"
 #include "Cube.h"
 
-GameObjectManager::GameObjectManager()
-{
-
-}
-
-// Destructor
-GameObjectManager::~GameObjectManager()
-{
-}
-
 // Called before render is available
 bool GameObjectManager::Awake()
 {
 	bool ret = true;
 
-	for (const auto gameObject : gameObjectList)
+	for (const auto& gameObject : gameObjectList)
 	{
 		if (gameObject->active == false) continue;
-		ret = gameObject->Awake();
+		ret = gameObject->Awake() && ret;
 	}
 
 	return ret;
 
 }
 
-bool GameObjectManager::Start() {
+// Called in the first frame
+bool GameObjectManager::Start() 
+{
 
 	bool ret = true;
 
-	
+	for (const auto& gameObject : gameObjectList)
+	{
+		if (gameObject->active == false) continue;
+		ret = gameObject->Start() && ret;
+	}
 
+	return ret;
+}
+
+// Called every frame
+bool GameObjectManager::Update(float dt)
+{
+	bool ret = true;
+	for (const auto& gameObject : gameObjectList)
+	{
+		if (gameObject->active == false) continue;
+		ret = gameObject->Update(dt) && ret;
+	}
+	return ret;
+}
+
+// Draw every active Game Object
+bool GameObjectManager::Draw(const glm::mat4& view, const glm::mat4& projection)
+{
+	bool ret = true;
+	for (const auto& gameObject : gameObjectList)
+	{
+		if (gameObject->active == false) continue;
+		ret = gameObject->Draw(view, projection) && ret;
+	}
 	return ret;
 }
 
@@ -40,10 +60,9 @@ bool GameObjectManager::CleanUp()
 {
 	bool ret = true;
 
-	for (const auto gameObject : gameObjectList)
+	for (const auto& gameObject : gameObjectList)
 	{
-		if (gameObject->active == false) continue;
-		ret = gameObject->CleanUp();
+		ret = gameObject->CleanUp() && ret;
 	}
 
 	gameObjectList.clear();
@@ -51,35 +70,26 @@ bool GameObjectManager::CleanUp()
 	return ret;
 }
 
-void GameObjectManager::DestroyGameObject(std::shared_ptr<GameObject> gameObject)
-{
-	gameObject->CleanUp();
-	gameObjectList.remove(gameObject);
-}
-
 void GameObjectManager::AddGameObject(std::shared_ptr<GameObject> gameObject)
 {
 	if (gameObject != nullptr) gameObjectList.push_back(gameObject);
 }
 
-bool GameObjectManager::Update(float dt, glm::mat4 projectionMatrix, glm::mat4 viewMatrix)
+void GameObjectManager::DestroyGameObject(std::shared_ptr<GameObject> gameObject)
 {
-	bool ret = true;
-	for (const auto gameObject : gameObjectList)
-	{
-		if (gameObject->active == false) continue;
-		ret = gameObject->Update(dt,projectionMatrix, viewMatrix);
-	}
-	return ret;
+	if (gameObject == nullptr) return;
+
+	gameObject->CleanUp();
+	gameObjectList.remove(gameObject);
 }
 
-bool GameObjectManager::Draw(float dt)
+CameraComponent* GameObjectManager::GetMainCamera()
 {
-	bool ret = true;
-	for (const auto gameObject : gameObjectList)
+	for (const auto& gameObject : gameObjectList)
 	{
-		if (gameObject->active == false) continue;
-		ret = gameObject->Draw(dt);
+		if (!gameObject->active) continue;
+		CameraComponent* camera = gameObject->GetComponent<CameraComponent>();
+		if (camera && camera->enabled) return camera;
 	}
-	return ret;
+	return nullptr;
 }

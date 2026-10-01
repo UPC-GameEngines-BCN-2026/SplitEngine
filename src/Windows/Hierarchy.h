@@ -13,4 +13,8 @@ public:
     Hierarchy();
 
     void DrawWindow() override;
+    void SetWindow(SDL_Window* w) { window = w; }
+
+private:
+    SDL_Window* window = nullptr;
 };

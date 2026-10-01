@@ -24,9 +24,9 @@ public:
 	float GetOrthographicSize() const			{ return orthographicSize; }
 	float GetAspectRatio() const				{ return aspectRatio; }
 
-	const glm::mat4& GetProjectionMatrix() const; // Returns the projection matrixa and rebuilds it if necessary
+	const glm::mat4& GetProjectionMatrix() const; // Returns the projection matrix and rebuilds it if necessary
 
-	// Returns the view matrix from a given transform matrix
+	// Returns the view matrix from a given transform matrix, used to positioning & orientate the camera 
 	static glm::mat4 ViewFromTransform(const glm::mat4& transform); // Will be used when the camera GameObject is created
 
 private:
