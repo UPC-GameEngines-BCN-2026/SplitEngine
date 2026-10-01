@@ -14,7 +14,6 @@ public:
 	bool CreateCilynder(GLuint _shaderProgram, int _sectorCount = 16, float _rT = 1.0f, float _rB = 1.0f, float _h = 2.0f, std::vector<float> _c = {1.0f,1.0f,1.0f});
 	bool Update(float dt, glm::mat4 projectionMatrix, glm::mat4 viewMatrix);
 	bool Draw(float dt);
-	bool CleanUp();
 
 private:
 	int sectorCount; //sectors
@@ -22,6 +21,10 @@ private:
 	float rB; //radius base
 	float h; //height
 
-	float rot = 0.0f;
-	bool increase = true;
+	std::vector<float> c; //color, default to white
+
+	std::vector<GLfloat> verticesList;
+	std::vector<GLint> indicesList;
+	unsigned int NUM_INDICES = 0;
+
 };

@@ -8,10 +8,8 @@
 
 Capsule::Capsule() {}
 
-bool Capsule::CreateCapsule(GLuint _shaderProgram, float _h, float _r, std::vector<float> _c)
+bool Capsule::CreateCapsule(GLuint shaderProgram, float _h, float _r, std::vector<float> _c)
 {
-    shaderProgram = _shaderProgram;
-
     int stackCount = 16; //stack
     int sectorCount = 16; //sectors
     h = _h; //height
@@ -161,13 +159,11 @@ bool Capsule::CreateCapsule(GLuint _shaderProgram, float _h, float _r, std::vect
 
     NUM_INDICES = indicesList.size();
 
-    modelViewProjLocation = glGetUniformLocation(shaderProgram, "modelViewProj");
-    isOutlineLocation = glGetUniformLocation(shaderProgram, "isOutline");
-    brightnessLocation = glGetUniformLocation(shaderProgram, "brightness");
-
-    modelMatrix = glm::mat4(1.0f);
-
-    BindVAO();
+    AddComponent<Render>();
+    GetComponent<Render>()->verticesList = verticesList;
+    GetComponent<Render>()->indicesList = indicesList;
+    GetComponent<Render>()->NUM_INDICES = NUM_INDICES;
+    GetComponent<Render>()->shaderProgram = shaderProgram;
 
     return true;
 }
