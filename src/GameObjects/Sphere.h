@@ -10,10 +10,7 @@ class Sphere : public GameObject
 public:
 	Sphere();
 
-	bool Start();
 	bool CreateSphere(GLuint _shaderProgram, int _stackCount = 16, int _sectorCount = 32, float _r = 1.0f, std::vector<float> _c = { 1.0f,1.0f,1.0f });
-	bool Update(float dt, glm::mat4 projectionMatrix, glm::mat4 viewMatrix);
-	bool Draw(float dt);
 
 private:
 	int sectorCount; //sectors

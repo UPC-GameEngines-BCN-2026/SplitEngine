@@ -70,6 +70,7 @@ const char* fragmentShaderSource = "\n"
 
 #define PI 3.1415926535
 
+
 std::shared_ptr<GameObjectManager> gameObjectManager = std::make_shared<GameObjectManager>();
     
 int main()
@@ -170,24 +171,10 @@ int main()
     glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
 
+    //Config::shaderProgram = shaderProgram;
+
     //Loading entities test
     //gameObjectManager->Start();
-
-    /*std::shared_ptr<Cube> cube = std::make_shared<Cube>();
-    cube->CreateCube(shaderProgram,4.0f,1.0f,2.0f,{0.0f,0.0f,0.7f});
-    gameObjectManager->AddGameObject(cube);
-
-    std::shared_ptr<Cilynder> cilynder = std::make_shared<Cilynder>();
-    cilynder->CreateCilynder(shaderProgram,16 ,2.0f,1.0f,3.0f, { 0.7f,0.0f,0.7f });
-    gameObjectManager->AddGameObject(cilynder);
-
-    std::shared_ptr<Sphere> sphere = std::make_shared<Sphere>();
-    sphere->CreateSphere(shaderProgram,16,16,1.5f);
-    gameObjectManager->AddGameObject(sphere);
-
-    std::shared_ptr<Plane> plane = std::make_shared<Plane>();
-    plane->CreatePlane(shaderProgram, 4.0f, 4.0f,{ 0.2f,0.6f,0.2f });
-    gameObjectManager->AddGameObject(plane);*/
 
     // Creation of the GameObject Main Camera 
     auto cameraGO = std::make_shared<GameObject>();
@@ -195,6 +182,22 @@ int main()
     cameraGO->transform.position = { 0.0f, 2.0f, 10.0f };
     cameraGO->AddComponent<CameraComponent>();
     gameObjectManager->AddGameObject(cameraGO);
+
+    std::shared_ptr<Cube> cube = std::make_shared<Cube>();
+    cube->CreateCube(shaderProgram, 4.0f, 1.0f, 2.0f, { 0.0f,0.0f,0.7f });
+    gameObjectManager->AddGameObject(cube);
+
+    std::shared_ptr<Cilynder> cilynder = std::make_shared<Cilynder>();
+    cilynder->CreateCilynder(shaderProgram, 16, 2.0f, 1.0f, 3.0f, { 0.7f,0.0f,0.7f });
+    gameObjectManager->AddGameObject(cilynder);
+
+    std::shared_ptr<Sphere> sphere = std::make_shared<Sphere>();
+    sphere->CreateSphere(shaderProgram, 16, 16, 1.5f);
+    gameObjectManager->AddGameObject(sphere);
+
+    std::shared_ptr<Plane> plane = std::make_shared<Plane>();
+    plane->CreatePlane(shaderProgram, 4.0f, 4.0f, { 0.2f,0.6f,0.2f });
+    gameObjectManager->AddGameObject(plane);
 
     std::shared_ptr<Capsule> capsule = std::make_shared<Capsule>();
     capsule->CreateCapsule(shaderProgram, 3.0f, 1.0f, { 0.9f,0.6f,0.2f });
@@ -216,6 +219,8 @@ int main()
     //Initialize time and counter for framerate operations
     PerfTimer initialTime = PerfTimer();
     int lastSecFrameCount = 0;
+
+    //Config::gameObjectManager = gameObjectManager;
 
     while (isRunning)
     {

@@ -9,9 +9,6 @@
 
 Cilynder::Cilynder() {}
 
-bool Cilynder::Start() {
-    return true;
-}
 
 bool Cilynder::CreateCilynder(GLuint _shaderProgram, int _sectorCount, float _rT, float _rB, float _h, std::vector<float> _c)
 {

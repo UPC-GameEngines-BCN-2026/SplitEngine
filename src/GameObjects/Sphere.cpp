@@ -8,10 +8,6 @@
 
 Sphere::Sphere() {}
 
-bool Sphere::Start() {
-    return true;
-}
-
 bool Sphere::CreateSphere(GLuint _shaderProgram, int _stackCount, int _sectorCount, float _r, std::vector<float> _c)
 {
 
