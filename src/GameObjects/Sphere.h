@@ -14,13 +14,15 @@ public:
 	bool CreateSphere(GLuint _shaderProgram, int _stackCount = 16, int _sectorCount = 32, float _r = 1.0f, std::vector<float> _c = { 1.0f,1.0f,1.0f });
 	bool Update(float dt, glm::mat4 projectionMatrix, glm::mat4 viewMatrix);
 	bool Draw(float dt);
-	bool CleanUp();
 
 private:
 	int sectorCount; //sectors
 	int stackCount; //stacks
 	float r; //radius
 
-	float rot = 0.0f;
-	bool increase = true;
+	std::vector<float> c; //color, default to white
+
+	std::vector<GLfloat> verticesList;
+	std::vector<GLint> indicesList;
+	unsigned int NUM_INDICES = 0;
 };

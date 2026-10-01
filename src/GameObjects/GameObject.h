@@ -22,6 +22,7 @@
 
 #include "Components/Transform.h"
 #include "Components/Component.h"
+#include "Components/Render.h"
 
 #define PI 3.1415926535
 
@@ -79,24 +80,6 @@ public:
 
 	Transform transform;
 
-	std::vector<float> c; //color
-
-	std::vector<GLfloat> verticesList;
-	std::vector<GLint> indicesList;
-
-	unsigned int NUM_INDICES = 0;
-	GLuint VAO = 0;
-	GLuint VBO = 0;
-	GLuint EBO = 0;
-
-	GLint modelViewProjLocation = -1;
-	GLint isOutlineLocation = -1;
-	GLint brightnessLocation = -1;
-
-	glm::mat4 modelViewProj = glm::mat4(1.0f);
-	GLuint shaderProgram = 0;
-
-	glm::mat4 modelMatrix;
 
 private:
 	std::vector<std::unique_ptr<Component>> components;
