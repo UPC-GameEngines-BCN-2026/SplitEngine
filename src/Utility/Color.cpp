@@ -10,3 +10,5 @@ Color::Color(float r, float g, float b, float a)
 	this->a = a;
 }
 
+const Color Color::white(1.0f, 1.0f, 1.0f, 1.0f);
+const Color Color::black(1.0f, 1.0f, 1.0f, 1.0f);

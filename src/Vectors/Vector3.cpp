@@ -1,34 +1,44 @@
 #include "Vector3.h"
+#include <PrintLog/Log.h>
 
 // Constructors
 Vector3::Vector3() : x(0), y(0), z(0) {}
 Vector3::Vector3(float x, float y, float z) : x(x), y(y), z(z) {}
 
 const Vector3 Vector3::zero(0.0f, 0.0f, 0.0f);
+const Vector3 Vector3::one(1.0f, 1.0f, 1.0f);
 
-// Getters and Setters
-float Vector3::getX() const {
-    return x;
+const Vector3 Vector3::right(1.0f, 0.0f, 0.0f);
+const Vector3 Vector3::left(-1.0f, 0.0f, 0.0f);
+const Vector3 Vector3::up(0.0f, 1.0f, 0.0f);
+const Vector3 Vector3::down(0.0f, -1.0f, 0.0f);
+
+const Vector3 Vector3::forward(0.0f, 0.0f, 1.0f);
+const Vector3 Vector3::back(0.0f, 0.0f, -1.0f);
+
+// Getters
+float Vector3::getX() const { return x; }
+float Vector3::getY() const { return y; }
+float Vector3::getZ() const { return z; }
+
+// Setters
+void Vector3::setX(float x) { this->x = x; }
+void Vector3::setY(float y) { this->y = y; }
+void Vector3::setZ(float z) { this->z = z; }
+
+float Vector3::Distance(Vector3 a, Vector3 b)
+{
+    float dx = b.x - a.x;
+    float dy = b.y - a.y;
+    float dz = b.z - a.z;
+
+    return std::abs(dx * dx + dy * dy + dz * dz);
 }
 
-void Vector3::setX(float x) {
-    this->x = x;
-}
-
-float Vector3::getY() const {
-    return y;
-}
-
-void Vector3::setY(float y) {
-    this->y = y;
-}
-
-float Vector3::getZ() const {
-    return z;
-}
-
-void Vector3::setZ(float z) {
-    this->z = z;
+float Vector3::Lerp(float a, float b, float i)
+{
+    if (i > 1.0f || i < 0.0f) LOG_WARNING("Interpolation value is not allowed");
+    return a + i * (b - a);
 }
 
 // Vector operations

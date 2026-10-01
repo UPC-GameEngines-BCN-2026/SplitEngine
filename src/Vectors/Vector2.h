@@ -2,17 +2,34 @@
 #include <iostream>
 #include <cmath>
 
-class Vector2 {
+class Vector2 
+{
 public:
     // Constructors
     Vector2();
     Vector2(float x, float y);
 
-    // Getters and Setters
+    static const Vector2 zero;
+    static const Vector2 one;
+
+    static const Vector2 right;
+    static const Vector2 left;
+    static const Vector2 up;
+    static const Vector2 down;
+
+    // Getters
     float getX() const;
-    void setX(float x);
     float getY() const;
+    float getZ() const;
+
+    // Setters
+    void setX(float x);
     void setY(float y);
+    void setZ(float z);
+
+    // Methods
+    static float Distance(Vector2 a, Vector2 b);
+    static float Lerp(float initialValue, float finalValue, float interpolation);
 
     // Vector operations
     float magnitude() const;

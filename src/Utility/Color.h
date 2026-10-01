@@ -8,8 +8,8 @@ public:
 
 
 public:
-	Color white = { 1.0f, 1.0f, 1.0f, 1.0f };
-	Color black = (1.0f, 1.0f, 1.0f, 1.0f);
+	static const Color white;
+	static const Color black;
 
 private:
 	float r;
