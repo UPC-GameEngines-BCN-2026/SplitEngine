@@ -2,7 +2,7 @@
 #include "SceneWindow.h"
 #include "WindowRegistry.h"
 #include "Camera/SceneCameraContoller.h"
-#include "Log/Log.h"
+#include "PrintLog/Log.h"
 
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"

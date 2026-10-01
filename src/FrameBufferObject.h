@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#include "Log/Log.h"
+#include "PrintLog/Log.h"
 
 #include <glad/glad.h>
 

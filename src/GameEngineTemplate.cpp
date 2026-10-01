@@ -19,12 +19,15 @@
 
 #include "ImGuizmo.h"
 
-#include "Log/Log.h"
+#include "PrintLog/Log.h"
 #include "Windows/ConfigurationWindow.h"
 #include "Windows/Console.h"
 #include <Windows/AboutWindow.h>
 #include <Windows/WindowsManagerSystem.h>
 #include "Windows/Config.h"
+
+#include "Vectors/Vector2.h"
+#include "Vectors/Vector3.h"
 
 #include "Utility/Timer.h"
 #include "Utility/PerfTimer.h"
@@ -39,7 +42,7 @@
 #include "GameObjects/Plane.h" //testing
 #include "GameObjects/Capsule.h" //testing
 #include "GameObjects/GameObjectManager.h"
-#include <Windows/GameWindow.h>
+#include "Windows/GameWindow.h"
 
 // Setup VS and PS in GLSL
 const char* vertexShaderSource = "\n"

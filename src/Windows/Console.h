@@ -3,7 +3,7 @@
 #include <iostream>
 #include <vector>
 #include "imgui.h"
-#include "Log/LogEntry.h"
+#include "PrintLog/LogEntry.h"
 #include "WindowsManager.h"
 
 class Console : public WindowsManager {

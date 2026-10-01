@@ -1,5 +1,5 @@
 ﻿#include "Input.h"
-#include "Log/Log.h"
+#include "PrintLog/Log.h"
 
 #include <algorithm>
 
