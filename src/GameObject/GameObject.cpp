@@ -76,9 +76,9 @@ void GameObject::SetTransform(Transform transform)
 	this->transform = transform;
 }
 
-Transform& GameObject::GetTransform() const 
+Transform& GameObject::GetTransform() 
 {
-	return &transform;
+	return transform;
 }
 
 void GameObject::SetParent(std::shared_ptr<GameObject> parent) 
@@ -95,6 +95,18 @@ std::shared_ptr<GameObject> GameObject::GetParent() const
 std::unordered_map<uint64_t, std::shared_ptr<GameObject>> GameObject::GetChildren() const 
 {
 	return children;
+}
+
+std::unordered_map<uint64_t, std::shared_ptr<GameObject>> GameObject::GetChildren(std::unordered_set<uint64_t> ids)
+{
+	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> gameObjects;
+	for (auto& id : ids) gameObjects.emplace(id, children[id]);
+	return gameObjects;
+}
+
+std::shared_ptr<GameObject> GameObject::GetChild(uint64_t id)
+{
+	return children[id];
 }
 
 std::shared_ptr<GameObject> GameObject::AddChild(std::shared_ptr<GameObject> gameObject) 
@@ -140,78 +152,44 @@ std::unordered_map<uint64_t, std::shared_ptr<Component>> GameObject::GetComponen
 	return components;
 }
 
-std::unordered_map<uint64_t, std::shared_ptr<T>> GameObject::GetComponents() const 
+std::unordered_map<uint64_t, std::shared_ptr<Component>> GameObject::GetComponents(std::unordered_set<uint64_t> ids)
 {
-	return components; // of type T
+	std::unordered_map<uint64_t, std::shared_ptr<Component>> filtered;
+	for (auto& id : ids) filtered.emplace(id, components[id]);
+	return filtered;
 }
 
-std::unordered_map<uint64_t, std::shared_ptr<Component>> GameObject::GetComponents(ComponentType type) const 
-{
-	std::unordered_map<uint64_t, std::shared_ptr<Component>> filteredComponents;
-	for (auto& c : components)
-		if (c.second->GetType() == type)
-			filteredComponents.insert(c);
-	return filteredComponents;
-}
-
-std::shared_ptr<T> GameObject::GetComponent() const 
-{
-	return component; // of type T
-}
-
-std::shared_ptr<Component> GameObject::GetComponent(ComponentType type) const 
-{
-	for (auto& c : components)
-		if (c.second->GetType() == type)
-			return c.second;
-}
-
-std::shared_ptr<Component> GameObject::GetComponent(uint64_t id) const 
+std::shared_ptr<Component> GameObject::GetComponent(uint64_t id) 
 {
 	return components[id];
 }
 
-std::shared_ptr<T> GameObject::AddComponent(Args&&... args) 
+void GameObject::DeleteComponents(std::unordered_set<uint64_t> ids)
 {
-	
-}
-
-std::shared_ptr<Component> GameObject::AddComponent(std::shared_ptr<Component> component) 
-{
-
-}
-
-void GameObject::DeleteComponents() 
-{
-	
-}
-
-void GameObject::DeleteComponents(ComponentType type) 
-{
-	
+	for (auto& id : ids) components.erase(id);
 }
 
 void GameObject::DeleteComponent(uint64_t id) 
 {
-	
+	components.erase(id);
 }
 
 bool GameObject::IsActive() const 
 {
-	
+	return active;
 }
 
 uint64_t GameObject::GetId() const 
 {
-	
+	return id;
 }
 
 std::string GameObject::GetName() const 
 {
-	
+	return name;
 }
 
 void GameObject::SetName(std::string name)
 {
-
+	this->name = name;
 }

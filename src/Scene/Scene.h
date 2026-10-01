@@ -3,7 +3,7 @@
 #include <string>
 #include <unordered_map>
 
-#include "GameObjects/GameObjectManager.h"
+#include "GameObject/GameObject.h"
 #include "Interfaces/IGameLoop.h"
 #include "Utility/ID.h"
 

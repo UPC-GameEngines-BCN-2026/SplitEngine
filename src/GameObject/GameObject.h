@@ -4,6 +4,7 @@
 #include "Transform.h"
 #include <unordered_map>
 #include <unordered_set>
+#include <type_traits>
 
 class GameObject : public IGameLoop {
 public:
@@ -24,11 +25,13 @@ public:
 	virtual void Destroy() override;
 
 	void SetTransform(Transform transform);
-	Transform& GetTransform() const;
+	Transform& GetTransform();
 
 	void SetParent(std::shared_ptr<GameObject> parent);
 	std::shared_ptr<GameObject> GetParent() const;
 	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> GetChildren() const;
+	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> GetChildren(std::unordered_set<uint64_t> ids);
+	std::shared_ptr<GameObject> GetChild(uint64_t id);
 
 	std::shared_ptr<GameObject> AddChild(std::shared_ptr<GameObject> gameObject);
 	std::shared_ptr<GameObject> AddChildren(std::list<std::shared_ptr<GameObject>> gameObjects);
@@ -38,22 +41,20 @@ public:
 	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> RemoveChildren(std::unordered_set<uint64_t> ids);
 
 	std::unordered_map<uint64_t, std::shared_ptr<Component>> GetComponents() const;
+	std::unordered_map<uint64_t, std::shared_ptr<Component>> GetComponents(std::unordered_set<uint64_t> ids);
 	template<class T>
 	std::unordered_map<uint64_t, std::shared_ptr<T>> GetComponents() const;
-	std::unordered_map<uint64_t, std::shared_ptr<Component>> GetComponents(ComponentType type) const;
 	
 	template<class T>
 	std::shared_ptr<T> GetComponent() const; // WARNING: only gets the first instance of component of the specified type
-	std::shared_ptr<Component> GetComponent(ComponentType type) const; // WARNING: only gets the first instance of component of the specified type
-	std::shared_ptr<Component> GetComponent(uint64_t id) const;
+	std::shared_ptr<Component> GetComponent(uint64_t id);
 	
 	template<class T, class... Args>
 	std::shared_ptr<T> AddComponent(Args&&... args);
-	std::shared_ptr<Component> AddComponent(std::shared_ptr<Component> component);
-	
 	template<class T>
-	void DeleteComponents();
-	void DeleteComponents(ComponentType type);
+	std::shared_ptr<T> AddComponent(std::shared_ptr<T> component);
+	
+	void DeleteComponents(std::unordered_set<uint64_t> ids);
 	void DeleteComponent(uint64_t id);
 
 	bool IsActive() const;
@@ -70,3 +71,48 @@ private:
 	std::unordered_map<uint64_t, std::shared_ptr<Component>> components;
 	bool active = true;
 };
+
+template<class T, class... Args>
+std::shared_ptr<T> GameObject::AddComponent(Args&&... args)
+{
+	static_assert(std::is_base_of_v<Component, T>, "T must derive from Component");
+
+	auto comp = std::make_shared<T>(std::forward<Args>(args)...);
+	components.emplace(comp->GetId(), comp);
+	comp->SetParent(this);
+	return comp;
+}
+
+template<class T>
+std::shared_ptr<T> GameObject::AddComponent(std::shared_ptr<T> component)
+{
+	static_assert(std::is_base_of_v<Component, T>, "T must derive from Component");
+
+	components.emplace(component->GetId(), component);
+	component->SetParent(this);
+}
+
+template<class T>
+std::shared_ptr<T> GameObject::GetComponent() const
+{
+	static_assert(std::is_base_of_v<Component, T>, "T must derive from Component");
+
+	for (auto& c : components) {
+		if (auto casted = std::dynamic_pointer_cast<T>(c.second))
+			return casted;
+	}
+	return nullptr;
+}
+
+template<class T>
+std::unordered_map<uint64_t, std::shared_ptr<T>> GameObject::GetComponents() const
+{
+	static_assert(std::is_base_of_v<Component, T>, "T must derive from Component");
+
+	std::unordered_map<uint64_t, std::shared_ptr<T>> result;
+	for (auto& c : components) {
+		if (auto casted = std::dynamic_pointer_cast<T>(c.second))
+			result.emplace(c.first, std::move(casted));
+	}
+	return result;
+}

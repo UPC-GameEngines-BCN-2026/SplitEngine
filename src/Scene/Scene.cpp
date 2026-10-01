@@ -74,7 +74,7 @@ std::shared_ptr<GameObject> Scene::FindGameObjectById(uint64_t id) {
 }
 
 std::shared_ptr<GameObject> Scene::FindGameObjectsByName(std::string name) {
-	
+	for (auto& o : gameObjects) if (o.second->GetName() == name) return o.second;
 }
 
 std::unordered_map<uint64_t, std::shared_ptr<GameObject>> Scene::GetGameObjects() {
