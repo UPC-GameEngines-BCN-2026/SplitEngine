@@ -3,5 +3,5 @@
 
 glm::mat4 CameraComponent::GetViewMatrix() const
 {
-    return Camera::ViewFromTransform(owner->transform.GetWorldMatrix());
+    return Camera::ViewFromTransform(gameObject->transform.GetWorldMatrix());
 }
