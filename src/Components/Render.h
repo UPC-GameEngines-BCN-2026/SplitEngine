@@ -1,5 +1,5 @@
 #pragma once
-#include "Component.h"
+#include "Components/Component.h"
 #include <glm/glm.hpp>
 #include <glad/glad.h>
 #include <SDL3/SDL.h>
