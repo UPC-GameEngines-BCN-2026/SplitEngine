@@ -1,7 +1,6 @@
 #pragma once
 
 #include <chrono>
-#include <stdint>
 #include <string>
 
 class ID {
@@ -9,7 +8,7 @@ public:
 	static uint64_t GetID() {
 		using namespace std::chrono;
 		milliseconds timestamp = duration_cast<milliseconds>(system_clock::now().time_since_epoch());
-		return CombineIdAndTimestamp(++lastId, timestamp.count());
+		return CombineIdAndTimestamp(++lastRuntimeId, timestamp.count());
 	}
 
 private:
@@ -18,5 +17,7 @@ private:
 		return std::stoull(combined);
 	}
 
-	static uint64_t lastId = 0;
+	static uint64_t lastRuntimeId;
 };
+
+uint64_t ID::lastRuntimeId = 0;

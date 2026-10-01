@@ -8,15 +8,15 @@ class SceneManager : public IGameLoop
 public:
 	SceneManager();
 	~SceneManager();
-	void Init();
-	void Start();
-	void PreUpdate();
-	void Update();
-	void PostUpdate();
-	void Render();
-	void Enable();
-	void Disable();
-	void Destroy();
+	void Init() override;
+	void Start() override;
+	void PreUpdate(float dt) override;
+	void Update(float dt) override;
+	void PostUpdate(float dt) override;
+	void Render() override;
+	void Enable() override;
+	void Disable() override;
+	void Destroy() override;
 	void AddScene(std::shared_ptr<Scene> scene);
 	void DeleteScene(std::shared_ptr<Scene> scene);
 	void DeleteScene(uint64_t sceneID);

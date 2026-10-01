@@ -5,9 +5,9 @@ class IGameLoop
 public:
 	virtual void Init() = 0;
 	virtual void Start() = 0;
-	virtual void PreUpdate() = 0;
-	virtual void Update() = 0;
-	virtual void PostUpdate() = 0;
+	virtual void PreUpdate(float dt) = 0;
+	virtual void Update(float dt) = 0;
+	virtual void PostUpdate(float dt) = 0;
 	virtual void Render() = 0;
 	virtual void Enable() = 0;
 	virtual void Disable() = 0;

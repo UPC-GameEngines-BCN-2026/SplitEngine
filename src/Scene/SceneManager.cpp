@@ -5,7 +5,7 @@ SceneManager::SceneManager() {
 }
 
 SceneManager::~SceneManager() {
-	
+	Destroy();
 }
 
 void SceneManager::Init() {
@@ -16,16 +16,16 @@ void SceneManager::Start() {
 	activeScene->Start();
 }
 
-void SceneManager::PreUpdate() {
-	activeScene->PreUpdate();
+void SceneManager::PreUpdate(float dt) {
+	activeScene->PreUpdate(dt);
 }
 
-void SceneManager::Update() {
-	activeScene->Update();
+void SceneManager::Update(float dt) {
+	activeScene->Update(dt);
 }
 
-void SceneManager::PostUpdate() {
-	activeScene->PostUpdate();
+void SceneManager::PostUpdate(float dt) {
+	activeScene->PostUpdate(dt);
 }
 
 void SceneManager::Render() {
@@ -53,12 +53,12 @@ void SceneManager::DeleteScene(std::shared_ptr<Scene> scene) {
 	scenes.erase(scene->GetId());
 }
 
-void SceneManager::DeleteScene(uint64_t sceneID) {
-	scenes.erase(sceneID);
+void SceneManager::DeleteScene(uint64_t id) {
+	scenes.erase(id);
 }
 
-std::shared_ptr<Scene> SceneManager::FindSceneById(uint64_t sceneID) {
-	return scenes[sceneID];
+std::shared_ptr<Scene> SceneManager::FindSceneById(uint64_t id) {
+	return scenes[id];
 }
 
 std::shared_ptr<Scene> SceneManager::FindScenesByName(std::string sceneName) {
@@ -76,8 +76,8 @@ void SceneManager::ChangeActiveScene(std::shared_ptr<Scene> scene) {
 	activeScene = scene;
 }
 
-void SceneManager::ChangeActiveScene(uint64_t sceneID) {
-	activeScene = scenes[sceneID];
+void SceneManager::ChangeActiveScene(uint64_t id) {
+	activeScene = scenes[id];
 }
 
 std::shared_ptr<Scene> SceneManager::GetActiveScene() {

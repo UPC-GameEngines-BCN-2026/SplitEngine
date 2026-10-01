@@ -1,9 +1,8 @@
 #include "Scene.h"
 
-Scene::Scene(std::string name) : name(name) {
-	id = ID::GetID();
-	gameObjectManager = std::make_shared<GameObjectManager>();
-}
+Scene::Scene(std::string name) : name("New Scene") { id = ID::GetID(); }
+
+Scene::Scene(std::string name) : name(name) { id = ID::GetID(); }
 
 Scene::~Scene() {
 
@@ -22,61 +21,62 @@ void Scene::SetName(std::string name) {
 }
 
 void Scene::Init() {
-	
+	for (auto& o : gameObjects) o.second->Init();
 }
 
 void Scene::Start() {
-
+	for (auto& o : gameObjects) o.second->Start();
 }
 
-void Scene::PreUpdate() {
-
+void Scene::PreUpdate(float dt) {
+	for (auto& o : gameObjects) o.second->PreUpdate(dt);
 }
 
-void Scene::Update() {
-
+void Scene::Update(float dt) {
+	for (auto& o : gameObjects) o.second->Update(dt);
 }
 
-void Scene::PostUpdate() {
-
+void Scene::PostUpdate(float dt) {
+	for (auto& o : gameObjects) o.second->PostUpdate(dt);
 }
 
 void Scene::Render() {
-
+	for (auto& o : gameObjects) o.second->Render();
 }
 
 void Scene::Enable() {
-
+	for (auto& o : gameObjects) o.second->Enable();
 }
 
 void Scene::Disable() {
-
+	for (auto& o : gameObjects) o.second->Disable();
 }
 
 void Scene::Destroy() {
-
+	for (auto& o : gameObjects) o.second->Destroy();
+	gameObjects.clear();
 }
 
 void Scene::AddGameObject(std::shared_ptr<GameObject> gameObject) {
-	gameObjectManager->AddGameObject(gameObject);
+	gameObjects.emplace(0, gameObject);
 }
 
 void Scene::DeleteGameObject(std::shared_ptr<GameObject> gameObject) {
-	gameObjectManager->DestroyGameObject(gameObject);
+	gameObjects.erase(gameObject->GetId());
 }
 
 void Scene::DeleteGameObject(uint64_t id) {
-	
+	gameObjects.erase(id);
 }
 
 std::shared_ptr<GameObject> Scene::FindGameObjectById(uint64_t id) {
-	
+	return gameObjects[id];
 }
 
 std::shared_ptr<GameObject> Scene::FindGameObjectsByName(std::string name) {
 	
 }
 
-std::list<std::shared_ptr<GameObject>> Scene::GetGameObjects() {
-	return gameObjectManager->gameObjectList;
+std::unordered_map<uint64_t, std::shared_ptr<GameObject>> Scene::GetGameObjects() {
+	return gameObjects;
 }
