@@ -9,6 +9,8 @@ public:
     Vector3();
     Vector3(float x, float y, float z);
 
+    static const Vector3 zero;
+
     // Getters and Setters
     float getX() const;
     void setX(float x);

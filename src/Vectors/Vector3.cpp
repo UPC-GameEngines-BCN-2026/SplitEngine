@@ -4,6 +4,8 @@
 Vector3::Vector3() : x(0), y(0), z(0) {}
 Vector3::Vector3(float x, float y, float z) : x(x), y(y), z(z) {}
 
+const Vector3 Vector3::zero(0.0f, 0.0f, 0.0f);
+
 // Getters and Setters
 float Vector3::getX() const {
     return x;
