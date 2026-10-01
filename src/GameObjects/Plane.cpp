@@ -38,8 +38,11 @@ bool Plane::CreatePlane(GLuint _shaderProgram, float _w, float _d, std::vector<f
         2, 1, 3,
     };
 
-
-   
+    AddComponent<Render>();
+    GetComponent<Render>()->verticesList = verticesList;
+    GetComponent<Render>()->indicesList = indicesList;
+    GetComponent<Render>()->NUM_INDICES = NUM_INDICES;
+    GetComponent<Render>()->shaderProgram = _shaderProgram;  
 
     return true;
 }
