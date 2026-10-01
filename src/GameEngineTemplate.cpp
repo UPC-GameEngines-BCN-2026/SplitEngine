@@ -19,7 +19,7 @@
 
 #include "ImGuizmo.h"
 
-#include "Utility/Log.h"
+#include "Log/Log.h"
 #include "Windows/ConfigurationWindow.h"
 #include "Windows/Console.h"
 #include <Windows/AboutWindow.h>

@@ -1,5 +1,5 @@
 #include "Camera.h"
-#include "Utility/Log.h"
+#include "Log/Log.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
