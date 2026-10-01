@@ -19,9 +19,10 @@
 #include "ImGuizmo.h"
 #include <memory>
 #include "Transform.h"
-#include "Component.h"
-#include "Render.h"
 #include <string>
+
+#include "Components/Transform.h"
+#include "Components/Component.h"
 
 #define PI 3.1415926535
 

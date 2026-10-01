@@ -1,7 +1,8 @@
 ﻿#pragma once
 
+#include "PrintLog/Log.h"
+
 #include <glad/glad.h>
-#include <Utility/Log.h>
 
 // IDK if this header will stay forever, but will at least be here until game scene is created and working
 struct FrameBufferObject
