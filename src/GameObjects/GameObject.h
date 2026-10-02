@@ -29,7 +29,7 @@
 class GameObject
 {
 public:
-	GameObject() {}
+	GameObject();
 
 	template<typename T, typename... Args>
 	T* AddComponent(Args&&... args)
@@ -37,7 +37,7 @@ public:
 		static_assert(std::is_base_of<Component, T>::value);
 
 		auto component = std::make_unique<T>(std::forward<Args>(args)...);
-		component->owner = this;
+		component->gameObject = this;
 		component->typeId = GetComponentTypeId<T>();
 
 		T* ptr = component.get();
@@ -56,66 +56,21 @@ public:
 		return nullptr;
 	}
 
-	virtual bool Awake()
-	{
-		for (auto& c : components)
-			if (c->enabled)
-				c->Awake();
-		return true;
-	}
-
-	virtual bool Start()
-	{
-		for (auto& c : components) 
-			if (c->enabled)
-				c->Start();
-		return true;
-	}
-
-	virtual bool Update(float dt)
-	{
-		for (auto& c : components)
-			if (c->enabled) 
-				c->Update(dt);
-		return true;
-	}
-
-	virtual bool Draw(const glm::mat4& view, const glm::mat4& projection)
-	{
-		if (GetComponent<Render>() == NULL) return true;
-		GetComponent<Render>()->Draw(view,projection);
-		return true;
-	}
-
-	virtual bool CleanUp()
-	{
-		for (auto& c : components) c->OnDestroy();
-		components.clear();
-
-
-		return true;
-	}
-
-	virtual bool Destroy()
-	{
-		return true;
-	}
-
+	virtual bool Awake();
+	virtual bool Start();
+	virtual bool Update(float dt);
+	virtual bool Draw(const glm::mat4& view, const glm::mat4& projection);
+	virtual bool CleanUp();
+	virtual bool Destroy();
 
 	virtual void Translate(glm::vec3 delta) { transform.position += delta; }
 	virtual void Rotate(glm::vec3 eulerDegrees) { transform.rotation += eulerDegrees; }
 	virtual void Scale(glm::vec3 scale) { transform.scale *= scale; }
 
-private:
-
-
 public:
-	bool active = true;
-
 	std::string name = "GameObject";
-
+	bool active = true;
 	Transform transform;
-
 
 private:
 	std::vector<std::unique_ptr<Component>> components;

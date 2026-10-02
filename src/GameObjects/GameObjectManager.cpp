@@ -83,6 +83,14 @@ void GameObjectManager::DestroyGameObject(std::shared_ptr<GameObject> gameObject
 	gameObjectList.remove(gameObject);
 }
 
+GameObject* GameObjectManager::Find(std::string objectName)
+{
+	for (auto& g : gameObjectList)
+		if (g->name == objectName)
+			return static_cast<GameObject*>(g.get());
+	return nullptr;
+}
+
 CameraComponent* GameObjectManager::GetMainCamera()
 {
 	for (const auto& gameObject : gameObjectList)

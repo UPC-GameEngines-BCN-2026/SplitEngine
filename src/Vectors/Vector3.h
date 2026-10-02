@@ -3,24 +3,43 @@
 #include <cmath>
 #include "Vector2.h"
 
-class Vector3 {
+class Vector3 
+{
 public:
     // Constructors
     Vector3();
     Vector3(float x, float y, float z);
 
-    // Getters and Setters
+    static const Vector3 zero;
+    static const Vector3 one;
+
+    static const Vector3 right;
+    static const Vector3 left;
+    static const Vector3 up;
+    static const Vector3 down;
+
+    static const Vector3 forward;
+    static const Vector3 back;
+
+    // Getters
     float getX() const;
-    void setX(float x);
     float getY() const;
-    void setY(float y);
     float getZ() const;
+
+    // Setters
+    void setX(float x);
+    void setY(float y);
     void setZ(float z);
+
+    // Methods
+    static float Distance(Vector3 a, Vector3 b);
+    static float Lerp(float initialValue, float finalValue, float interpolation);
 
     // Vector operations
     float magnitude() const;
     float LengthSquared() const;
     Vector3 normalized() const;
+
     Vector3 operator+(const Vector3& other) const;
     Vector3 operator+(const Vector2& other) const;
     Vector3 operator-(const Vector3& other) const;

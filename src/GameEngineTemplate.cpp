@@ -45,6 +45,7 @@
 #include "Windows/GameWindow.h"
 
 // Setup VS and PS in GLSL
+// Move this to a separate file
 const char* vertexShaderSource = "\n"
 "#version 460 core\n"
 "layout (location = 0) in vec3 inPos;\n"
@@ -57,6 +58,7 @@ const char* vertexShaderSource = "\n"
 "vertexColor = inColor;\n"
 "}\0";
 
+// Move this to a separate file
 const char* fragmentShaderSource = "\n"
 "#version 460 core\n"
 "in vec3 vertexColor;\n"
@@ -198,6 +200,9 @@ int main()
     std::shared_ptr<Plane> plane = std::make_shared<Plane>();
     plane->CreatePlane(shaderProgram, 4.0f, 4.0f, { 0.2f,0.6f,0.2f });
     gameObjectManager->AddGameObject(plane);
+
+    // Will be erased, is just for try log when will not be necessary use "LOG(%..., ...);" 
+    Vector2 v = { 100.0f,9.0f };
 
     std::shared_ptr<Capsule> capsule = std::make_shared<Capsule>();
     capsule->CreateCapsule(shaderProgram, 3.0f, 1.0f, { 0.9f,0.6f,0.2f });

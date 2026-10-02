@@ -1,24 +1,38 @@
 #include "Vector2.h"
+#include <PrintLog/Log.h>
 
 // Constructors
 Vector2::Vector2() : x(0), y(0) {}
 Vector2::Vector2(float x, float y) : x(x), y(y) {}
 
-// Getters and Setters
-float Vector2::getX() const {
-    return x;
+const Vector2 Vector2::zero(0.0f, 0.0f);
+const Vector2 Vector2::one(1.0f, 1.0f);
+
+const Vector2 Vector2::right(1.0f, 0.0f);
+const Vector2 Vector2::left(-1.0f, 0.0f);
+const Vector2 Vector2::up(0.0f, 1.0f);
+const Vector2 Vector2::down(0.0f, -1.0f);
+
+// Getters
+float Vector2::getX() const { return x; }
+float Vector2::getY() const { return y; }
+
+// Setters
+void Vector2::setX(float x) { this->x = x; }
+void Vector2::setY(float y) { this->y = y; }
+
+float Vector2::Distance(Vector2 a, Vector2 b)
+{
+    float dx = b.x - a.x;
+    float dy = b.y - a.y;
+
+    return std::abs(dx * dx + dy * dy);
 }
 
-void Vector2::setX(float x) {
-    this->x = x;
-}
-
-float Vector2::getY() const {
-    return y;
-}
-
-void Vector2::setY(float y) {
-    this->y = y;
+float Vector2::Lerp(float a, float b, float i)
+{
+    if (i > 1.0f || i < 0.0f) LOG_WARNING("Interpolation value is not allowed");
+    return a + i * (b - a);
 }
 
 // Vector operations
