@@ -8,11 +8,6 @@
 
 Plane::Plane() {}
 
-void Plane::Start() {
-
-}
-
-
 void Plane::CreatePlane(GLuint _shaderProgram, float _w, float _d, std::vector<float> _c)
 {
 

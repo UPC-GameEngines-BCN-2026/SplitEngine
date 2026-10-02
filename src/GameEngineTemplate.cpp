@@ -193,7 +193,7 @@ int main()
     plane->CreatePlane(shaderProgram, 4.0f, 4.0f,{ 0.2f,0.6f,0.2f });
     gameObjectManager->AddGameObject(plane);*/
 
-    auto& scene = std::make_shared<Scene>("New scene");
+    auto& scene = std::make_shared<Scene>();
     sceneManager->AddScene(scene);
     sceneManager->ChangeActiveScene(scene->GetId());
 

@@ -83,7 +83,7 @@ std::shared_ptr<T> GameObject::AddComponent(Args&&... args)
 
 	auto comp = std::make_shared<T>(std::forward<Args>(args)...);
 	components.emplace(comp->GetId(), comp);
-	comp->SetParent(shared_from_this());
+	//comp->SetParent(shared_from_this());  // throws exception due to circular dependencies (possible fix with weak_ptr)
 	return comp;
 }
 
@@ -93,7 +93,7 @@ std::shared_ptr<T> GameObject::AddComponent(std::shared_ptr<T> component)
 	static_assert(std::is_base_of_v<Component, T>, "T must derive from Component");
 
 	components.emplace(component->GetId(), component);
-	component->SetParent(shared_from_this());
+	//component->SetParent(shared_from_this()); // throws exception due to circular dependencies (possible fix with weak_ptr)
 }
 
 template<class T>
@@ -102,7 +102,7 @@ std::shared_ptr<T> GameObject::GetComponent() const
 	static_assert(std::is_base_of_v<Component, T>, "T must derive from Component");
 
 	for (auto& c : components) {
-		if (auto casted = std::dynamic_pointer_cast<T>(c.second))
+		if (auto casted = std::static_pointer_cast<T>(c.second))
 			return casted;
 	}
 	return nullptr;
@@ -115,7 +115,7 @@ std::unordered_map<uint64_t, std::shared_ptr<T>> GameObject::GetComponents() con
 
 	std::unordered_map<uint64_t, std::shared_ptr<T>> result;
 	for (auto& c : components) {
-		if (auto casted = std::dynamic_pointer_cast<T>(c.second))
+		if (auto casted = std::static_pointer_cast<T>(c.second))
 			result.emplace(c.first, std::move(casted));
 	}
 	return result;

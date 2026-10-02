@@ -10,10 +10,7 @@ class Plane : public GameObject
 public:
 	Plane();
 
-	void Start() override;
 	void CreatePlane(GLuint _shaderProgram, float _w = 1.0f, float _d = 1.0f, std::vector<float> _c = { 1.0f,1.0f,1.0f });
-	void Update(float dt) override;
-	void Render(const glm::mat4& view, const glm::mat4& projection) override;
 
 private:
 	float w; //width

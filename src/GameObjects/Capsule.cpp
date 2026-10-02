@@ -8,11 +8,6 @@
 
 Capsule::Capsule() {}
 
-void Capsule::Start()
-{
-
-}
-
 bool Capsule::CreateCapsule(GLuint shaderProgram, float _h, float _r, std::vector<float> _c)
 {
     int stackCount = 16; //stack

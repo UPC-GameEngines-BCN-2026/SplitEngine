@@ -9,10 +9,6 @@
 
 Cilynder::Cilynder() {}
 
-void Cilynder::Start() {
-
-}
-
 void Cilynder::CreateCilynder(GLuint _shaderProgram, int _sectorCount, float _rT, float _rB, float _h, std::vector<float> _c)
 {
      sectorCount = _sectorCount; //sectors

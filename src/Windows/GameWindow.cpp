@@ -1,8 +1,7 @@
 #include "GameWindow.h"
 #include "WindowRegistry.h"
 
-#include <GameObjects/GameObjectManager.h>
-#include <Scene/Scene.h>
+//#include <GameObjects/GameObjectManager.h>
 
 #include <glad/glad.h>
 #include <SDL3/SDL.h>
@@ -11,7 +10,6 @@
 
 // Temporal until having a class accessible throw the windows
 //extern std::shared_ptr<GameObjectManager> gameObjectManager;
-extern std::shared_ptr<Scene> scene;
 
 GameWindow::GameWindow()
 {

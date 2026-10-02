@@ -8,11 +8,6 @@
 
 Cube::Cube(){}
 
-void Cube::Start() {
-
-}
-
-
 void Cube::CreateCube(GLuint _shaderProgram, float _h, float _w, float _d, std::vector<float> _c)
 {
     h = _h; //height
