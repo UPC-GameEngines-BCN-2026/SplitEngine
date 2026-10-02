@@ -12,11 +12,16 @@
 #include "GameObjects/Capsule.h"
 #include "GameObjects/Plane.h"
 
-extern std::shared_ptr<GameObjectManager> gameObjectManager;
+//extern std::shared_ptr<GameObjectManager> gameObjectManager;
 
 Hierarchy::Hierarchy() 
 {
     this->name = "Hierarchy";
+}
+
+void Hierarchy::SetScene(std::shared_ptr<Scene> scene)
+{
+    this->scene = scene;
 }
 
 void Hierarchy::DrawWindow() 
@@ -37,31 +42,31 @@ void Hierarchy::DrawWindow()
                     std::shared_ptr<Cube> cube = std::make_shared<Cube>();
                     cube->CreateCube(Config::shaderProgram);
                     cube->Start();
-                    gameObjectManager->AddGameObject(cube);
+                    scene->AddGameObject(cube);
                 }
                 if (ImGui::Button("Sphere")) {
                     std::shared_ptr<Sphere> sphere = std::make_shared<Sphere>();
                     sphere->CreateSphere(Config::shaderProgram);
                     sphere->Start();
-                    gameObjectManager->AddGameObject(sphere);
+                    scene->AddGameObject(sphere);
                 }
                 if (ImGui::Button("Plane")) {
                     std::shared_ptr<Plane> plane = std::make_shared<Plane>();
                     plane->CreatePlane(Config::shaderProgram);
                     plane->Start();
-                    gameObjectManager->AddGameObject(plane);
+                    scene->AddGameObject(plane);
                 }
                 if (ImGui::Button("Capsule")) {
                     std::shared_ptr<Capsule> capsule = std::make_shared<Capsule>();
                     capsule->CreateCapsule(Config::shaderProgram);
                     capsule->Start();
-                    gameObjectManager->AddGameObject(capsule);
+                    scene->AddGameObject(capsule);
                 }
                 if (ImGui::Button("Cilynder")) {
                     std::shared_ptr<Cilynder> cilynder = std::make_shared<Cilynder>();
                     cilynder->CreateCilynder(Config::shaderProgram);
                     cilynder->Start();
-                    gameObjectManager->AddGameObject(cilynder);
+                    scene->AddGameObject(cilynder);
                 }
                 ImGui::EndMenu();
             }

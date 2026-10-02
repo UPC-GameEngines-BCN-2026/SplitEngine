@@ -3,14 +3,14 @@
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 #include <SDL3/SDL.h>
-#include "GameObject.h"
+#include "GameObject/GameObject.h"
 
 class Plane : public GameObject
 {
 public:
 	Plane();
 
-	bool CreatePlane(GLuint _shaderProgram, float _w = 1.0f, float _d = 1.0f, std::vector<float> _c = { 1.0f,1.0f,1.0f });
+	void CreatePlane(GLuint _shaderProgram, float _w = 1.0f, float _d = 1.0f, std::vector<float> _c = { 1.0f,1.0f,1.0f });
 
 private:
 	float w; //width

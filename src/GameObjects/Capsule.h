@@ -3,15 +3,15 @@
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 #include <SDL3/SDL.h>
-#include "GameObject.h"
-#include "Components/Render.h"
+#include "GameObject/GameObject.h"
+#include "Components/Renderer.h"
 
 class Capsule : public GameObject
 {
 public:
 	Capsule();
 
-	bool CreateCapsule(GLuint _shaderProgram, float _h = 1.0f, float _r = 0.5f, std::vector<float> _c = { 1.0f,1.0f,1.0f });
+	void CreateCapsule(GLuint _shaderProgram, float _h = 1.0f, float _r = 0.5f, std::vector<float> _c = { 1.0f,1.0f,1.0f });
 
 private:
 	float h; //height

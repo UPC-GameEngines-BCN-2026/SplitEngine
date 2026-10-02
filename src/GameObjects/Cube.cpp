@@ -4,12 +4,11 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
-
+#include "Components/Renderer.h"
 
 Cube::Cube(){}
 
-
-bool Cube::CreateCube(GLuint _shaderProgram, float _h, float _w, float _d, std::vector<float> _c)
+void Cube::CreateCube(GLuint _shaderProgram, float _h, float _w, float _d, std::vector<float> _c)
 {
     h = _h; //height
     w = _w; //width
@@ -52,11 +51,9 @@ bool Cube::CreateCube(GLuint _shaderProgram, float _h, float _w, float _d, std::
         6, 7, 4,
     };
 
-    AddComponent<Render>();
-    GetComponent<Render>()->verticesList = verticesList;
-    GetComponent<Render>()->indicesList = indicesList;
-    GetComponent<Render>()->NUM_INDICES = NUM_INDICES;
-    GetComponent<Render>()->shaderProgram = _shaderProgram;
-
-    return true;
+    AddComponent<Renderer>();
+    GetComponent<Renderer>()->verticesList = verticesList;
+    GetComponent<Renderer>()->indicesList = indicesList;
+    GetComponent<Renderer>()->NUM_INDICES = NUM_INDICES;
+    GetComponent<Renderer>()->shaderProgram = _shaderProgram;
 }

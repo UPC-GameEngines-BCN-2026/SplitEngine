@@ -5,6 +5,7 @@
 #include "imgui.h"
 #include <SDL3/SDL.h>
 #include <FrameBufferObject.h>
+#include <Scene/Scene.h>
 
 class GameWindow : public WindowsManager
 {
@@ -20,4 +21,5 @@ private:
 	bool shouldRefresh = true;
 	bool hasCamera = false;
 	FrameBufferObject fbo;
+	std::shared_ptr<Scene> scene;
 };
