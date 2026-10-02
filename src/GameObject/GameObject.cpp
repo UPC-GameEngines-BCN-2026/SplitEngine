@@ -1,5 +1,7 @@
 #include "GameObject.h"
 
+#include "Utility/ID.h"
+
 GameObject::GameObject(std::shared_ptr<GameObject> parent) : name("New object"), transform(Transform()), parent(parent) { id = ID::GetID(); }
 
 GameObject::GameObject(std::string name, std::shared_ptr<GameObject> parent) : name(name), transform(Transform()), parent(parent) { id = ID::GetID(); }
@@ -8,45 +10,45 @@ GameObject::GameObject(Transform transform, std::shared_ptr<GameObject> parent) 
 
 GameObject::GameObject(std::string name, Transform transform, std::shared_ptr<GameObject> parent) : name(name), transform(transform), parent(parent) { id = ID::GetID(); }
 
-GameObject::~GameObject()
-{
-	Destroy();
-}
+//GameObject::~GameObject()
+//{
+//	Destroy();
+//}
 
 void GameObject::Init() 
 {
-	for (auto& c : components) c.second->Init();
-	for (auto& o : children) o.second->Init();
+	for (auto& c : components) if (c.second->IsActive()) c.second->Init();
+	for (auto& o : children) if (o.second->IsActive()) o.second->Init();
 }
 
 void GameObject::Start() 
 {
-	for (auto& c : components) c.second->Start();
-	for (auto& o : children) o.second->Start();
+	for (auto& c : components) if (c.second->IsActive()) c.second->Start();
+	for (auto& o : children) if (o.second->IsActive()) o.second->Start();
 }
 
 void GameObject::PreUpdate(float dt) 
 {
-	for (auto& c : components) c.second->PreUpdate(dt);
-	for (auto& o : children) o.second->PreUpdate(dt);
+	for (auto& c : components) if (c.second->IsActive()) c.second->PreUpdate(dt);
+	for (auto& o : children) if (o.second->IsActive()) o.second->PreUpdate(dt);
 }
 
 void GameObject::Update(float dt) 
 {
-	for (auto& c : components) c.second->Update(dt);
-	for (auto& o : children) o.second->Update(dt);
+	for (auto& c : components) if (c.second->IsActive()) c.second->Update(dt);
+	for (auto& o : children) if (o.second->IsActive()) o.second->Update(dt);
 }
 
 void GameObject::PostUpdate(float dt) 
 {
-	for (auto& c : components) c.second->PostUpdate(dt);
-	for (auto& o : children) o.second->PostUpdate(dt);
+	for (auto& c : components) if (c.second->IsActive()) c.second->PostUpdate(dt);
+	for (auto& o : children) if (o.second->IsActive()) o.second->PostUpdate(dt);
 }
 
-void GameObject::Render() 
+void GameObject::Render(const glm::mat4& view, const glm::mat4& projection)
 {
-	for (auto& c : components) c.second->Render();
-	for (auto& o : children) o.second->Render();
+	for (auto& c : components) if (c.second->IsActive()) c.second->Render(view, projection);
+	for (auto& o : children) if (o.second->IsActive()) o.second->Render(view, projection);
 }
 
 void GameObject::Enable() 
@@ -69,6 +71,7 @@ void GameObject::Destroy()
 	for (auto& o : children) o.second->Destroy();
 	components.clear();
 	children.clear();
+	parent = nullptr;
 }
 
 void GameObject::SetTransform(Transform transform) 
@@ -109,14 +112,19 @@ std::shared_ptr<GameObject> GameObject::GetChild(uint64_t id)
 	return children[id];
 }
 
-std::shared_ptr<GameObject> GameObject::AddChild(std::shared_ptr<GameObject> gameObject) 
+void GameObject::AddChild(std::shared_ptr<GameObject> gameObject) 
 {
 	children.emplace(gameObject->GetId(), gameObject);
+	gameObject->SetParent(shared_from_this());
 }
 
-std::shared_ptr<GameObject> GameObject::AddChildren(std::list<std::shared_ptr<GameObject>> gameObjects) 
+void GameObject::AddChildren(std::list<std::shared_ptr<GameObject>> gameObjects) 
 {
-	for (auto& o : gameObjects) children.emplace(o->GetId(), o);
+	for (auto& o : gameObjects)
+	{
+		children.emplace(o->GetId(), o);
+		o->SetParent(shared_from_this());
+	}
 }
 
 void GameObject::DeleteChild(uint64_t id)
@@ -128,12 +136,17 @@ void GameObject::DeleteChild(uint64_t id)
 std::shared_ptr<GameObject> GameObject::RemoveChild(uint64_t id)
 {
 	auto& child = children[id];
+	child->SetParent(nullptr);
 	return child;
 }
 
 void GameObject::DeleteChildren(std::unordered_set<uint64_t> ids)
 {
-	for (auto& id : ids) children.erase(id);
+	for (auto& id : ids)
+	{
+		children[id]->Destroy();
+		children.erase(id);
+	}
 }
 
 std::unordered_map<uint64_t, std::shared_ptr<GameObject>> GameObject::RemoveChildren(std::unordered_set<uint64_t> ids)
@@ -141,7 +154,9 @@ std::unordered_map<uint64_t, std::shared_ptr<GameObject>> GameObject::RemoveChil
 	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> gameObjects;
 	for (auto& id : ids)
 	{
-		gameObjects.emplace(id, children[id]);
+		auto& child = children[id];
+		child->SetParent(nullptr);
+		gameObjects.emplace(id, child);
 		children.erase(id);
 	}
 	return gameObjects;
@@ -166,11 +181,16 @@ std::shared_ptr<Component> GameObject::GetComponent(uint64_t id)
 
 void GameObject::DeleteComponents(std::unordered_set<uint64_t> ids)
 {
-	for (auto& id : ids) components.erase(id);
+	for (auto& id : ids)
+	{
+		components[id]->Destroy();
+		components.erase(id);
+	}
 }
 
 void GameObject::DeleteComponent(uint64_t id) 
 {
+	components[id]->Destroy();
 	components.erase(id);
 }
 

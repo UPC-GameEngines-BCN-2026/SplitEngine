@@ -9,11 +9,11 @@
 
 Cilynder::Cilynder() {}
 
-bool Cilynder::Start() {
-    return true;
+void Cilynder::Start() {
+
 }
 
-bool Cilynder::CreateCilynder(GLuint _shaderProgram, int _sectorCount, float _rT, float _rB, float _h, std::vector<float> _c)
+void Cilynder::CreateCilynder(GLuint _shaderProgram, int _sectorCount, float _rT, float _rB, float _h, std::vector<float> _c)
 {
      sectorCount = _sectorCount; //sectors
      rT = _rT; //radius top
@@ -127,6 +127,4 @@ bool Cilynder::CreateCilynder(GLuint _shaderProgram, int _sectorCount, float _rT
         }
    
     NUM_INDICES = indicesList.size();
-
-    return true;
 }

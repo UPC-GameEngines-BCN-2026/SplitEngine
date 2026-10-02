@@ -8,6 +8,11 @@
 
 Capsule::Capsule() {}
 
+void Capsule::Start()
+{
+
+}
+
 bool Capsule::CreateCapsule(GLuint shaderProgram, float _h, float _r, std::vector<float> _c)
 {
     int stackCount = 16; //stack
@@ -159,11 +164,11 @@ bool Capsule::CreateCapsule(GLuint shaderProgram, float _h, float _r, std::vecto
 
     NUM_INDICES = indicesList.size();
 
-    AddComponent<Render>();
-    GetComponent<Render>()->verticesList = verticesList;
-    GetComponent<Render>()->indicesList = indicesList;
-    GetComponent<Render>()->NUM_INDICES = NUM_INDICES;
-    GetComponent<Render>()->shaderProgram = shaderProgram;
+    AddComponent<Renderer>();
+    GetComponent<Renderer>()->verticesList = verticesList;
+    GetComponent<Renderer>()->indicesList = indicesList;
+    GetComponent<Renderer>()->NUM_INDICES = NUM_INDICES;
+    GetComponent<Renderer>()->shaderProgram = shaderProgram;
 
     return true;
 }

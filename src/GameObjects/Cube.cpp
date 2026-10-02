@@ -8,12 +8,12 @@
 
 Cube::Cube(){}
 
-bool Cube::Start() {
-    return true;
+void Cube::Start() {
+
 }
 
 
-bool Cube::CreateCube(GLuint _shaderProgram, float _h, float _w, float _d, std::vector<float> _c)
+void Cube::CreateCube(GLuint _shaderProgram, float _h, float _w, float _d, std::vector<float> _c)
 {
     h = _h; //height
     w = _w; //width
@@ -55,6 +55,4 @@ bool Cube::CreateCube(GLuint _shaderProgram, float _h, float _w, float _d, std::
         4, 5, 6,
         6, 7, 4,
     };
-
-    return true;
 }

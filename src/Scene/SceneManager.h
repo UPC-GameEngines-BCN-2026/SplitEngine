@@ -13,7 +13,7 @@ public:
 	void PreUpdate(float dt) override;
 	void Update(float dt) override;
 	void PostUpdate(float dt) override;
-	void Render() override;
+	void Render(const glm::mat4& view, const glm::mat4& projection) override;
 	void Enable() override;
 	void Disable() override;
 	void Destroy() override;

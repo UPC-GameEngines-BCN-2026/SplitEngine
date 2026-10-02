@@ -1,6 +1,9 @@
 #include "Scene.h"
 
-Scene::Scene(std::string name) : name("New Scene") { id = ID::GetID(); }
+#include "Utility/ID.h"
+#include "Camera/CameraComponent.h"
+
+Scene::Scene() : name("New Scene") { id = ID::GetID(); }
 
 Scene::Scene(std::string name) : name(name) { id = ID::GetID(); }
 
@@ -21,27 +24,27 @@ void Scene::SetName(std::string name) {
 }
 
 void Scene::Init() {
-	for (auto& o : gameObjects) o.second->Init();
+	for (auto& o : gameObjects) if (o.second->IsActive()) o.second->Init();
 }
 
 void Scene::Start() {
-	for (auto& o : gameObjects) o.second->Start();
+	for (auto& o : gameObjects) if (o.second->IsActive()) o.second->Start();
 }
 
 void Scene::PreUpdate(float dt) {
-	for (auto& o : gameObjects) o.second->PreUpdate(dt);
+	for (auto& o : gameObjects) if (o.second->IsActive()) o.second->PreUpdate(dt);
 }
 
 void Scene::Update(float dt) {
-	for (auto& o : gameObjects) o.second->Update(dt);
+	for (auto& o : gameObjects) if (o.second->IsActive()) o.second->Update(dt);
 }
 
 void Scene::PostUpdate(float dt) {
-	for (auto& o : gameObjects) o.second->PostUpdate(dt);
+	for (auto& o : gameObjects) if (o.second->IsActive()) o.second->PostUpdate(dt);
 }
 
-void Scene::Render() {
-	for (auto& o : gameObjects) o.second->Render();
+void Scene::Render(const glm::mat4& view, const glm::mat4& projection) {
+	for (auto& o : gameObjects) if (o.second->IsActive()) o.second->Render(view, projection);
 }
 
 void Scene::Enable() {
@@ -79,4 +82,15 @@ std::shared_ptr<GameObject> Scene::FindGameObjectsByName(std::string name) {
 
 std::unordered_map<uint64_t, std::shared_ptr<GameObject>> Scene::GetGameObjects() {
 	return gameObjects;
+}
+
+std::shared_ptr<CameraComponent> Scene::GetMainCamera() {
+	for (const auto& o : gameObjects)
+	{
+		const auto& gameObject = o.second;
+		if (!gameObject->IsActive()) continue;
+		std::shared_ptr<CameraComponent> camera = gameObject->GetComponent<CameraComponent>();
+		if (camera && camera->IsActive()) return camera;
+	}
+	return nullptr;
 }

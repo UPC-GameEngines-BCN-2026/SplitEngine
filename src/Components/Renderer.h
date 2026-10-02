@@ -1,20 +1,22 @@
 #pragma once
-#include "Components/Component.h"
+#include "Component/Component.h"
 #include <glm/glm.hpp>
 #include <glad/glad.h>
 #include <SDL3/SDL.h>
 #include <vector>
 
-class Render: public Component
+class Renderer : public Component
 {
 public:
-	Render();
-	void Awake();
-	void Start();
-	void Update(float dt);
-	bool Draw(const glm::mat4& view, const glm::mat4& projection);
+	Renderer();
+	virtual void Init() override;
+	virtual void Start() override;
+	virtual void PreUpdate(float dt) override;
+	virtual void Update(float dt) override;
+	virtual void PostUpdate(float dt) override;
+	virtual void Render(const glm::mat4& view, const glm::mat4& projection) override;
+	virtual void Destroy() override;
 	void BindVAO();
-	void OnDestroy();
 	void CacheUniforms();
 
 

@@ -1,11 +1,10 @@
 #pragma once
 
-#include <string>
 #include <unordered_map>
 
 #include "GameObject/GameObject.h"
-#include "Interfaces/IGameLoop.h"
-#include "Utility/ID.h"
+
+class CameraComponent;
 
 class Scene : public IGameLoop
 {
@@ -23,7 +22,7 @@ public:
 	void PreUpdate(float dt) override;
 	void Update(float dt) override;
 	void PostUpdate(float dt) override;
-	void Render() override;
+	void Render(const glm::mat4& view, const glm::mat4& projection) override;
 	void Enable() override;
 	void Disable() override;
 	void Destroy() override;
@@ -33,6 +32,7 @@ public:
 	std::shared_ptr<GameObject> FindGameObjectById(uint64_t id);
 	std::shared_ptr<GameObject> FindGameObjectsByName(std::string name);
 	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> GetGameObjects();
+	std::shared_ptr<CameraComponent> GetMainCamera();
 
 private:
 	uint64_t id = 0;

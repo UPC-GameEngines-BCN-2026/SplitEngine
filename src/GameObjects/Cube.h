@@ -3,17 +3,17 @@
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 #include <SDL3/SDL.h>
-#include "GameObject.h"
+#include "GameObject/GameObject.h"
 
 class Cube : public GameObject
 {
 public:
 	Cube();
 
-	bool Start();
-	bool CreateCube(GLuint _shaderProgram, float _h = 1.0f, float _w = 1.0f, float _d = 1.0f, std::vector<float> _c = {1.0f,1.0f,1.0f});
-	bool Update(float dt, glm::mat4 projectionMatrix, glm::mat4 viewMatrix);
-	bool Draw(float dt);
+	void Start() override;
+	void CreateCube(GLuint _shaderProgram, float _h = 1.0f, float _w = 1.0f, float _d = 1.0f, std::vector<float> _c = {1.0f,1.0f,1.0f});
+	void Update(float dt) override;
+	void Render(const glm::mat4& view, const glm::mat4& projection) override;
 
 private:
 	float h; //height

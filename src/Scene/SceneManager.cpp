@@ -28,8 +28,8 @@ void SceneManager::PostUpdate(float dt) {
 	activeScene->PostUpdate(dt);
 }
 
-void SceneManager::Render() {
-	activeScene->Render();
+void SceneManager::Render(const glm::mat4& view, const glm::mat4& projection) {
+	activeScene->Render(view, projection);
 }
 
 void SceneManager::Enable() {

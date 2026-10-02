@@ -1,25 +1,27 @@
 #pragma once
 
 #include "Component/Component.h"
-#include "Transform.h"
+#include "Components/Transform.h"
 #include <unordered_map>
 #include <unordered_set>
 #include <type_traits>
 
-class GameObject : public IGameLoop {
+#define PI 3.1415926535
+
+class GameObject : public IGameLoop, std::enable_shared_from_this<GameObject> {
 public:
 	GameObject(std::shared_ptr<GameObject> parent = nullptr);
 	GameObject(std::string name, std::shared_ptr<GameObject> parent = nullptr);
 	GameObject(Transform transform, std::shared_ptr<GameObject> parent = nullptr);
 	GameObject(std::string name, Transform transform, std::shared_ptr<GameObject> parent = nullptr);
-	~GameObject();
+	//~GameObject();
 
 	virtual void Init() override;
 	virtual void Start() override;
 	virtual void PreUpdate(float dt) override;
 	virtual void Update(float dt) override;
 	virtual void PostUpdate(float dt) override;
-	virtual void Render() override;
+	virtual void Render(const glm::mat4& view, const glm::mat4& projection) override;
 	virtual void Enable() override;
 	virtual void Disable() override;
 	virtual void Destroy() override;
@@ -33,8 +35,8 @@ public:
 	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> GetChildren(std::unordered_set<uint64_t> ids);
 	std::shared_ptr<GameObject> GetChild(uint64_t id);
 
-	std::shared_ptr<GameObject> AddChild(std::shared_ptr<GameObject> gameObject);
-	std::shared_ptr<GameObject> AddChildren(std::list<std::shared_ptr<GameObject>> gameObjects);
+	void AddChild(std::shared_ptr<GameObject> gameObject);
+	void AddChildren(std::list<std::shared_ptr<GameObject>> gameObjects);
 	void DeleteChild(uint64_t id);
 	std::shared_ptr<GameObject> RemoveChild(uint64_t id);
 	void DeleteChildren(std::unordered_set<uint64_t> ids);
@@ -72,6 +74,8 @@ private:
 	bool active = true;
 };
 
+#include <memory>
+
 template<class T, class... Args>
 std::shared_ptr<T> GameObject::AddComponent(Args&&... args)
 {
@@ -79,7 +83,7 @@ std::shared_ptr<T> GameObject::AddComponent(Args&&... args)
 
 	auto comp = std::make_shared<T>(std::forward<Args>(args)...);
 	components.emplace(comp->GetId(), comp);
-	comp->SetParent(this);
+	comp->SetParent(shared_from_this());
 	return comp;
 }
 
@@ -89,7 +93,7 @@ std::shared_ptr<T> GameObject::AddComponent(std::shared_ptr<T> component)
 	static_assert(std::is_base_of_v<Component, T>, "T must derive from Component");
 
 	components.emplace(component->GetId(), component);
-	component->SetParent(this);
+	component->SetParent(shared_from_this());
 }
 
 template<class T>

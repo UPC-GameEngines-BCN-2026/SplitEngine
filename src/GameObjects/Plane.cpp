@@ -8,12 +8,12 @@
 
 Plane::Plane() {}
 
-bool Plane::Start() {
-    return true;
+void Plane::Start() {
+
 }
 
 
-bool Plane::CreatePlane(GLuint _shaderProgram, float _w, float _d, std::vector<float> _c)
+void Plane::CreatePlane(GLuint _shaderProgram, float _w, float _d, std::vector<float> _c)
 {
 
     w = _w; //width
@@ -37,9 +37,4 @@ bool Plane::CreatePlane(GLuint _shaderProgram, float _w, float _d, std::vector<f
         0, 1, 2,
         2, 1, 3,
     };
-
-
-   
-
-    return true;
 }

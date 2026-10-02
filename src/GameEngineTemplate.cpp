@@ -42,6 +42,7 @@
 #include "GameObjects/Plane.h" //testing
 #include "GameObjects/Capsule.h" //testing
 #include "GameObjects/GameObjectManager.h"
+#include "Scene/SceneManager.h"
 #include "Windows/GameWindow.h"
 
 // Setup VS and PS in GLSL
@@ -72,7 +73,8 @@ const char* fragmentShaderSource = "\n"
 
 #define PI 3.1415926535
 
-std::shared_ptr<GameObjectManager> gameObjectManager = std::make_shared<GameObjectManager>();
+//std::shared_ptr<GameObjectManager> gameObjectManager = std::make_shared<GameObjectManager>();
+std::shared_ptr<SceneManager> sceneManager = std::make_shared<SceneManager>();
     
 int main()
  { 
@@ -191,23 +193,27 @@ int main()
     plane->CreatePlane(shaderProgram, 4.0f, 4.0f,{ 0.2f,0.6f,0.2f });
     gameObjectManager->AddGameObject(plane);*/
 
+    auto& scene = std::make_shared<Scene>("New scene");
+    sceneManager->AddScene(scene);
+    sceneManager->ChangeActiveScene(scene->GetId());
+
     // Creation of the GameObject Main Camera 
     auto cameraGO = std::make_shared<GameObject>();
-    cameraGO->name = "MainCamera";
-    cameraGO->transform.position = { 0.0f, 2.0f, 10.0f };
+    cameraGO->SetName("MainCamera");
+    cameraGO->GetTransform().position = {0.0f, 2.0f, 10.0f};
     cameraGO->AddComponent<CameraComponent>();
-    gameObjectManager->AddGameObject(cameraGO);
+    sceneManager->GetActiveScene()->AddGameObject(cameraGO);
 
     // Will be erased, is just for try log when will not be necessary use "LOG(%..., ...);" 
     Vector2 v = { 100.0f,9.0f };
 
     std::shared_ptr<Capsule> capsule = std::make_shared<Capsule>();
     capsule->CreateCapsule(shaderProgram, 3.0f, 1.0f, { 0.9f,0.6f,0.2f });
-    gameObjectManager->AddGameObject(capsule);
+    sceneManager->GetActiveScene()->AddGameObject(capsule);
 
     // All the creation of the GameObjects must be before this two functions
-    gameObjectManager->Awake();
-    gameObjectManager->Start();
+    sceneManager->GetActiveScene()->Init();
+    sceneManager->GetActiveScene()->Start();
 
     GameWindow* gameWindow = static_cast<GameWindow*>(windowsManager->GetWindowByName("Game"));
 
@@ -254,7 +260,7 @@ int main()
         // UPDATE
 
         //update all entites
-        gameObjectManager->Update(Config::dt / 1000.0f);
+        sceneManager->GetActiveScene()->Update(Config::dt / 1000.0f);
        
         // Default Framebuffer
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -342,7 +348,7 @@ int main()
 
         // Draws all the Game Objects & the Scene Window
         sceneWindow.BeginRender();
-        gameObjectManager->Draw(sceneWindow.GetView(), sceneWindow.GetProjection());
+        sceneManager->GetActiveScene()->Render(sceneWindow.GetView(), sceneWindow.GetProjection());
         sceneWindow.EndRender();
 
         // Draws in the Game Window
@@ -387,7 +393,7 @@ int main()
     }
 
     // Cleans all the Game Objects & deletes the Shader Program
-    gameObjectManager->CleanUp();
+    sceneManager->GetActiveScene()->Destroy();
     glDeleteProgram(shaderProgram);
 
     // Deinit ImGui
