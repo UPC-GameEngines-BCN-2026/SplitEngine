@@ -8,17 +8,9 @@
 
 #define PI 3.1415926535
 
-class GameObject : public IGameLoop, std::enable_shared_from_this<GameObject> {
+class GameObject : public IGameLoop, std::enable_shared_from_this<GameObject> 
+{
 public:
-	static GameObject& Get()
-	{
-		static GameObject Instance;
-		return Instance;
-	};
-
-	// Makes so only one GameObject can be created
-	GameObject(const GameObject&) = delete;
-	GameObject& operator=(const GameObject&) = delete;
 
 	GameObject(std::shared_ptr<GameObject> parent = nullptr);
 	GameObject(std::string name, std::shared_ptr<GameObject> parent = nullptr);
@@ -35,10 +27,6 @@ public:
 	virtual void Enable() override;
 	virtual void Disable() override;
 	virtual void Destroy() override;
-
-	template<class T>
-	static std::shared_ptr<T> GetComponent() { return GameObject::Get().GetComponentOld<T>(); };
-	std::shared_ptr<Component> GetComponent(uint64_t id) { return GameObject::Get().GetComponentOld<Component>(); };
 
 	void SetTransform(Transform transform);
 	Transform& GetTransform();
@@ -62,8 +50,8 @@ public:
 	std::unordered_map<uint64_t, std::shared_ptr<T>> GetComponents() const;
 	
 	template<class T>
-	std::shared_ptr<T> GetComponentOld() const; // WARNING: only gets the first instance of component of the specified type
-	std::shared_ptr<Component> GetComponentOld(uint64_t id);
+	std::shared_ptr<T> GetComponent() const; // WARNING: only gets the first instance of component of the specified type
+	std::shared_ptr<Component> GetComponent(uint64_t id);
 	
 	template<class T, class... Args>
 	std::shared_ptr<T> AddComponent(Args&&... args);
@@ -111,7 +99,7 @@ std::shared_ptr<T> GameObject::AddComponent(std::shared_ptr<T> component)
 }
 
 template<class T>
-std::shared_ptr<T> GameObject::GetComponentOld() const
+std::shared_ptr<T> GameObject::GetComponent() const
 {
 	static_assert(std::is_base_of_v<Component, T>, "T must derive from Component");
 
