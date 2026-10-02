@@ -1,7 +1,7 @@
 #include "Scene.h"
 
 #include "Utility/ID.h"
-#include "Camera/CameraComponent.h"
+#include "Components/CameraComponent.h"
 
 Scene::Scene() : name("New Scene") { id = ID::GetID(); }
 
