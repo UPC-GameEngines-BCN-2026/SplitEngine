@@ -1,7 +1,7 @@
 #pragma once
 
 #include "GameObject.h"
-#include "Camera/CameraComponent.h"
+#include "Components/CameraComponent.h"
 
 #include <SDL3/SDL.h>
 #include <list>

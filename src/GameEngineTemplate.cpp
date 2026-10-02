@@ -32,7 +32,7 @@
 #include "Utility/Timer.h"
 #include "Utility/PerfTimer.h"
 
-#include "Camera/CameraComponent.h"
+#include "Components/CameraComponent.h"
 #include "Camera/SceneCameraContoller.h"
 #include "Utility/Json.h"
 
@@ -138,6 +138,18 @@ int main()
     // Init all OpenGL function pointers at runtime (not linked at compile time)
     gladLoadGL();
 
+    // I cannot see how it looks if it does :)
+    glEnable(GL_LIGHTING);       // Turn on lighting calculations
+    glEnable(GL_LIGHT0);         // Enable the first light source
+    glEnable(GL_LIGHT1);         // Enable additional lights (up to GL_LIGHT7)
+
+    // Set light properties
+    const GLfloat lightColor[] = { 1.0f, 1.0f, 1.0f, 1.0f };
+    GLfloat lightPos[] = { 1.0, 1.0, 1.0, 1.0 };
+    glLightfv(GL_LIGHT0, GL_POSITION, lightPos);
+    glLightfv(GL_LIGHT0, GL_DIFFUSE, lightColor);
+    glLightfv(GL_LIGHT0, GL_SPECULAR, lightColor);
+
     // Used for mapping NDC coordinates (-1.0f to 1.0f) to pixel coordinates (e.g. 1920x1080)
     glViewport(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 
@@ -175,7 +187,6 @@ int main()
 
     //Loading entities test
     gameObjectManager = std::make_shared<GameObjectManager>();
-
 
     // Creation of the GameObject Main Camera 
     auto cameraGO = std::make_shared<GameObject>();
@@ -302,6 +313,7 @@ int main()
         // Submit dockspace
         ImGui::DockSpaceOverViewport(dockspace_id, viewport, ImGuiDockNodeFlags_PassthruCentralNode);
 
+        // Creation the main menu bar
         if (ImGui::BeginMainMenuBar())
         {
             // Creation of the header menu buttons
@@ -371,7 +383,6 @@ int main()
         float maxFrameDuration = 1000.0f / Config::targetFrameRate;
 
         lastSecFrameCount++;
-
 
         if (Config::targetFrameRate > 0 && currentDt < maxFrameDuration) {
             Uint32 delay = (Uint32)(maxFrameDuration - currentDt);

@@ -5,7 +5,7 @@
 
 #include <glad/glad.h>
 #include <SDL3/SDL.h>
-#include <Camera/CameraComponent.h>
+#include <Components/CameraComponent.h>
 
 // Temporal until having a class accessible throw the windows
 extern std::shared_ptr<GameObjectManager> gameObjectManager;

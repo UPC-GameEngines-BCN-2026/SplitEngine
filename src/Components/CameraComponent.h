@@ -1,7 +1,7 @@
 ﻿#pragma once
 
-#include "Components/Component.h"
-#include "Camera.h"
+#include "Component.h"
+#include "Camera/Camera.h"
 
 #include <glm/glm.hpp>
 

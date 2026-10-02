@@ -30,7 +30,7 @@ bool Render::Draw(const glm::mat4& view, const glm::mat4& projection)
 
 	// Transforms local space to world
 	modelViewProj = projection * view * gameObject->transform.GetWorldMatrix();
-
+	
 	glUseProgram(shaderProgram);
 	glUniformMatrix4fv(modelViewProjLocation, 1, GL_FALSE, glm::value_ptr(modelViewProj));
 	glUniform1f(isOutlineLocation, 0.0f);
