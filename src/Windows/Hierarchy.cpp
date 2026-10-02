@@ -4,7 +4,15 @@
 #include <algorithm>
 
 #include "Config.h"
+#include "Windows/GameWindow.h"
+
 #include "GameObjects/Cube.h"
+#include "GameObjects/Sphere.h"
+#include "GameObjects/Cilynder.h"
+#include "GameObjects/Capsule.h"
+#include "GameObjects/Plane.h"
+
+extern std::shared_ptr<GameObjectManager> gameObjectManager;
 
 Hierarchy::Hierarchy() 
 {
@@ -25,15 +33,36 @@ void Hierarchy::DrawWindow()
         {
             if (ImGui::BeginMenu("Create 3D Shape"))
             {
-                if (ImGui::Button("Cube")) {
-                   /* std::shared_ptr<Cube> cube = std::make_shared<Cube>();
-                    cube->CreateCube(Config::shaderProgram, 4.0f, 1.0f, 2.0f, { 0.0f,0.0f,0.7f });
-                    gameObjectManager->AddGameObject(cube);*/
+                if (ImGui::Button("Cube")) { //generalizar creación de formas
+                    std::shared_ptr<Cube> cube = std::make_shared<Cube>();
+                    cube->CreateCube(Config::shaderProgram);
+                    cube->Start();
+                    gameObjectManager->AddGameObject(cube);
                 }
-                if (ImGui::Button("Sphere"));
-                if (ImGui::Button("Plane"));
-                if (ImGui::Button("Capsule"));
-                if (ImGui::Button("Cilynder"));
+                if (ImGui::Button("Sphere")) {
+                    std::shared_ptr<Sphere> sphere = std::make_shared<Sphere>();
+                    sphere->CreateSphere(Config::shaderProgram);
+                    sphere->Start();
+                    gameObjectManager->AddGameObject(sphere);
+                }
+                if (ImGui::Button("Plane")) {
+                    std::shared_ptr<Plane> plane = std::make_shared<Plane>();
+                    plane->CreatePlane(Config::shaderProgram);
+                    plane->Start();
+                    gameObjectManager->AddGameObject(plane);
+                }
+                if (ImGui::Button("Capsule")) {
+                    std::shared_ptr<Capsule> capsule = std::make_shared<Capsule>();
+                    capsule->CreateCapsule(Config::shaderProgram);
+                    capsule->Start();
+                    gameObjectManager->AddGameObject(capsule);
+                }
+                if (ImGui::Button("Cilynder")) {
+                    std::shared_ptr<Cilynder> cilynder = std::make_shared<Cilynder>();
+                    cilynder->CreateCilynder(Config::shaderProgram);
+                    cilynder->Start();
+                    gameObjectManager->AddGameObject(cilynder);
+                }
                 ImGui::EndMenu();
             }
         ImGui::EndPopup();

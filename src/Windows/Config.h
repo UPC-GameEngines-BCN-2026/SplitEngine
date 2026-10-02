@@ -1,5 +1,6 @@
 #pragma once
 #include <vector>
+#include "GameObjects/GameObjectManager.h"
 
 
 class Config {
@@ -11,6 +12,5 @@ public:
 	inline static std::vector<float> ms_log;
 	inline static float dt;
 	inline static int currentFPS;
-	//inline static GLuint shaderProgram;
-
+	inline static GLuint shaderProgram;
 };

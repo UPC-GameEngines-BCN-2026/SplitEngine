@@ -72,9 +72,8 @@ const char* fragmentShaderSource = "\n"
 
 #define PI 3.1415926535
 
-
 std::shared_ptr<GameObjectManager> gameObjectManager = std::make_shared<GameObjectManager>();
-    
+
 int main()
  { 
     // Window Resolution
@@ -164,19 +163,19 @@ int main()
     glCompileShader(fragmentShader);
 
     // Create Program and bind shaders
-    GLuint shaderProgram = glCreateProgram();
-    glAttachShader(shaderProgram, vertexShader);
-    glAttachShader(shaderProgram, fragmentShader);
-    glLinkProgram(shaderProgram);
+    Config::shaderProgram = glCreateProgram();
+    glAttachShader(Config::shaderProgram, vertexShader);
+    glAttachShader(Config::shaderProgram, fragmentShader);
+    glLinkProgram(Config::shaderProgram);
 
     // Delete shaders since we've created a program already and they are contained there
     glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
 
-    //Config::shaderProgram = shaderProgram;
 
     //Loading entities test
-    //gameObjectManager->Start();
+    gameObjectManager = std::make_shared<GameObjectManager>();
+
 
     // Creation of the GameObject Main Camera 
     auto cameraGO = std::make_shared<GameObject>();
@@ -185,28 +184,28 @@ int main()
     cameraGO->AddComponent<CameraComponent>();
     gameObjectManager->AddGameObject(cameraGO);
 
-    std::shared_ptr<Cube> cube = std::make_shared<Cube>();
-    cube->CreateCube(shaderProgram, 4.0f, 1.0f, 2.0f, { 0.0f,0.0f,0.7f });
-    gameObjectManager->AddGameObject(cube);
+    //std::shared_ptr<Cube> cube = std::make_shared<Cube>();
+    //cube->CreateCube(Config::shaderProgram, 4.0f, 1.0f, 2.0f, { 0.0f,0.0f,0.7f });
+    //gameObjectManager->AddGameObject(cube);
 
-    std::shared_ptr<Cilynder> cilynder = std::make_shared<Cilynder>();
-    cilynder->CreateCilynder(shaderProgram, 16, 2.0f, 1.0f, 3.0f, { 0.7f,0.0f,0.7f });
-    gameObjectManager->AddGameObject(cilynder);
+    //std::shared_ptr<Cilynder> cilynder = std::make_shared<Cilynder>();
+    //cilynder->CreateCilynder(shaderProgram, 16, 2.0f, 1.0f, 3.0f, { 0.7f,0.0f,0.7f });
+    //gameObjectManager->AddGameObject(cilynder);
 
-    std::shared_ptr<Sphere> sphere = std::make_shared<Sphere>();
-    sphere->CreateSphere(shaderProgram, 16, 16, 1.5f);
-    gameObjectManager->AddGameObject(sphere);
+    //std::shared_ptr<Sphere> sphere = std::make_shared<Sphere>();
+    //sphere->CreateSphere(shaderProgram, 16, 16, 1.5f);
+    //gameObjectManager->AddGameObject(sphere);
 
-    std::shared_ptr<Plane> plane = std::make_shared<Plane>();
-    plane->CreatePlane(shaderProgram, 4.0f, 4.0f, { 0.2f,0.6f,0.2f });
-    gameObjectManager->AddGameObject(plane);
+    //std::shared_ptr<Plane> plane = std::make_shared<Plane>();
+    //plane->CreatePlane(shaderProgram, 4.0f, 4.0f, { 0.2f,0.6f,0.2f });
+    //gameObjectManager->AddGameObject(plane);
+
+    //std::shared_ptr<Capsule> capsule = std::make_shared<Capsule>();
+    //capsule->CreateCapsule(shaderProgram, 3.0f, 1.0f, { 0.9f,0.6f,0.2f });
+    //gameObjectManager->AddGameObject(capsule);
 
     // Will be erased, is just for try log when will not be necessary use "LOG(%..., ...);" 
     Vector2 v = { 100.0f,9.0f };
-
-    std::shared_ptr<Capsule> capsule = std::make_shared<Capsule>();
-    capsule->CreateCapsule(shaderProgram, 3.0f, 1.0f, { 0.9f,0.6f,0.2f });
-    gameObjectManager->AddGameObject(capsule);
 
     // All the creation of the GameObjects must be before this two functions
     gameObjectManager->Awake();
@@ -224,8 +223,6 @@ int main()
     //Initialize time and counter for framerate operations
     PerfTimer initialTime = PerfTimer();
     int lastSecFrameCount = 0;
-
-    //Config::gameObjectManager = gameObjectManager;
 
     while (isRunning)
     {
@@ -393,7 +390,7 @@ int main()
 
     // Cleans all the Game Objects & deletes the Shader Program
     gameObjectManager->CleanUp();
-    glDeleteProgram(shaderProgram);
+    glDeleteProgram(Config::shaderProgram);
 
     // Deinit ImGui
     ImGui_ImplOpenGL3_Shutdown();

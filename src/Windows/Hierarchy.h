@@ -17,8 +17,6 @@ public:
     void SetWindow(SDL_Window* w) { window = w; }
 
 public:
-    std::shared_ptr<GameObjectManager> gameObjectManager; //temporal para probar hasta que haya escenas
-
 
 private:
     SDL_Window* window = nullptr;
