@@ -4,11 +4,12 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
+#include "Components/Renderer.h"
 
 
 Sphere::Sphere() {}
 
-bool Sphere::CreateSphere(GLuint _shaderProgram, int _stackCount, int _sectorCount, float _r, std::vector<float> _c)
+void Sphere::CreateSphere(GLuint _shaderProgram, int _stackCount, int _sectorCount, float _r, std::vector<float> _c)
 {
     name = "Sphere";
 
@@ -113,11 +114,9 @@ bool Sphere::CreateSphere(GLuint _shaderProgram, int _stackCount, int _sectorCou
 
     NUM_INDICES = indicesList.size();
 
-    AddComponent<Render>();
-    GetComponent<Render>()->verticesList = verticesList;
-    GetComponent<Render>()->indicesList = indicesList;
-    GetComponent<Render>()->NUM_INDICES = NUM_INDICES;
-    GetComponent<Render>()->shaderProgram = _shaderProgram;
-
-    return true;
+    AddComponent<Renderer>();
+    GetComponent<Renderer>()->verticesList = verticesList;
+    GetComponent<Renderer>()->indicesList = indicesList;
+    GetComponent<Renderer>()->NUM_INDICES = NUM_INDICES;
+    GetComponent<Renderer>()->shaderProgram = _shaderProgram;
 }

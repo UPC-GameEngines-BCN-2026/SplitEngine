@@ -1,35 +1,46 @@
-#include "Render.h"
-#include "GameObjects/GameObject.h"
+#include "Renderer.h"
+#include "GameObject/GameObject.h"
+#include <glm/gtc/type_ptr.hpp>
 
-Render::Render() {
+Renderer::Renderer() {
 
 }
 
-void Render::Awake()
+void Renderer::Init()
 {
 
 }
 
-void Render::Start() 
+void Renderer::Start()
 {
 	CacheUniforms();
 	BindVAO();
 }
 
-void Render::Update(float dt)
+void Renderer::PreUpdate(float dt)
+{
+
+}
+
+void Renderer::Update(float dt)
 {
 	
 
 }
 
-bool Render::Draw(const glm::mat4& view, const glm::mat4& projection)
+void Renderer::PostUpdate(float dt)
 {
-	if (VAO == 0 || shaderProgram == 0) return true;
+
+}
+
+void Renderer::Render(const glm::mat4& view, const glm::mat4& projection) 
+{
+	if (VAO == 0 || shaderProgram == 0) return;
 
 	CacheUniforms();
 
 	// Transforms local space to world
-	modelViewProj = projection * view * gameObject->transform.GetWorldMatrix();
+	modelViewProj = projection * view * parent->GetTransform().GetWorldMatrix();
 
 	glUseProgram(shaderProgram);
 	glUniformMatrix4fv(modelViewProjLocation, 1, GL_FALSE, glm::value_ptr(modelViewProj));
@@ -38,10 +49,9 @@ bool Render::Draw(const glm::mat4& view, const glm::mat4& projection)
 
 	glBindVertexArray(VAO);
 	glDrawElements(GL_TRIANGLES, NUM_INDICES, GL_UNSIGNED_INT, 0);
-	return true;
 }
 
-void Render::BindVAO()
+void Renderer::BindVAO()
 {
 	glGenVertexArrays(1, &VAO);
 	glGenBuffers(1, &VBO);
@@ -76,7 +86,7 @@ void Render::BindVAO()
 }
 
 // Gets the ubication of the uniforms only the first time as it is slow
-void Render::CacheUniforms()
+void Renderer::CacheUniforms()
 {
 	if (modelViewProjLocation >= 0) return;
 
@@ -85,7 +95,7 @@ void Render::CacheUniforms()
 	brightnessLocation = glGetUniformLocation(shaderProgram, "brightness");
 }
 
-void Render::OnDestroy()
+void Renderer::Destroy()
 {
 	// Shaderprogram is shared so is not destroyed here
 	if (VAO) { glDeleteVertexArrays(1, &VAO); VAO = 0; }

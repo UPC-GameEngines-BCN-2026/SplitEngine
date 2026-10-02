@@ -47,6 +47,11 @@ public:
     Vector3 operator-() const;
     Vector3 operator*(float scalar) const;
     Vector3 operator/(float scalar) const;
+    Vector3& operator+=(Vector3 other);
+    Vector3& operator-=(Vector3 other);
+    Vector3& operator*=(Vector3 other);
+    Vector3& operator+=(float scalar);
+    Vector3& operator-=(float scalar);
     Vector3& operator*=(float scalar);
     Vector3& operator=(const Vector3& other);
 

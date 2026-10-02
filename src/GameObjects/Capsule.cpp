@@ -8,7 +8,7 @@
 
 Capsule::Capsule() {}
 
-bool Capsule::CreateCapsule(GLuint _shaderProgram, float _h, float _r, std::vector<float> _c)
+void Capsule::CreateCapsule(GLuint _shaderProgram, float _h, float _r, std::vector<float> _c)
 {
     name = "Capsule";
 
@@ -161,11 +161,9 @@ bool Capsule::CreateCapsule(GLuint _shaderProgram, float _h, float _r, std::vect
 
     NUM_INDICES = indicesList.size();
 
-    AddComponent<Render>();
-    GetComponent<Render>()->verticesList = verticesList;
-    GetComponent<Render>()->indicesList = indicesList;
-    GetComponent<Render>()->NUM_INDICES = NUM_INDICES;
-    GetComponent<Render>()->shaderProgram = _shaderProgram;
-
-    return true;
+    AddComponent<Renderer>();
+    GetComponent<Renderer>()->verticesList = verticesList;
+    GetComponent<Renderer>()->indicesList = indicesList;
+    GetComponent<Renderer>()->NUM_INDICES = NUM_INDICES;
+    GetComponent<Renderer>()->shaderProgram = _shaderProgram;
 }

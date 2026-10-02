@@ -5,22 +5,23 @@
 #include "imgui.h"
 #include "PrintLog/LogEntry.h"
 #include "WindowsManager.h"
-#include "./GameObjects/GameObjectManager.h"
+//#include "GameObjects/GameObjectManager.h"
+#include "Scene/Scene.h"
 
-// He creado la ventana de la jerarquía porque me daba tock que no estuviera xd
+// He creado la ventana de la jerarquï¿½a porque me daba tock que no estuviera xd
 class Hierarchy : public WindowsManager 
 {
 public:
     Hierarchy();
 
-    void DrawWindow() override;
-    void SetWindow(SDL_Window* w) { window = w; }
+    void SetScene(std::shared_ptr<Scene> scene);
 
-public:
+    void DrawWindow() override;
 
 private:
     SDL_Window* window = nullptr;
 
     std::list<std::shared_ptr<GameObject>>* gameObjectList;
-    std::vector<uint64_t> objectIDs;
+    std::vector<std::pair<uint64_t,std::string>> objectIDs;
+    std::shared_ptr<Scene> scene;
 };

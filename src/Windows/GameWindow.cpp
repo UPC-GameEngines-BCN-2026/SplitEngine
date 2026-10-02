@@ -1,14 +1,15 @@
 #include "GameWindow.h"
 #include "WindowRegistry.h"
 
-#include <GameObjects/GameObjectManager.h>
+//#include <GameObjects/GameObjectManager.h>
 
 #include <glad/glad.h>
 #include <SDL3/SDL.h>
-#include <Camera/CameraComponent.h>
+#include <Components/CameraComponent.h>
+#include "ImGuizmo.h"
 
 // Temporal until having a class accessible throw the windows
-extern std::shared_ptr<GameObjectManager> gameObjectManager;
+//extern std::shared_ptr<GameObjectManager> gameObjectManager;
 
 GameWindow::GameWindow()
 {
@@ -57,7 +58,7 @@ void GameWindow::Render()
         shouldRefresh = false;
     }
 
-    CameraComponent* camera = gameObjectManager ? gameObjectManager->GetMainCamera() : nullptr;
+    std::shared_ptr<CameraComponent> camera = scene ? scene->GetMainCamera() : nullptr;
     hasCamera = (camera != nullptr);
 
     glBindFramebuffer(GL_FRAMEBUFFER, fbo.FBO_ID);
@@ -69,7 +70,7 @@ void GameWindow::Render()
     if (camera)
     {
         camera->SetAspectRatio(gameWindowSize.x / gameWindowSize.y);
-        gameObjectManager->Draw(camera->GetViewMatrix(), camera->GetProjectionMatrix());
+        scene->Render(camera->GetViewMatrix(), camera->GetProjectionMatrix());
     }
 
     glBindFramebuffer(GL_FRAMEBUFFER, 0);

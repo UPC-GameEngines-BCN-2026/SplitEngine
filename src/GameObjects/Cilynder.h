@@ -3,14 +3,14 @@
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 #include <SDL3/SDL.h>
-#include "GameObject.h"
+#include "GameObject/GameObject.h"
 
 class Cilynder : public GameObject
 {
 public:
 	Cilynder();
 
-	bool CreateCilynder(GLuint _shaderProgram, int _sectorCount = 16, float _rT = 1.0f, float _rB = 1.0f, float _h = 2.0f, std::vector<float> _c = {1.0f,1.0f,1.0f});
+	void CreateCilynder(GLuint _shaderProgram, int _sectorCount = 16, float _rT = 1.0f, float _rB = 1.0f, float _h = 2.0f, std::vector<float> _c = {1.0f,1.0f,1.0f});
 
 private:
 	int sectorCount; //sectors

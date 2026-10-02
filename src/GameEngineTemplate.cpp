@@ -32,7 +32,7 @@
 #include "Utility/Timer.h"
 #include "Utility/PerfTimer.h"
 
-#include "Camera/CameraComponent.h"
+#include "Components/CameraComponent.h"
 #include "Camera/SceneCameraContoller.h"
 #include "Utility/Json.h"
 
@@ -41,8 +41,9 @@
 #include "GameObjects/Cilynder.h" //testing
 #include "GameObjects/Plane.h" //testing
 #include "GameObjects/Capsule.h" //testing
-#include "GameObjects/GameObjectManager.h"
+#include "Scene/SceneManager.h"
 #include "Windows/GameWindow.h"
+#include <Components/SpriteRenderer.h>
 
 // Setup VS and PS in GLSL
 // Move this to a separate file
@@ -72,8 +73,9 @@ const char* fragmentShaderSource = "\n"
 
 #define PI 3.1415926535
 
-std::shared_ptr<GameObjectManager> gameObjectManager = std::make_shared<GameObjectManager>();
-
+//std::shared_ptr<GameObjectManager> gameObjectManager = std::make_shared<GameObjectManager>();
+std::shared_ptr<SceneManager> sceneManager = std::make_shared<SceneManager>();
+    
 int main()
  { 
     // Window Resolution
@@ -109,7 +111,7 @@ int main()
 
     const char* iconPath = "Assets/EngineIcon.bmp";
     SDL_Surface* iconSurface = SDL_LoadBMP(iconPath);
-    if (iconSurface == nullptr) LOG_WARNING("Engine Icon not found in %s", iconPath);
+    if (iconSurface == nullptr) LOG_WARNING("Engine Icon not found in ", iconPath);
     else
     {
         SDL_SetWindowIcon(window, iconSurface);
@@ -136,6 +138,18 @@ int main()
 
     // Init all OpenGL function pointers at runtime (not linked at compile time)
     gladLoadGL();
+
+    // I cannot see how it looks if it does :)
+    glEnable(GL_LIGHTING);       // Turn on lighting calculations
+    glEnable(GL_LIGHT0);         // Enable the first light source
+    glEnable(GL_LIGHT1);         // Enable additional lights (up to GL_LIGHT7)
+
+    // Set light properties
+    const GLfloat lightColor[] = { 1.0f, 1.0f, 1.0f, 1.0f };
+    GLfloat lightPos[] = { 1.0, 1.0, 1.0, 1.0 };
+    glLightfv(GL_LIGHT0, GL_POSITION, lightPos);
+    glLightfv(GL_LIGHT0, GL_DIFFUSE, lightColor);
+    glLightfv(GL_LIGHT0, GL_SPECULAR, lightColor);
 
     // Used for mapping NDC coordinates (-1.0f to 1.0f) to pixel coordinates (e.g. 1920x1080)
     glViewport(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -172,17 +186,20 @@ int main()
     glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
 
-
     //Loading entities test
-    gameObjectManager = std::make_shared<GameObjectManager>();
+    //gameObjectManager = std::make_shared<GameObjectManager>();
 
+
+    auto& scene = std::make_shared<Scene>();
+    sceneManager->AddScene(scene);
+    sceneManager->ChangeActiveScene(scene->GetId());
 
     // Creation of the GameObject Main Camera 
     auto cameraGO = std::make_shared<GameObject>();
-    cameraGO->name = "MainCamera";
-    cameraGO->transform.position = { 0.0f, 2.0f, 10.0f };
+    cameraGO->SetName("MainCamera");
+    cameraGO->GetTransform().position = {0.0f, 2.0f, 10.0f};
     cameraGO->AddComponent<CameraComponent>();
-    gameObjectManager->AddGameObject(cameraGO);
+    sceneManager->GetActiveScene()->AddGameObject(cameraGO);
 
     //std::shared_ptr<Cube> cube = std::make_shared<Cube>();
     //cube->CreateCube(Config::shaderProgram, 4.0f, 1.0f, 2.0f, { 0.0f,0.0f,0.7f });
@@ -204,12 +221,20 @@ int main()
     //capsule->CreateCapsule(shaderProgram, 3.0f, 1.0f, { 0.9f,0.6f,0.2f });
     //gameObjectManager->AddGameObject(capsule);
 
-    // Will be erased, is just for try log when will not be necessary use "LOG(%..., ...);" 
-    Vector2 v = { 100.0f,9.0f };
+    /*std::shared_ptr<Capsule> capsule = std::make_shared<Capsule>();
+    capsule->CreateCapsule(Config::shaderProgram, 3.0f, 1.0f, { 0.9f,0.6f,0.2f });
+    gameObjectManager->AddGameObject(capsule);*/
+
+    // For testing SpriteRenderer
+    auto square = std::make_shared<GameObject>();
+    square->SetName("Square");
+    square->GetTransform().position = {-500.0f, 8.0f, 0.0f};
+    square->AddComponent<SpriteRenderer>();
+    sceneManager->GetActiveScene()->AddGameObject(square);
 
     // All the creation of the GameObjects must be before this two functions
-    gameObjectManager->Awake();
-    gameObjectManager->Start();
+    sceneManager->GetActiveScene()->Init();
+    sceneManager->GetActiveScene()->Start();
 
     GameWindow* gameWindow = static_cast<GameWindow*>(windowsManager->GetWindowByName("Game"));
 
@@ -256,7 +281,7 @@ int main()
         // UPDATE
 
         //update all entites
-        gameObjectManager->Update(Config::dt / 1000.0f);
+        sceneManager->GetActiveScene()->Update(Config::dt / 1000.0f);
        
         // Default Framebuffer
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -294,6 +319,7 @@ int main()
         // Submit dockspace
         ImGui::DockSpaceOverViewport(dockspace_id, viewport, ImGuiDockNodeFlags_PassthruCentralNode);
 
+        // Creation the main menu bar
         if (ImGui::BeginMainMenuBar())
         {
             // Creation of the header menu buttons
@@ -344,7 +370,7 @@ int main()
 
         // Draws all the Game Objects & the Scene Window
         sceneWindow.BeginRender();
-        gameObjectManager->Draw(sceneWindow.GetView(), sceneWindow.GetProjection());
+        sceneManager->GetActiveScene()->Render(sceneWindow.GetView(), sceneWindow.GetProjection());
         sceneWindow.EndRender();
 
         // Draws in the Game Window
@@ -363,7 +389,6 @@ int main()
         float maxFrameDuration = 1000.0f / Config::targetFrameRate;
 
         lastSecFrameCount++;
-
 
         if (Config::targetFrameRate > 0 && currentDt < maxFrameDuration) {
             Uint32 delay = (Uint32)(maxFrameDuration - currentDt);
@@ -389,7 +414,7 @@ int main()
     }
 
     // Cleans all the Game Objects & deletes the Shader Program
-    gameObjectManager->CleanUp();
+    sceneManager->GetActiveScene()->Destroy();
     glDeleteProgram(Config::shaderProgram);
 
     // Deinit ImGui
