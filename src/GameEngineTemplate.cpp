@@ -74,7 +74,6 @@ const char* fragmentShaderSource = "\n"
 #define PI 3.1415926535
 
 //std::shared_ptr<GameObjectManager> gameObjectManager = std::make_shared<GameObjectManager>();
-std::shared_ptr<SceneManager> sceneManager = std::make_shared<SceneManager>();
     
 int main()
  { 
@@ -191,15 +190,15 @@ int main()
 
 
     auto& scene = std::make_shared<Scene>();
-    sceneManager->AddScene(scene);
-    sceneManager->ChangeActiveScene(scene->GetId());
+    SceneManager::AddScene(scene);
+    SceneManager::ChangeActiveScene(scene->GetId());
 
     // Creation of the GameObject Main Camera 
     auto cameraGO = std::make_shared<GameObject>();
     cameraGO->SetName("MainCamera");
     cameraGO->GetTransform().position = {0.0f, 2.0f, 10.0f};
     cameraGO->AddComponent<CameraComponent>();
-    sceneManager->GetActiveScene()->AddGameObject(cameraGO);
+    SceneManager::GetActiveScene()->AddGameObject(cameraGO);
 
     //std::shared_ptr<Cube> cube = std::make_shared<Cube>();
     //cube->CreateCube(Config::shaderProgram, 4.0f, 1.0f, 2.0f, { 0.0f,0.0f,0.7f });
@@ -230,11 +229,11 @@ int main()
     square->SetName("Square");
     square->GetTransform().position = {-500.0f, 8.0f, 0.0f};
     square->AddComponent<SpriteRenderer>();
-    sceneManager->GetActiveScene()->AddGameObject(square);
+    SceneManager::GetActiveScene()->AddGameObject(square);
 
     // All the creation of the GameObjects must be before this two functions
-    sceneManager->GetActiveScene()->Init();
-    sceneManager->GetActiveScene()->Start();
+    SceneManager::GetActiveScene()->Init();
+    SceneManager::GetActiveScene()->Start();
 
     GameWindow* gameWindow = static_cast<GameWindow*>(windowsManager->GetWindowByName("Game"));
 
@@ -281,7 +280,7 @@ int main()
         // UPDATE
 
         //update all entites
-        sceneManager->GetActiveScene()->Update(Config::dt / 1000.0f);
+        SceneManager::GetActiveScene()->Update(Config::dt / 1000.0f);
        
         // Default Framebuffer
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -370,7 +369,7 @@ int main()
 
         // Draws all the Game Objects & the Scene Window
         sceneWindow.BeginRender();
-        sceneManager->GetActiveScene()->Render(sceneWindow.GetView(), sceneWindow.GetProjection());
+        SceneManager::GetActiveScene()->Render(sceneWindow.GetView(), sceneWindow.GetProjection());
         sceneWindow.EndRender();
 
         // Draws in the Game Window
@@ -414,7 +413,7 @@ int main()
     }
 
     // Cleans all the Game Objects & deletes the Shader Program
-    sceneManager->GetActiveScene()->Destroy();
+    SceneManager::GetActiveScene()->Destroy();
     glDeleteProgram(Config::shaderProgram);
 
     // Deinit ImGui

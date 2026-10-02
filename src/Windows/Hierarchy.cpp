@@ -11,6 +11,7 @@
 #include "GameObjects/Cilynder.h"
 #include "GameObjects/Capsule.h"
 #include "GameObjects/Plane.h"
+#include <Scene/SceneManager.h>
 
 //extern std::shared_ptr<GameObjectManager> gameObjectManager;
 
@@ -44,31 +45,31 @@ void Hierarchy::DrawWindow()
                     cube->CreateCube(Config::shaderProgram);
           
                     cube->Start();
-                    scene->AddGameObject(cube);
+                    SceneManager::GetActiveScene()->AddGameObject(cube);
                 }
                 if (ImGui::Button("Sphere")) {
                     std::shared_ptr<Sphere> sphere = std::make_shared<Sphere>();
                     sphere->CreateSphere(Config::shaderProgram);
                     sphere->Start();
-                    scene->AddGameObject(sphere);
+                    SceneManager::GetActiveScene()->AddGameObject(sphere);
                 }
                 if (ImGui::Button("Plane")) {
                     std::shared_ptr<Plane> plane = std::make_shared<Plane>();
                     plane->CreatePlane(Config::shaderProgram);
                     plane->Start();
-                    scene->AddGameObject(plane);
+                    SceneManager::GetActiveScene()->AddGameObject(plane);
                 }
                 if (ImGui::Button("Capsule")) {
                     std::shared_ptr<Capsule> capsule = std::make_shared<Capsule>();
                     capsule->CreateCapsule(Config::shaderProgram);
                     capsule->Start();
-                    scene->AddGameObject(capsule);
+                    SceneManager::GetActiveScene()->AddGameObject(capsule);
                 }
                 if (ImGui::Button("Cilynder")) {
                     std::shared_ptr<Cilynder> cilynder = std::make_shared<Cilynder>();
                     cilynder->CreateCilynder(Config::shaderProgram);
                     cilynder->Start();
-                    scene->AddGameObject(cilynder);
+                    SceneManager::GetActiveScene()->AddGameObject(cilynder);
                 }
                 ImGui::EndMenu();
             }
