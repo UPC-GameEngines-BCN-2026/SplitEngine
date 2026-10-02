@@ -98,7 +98,8 @@ public:
 	void SetName(std::string name);
 
 	std::string name;
-	Transform transform;
+	Transform* transform;
+	bool active = true;
 
 private:
 	uint64_t id;
@@ -106,7 +107,6 @@ private:
 	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> children;
 	std::unordered_map<uint64_t, std::shared_ptr<Component>> components;
 
-	bool active = true;
 	bool pendingDestroy = false;
 	bool destroyed = false;
 };
