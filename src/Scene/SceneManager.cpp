@@ -45,41 +45,42 @@ void SceneManager::Destroy() {
 	scenes.clear();
 }
 
-void SceneManager::AddScene(std::shared_ptr<Scene> scene) {
+void SceneManager::AddSceneByScene(std::shared_ptr<Scene> scene) {
 	scenes.emplace(scene->GetId(), scene);
 }
 
-void SceneManager::DeleteScene(std::shared_ptr<Scene> scene) {
+void SceneManager::DeleteSceneByScene(std::shared_ptr<Scene> scene) {
 	scenes.erase(scene->GetId());
 }
 
-void SceneManager::DeleteScene(uint64_t id) {
+void SceneManager::DeleteSceneById(uint64_t id) {
 	scenes.erase(id);
 }
 
-std::shared_ptr<Scene> SceneManager::FindSceneById(uint64_t id) {
+std::shared_ptr<Scene> SceneManager::FindSceneByTheId(uint64_t id) {
 	return scenes[id];
 }
 
-std::shared_ptr<Scene> SceneManager::FindScenesByName(std::string sceneName) {
+std::shared_ptr<Scene> SceneManager::FindSceneByTheName(std::string sceneName) {
 	for (auto& s : scenes)
 		if (s.second->GetName() == sceneName)
 			return s.second;
 }
 
-std::unordered_map<uint64_t, std::shared_ptr<Scene>> SceneManager::GetScenes() {
+std::unordered_map<uint64_t, std::shared_ptr<Scene>> SceneManager::GetAllScenes() {
 	return scenes;
 }
 
-void SceneManager::ChangeActiveScene(std::shared_ptr<Scene> scene) {
+void SceneManager::ChangeCurrentScene(std::shared_ptr<Scene> scene) {
 	scenes.try_emplace(scene->GetId(), scene);
 	activeScene = scene;
 }
 
-void SceneManager::ChangeActiveScene(uint64_t id) {
+void SceneManager::ChangeCurrentScene(uint64_t id) {
+	// Cuand se cambia la escena, los objetos siguen existiendo en memoria porque no se hace ningún destroy
 	activeScene = scenes[id];
 }
 
-std::shared_ptr<Scene> SceneManager::GetActiveScene() {
+std::shared_ptr<Scene> SceneManager::GetCurrentScene() {
 	return activeScene;
 }
