@@ -32,50 +32,74 @@ namespace
 
 void SetConsole(Console* newConsole) { console = newConsole; }
 
-void Log(const char file[], int line, const char* format, ...)
+void LogImproved(int level, const char file[], int line, const std::string& text)
 {
-    va_list args;
-    va_start(args, format);
+    std::string message = GetFileName(file) + "(" + std::to_string(line) + "):" + text;
 
-    std::string message = FormatMessage(file, line, format, args);
+    switch (level)
+    {
+    case 0:
+        if (console) console->printInfo(message);
+        std::cout << message << std::endl;
+        break;
 
-    va_end(args);
+    case 1:
+        if (console) console->printWarning(message);
+        std::cout << "[WARNING] " << message << std::endl;
+        break;
 
-    // Print to the engine console.
-    if (console != nullptr) console->printInfo(message);
-
-    // Print to the standard error output.
-    std::cout << message << std::endl;
+    case 2:
+        if (console) console->printError(message);
+        std::cout << "[ERROR] " << message << std::endl;
+        break;
+    default: break;
+    }
 }
 
-void LogWarning(const char file[], int line, const char* format, ...)
-{
-    va_list args;
-    va_start(args, format);
-
-    std::string message = FormatMessage(file, line, format, args);
-
-    va_end(args);
-
-    // Print to the engine console.
-    if (console != nullptr) console->printWarning(message);
-
-    // Print to the standard error output.
-    std::cout << "[WARNING] " << message << std::endl;
-}
-
-void LogError(const char file[], int line, const char* format, ...)
-{
-    va_list args;
-    va_start(args, format);
-
-    std::string message = FormatMessage(file, line, format, args);
-
-    va_end(args);
-
-    // Print to the engine console.
-	if (console != nullptr) console->printError(message);
-
-    // Print to the standard error output.
-    std::cout << "[ERROR] " << message << std::endl;
-}
+//void Log(const char file[], int line, const char* format, ...)
+//{
+//    va_list args;
+//    va_start(args, format);
+//
+//    std::string message = FormatMessage(file, line, format, args);
+//
+//    va_end(args);
+//
+//    // Print to the engine console.
+//    if (console != nullptr) console->printInfo(message);
+//
+//    // Print to the standard error output.
+//    std::cout << message << std::endl;
+//}
+//
+//void LogWarning(const char file[], int line, const char* format, ...)
+//{
+//    va_list args;
+//    va_start(args, format);
+//
+//    std::string message = FormatMessage(file, line, format, args);
+//
+//    va_end(args);
+//
+//    // Print to the engine console.
+//    if (console != nullptr) console->printWarning(message);
+//
+//    // Print to the standard error output.
+//    std::cout << "[WARNING] " << message << std::endl;
+//}
+//
+//void LogError(const char file[], int line, const char* format, ...)
+//{
+//    va_list args;
+//    va_start(args, format);
+//
+//    std::string message = FormatMessage(file, line, format, args);
+//
+//    va_end(args);
+//
+//    // Print to the engine console.
+//	if (console != nullptr) console->printError(message);
+//
+//    // Print to the standard error output.
+//    std::cout << "[ERROR] " << message << std::endl;
+//}

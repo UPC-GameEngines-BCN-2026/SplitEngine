@@ -110,7 +110,7 @@ int main()
 
     const char* iconPath = "Assets/EngineIcon.bmp";
     SDL_Surface* iconSurface = SDL_LoadBMP(iconPath);
-    if (iconSurface == nullptr) LOG_WARNING("Engine Icon not found in %s", iconPath);
+    if (iconSurface == nullptr) LOG_WARNING("Engine Icon not found in ", iconPath);
     else
     {
         SDL_SetWindowIcon(window, iconSurface);
@@ -173,7 +173,6 @@ int main()
     glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
 
-
     //Loading entities test
     gameObjectManager = std::make_shared<GameObjectManager>();
 
@@ -205,12 +204,9 @@ int main()
     //capsule->CreateCapsule(shaderProgram, 3.0f, 1.0f, { 0.9f,0.6f,0.2f });
     //gameObjectManager->AddGameObject(capsule);
 
-    // Will be erased, is just for try log when will not be necessary use "LOG(%..., ...);" 
-    Vector2 v = { 100.0f,9.0f };
-
-    std::shared_ptr<Capsule> capsule = std::make_shared<Capsule>();
-    capsule->CreateCapsule(shaderProgram, 3.0f, 1.0f, { 0.9f,0.6f,0.2f });
-    gameObjectManager->AddGameObject(capsule);
+    /*std::shared_ptr<Capsule> capsule = std::make_shared<Capsule>();
+    capsule->CreateCapsule(Config::shaderProgram, 3.0f, 1.0f, { 0.9f,0.6f,0.2f });
+    gameObjectManager->AddGameObject(capsule);*/
 
     // For testing SpriteRenderer
     auto square = std::make_shared<GameObject>();

@@ -1,7 +1,8 @@
 #include "SpriteRenderer.h"
-#include <Vectors/Vector2.h>
-#include <glad/glad.h>
 #include <PrintLog/Log.h>
+#include <Vectors/Vector2.h>
+
+#include <glad/glad.h>
 
 SpriteRenderer::SpriteRenderer()
 {
@@ -10,6 +11,7 @@ SpriteRenderer::SpriteRenderer()
 
 void SpriteRenderer::Awake()
 {
+    GLuint d = 0;
 }
 
 void SpriteRenderer::Start()

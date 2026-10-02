@@ -1,7 +1,6 @@
 #pragma once
 #include <vector>
-#include "GameObjects/GameObjectManager.h"
-
+#include <glad/glad.h>
 
 class Config {
 public:
