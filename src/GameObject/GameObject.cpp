@@ -174,7 +174,7 @@ std::unordered_map<uint64_t, std::shared_ptr<Component>> GameObject::GetComponen
 	return filtered;
 }
 
-std::shared_ptr<Component> GameObject::GetComponent(uint64_t id) 
+std::shared_ptr<Component> GameObject::GetComponentOld(uint64_t id)
 {
 	return components[id];
 }

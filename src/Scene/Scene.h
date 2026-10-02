@@ -26,9 +26,11 @@ public:
 	void Enable() override;
 	void Disable() override;
 	void Destroy() override;
+
 	void AddGameObject(std::shared_ptr<GameObject> gameObject);
 	void DeleteGameObject(std::shared_ptr<GameObject> gameObject);
 	void DeleteGameObject(uint64_t id);
+
 	std::shared_ptr<GameObject> FindGameObjectById(uint64_t id);
 	std::shared_ptr<GameObject> FindGameObjectsByName(std::string name);
 	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> GetGameObjects();
