@@ -21,7 +21,7 @@ public:
 private:
     SDL_Window* window = nullptr;
 
-    std::list<std::shared_ptr<GameObject>>* gameObjectList;
+    std::unordered_map<uint64_t, std::shared_ptr<GameObject>>* gameObjects;
     std::vector<std::pair<uint64_t,std::string>> objectIDs;
     std::shared_ptr<Scene> scene;
 };

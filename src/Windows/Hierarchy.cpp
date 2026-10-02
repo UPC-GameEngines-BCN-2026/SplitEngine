@@ -23,6 +23,7 @@ Hierarchy::Hierarchy()
 void Hierarchy::SetScene(std::shared_ptr<Scene> scene)
 {
     this->scene = scene;
+    gameObjects = &scene->GetGameObjects();
 }
 
 void Hierarchy::DrawWindow() 
@@ -30,7 +31,6 @@ void Hierarchy::DrawWindow()
     if (!showWindow) return;
     if (!ImGui::Begin("Hierarchy")) 
     {
-        gameObjectList = &gameObjectManager->gameObjectList;
         ImGui::End();
         return;
     }
@@ -42,6 +42,7 @@ void Hierarchy::DrawWindow()
                 if (ImGui::Button("Cube")) { //generalizar creación de formas (shape class con todos los "Create"?)
                     std::shared_ptr<Cube> cube = std::make_shared<Cube>();
                     cube->CreateCube(Config::shaderProgram);
+          
                     cube->Start();
                     scene->AddGameObject(cube);
                 }
@@ -73,29 +74,27 @@ void Hierarchy::DrawWindow()
             }
         ImGui::EndPopup();
         }
-        std::list<std::shared_ptr<GameObject>> gameObjectList = gameObjectManager->gameObjectList;
         ImGui::PushItemFlag(ImGuiItemFlags_AllowDuplicateId, true);
 
         // Simple reordering
         int n = 0;
-        std::list<std::shared_ptr<GameObject>>::iterator it1 = gameObjectList.begin();
-        std::list<std::shared_ptr<GameObject>>::iterator it2;
-        for (auto& gameObject : gameObjectList)
-        {
-            const char* name = gameObject->name.data();
-            ImGui::Selectable(name);
+        //std::unordered_map<uint64_t, std::shared_ptr<GameObject>>::iterator it1 = gameObjects->begin();
+        //for (auto& it1 : *gameObjects)
+        //{
+        //    const char* name = it1.second->GetName().data();
+        //    ImGui::Selectable(name);
 
-            if (ImGui::IsItemActive() && !ImGui::IsItemHovered())
-            {
-                int n_next = n + (ImGui::GetMouseDragDelta(0).y < 0.0f ? -1 : 1);
-                if (n_next >= 0 && n_next < gameObjectList.size())
-                {
-                   //swap positions
-                    ImGui::ResetMouseDragDelta();
-                }
-            }
-            n++;
-        }
+        //    if (ImGui::IsItemActive() && !ImGui::IsItemHovered())
+        //    {
+        //        int n_next = n + (ImGui::GetMouseDragDelta(0).y < 0.0f ? -1 : 1);
+        //        if (n_next >= 0 && n_next < gameObjects->size())
+        //        {
+        //           //swap positions
+        //            ImGui::ResetMouseDragDelta();
+        //        }
+        //    }
+        //    n++;
+        //}
 
         ImGui::PopItemFlag();
     ImGui::End();

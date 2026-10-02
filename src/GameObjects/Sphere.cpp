@@ -11,7 +11,7 @@ Sphere::Sphere() {}
 
 void Sphere::CreateSphere(GLuint _shaderProgram, int _stackCount, int _sectorCount, float _r, std::vector<float> _c)
 {
-    name = "Sphere";
+    SetName("Sphere");
 
     stackCount = _stackCount; //stack
     sectorCount = _sectorCount; //sectors

@@ -61,7 +61,7 @@ void Scene::Destroy() {
 }
 
 void Scene::AddGameObject(std::shared_ptr<GameObject> gameObject) {
-	gameObjects.emplace(0, gameObject);
+	gameObjects.emplace(gameObject->GetId(), gameObject);
 }
 
 void Scene::DeleteGameObject(std::shared_ptr<GameObject> gameObject) {

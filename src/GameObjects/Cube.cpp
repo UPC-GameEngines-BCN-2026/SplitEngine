@@ -10,7 +10,7 @@ Cube::Cube(){}
 
 void Cube::CreateCube(GLuint _shaderProgram, float _h, float _w, float _d, std::vector<float> _c)
 {
-    name = "Cube";
+    SetName("Cube");
 
     h = _h; //height
     w = _w; //width
