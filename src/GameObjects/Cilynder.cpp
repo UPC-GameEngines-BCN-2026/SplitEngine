@@ -12,6 +12,8 @@ Cilynder::Cilynder() {}
 
 bool Cilynder::CreateCilynder(GLuint _shaderProgram, int _sectorCount, float _rT, float _rB, float _h, std::vector<float> _c)
 {
+    name = "Cilynder";
+
      sectorCount = _sectorCount; //sectors
      rT = _rT; //radius top
      rB = _rB; //radius base

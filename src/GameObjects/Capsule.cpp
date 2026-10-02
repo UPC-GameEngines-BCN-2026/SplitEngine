@@ -10,6 +10,8 @@ Capsule::Capsule() {}
 
 bool Capsule::CreateCapsule(GLuint _shaderProgram, float _h, float _r, std::vector<float> _c)
 {
+    name = "Capsule";
+
     int stackCount = 16; //stack
     int sectorCount = 16; //sectors
     h = _h; //height

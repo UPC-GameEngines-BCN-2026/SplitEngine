@@ -10,6 +10,7 @@ Plane::Plane() {}
 
 bool Plane::CreatePlane(GLuint _shaderProgram, float _w, float _d, std::vector<float> _c)
 {
+    name = "Plane";
 
     w = _w; //width
     d = _d; //depth

@@ -66,8 +66,14 @@ void Hierarchy::DrawWindow()
                 ImGui::EndMenu();
             }
         ImGui::EndPopup();
-    }
-
+        }
+        std::list<std::shared_ptr<GameObject>> gameObjectList = gameObjectManager->gameObjectList;
+        char* c;
+        for (const auto& gameObject : gameObjectList)
+        {
+            c = gameObject->name.data();
+            ImGui::BulletText(c);
+        }
     ImGui::End();
 }
 
