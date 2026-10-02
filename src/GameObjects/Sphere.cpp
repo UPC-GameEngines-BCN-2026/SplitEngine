@@ -8,10 +8,6 @@
 
 Sphere::Sphere() {}
 
-bool Sphere::Start() {
-    return true;
-}
-
 bool Sphere::CreateSphere(GLuint _shaderProgram, int _stackCount, int _sectorCount, float _r, std::vector<float> _c)
 {
 
@@ -116,6 +112,11 @@ bool Sphere::CreateSphere(GLuint _shaderProgram, int _stackCount, int _sectorCou
 
     NUM_INDICES = indicesList.size();
 
+    AddComponent<Render>();
+    GetComponent<Render>()->verticesList = verticesList;
+    GetComponent<Render>()->indicesList = indicesList;
+    GetComponent<Render>()->NUM_INDICES = NUM_INDICES;
+    GetComponent<Render>()->shaderProgram = _shaderProgram;
 
     return true;
 }

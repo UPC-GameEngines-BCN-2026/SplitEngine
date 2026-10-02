@@ -10,11 +10,7 @@ class Cube : public GameObject
 public:
 	Cube();
 
-	bool Start();
 	bool CreateCube(GLuint _shaderProgram, float _h = 1.0f, float _w = 1.0f, float _d = 1.0f, std::vector<float> _c = {1.0f,1.0f,1.0f});
-	bool Update(float dt, glm::mat4 projectionMatrix, glm::mat4 viewMatrix);
-	bool Draw(float dt);
-
 private:
 	float h; //height
 	float w; //width

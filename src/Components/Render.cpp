@@ -12,13 +12,13 @@ void Render::Awake()
 
 void Render::Start() 
 {
-
+	CacheUniforms();
+	BindVAO();
 }
 
 void Render::Update(float dt)
 {
-	CacheUniforms();
-	BindVAO();
+	
 
 }
 

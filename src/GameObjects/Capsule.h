@@ -11,7 +11,7 @@ class Capsule : public GameObject
 public:
 	Capsule();
 
-	bool CreateCapsule(GLuint shaderProgram, float _h = 2.0f, float _r = 1.0f, std::vector<float> _c = { 1.0f,1.0f,1.0f });
+	bool CreateCapsule(GLuint _shaderProgram, float _h = 1.0f, float _r = 0.5f, std::vector<float> _c = { 1.0f,1.0f,1.0f });
 
 private:
 	float h; //height

@@ -8,10 +8,6 @@
 
 Cube::Cube(){}
 
-bool Cube::Start() {
-    return true;
-}
-
 
 bool Cube::CreateCube(GLuint _shaderProgram, float _h, float _w, float _d, std::vector<float> _c)
 {
@@ -55,6 +51,12 @@ bool Cube::CreateCube(GLuint _shaderProgram, float _h, float _w, float _d, std::
         4, 5, 6,
         6, 7, 4,
     };
+
+    AddComponent<Render>();
+    GetComponent<Render>()->verticesList = verticesList;
+    GetComponent<Render>()->indicesList = indicesList;
+    GetComponent<Render>()->NUM_INDICES = NUM_INDICES;
+    GetComponent<Render>()->shaderProgram = _shaderProgram;
 
     return true;
 }

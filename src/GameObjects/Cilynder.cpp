@@ -9,9 +9,6 @@
 
 Cilynder::Cilynder() {}
 
-bool Cilynder::Start() {
-    return true;
-}
 
 bool Cilynder::CreateCilynder(GLuint _shaderProgram, int _sectorCount, float _rT, float _rB, float _h, std::vector<float> _c)
 {
@@ -127,6 +124,12 @@ bool Cilynder::CreateCilynder(GLuint _shaderProgram, int _sectorCount, float _rT
         }
    
     NUM_INDICES = indicesList.size();
+
+    AddComponent<Render>();
+    GetComponent<Render>()->verticesList = verticesList;
+    GetComponent<Render>()->indicesList = indicesList;
+    GetComponent<Render>()->NUM_INDICES = NUM_INDICES;
+    GetComponent<Render>()->shaderProgram = _shaderProgram;
 
     return true;
 }
