@@ -3,7 +3,7 @@
 
 glm::mat4 CameraComponent::GetViewMatrix() const
 {
-    return Camera::ViewFromTransform(parent->GetTransform().GetWorldMatrix());
+    return Camera::ViewFromTransform(GetGameObject()->transform.GetWorldMatrix());
 }
 
 void CameraComponent::Init()

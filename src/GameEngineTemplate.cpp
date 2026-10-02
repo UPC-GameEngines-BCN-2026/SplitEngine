@@ -196,7 +196,7 @@ int main()
     // Creation of the GameObject Main Camera 
     auto cameraGO = std::make_shared<GameObject>();
     cameraGO->SetName("MainCamera");
-    cameraGO->GetTransform().position = {0.0f, 2.0f, 10.0f};
+    cameraGO->transform.position = {0.0f, 2.0f, 10.0f};
     cameraGO->AddComponent<CameraComponent>();
     SceneManager::GetActiveScene()->AddGameObject(cameraGO);
 
@@ -227,7 +227,7 @@ int main()
     // For testing SpriteRenderer
     auto square = std::make_shared<GameObject>();
     square->SetName("Square");
-    square->GetTransform().position = {-500.0f, 8.0f, 0.0f};
+    square->transform.position = {-500.0f, 8.0f, 0.0f};
     square->AddComponent<SpriteRenderer>();
     SceneManager::GetActiveScene()->AddGameObject(square);
 
