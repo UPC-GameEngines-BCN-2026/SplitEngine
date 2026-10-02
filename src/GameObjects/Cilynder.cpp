@@ -123,4 +123,12 @@ void Cilynder::CreateCilynder(GLuint _shaderProgram, int _sectorCount, float _rT
         }
    
     NUM_INDICES = indicesList.size();
+
+    AddComponent<Renderer>();
+    GetComponent<Renderer>()->verticesList = verticesList;
+    GetComponent<Renderer>()->indicesList = indicesList;
+    GetComponent<Renderer>()->NUM_INDICES = NUM_INDICES;
+    GetComponent<Renderer>()->shaderProgram = _shaderProgram;
+
+    return;
 }

@@ -13,7 +13,8 @@ void Renderer::Init()
 
 void Renderer::Start()
 {
-
+	CacheUniforms();
+	BindVAO();
 }
 
 void Renderer::PreUpdate(float dt)
@@ -23,8 +24,7 @@ void Renderer::PreUpdate(float dt)
 
 void Renderer::Update(float dt)
 {
-	CacheUniforms();
-	BindVAO();
+	
 
 }
 

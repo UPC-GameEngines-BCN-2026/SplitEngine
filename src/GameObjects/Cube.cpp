@@ -50,4 +50,10 @@ void Cube::CreateCube(GLuint _shaderProgram, float _h, float _w, float _d, std::
         4, 5, 6,
         6, 7, 4,
     };
+
+    AddComponent<Renderer>();
+    GetComponent<Renderer>()->verticesList = verticesList;
+    GetComponent<Renderer>()->indicesList = indicesList;
+    GetComponent<Renderer>()->NUM_INDICES = NUM_INDICES;
+    GetComponent<Renderer>()->shaderProgram = _shaderProgram;
 }
