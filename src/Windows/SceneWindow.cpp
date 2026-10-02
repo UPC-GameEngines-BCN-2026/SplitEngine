@@ -1,7 +1,8 @@
 #include "Config.h"
 #include "SceneWindow.h"
 #include "WindowRegistry.h"
-#include <Camera/SceneCameraContoller.h>
+#include "Camera/SceneCameraContoller.h"
+#include "PrintLog/Log.h"
 
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
@@ -11,7 +12,6 @@
 
 #include <glm/gtc/type_ptr.hpp>
 #include <glad/glad.h>
-#include <Utility/Log.h>
 
 SceneWindow::SceneWindow()
 {

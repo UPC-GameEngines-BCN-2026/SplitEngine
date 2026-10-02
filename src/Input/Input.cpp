@@ -1,6 +1,6 @@
 ﻿#include "Input.h"
+#include "PrintLog/Log.h"
 
-#include <Utility/Log.h>
 #include <algorithm>
 
 #define MAX_KEYS 300

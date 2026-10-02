@@ -33,7 +33,7 @@ public:
     virtual void OnDestroy() {}
 
 public:
-    GameObject* owner = nullptr; // Is the GameObject and it't assign by GameObject::AddComponent
+    GameObject* gameObject = nullptr; // Is the GameObject and it't assign by GameObject::AddComponent
     ComponentTypeId typeId = static_cast<ComponentTypeId>(-1); // Assign by GameObject::AddComponent
     bool enabled = true;
 };

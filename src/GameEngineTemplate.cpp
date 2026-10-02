@@ -19,12 +19,15 @@
 
 #include "ImGuizmo.h"
 
-#include "Utility/Log.h"
+#include "PrintLog/Log.h"
 #include "Windows/ConfigurationWindow.h"
 #include "Windows/Console.h"
 #include <Windows/AboutWindow.h>
 #include <Windows/WindowsManagerSystem.h>
 #include "Windows/Config.h"
+
+#include "Vectors/Vector2.h"
+#include "Vectors/Vector3.h"
 
 #include "Utility/Timer.h"
 #include "Utility/PerfTimer.h"
@@ -39,9 +42,10 @@
 #include "GameObjects/Plane.h" //testing
 #include "GameObjects/Capsule.h" //testing
 #include "GameObjects/GameObjectManager.h"
-#include <Windows/GameWindow.h>
+#include "Windows/GameWindow.h"
 
 // Setup VS and PS in GLSL
+// Move this to a separate file
 const char* vertexShaderSource = "\n"
 "#version 460 core\n"
 "layout (location = 0) in vec3 inPos;\n"
@@ -54,6 +58,7 @@ const char* vertexShaderSource = "\n"
 "vertexColor = inColor;\n"
 "}\0";
 
+// Move this to a separate file
 const char* fragmentShaderSource = "\n"
 "#version 460 core\n"
 "in vec3 vertexColor;\n"
@@ -192,6 +197,9 @@ int main()
     cameraGO->transform.position = { 0.0f, 2.0f, 10.0f };
     cameraGO->AddComponent<CameraComponent>();
     gameObjectManager->AddGameObject(cameraGO);
+
+    // Will be erased, is just for try log when will not be necessary use "LOG(%..., ...);" 
+    Vector2 v = { 100.0f,9.0f };
 
     std::shared_ptr<Capsule> capsule = std::make_shared<Capsule>();
     capsule->CreateCapsule(shaderProgram, 3.0f, 1.0f, { 0.9f,0.6f,0.2f });
