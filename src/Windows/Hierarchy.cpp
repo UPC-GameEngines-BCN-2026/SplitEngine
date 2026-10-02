@@ -24,7 +24,6 @@ Hierarchy::Hierarchy()
 void Hierarchy::SetScene(std::shared_ptr<Scene> scene)
 {
     this->scene = scene;
-    gameObjects = &scene->GetGameObjects();
 }
 
 void Hierarchy::DrawWindow() 
@@ -43,7 +42,6 @@ void Hierarchy::DrawWindow()
                 if (ImGui::Button("Cube")) { //generalizar creación de formas (shape class con todos los "Create"?)
                     std::shared_ptr<Cube> cube = std::make_shared<Cube>();
                     cube->CreateCube(Config::shaderProgram);
-          
                     cube->Start();
                     SceneManager::GetActiveScene()->AddGameObject(cube);
                 }
