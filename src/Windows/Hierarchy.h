@@ -20,4 +20,7 @@ public:
 
 private:
     SDL_Window* window = nullptr;
+
+    std::list<std::shared_ptr<GameObject>>* gameObjectList;
+    std::vector<uint64_t> objectIDs;
 };

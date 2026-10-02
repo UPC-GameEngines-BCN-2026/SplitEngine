@@ -17,6 +17,7 @@ extern std::shared_ptr<GameObjectManager> gameObjectManager;
 Hierarchy::Hierarchy() 
 {
     this->name = "Hierarchy";
+   
 }
 
 void Hierarchy::DrawWindow() 
@@ -24,7 +25,7 @@ void Hierarchy::DrawWindow()
     if (!showWindow) return;
     if (!ImGui::Begin("Hierarchy")) 
     {
-       
+        gameObjectList = &gameObjectManager->gameObjectList;
         ImGui::End();
         return;
     }
@@ -33,7 +34,7 @@ void Hierarchy::DrawWindow()
         {
             if (ImGui::BeginMenu("Create 3D Shape"))
             {
-                if (ImGui::Button("Cube")) { //generalizar creación de formas
+                if (ImGui::Button("Cube")) { //generalizar creación de formas (shape class con todos los "Create"?)
                     std::shared_ptr<Cube> cube = std::make_shared<Cube>();
                     cube->CreateCube(Config::shaderProgram);
                     cube->Start();
@@ -68,12 +69,30 @@ void Hierarchy::DrawWindow()
         ImGui::EndPopup();
         }
         std::list<std::shared_ptr<GameObject>> gameObjectList = gameObjectManager->gameObjectList;
-        char* c;
-        for (const auto& gameObject : gameObjectList)
+        ImGui::PushItemFlag(ImGuiItemFlags_AllowDuplicateId, true);
+
+        // Simple reordering
+        int n = 0;
+        std::list<std::shared_ptr<GameObject>>::iterator it1 = gameObjectList.begin();
+        std::list<std::shared_ptr<GameObject>>::iterator it2;
+        for (auto& gameObject : gameObjectList)
         {
-            c = gameObject->name.data();
-            ImGui::BulletText(c);
+            const char* name = gameObject->name.data();
+            ImGui::Selectable(name);
+
+            if (ImGui::IsItemActive() && !ImGui::IsItemHovered())
+            {
+                int n_next = n + (ImGui::GetMouseDragDelta(0).y < 0.0f ? -1 : 1);
+                if (n_next >= 0 && n_next < gameObjectList.size())
+                {
+                   //swap positions
+                    ImGui::ResetMouseDragDelta();
+                }
+            }
+            n++;
         }
+
+        ImGui::PopItemFlag();
     ImGui::End();
 }
 
