@@ -1,4 +1,5 @@
 #include "GameObject.h"
+#include <Components/SpriteRenderer.h>
 
 GameObject::GameObject() {}
 
@@ -28,8 +29,10 @@ bool GameObject::Update(float dt)
 
 bool GameObject::Draw(const glm::mat4& view, const glm::mat4& projection)
 {
-	if (GetComponent<Render>() == nullptr) return true;
-	GetComponent<Render>()->Draw(view, projection);
+	bool hasRender = GetComponent<Render>() != nullptr;
+	bool hasSpriteRenderer = GetComponent<SpriteRenderer>() != nullptr;
+	if (!hasRender && !hasSpriteRenderer) return true;
+	hasRender ? GetComponent<Render>()->Draw(view, projection) : GetComponent<SpriteRenderer>()->Draw(view, projection);
 	return true;
 }
 

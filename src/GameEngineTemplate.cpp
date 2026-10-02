@@ -43,6 +43,7 @@
 #include "GameObjects/Capsule.h" //testing
 #include "GameObjects/GameObjectManager.h"
 #include "Windows/GameWindow.h"
+#include <Components/SpriteRenderer.h>
 
 // Setup VS and PS in GLSL
 // Move this to a separate file
@@ -204,6 +205,13 @@ int main()
     std::shared_ptr<Capsule> capsule = std::make_shared<Capsule>();
     capsule->CreateCapsule(shaderProgram, 3.0f, 1.0f, { 0.9f,0.6f,0.2f });
     gameObjectManager->AddGameObject(capsule);
+
+    // For testing SpriteRenderer
+    auto square = std::make_shared<GameObject>();
+    square->name = "Square";
+    square->transform.position = { -500.0f, 8.0f, 0.0f };
+    square->AddComponent<SpriteRenderer>();
+    gameObjectManager->AddGameObject(square);
 
     // All the creation of the GameObjects must be before this two functions
     gameObjectManager->Awake();
