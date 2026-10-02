@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Component.h"
+#include "Component/Component.h"
 #include "Utility/Color.h"
 #include "SubComponents/Sprite.h"
 #include "Vectors/Vector2.h"
@@ -15,13 +15,15 @@ class SpriteRenderer : public Component
 public:
 	SpriteRenderer();
 
-	void Draw(const glm::mat4& view, const glm::mat4& projection);
-
-private:
-	void Awake() override;
-	void Start() override;
-	void Update(float dt) override;
-	void OnDestroy() override;
+	virtual void Init() override;
+	virtual void Start() override;
+	virtual void PreUpdate(float dt) override;
+	virtual void Update(float dt) override;
+	virtual void PostUpdate(float dt) override;
+	virtual void Render(const glm::mat4& view, const glm::mat4& projection) override;
+	virtual void Enable() override { active = true; }
+	virtual void Disable() override { active = false; }
+	virtual void Destroy() override;
 
 public:
 	enum class Space { World, Screen };

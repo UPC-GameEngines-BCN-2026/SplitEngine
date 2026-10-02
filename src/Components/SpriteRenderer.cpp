@@ -9,9 +9,8 @@ SpriteRenderer::SpriteRenderer()
 
 }
 
-void SpriteRenderer::Awake()
+void SpriteRenderer::Init()
 {
-    GLuint d = 0;
 }
 
 void SpriteRenderer::Start()
@@ -19,17 +18,23 @@ void SpriteRenderer::Start()
     
 }
 
+void SpriteRenderer::PreUpdate(float dt)
+{
+}
+
 void SpriteRenderer::Update(float dt)
 {
 
 }
 
-void SpriteRenderer::OnDestroy()
+void SpriteRenderer::PostUpdate(float dt)
 {
-
 }
 
-void SpriteRenderer::Draw(const glm::mat4& view, const glm::mat4& projection)
+void SpriteRenderer::Render(const glm::mat4& view, const glm::mat4& projection)
 {
+}
 
+void SpriteRenderer::Destroy()
+{
 }

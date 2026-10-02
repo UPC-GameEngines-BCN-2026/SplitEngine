@@ -176,7 +176,7 @@ int main()
     glDeleteShader(fragmentShader);
 
     //Loading entities test
-    gameObjectManager = std::make_shared<GameObjectManager>();
+    //gameObjectManager = std::make_shared<GameObjectManager>();
 
 
     auto& scene = std::make_shared<Scene>();
@@ -216,10 +216,10 @@ int main()
 
     // For testing SpriteRenderer
     auto square = std::make_shared<GameObject>();
-    square->name = "Square";
-    square->transform.position = { -500.0f, 8.0f, 0.0f };
+    square->SetName("Square");
+    square->GetTransform().position = {-500.0f, 8.0f, 0.0f};
     square->AddComponent<SpriteRenderer>();
-    sceneManager->GetActiveScene()->AddGameObject(capsule);
+    sceneManager->GetActiveScene()->AddGameObject(square);
 
     // All the creation of the GameObjects must be before this two functions
     sceneManager->GetActiveScene()->Init();
