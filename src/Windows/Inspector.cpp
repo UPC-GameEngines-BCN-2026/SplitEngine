@@ -5,6 +5,7 @@
 
 Inspector::Inspector()
 {
+    this->name = "Inspector";
 }
 
 void Inspector::DrawWindow()
