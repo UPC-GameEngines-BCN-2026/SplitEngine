@@ -41,7 +41,6 @@
 #include "GameObjects/Cilynder.h" //testing
 #include "GameObjects/Plane.h" //testing
 #include "GameObjects/Capsule.h" //testing
-#include "GameObjects/GameObjectManager.h"
 #include "Scene/SceneManager.h"
 #include "Windows/GameWindow.h"
 #include <Components/SpriteRenderer.h>
