@@ -6,7 +6,7 @@
 #include <glm/gtc/type_ptr.hpp>
 #include "Components/Renderer.h"
 
-Cube::Cube(){}
+Cube::Cube() { }
 
 void Cube::CreateCube(GLuint _shaderProgram, float _h, float _w, float _d, std::vector<float> _c)
 {

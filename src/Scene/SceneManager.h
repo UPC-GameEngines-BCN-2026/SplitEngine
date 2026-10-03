@@ -1,6 +1,10 @@
 #pragma once
 
+#include <cstdint>
+#include <memory>
+#include <string>
 #include <unordered_map>
+
 #include "Scene.h"
 
 class SceneManager : public IGameLoop
@@ -8,16 +12,15 @@ class SceneManager : public IGameLoop
 public:
 	static SceneManager& Get()
 	{
-		static SceneManager Instance;
-		return Instance;
-	};
-
-	SceneManager();
-	~SceneManager();
+		static SceneManager instance;
+		return instance;
+	}
 
 	SceneManager(const SceneManager&) = delete;
 	SceneManager& operator=(const SceneManager&) = delete;
+	~SceneManager();
 
+	// Game loop
 	void Init() override;
 	void Start() override;
 	void PreUpdate(float dt) override;
@@ -28,28 +31,34 @@ public:
 	void Disable() override;
 	void Destroy() override;
 
-	static void AddScene(std::shared_ptr<Scene> scene)		{ return Get().AddSceneByScene(scene); };
-	static void DeleteScene(std::shared_ptr<Scene> scene)	{ return Get().DeleteSceneByScene(scene); };
-	static void DeleteScene(uint64_t sceneID)				{ return Get().DeleteSceneById(sceneID); };
+	// Static functions
+	static void AddScene(std::shared_ptr<Scene> scene) 		{ Get().AddSceneByScene(scene); }
+	static void DeleteScene(std::shared_ptr<Scene> scene) 	{ Get().DeleteSceneByScene(scene); }
+	static void DeleteScene(uint64_t sceneID) 				{ Get().DeleteSceneById(sceneID); }
 
-	static std::shared_ptr<Scene> FindSceneById(uint64_t sceneID)			{ return Get().FindSceneByTheId(sceneID); }
-	static std::shared_ptr<Scene> GetActiveScene(std::string sceneName)		{ return Get().FindSceneByTheName(sceneName); }
-	static std::unordered_map<uint64_t, std::shared_ptr<Scene>> GetScenes() { return Get().GetAllScenes(); }
-	static void ChangeActiveScene(std::shared_ptr<Scene> scene)				{ return Get().ChangeCurrentScene(scene); }
-	static void ChangeActiveScene(uint64_t sceneID)							{ return Get().ChangeCurrentScene(sceneID); }
-	static std::shared_ptr<Scene> GetActiveScene()							{ return Get().GetCurrentScene(); }
+	// Search
+	static std::shared_ptr<Scene> FindSceneById(uint64_t sceneID) 					{ return Get().FindSceneByTheId(sceneID); }
+	static std::shared_ptr<Scene> FindSceneByName(const std::string& name) 			{ return Get().FindSceneByTheName(name); }
+	static const std::unordered_map<uint64_t, std::shared_ptr<Scene>>& GetScenes() 	{ return Get().GetAllScenes(); }
+
+	// Active Scene
+	static void ChangeActiveScene(std::shared_ptr<Scene> scene) { Get().ChangeCurrentScene(scene); }
+	static void ChangeActiveScene(uint64_t sceneID) 			{ Get().ChangeCurrentScene(sceneID); }
+	static std::shared_ptr<Scene> GetActiveScene() 				{ return Get().GetCurrentScene(); }
 
 private:
+	SceneManager() = default;
+
 	void AddSceneByScene(std::shared_ptr<Scene> scene);
 	void DeleteSceneByScene(std::shared_ptr<Scene> scene);
 	void DeleteSceneById(uint64_t sceneID);
 
-	std::shared_ptr<Scene> FindSceneByTheId(uint64_t sceneID);
-	std::shared_ptr<Scene> FindSceneByTheName(std::string sceneName);
-	std::unordered_map<uint64_t, std::shared_ptr<Scene>> GetAllScenes();
+	std::shared_ptr<Scene> FindSceneByTheId(uint64_t sceneID) const;
+	std::shared_ptr<Scene> FindSceneByTheName(const std::string& sceneName) const;
+	const std::unordered_map<uint64_t, std::shared_ptr<Scene>>& GetAllScenes() const;
 	void ChangeCurrentScene(std::shared_ptr<Scene> scene);
 	void ChangeCurrentScene(uint64_t sceneID);
-	std::shared_ptr<Scene> GetCurrentScene();
+	std::shared_ptr<Scene> GetCurrentScene() const;
 
 private:
 	std::shared_ptr<Scene> activeScene;

@@ -58,7 +58,7 @@ void GameWindow::Render()
         shouldRefresh = false;
     }
 
-    std::shared_ptr<CameraComponent> camera = scene ? scene->GetMainCamera() : nullptr;
+    std::shared_ptr<CameraComponent> camera = scene ? scene->FindAnyObjectByType<CameraComponent>() : nullptr;
     hasCamera = (camera != nullptr);
 
     glBindFramebuffer(GL_FRAMEBUFFER, fbo.FBO_ID);

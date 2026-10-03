@@ -40,7 +40,7 @@ void Renderer::Render(const glm::mat4& view, const glm::mat4& projection)
 	CacheUniforms();
 
 	// Transforms local space to world
-	modelViewProj = projection * view * parent->GetTransform().GetWorldMatrix();
+	modelViewProj = projection * view * GetGameObject()->transform.GetWorldMatrix();
 
 	glUseProgram(shaderProgram);
 	glUniformMatrix4fv(modelViewProjLocation, 1, GL_FALSE, glm::value_ptr(modelViewProj));

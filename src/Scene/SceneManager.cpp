@@ -1,86 +1,117 @@
 #include "SceneManager.h"
 
-SceneManager::SceneManager() {
-	scenes = std::unordered_map<uint64_t, std::shared_ptr<Scene>>();
+SceneManager::~SceneManager() {}
+
+// Game loop
+void SceneManager::Init()
+{
+	if (activeScene) activeScene->Init();
 }
 
-SceneManager::~SceneManager() {
-	Destroy();
+void SceneManager::Start()
+{
+	if (activeScene) activeScene->Start();
 }
 
-void SceneManager::Init() {
-	activeScene->Init();
+void SceneManager::PreUpdate(float dt)
+{
+	if (activeScene) activeScene->PreUpdate(dt);
 }
 
-void SceneManager::Start() {
-	activeScene->Start();
+void SceneManager::Update(float dt)
+{
+	if (activeScene) activeScene->Update(dt);
 }
 
-void SceneManager::PreUpdate(float dt) {
-	activeScene->PreUpdate(dt);
+void SceneManager::PostUpdate(float dt)
+{
+	if (activeScene) activeScene->PostUpdate(dt);
 }
 
-void SceneManager::Update(float dt) {
-	activeScene->Update(dt);
+void SceneManager::Render(const glm::mat4& view, const glm::mat4& projection)
+{
+	if (activeScene) activeScene->Render(view, projection);
 }
 
-void SceneManager::PostUpdate(float dt) {
-	activeScene->PostUpdate(dt);
-}
-
-void SceneManager::Render(const glm::mat4& view, const glm::mat4& projection) {
-	activeScene->Render(view, projection);
-}
-
-void SceneManager::Enable() {
+void SceneManager::Enable()
+{
 	for (auto& s : scenes) s.second->Enable();
 }
 
-void SceneManager::Disable() {
+void SceneManager::Disable()
+{
 	for (auto& s : scenes) s.second->Disable();
 }
 
-void SceneManager::Destroy() {
+void SceneManager::Destroy()
+{
 	for (auto& s : scenes) s.second->Destroy();
 	scenes.clear();
+	activeScene.reset();
 }
 
-void SceneManager::AddSceneByScene(std::shared_ptr<Scene> scene) {
+// Scenes management
+void SceneManager::AddSceneByScene(std::shared_ptr<Scene> scene)
+{
+	if (!scene) return;
 	scenes.emplace(scene->GetId(), scene);
 }
 
-void SceneManager::DeleteSceneByScene(std::shared_ptr<Scene> scene) {
-	scenes.erase(scene->GetId());
+void SceneManager::DeleteSceneByScene(std::shared_ptr<Scene> scene)
+{
+	if (scene) DeleteSceneById(scene->GetId());
 }
 
-void SceneManager::DeleteSceneById(uint64_t id) {
-	scenes.erase(id);
+void SceneManager::DeleteSceneById(uint64_t sceneID)
+{
+	auto it = scenes.find(sceneID);
+	if (it == scenes.end()) return;
+
+	auto scene = it->second;	// copy the shared_ptr to keep the scene alive until Destroy() is called
+	scenes.erase(it);
+
+	if (activeScene == scene) activeScene.reset();
+	scene->Destroy();
 }
 
-std::shared_ptr<Scene> SceneManager::FindSceneByTheId(uint64_t id) {
-	return scenes[id];
+// Search
+std::shared_ptr<Scene> SceneManager::FindSceneByTheId(uint64_t sceneID) const
+{
+	auto it = scenes.find(sceneID);
+	return it != scenes.end() ? it->second : nullptr;
 }
 
-std::shared_ptr<Scene> SceneManager::FindSceneByTheName(std::string sceneName) {
-	for (auto& s : scenes)
+std::shared_ptr<Scene> SceneManager::FindSceneByTheName(const std::string& sceneName) const
+{
+	for (const auto& s : scenes)
 		if (s.second->GetName() == sceneName)
 			return s.second;
+	return nullptr;
 }
 
-std::unordered_map<uint64_t, std::shared_ptr<Scene>> SceneManager::GetAllScenes() {
+const std::unordered_map<uint64_t, std::shared_ptr<Scene>>& SceneManager::GetAllScenes() const
+{
 	return scenes;
 }
 
-void SceneManager::ChangeCurrentScene(std::shared_ptr<Scene> scene) {
+// Active scene
+void SceneManager::ChangeCurrentScene(std::shared_ptr<Scene> scene)
+{
+	if (!scene) return;
+	// Destroy the game objects of the current active scene before changing to the new scene (in-game)
 	scenes.try_emplace(scene->GetId(), scene);
 	activeScene = scene;
 }
 
-void SceneManager::ChangeCurrentScene(uint64_t id) {
-	// Cuand se cambia la escena, los objetos siguen existiendo en memoria porque no se hace ningún destroy
-	activeScene = scenes[id];
+void SceneManager::ChangeCurrentScene(uint64_t sceneID)
+{
+	// Destroy the game objects of the current active scene before changing to the new scene (in-game)
+	auto it = scenes.find(sceneID);
+	if (it == scenes.end()) return;
+	activeScene = it->second;
 }
 
-std::shared_ptr<Scene> SceneManager::GetCurrentScene() {
+std::shared_ptr<Scene> SceneManager::GetCurrentScene() const
+{
 	return activeScene;
 }

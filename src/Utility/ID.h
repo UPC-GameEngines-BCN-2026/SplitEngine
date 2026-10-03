@@ -1,22 +1,22 @@
 #pragma once
+#include <atomic>
+#include <cstdint>
 
-#include <chrono>
-#include <string>
+class ID 
+{
+public:
+	static inline uint64_t GetID() { return Counter()++; }
 
-class ID {
-public: 
-	static inline uint64_t GetID() {
-		using namespace std::chrono;
-		milliseconds timestamp = duration_cast<milliseconds>(system_clock::now().time_since_epoch());
-		//return CombineIdAndTimestamp(lastRuntimeId, timestamp.count());
-		return timestamp.count();
+	// Call this for every id written form the json
+	static inline void Reserve(uint64_t loadedId)
+	{
+		if (loadedId >= Counter()) Counter() = loadedId + 1;
 	}
 
 private:
-	//static inline uint64_t CombineIdAndTimestamp(uint64_t id, long long timestamp) {
-	//	std::string combined = std::to_string(id) + std::to_string(timestamp);
-	//	return std::stoull(combined);
-	//}
-
-	//static uint64_t lastRuntimeId;
+	static inline std::atomic<uint64_t>& Counter()
+	{
+		static std::atomic<uint64_t> next{ 1 }; // Use atomic to ensure no more next id is generated than the one that was loaded from the json
+		return next;
+	}
 };

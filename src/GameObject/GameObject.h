@@ -1,21 +1,43 @@
 #pragma once
 
-#include "Component/Component.h"
-#include "Components/Transform.h"
+#include <cstdint>
+#include <list>
+#include <memory>
+#include <string>
+#include <type_traits>
 #include <unordered_map>
 #include <unordered_set>
-#include <type_traits>
 
-#define PI 3.1415926535
+#include "Component/Component.h"
+#include "Components/Transform.h"
 
-class GameObject : public IGameLoop, std::enable_shared_from_this<GameObject> {
+inline constexpr double PI = 3.1415926535;
+
+class GameObject : public IGameLoop, public std::enable_shared_from_this<GameObject>
+{
 public:
+	// Constructor
 	GameObject(std::shared_ptr<GameObject> parent = nullptr);
 	GameObject(std::string name, std::shared_ptr<GameObject> parent = nullptr);
 	GameObject(Transform transform, std::shared_ptr<GameObject> parent = nullptr);
 	GameObject(std::string name, Transform transform, std::shared_ptr<GameObject> parent = nullptr);
-	//~GameObject();
 
+	virtual ~GameObject() = default;
+
+	// Static funtions
+	static std::shared_ptr<GameObject> Initialize(const std::string& name = "New object", std::shared_ptr<GameObject> parent = nullptr);
+	static std::shared_ptr<GameObject> Find(const std::string& name);
+	static std::shared_ptr<GameObject> FindById(uint64_t id);
+
+	template<class T>
+	static std::shared_ptr<T> FindAnyObjectByType();
+
+	template<class T>
+	static std::vector<std::shared_ptr<T>> FindAnyObjectsByType();
+
+	static void Delete(std::shared_ptr<GameObject> gameObject);
+
+	// Game loop
 	virtual void Init() override;
 	virtual void Start() override;
 	virtual void PreUpdate(float dt) override;
@@ -26,64 +48,79 @@ public:
 	virtual void Disable() override;
 	virtual void Destroy() override;
 
-	void SetTransform(Transform transform);
-	Transform& GetTransform();
-
-	void SetParent(std::shared_ptr<GameObject> parent);
+	// Hierarchy
+	void SetParent(std::shared_ptr<GameObject> newParent);
 	std::shared_ptr<GameObject> GetParent() const;
-	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> GetChildren() const;
-	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> GetChildren(std::unordered_set<uint64_t> ids);
-	std::shared_ptr<GameObject> GetChild(uint64_t id);
+	bool IsDescendantOf(const std::shared_ptr<GameObject>& other) const;
+
+	const std::unordered_map<uint64_t, std::shared_ptr<GameObject>>& GetChildren() const;
+	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> GetChildren(const std::unordered_set<uint64_t>& ids) const;
+	std::shared_ptr<GameObject> GetChild(uint64_t id) const;
 
 	void AddChild(std::shared_ptr<GameObject> gameObject);
-	void AddChildren(std::list<std::shared_ptr<GameObject>> gameObjects);
-	void DeleteChild(uint64_t id);
-	std::shared_ptr<GameObject> RemoveChild(uint64_t id);
-	void DeleteChildren(std::unordered_set<uint64_t> ids);
-	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> RemoveChildren(std::unordered_set<uint64_t> ids);
+	void AddChildren(const std::list<std::shared_ptr<GameObject>>& gameObjects);
 
-	std::unordered_map<uint64_t, std::shared_ptr<Component>> GetComponents() const;
-	std::unordered_map<uint64_t, std::shared_ptr<Component>> GetComponents(std::unordered_set<uint64_t> ids);
+	// Delete destroys the child
+	// Remove removes it without destroying and returns it
+	void DeleteChild(uint64_t id);
+	void DeleteChildren(const std::unordered_set<uint64_t>& ids);
+	std::shared_ptr<GameObject> RemoveChild(uint64_t id);
+	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> RemoveChildren(const std::unordered_set<uint64_t>& ids);
+
+	std::shared_ptr<GameObject> FindChildByName(const std::string& name) const;
+	std::shared_ptr<GameObject> FindChildById(uint64_t id) const;
+
+	// Components
+	const std::unordered_map<uint64_t, std::shared_ptr<Component>>& GetComponents() const;
+	std::unordered_map<uint64_t, std::shared_ptr<Component>> GetComponents(const std::unordered_set<uint64_t>& ids) const;
+	std::shared_ptr<Component> GetComponent(uint64_t id) const;
+
 	template<class T>
 	std::unordered_map<uint64_t, std::shared_ptr<T>> GetComponents() const;
-	
+
 	template<class T>
-	std::shared_ptr<T> GetComponent() const; // WARNING: only gets the first instance of component of the specified type
-	std::shared_ptr<Component> GetComponent(uint64_t id);
-	
+	std::shared_ptr<T> GetComponent() const;
+
 	template<class T, class... Args>
 	std::shared_ptr<T> AddComponent(Args&&... args);
 	template<class T>
 	std::shared_ptr<T> AddComponent(std::shared_ptr<T> component);
-	
-	void DeleteComponents(std::unordered_set<uint64_t> ids);
+
+	void DeleteComponents(const std::unordered_set<uint64_t>& ids);
 	void DeleteComponent(uint64_t id);
 
+	// State and identity
 	bool IsActive() const;
+	bool IsPendingDestroy() const;
+	bool IsDestroyed() const;
 	uint64_t GetId() const;
 	std::string GetName() const;
 	void SetName(std::string name);
 
-private:
-	uint64_t id;
 	std::string name;
 	Transform transform;
-	std::shared_ptr<GameObject> parent;
+
+private:
+	uint64_t id;
+	std::weak_ptr<GameObject> parent;
 	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> children;
 	std::unordered_map<uint64_t, std::shared_ptr<Component>> components;
+
 	bool active = true;
+	bool pendingDestroy = false;
+	bool destroyed = false;
 };
 
-#include <memory>
-
+// Templates
 template<class T, class... Args>
 std::shared_ptr<T> GameObject::AddComponent(Args&&... args)
 {
 	static_assert(std::is_base_of_v<Component, T>, "T must derive from Component");
 
 	auto comp = std::make_shared<T>(std::forward<Args>(args)...);
+	comp->typeId = GetTypeId<T>();
+	comp->gameObject = shared_from_this();
 	components.emplace(comp->GetId(), comp);
-	//comp->SetParent(shared_from_this());  // throws exception due to circular dependencies (possible fix with weak_ptr)
 	return comp;
 }
 
@@ -91,9 +128,12 @@ template<class T>
 std::shared_ptr<T> GameObject::AddComponent(std::shared_ptr<T> component)
 {
 	static_assert(std::is_base_of_v<Component, T>, "T must derive from Component");
+	if (!component) return nullptr;
 
+	component->typeId = GetTypeId<T>();
+	component->gameObject = shared_from_this();
 	components.emplace(component->GetId(), component);
-	//component->SetParent(shared_from_this()); // throws exception due to circular dependencies (possible fix with weak_ptr)
+	return component;
 }
 
 template<class T>
@@ -101,10 +141,9 @@ std::shared_ptr<T> GameObject::GetComponent() const
 {
 	static_assert(std::is_base_of_v<Component, T>, "T must derive from Component");
 
-	for (auto& c : components) {
-		if (auto casted = std::static_pointer_cast<T>(c.second))
-			return casted;
-	}
+	for (const auto& c : components)
+		if (c.second->GetType() == GetTypeId<T>())
+			return std::static_pointer_cast<T>(c.second);
 	return nullptr;
 }
 
@@ -114,9 +153,20 @@ std::unordered_map<uint64_t, std::shared_ptr<T>> GameObject::GetComponents() con
 	static_assert(std::is_base_of_v<Component, T>, "T must derive from Component");
 
 	std::unordered_map<uint64_t, std::shared_ptr<T>> result;
-	for (auto& c : components) {
-		if (auto casted = std::static_pointer_cast<T>(c.second))
-			result.emplace(c.first, std::move(casted));
-	}
+	for (const auto& c : components)
+		if (c.second->GetType() == GetTypeId<T>())
+			result.emplace(c.first, std::static_pointer_cast<T>(c.second));
 	return result;
+}
+
+template<class T>
+inline std::shared_ptr<T> GameObject::FindAnyObjectByType()
+{
+	return SceneManager::GetActiveScene()->FindAnyObjectByType<T>();
+}
+
+template<class T>
+inline std::vector<std::shared_ptr<T>> GameObject::FindAnyObjectsByType()
+{
+	return SceneManager::GetActiveScene()->FindAnyObjectsByType<T>();
 }

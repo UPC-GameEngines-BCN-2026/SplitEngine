@@ -1,215 +1,282 @@
 #include "GameObject.h"
 
 #include "Utility/ID.h"
+#include "Scene/SceneManager.h"
 
-GameObject::GameObject(std::shared_ptr<GameObject> parent) : name("New object"), transform(Transform()), parent(parent) { id = ID::GetID(); }
+#pragma region Constructor
 
-GameObject::GameObject(std::string name, std::shared_ptr<GameObject> parent) : name(name), transform(Transform()), parent(parent) { id = ID::GetID(); }
+GameObject::GameObject(std::shared_ptr<GameObject> parent) : GameObject("New object", Transform(), parent) {}
+GameObject::GameObject(std::string name, std::shared_ptr<GameObject> parent) : GameObject(name, Transform(), parent) {}
+GameObject::GameObject(Transform transform, std::shared_ptr<GameObject> parent) : GameObject("New object", transform, parent) {}
+GameObject::GameObject(std::string name, Transform transform, std::shared_ptr<GameObject> parent) : id(ID::GetID()), name(std::move(name)), transform(transform), parent(parent) {}
 
-GameObject::GameObject(Transform transform, std::shared_ptr<GameObject> parent) : name("New object"), transform(transform), parent(parent) { id = ID::GetID(); }
+#pragma endregion
 
-GameObject::GameObject(std::string name, Transform transform, std::shared_ptr<GameObject> parent) : name(name), transform(transform), parent(parent) { id = ID::GetID(); }
+#pragma region Static functions
 
-//GameObject::~GameObject()
-//{
-//	Destroy();
-//}
+std::shared_ptr<GameObject> GameObject::Initialize(const std::string& name, std::shared_ptr<GameObject> parent)
+{
+	auto go = std::make_shared<GameObject>(name, parent);
 
-void GameObject::Init() 
+	if (parent) parent->AddChild(go);
+	else if (auto scene = SceneManager::GetActiveScene()) scene->AddGameObject(go);
+
+	return go;
+}
+
+std::shared_ptr<GameObject> GameObject::Find(const std::string& name)
+{
+	auto scene = SceneManager::GetActiveScene();
+	return scene ? scene->Find(name) : nullptr;
+}
+
+std::shared_ptr<GameObject> GameObject::FindById(uint64_t id)
+{
+	auto scene = SceneManager::GetActiveScene();
+	return scene ? scene->FindGameObjectById(id) : nullptr;
+}
+
+void GameObject::Delete(std::shared_ptr<GameObject> gameObject)
+{
+	if (!gameObject || gameObject->pendingDestroy || gameObject->destroyed) return;
+	gameObject->pendingDestroy = true;
+
+	// Erase at the end of the frame
+	SceneManager::GetActiveScene()->QueueDestroy(gameObject);
+}
+
+#pragma endregion
+
+#pragma region Game loop
+
+void GameObject::Init()
 {
 	for (auto& c : components) if (c.second->IsActive()) c.second->Init();
-	for (auto& o : children) if (o.second->IsActive()) o.second->Init();
+	for (auto& o : children)   if (o.second->IsActive()) o.second->Init();
 }
 
-void GameObject::Start() 
+void GameObject::Start()
 {
 	for (auto& c : components) if (c.second->IsActive()) c.second->Start();
-	for (auto& o : children) if (o.second->IsActive()) o.second->Start();
+	for (auto& o : children)   if (o.second->IsActive()) o.second->Start();
 }
 
-void GameObject::PreUpdate(float dt) 
+void GameObject::PreUpdate(float dt)
 {
 	for (auto& c : components) if (c.second->IsActive()) c.second->PreUpdate(dt);
-	for (auto& o : children) if (o.second->IsActive()) o.second->PreUpdate(dt);
+	for (auto& o : children)   if (o.second->IsActive()) o.second->PreUpdate(dt);
 }
 
-void GameObject::Update(float dt) 
+void GameObject::Update(float dt)
 {
 	for (auto& c : components) if (c.second->IsActive()) c.second->Update(dt);
-	for (auto& o : children) if (o.second->IsActive()) o.second->Update(dt);
+	for (auto& o : children)   if (o.second->IsActive()) o.second->Update(dt);
 }
 
-void GameObject::PostUpdate(float dt) 
+void GameObject::PostUpdate(float dt)
 {
 	for (auto& c : components) if (c.second->IsActive()) c.second->PostUpdate(dt);
-	for (auto& o : children) if (o.second->IsActive()) o.second->PostUpdate(dt);
+	for (auto& o : children)   if (o.second->IsActive()) o.second->PostUpdate(dt);
 }
 
 void GameObject::Render(const glm::mat4& view, const glm::mat4& projection)
 {
 	for (auto& c : components) if (c.second->IsActive()) c.second->Render(view, projection);
-	for (auto& o : children) if (o.second->IsActive()) o.second->Render(view, projection);
+	for (auto& o : children)   if (o.second->IsActive()) o.second->Render(view, projection);
 }
 
-void GameObject::Enable() 
+void GameObject::Enable()
 {
 	for (auto& c : components) c.second->Enable();
-	for (auto& o : children) o.second->Enable();
+	for (auto& o : children)   o.second->Enable();
 	active = true;
 }
 
-void GameObject::Disable() 
+void GameObject::Disable()
 {
 	for (auto& c : components) c.second->Disable();
-	for (auto& o : children) o.second->Disable();
+	for (auto& o : children)   o.second->Disable();
 	active = false;
 }
 
-void GameObject::Destroy() 
+void GameObject::Destroy()
 {
+	if (destroyed) return;
+	destroyed = true;
+
 	for (auto& c : components) c.second->Destroy();
-	for (auto& o : children) o.second->Destroy();
+	for (auto& o : children)   o.second->Destroy();
 	components.clear();
 	children.clear();
-	parent = nullptr;
+	parent.reset();
 }
 
-void GameObject::SetTransform(Transform transform) 
+#pragma endregion
+
+#pragma region Hierarchy
+
+void GameObject::SetParent(std::shared_ptr<GameObject> newParent)
 {
-	this->transform = transform;
+	auto self = shared_from_this();
+
+	if (newParent == self) return;
+	if (newParent && newParent->IsDescendantOf(self)) return;
+
+	auto oldParent = parent.lock();
+	if (oldParent && oldParent != newParent) oldParent->children.erase(id);
+
+	parent = newParent;
+	if (newParent) newParent->children.emplace(id, self);
 }
 
-Transform& GameObject::GetTransform() 
+std::shared_ptr<GameObject> GameObject::GetParent() const
 {
-	return transform;
+	return parent.lock();
 }
 
-void GameObject::SetParent(std::shared_ptr<GameObject> parent) 
+bool GameObject::IsDescendantOf(const std::shared_ptr<GameObject>& other) const
 {
-	// if object passed is children or subchildren of this -> return
-	this->parent = parent;
+	for (auto p = parent.lock(); p; p = p->parent.lock())
+		if (p == other) return true;
+	return false;
 }
 
-std::shared_ptr<GameObject> GameObject::GetParent() const 
-{
-	return parent;
-}
-
-std::unordered_map<uint64_t, std::shared_ptr<GameObject>> GameObject::GetChildren() const 
+const std::unordered_map<uint64_t, std::shared_ptr<GameObject>>& GameObject::GetChildren() const
 {
 	return children;
 }
 
-std::unordered_map<uint64_t, std::shared_ptr<GameObject>> GameObject::GetChildren(std::unordered_set<uint64_t> ids)
+std::unordered_map<uint64_t, std::shared_ptr<GameObject>> GameObject::GetChildren(const std::unordered_set<uint64_t>& ids) const
 {
-	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> gameObjects;
-	for (auto& id : ids) gameObjects.emplace(id, children[id]);
-	return gameObjects;
+	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> result;
+	for (auto id : ids)
+	{
+		auto it = children.find(id);
+		if (it != children.end()) result.emplace(id, it->second);
+	}
+	return result;
 }
 
-std::shared_ptr<GameObject> GameObject::GetChild(uint64_t id)
+std::shared_ptr<GameObject> GameObject::GetChild(uint64_t id) const
 {
-	return children[id];
+	auto it = children.find(id);
+	return it != children.end() ? it->second : nullptr;
 }
 
-void GameObject::AddChild(std::shared_ptr<GameObject> gameObject) 
+void GameObject::AddChild(std::shared_ptr<GameObject> gameObject)
 {
-	children.emplace(gameObject->GetId(), gameObject);
+	if (!gameObject) return;
 	gameObject->SetParent(shared_from_this());
 }
 
-void GameObject::AddChildren(std::list<std::shared_ptr<GameObject>> gameObjects) 
+void GameObject::AddChildren(const std::list<std::shared_ptr<GameObject>>& gameObjects)
 {
-	for (auto& o : gameObjects)
-	{
-		children.emplace(o->GetId(), o);
-		o->SetParent(shared_from_this());
-	}
+	for (auto& o : gameObjects) AddChild(o);
 }
 
 void GameObject::DeleteChild(uint64_t id)
 {
-	children[id]->Destroy();
-	children.erase(id);
+	auto it = children.find(id);
+	if (it == children.end()) return;
+
+	auto child = it->second;
+	children.erase(it);
+	child->Destroy();
+}
+
+void GameObject::DeleteChildren(const std::unordered_set<uint64_t>& ids)
+{
+	for (auto id : ids) DeleteChild(id);
 }
 
 std::shared_ptr<GameObject> GameObject::RemoveChild(uint64_t id)
 {
-	auto& child = children[id];
-	child->SetParent(nullptr);
+	auto it = children.find(id);
+	if (it == children.end()) return nullptr;
+
+	auto child = it->second;
+	children.erase(it);
+	child->parent.reset();
 	return child;
 }
 
-void GameObject::DeleteChildren(std::unordered_set<uint64_t> ids)
+std::unordered_map<uint64_t, std::shared_ptr<GameObject>> GameObject::RemoveChildren(const std::unordered_set<uint64_t>& ids)
 {
-	for (auto& id : ids)
-	{
-		children[id]->Destroy();
-		children.erase(id);
-	}
+	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> removed;
+	for (auto id : ids)
+		if (auto child = RemoveChild(id)) removed.emplace(id, child);
+	return removed;
 }
 
-std::unordered_map<uint64_t, std::shared_ptr<GameObject>> GameObject::RemoveChildren(std::unordered_set<uint64_t> ids)
+std::shared_ptr<GameObject> GameObject::FindChildByName(const std::string& childName) const
 {
-	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> gameObjects;
-	for (auto& id : ids)
+	for (const auto& o : children)
 	{
-		auto& child = children[id];
-		child->SetParent(nullptr);
-		gameObjects.emplace(id, child);
-		children.erase(id);
+		if (o.second->GetName() == childName) return o.second;
+		if (auto found = o.second->FindChildByName(childName)) return found;
 	}
-	return gameObjects;
+	return nullptr;
 }
 
-std::unordered_map<uint64_t, std::shared_ptr<Component>> GameObject::GetComponents() const 
+std::shared_ptr<GameObject> GameObject::FindChildById(uint64_t childId) const
+{
+	auto it = children.find(childId);
+	if (it != children.end()) return it->second;
+
+	for (const auto& o : children)
+		if (auto found = o.second->FindChildById(childId)) return found;
+	return nullptr;
+}
+
+#pragma endregion
+
+#pragma region Components
+const std::unordered_map<uint64_t, std::shared_ptr<Component>>& GameObject::GetComponents() const
 {
 	return components;
 }
 
-std::unordered_map<uint64_t, std::shared_ptr<Component>> GameObject::GetComponents(std::unordered_set<uint64_t> ids)
+std::unordered_map<uint64_t, std::shared_ptr<Component>> GameObject::GetComponents(const std::unordered_set<uint64_t>& ids) const
 {
-	std::unordered_map<uint64_t, std::shared_ptr<Component>> filtered;
-	for (auto& id : ids) filtered.emplace(id, components[id]);
-	return filtered;
-}
-
-std::shared_ptr<Component> GameObject::GetComponent(uint64_t id) 
-{
-	return components[id];
-}
-
-void GameObject::DeleteComponents(std::unordered_set<uint64_t> ids)
-{
-	for (auto& id : ids)
+	std::unordered_map<uint64_t, std::shared_ptr<Component>> result;
+	for (auto id : ids)
 	{
-		components[id]->Destroy();
-		components.erase(id);
+		auto it = components.find(id);
+		if (it != components.end()) result.emplace(id, it->second);
 	}
+	return result;
 }
 
-void GameObject::DeleteComponent(uint64_t id) 
+std::shared_ptr<Component> GameObject::GetComponent(uint64_t id) const
 {
-	components[id]->Destroy();
-	components.erase(id);
+	auto it = components.find(id);
+	return it != components.end() ? it->second : nullptr;
 }
 
-bool GameObject::IsActive() const 
+void GameObject::DeleteComponent(uint64_t id)
 {
-	return active;
+	auto it = components.find(id);
+	if (it == components.end()) return;
+
+	auto comp = it->second;
+	components.erase(it);
+	comp->Destroy();
 }
 
-uint64_t GameObject::GetId() const 
+void GameObject::DeleteComponents(const std::unordered_set<uint64_t>& ids)
 {
-	return id;
+	for (auto id : ids) DeleteComponent(id);
 }
 
-std::string GameObject::GetName() const 
-{
-	return name;
-}
+#pragma endregion
 
-void GameObject::SetName(std::string name)
-{
-	this->name = name;
-}
+#pragma region State and identity
+
+bool GameObject::IsActive() const { return active; }
+bool GameObject::IsPendingDestroy() const { return pendingDestroy; }
+bool GameObject::IsDestroyed() const { return destroyed; }
+uint64_t GameObject::GetId() const { return id; }
+std::string GameObject::GetName() const { return name; }
+void GameObject::SetName(std::string newName) { name = std::move(newName); }
+
+#pragma endregion

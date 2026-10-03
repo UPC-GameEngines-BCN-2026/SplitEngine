@@ -1,6 +1,10 @@
 #pragma once
 
+#include <cstdint>
+#include <memory>
+#include <string>
 #include <unordered_map>
+#include <vector>
 
 #include "GameObject/GameObject.h"
 
@@ -13,10 +17,12 @@ public:
 	Scene(std::string name);
 	~Scene();
 
-	uint64_t GetId();
-	std::string GetName();
+	// Identity
+	uint64_t GetId() const;
+	std::string GetName() const;
 	void SetName(std::string name);
 
+	// Game loop
 	void Init() override;
 	void Start() override;
 	void PreUpdate(float dt) override;
@@ -26,16 +32,67 @@ public:
 	void Enable() override;
 	void Disable() override;
 	void Destroy() override;
+
+	// GameObjects management
 	void AddGameObject(std::shared_ptr<GameObject> gameObject);
 	void DeleteGameObject(std::shared_ptr<GameObject> gameObject);
 	void DeleteGameObject(uint64_t id);
-	std::shared_ptr<GameObject> FindGameObjectById(uint64_t id);
-	std::shared_ptr<GameObject> FindGameObjectsByName(std::string name);
-	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> GetGameObjects();
-	std::shared_ptr<CameraComponent> GetMainCamera();
+
+	void QueueDestroy(std::shared_ptr<GameObject> gameObject);
+
+	// Search
+	std::shared_ptr<GameObject> FindGameObjectById(uint64_t id) const;
+	std::shared_ptr<GameObject> Find(const std::string& name) const;
+	std::shared_ptr<GameObject> FindObjectByName(const std::string& name) const { return Find(name); }
+
+	template<class T>
+	std::shared_ptr<T> FindAnyObjectByType() const;
+
+	template<class T>
+	std::vector<std::shared_ptr<T>> FindAnyObjectsByType() const;
+
+	const std::unordered_map<uint64_t, std::shared_ptr<GameObject>>& GetGameObjects() const;
+
+private:
+	void DestroyQueue();
 
 private:
 	uint64_t id = 0;
 	std::string name = "";
 	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> gameObjects;
+	std::vector<std::shared_ptr<GameObject>> destroyQueue;
 };
+
+template<class T>
+inline std::shared_ptr<T> Scene::FindAnyObjectByType() const
+{
+	static_assert(std::is_base_of_v<Component, T>, "T must derive from Component");
+
+	for (const auto& g : gameObjects)
+	{
+		std::shared_ptr<T> component = g.second->GetComponent<T>();
+
+		if (component)
+			return component;
+	}
+
+	return nullptr;
+}
+
+template<class T>
+inline std::vector<std::shared_ptr<T>> Scene::FindAnyObjectsByType() const
+{
+	static_assert(std::is_base_of_v<Component, T>, "T must derive from Component");
+
+	std::vector<std::shared_ptr<T>> result;
+
+	for (const auto& g : gameObjects)
+	{
+		std::shared_ptr<T> component = g.second->GetComponent<T>();
+
+		if (component)
+			result.push_back(component);
+	}
+
+	return result;
+}
