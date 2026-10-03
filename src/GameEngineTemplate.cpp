@@ -36,11 +36,6 @@
 #include "Camera/SceneCameraContoller.h"
 #include "Utility/Json.h"
 
-#include "GameObjects/Cube.h" //testing
-#include "GameObjects/Sphere.h" //testing
-#include "GameObjects/Cilynder.h" //testing
-#include "GameObjects/Plane.h" //testing
-#include "GameObjects/Capsule.h" //testing
 #include "Scene/SceneManager.h"
 #include "Windows/GameWindow.h"
 #include <Components/SpriteRenderer.h>
@@ -199,30 +194,6 @@ int main()
     cameraGO->transform.position = {0.0f, 2.0f, 10.0f};
     cameraGO->AddComponent<CameraComponent>();
     SceneManager::GetActiveScene()->AddGameObject(cameraGO);
-
-    //std::shared_ptr<Cube> cube = std::make_shared<Cube>();
-    //cube->CreateCube(Config::shaderProgram, 4.0f, 1.0f, 2.0f, { 0.0f,0.0f,0.7f });
-    //gameObjectManager->AddGameObject(cube);
-
-    //std::shared_ptr<Cilynder> cilynder = std::make_shared<Cilynder>();
-    //cilynder->CreateCilynder(shaderProgram, 16, 2.0f, 1.0f, 3.0f, { 0.7f,0.0f,0.7f });
-    //gameObjectManager->AddGameObject(cilynder);
-
-    //std::shared_ptr<Sphere> sphere = std::make_shared<Sphere>();
-    //sphere->CreateSphere(shaderProgram, 16, 16, 1.5f);
-    //gameObjectManager->AddGameObject(sphere);
-
-    //std::shared_ptr<Plane> plane = std::make_shared<Plane>();
-    //plane->CreatePlane(shaderProgram, 4.0f, 4.0f, { 0.2f,0.6f,0.2f });
-    //gameObjectManager->AddGameObject(plane);
-
-    //std::shared_ptr<Capsule> capsule = std::make_shared<Capsule>();
-    //capsule->CreateCapsule(shaderProgram, 3.0f, 1.0f, { 0.9f,0.6f,0.2f });
-    //gameObjectManager->AddGameObject(capsule);
-
-    /*std::shared_ptr<Capsule> capsule = std::make_shared<Capsule>();
-    capsule->CreateCapsule(Config::shaderProgram, 3.0f, 1.0f, { 0.9f,0.6f,0.2f });
-    gameObjectManager->AddGameObject(capsule);*/
 
     // For testing SpriteRenderer
     auto square = std::make_shared<GameObject>();
