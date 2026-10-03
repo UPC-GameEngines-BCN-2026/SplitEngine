@@ -69,6 +69,7 @@ void Scene::AddGameObject(std::shared_ptr<GameObject> gameObject)
 {
 	if (!gameObject) return;
 	gameObjects.emplace(gameObject->GetId(), gameObject);
+	objectIDs.push_back(std::make_pair(gameObject->GetId(), gameObject->name.data()));
 }
 
 void Scene::DeleteGameObject(std::shared_ptr<GameObject> gameObject)
@@ -105,6 +106,10 @@ void Scene::DestroyQueue()
 		if (auto parent = go->GetParent()) parent->DeleteChild(go->GetId());
 		else DeleteGameObject(go->GetId());
 	}
+}
+
+void Scene::SetCurrentObject(uint64_t id) {
+	currentObject = FindGameObjectById(id);
 }
 
 // Search
