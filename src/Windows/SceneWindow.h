@@ -2,19 +2,22 @@
 
 #include "WindowsManager.h"
 #include "Camera/SceneCameraContoller.h"
+#include "GameObject/GameObject.h"
 
 #include "glad/glad.h"
 #include "imgui.h"
 #include <glm/glm.hpp>
 #include <SDL3/SDL.h>
 #include <FrameBufferObject.h>
+#include "Vectors/Vector3.h"
+
 
 //struct FrameBufferObject
 //{
 //	GLuint FBO_ID = 0;
 //	GLuint RENDER_TO_TEXTURE_ID = 0;
 //	GLuint RBO_DEPTH_STENCIL_ID = 0;
-//};
+//};  
 
 class SceneWindow : public WindowsManager
 {
@@ -41,6 +44,11 @@ private:
 	ImVec2 sceneWindowSize = { 1920, 1080 };
 	bool shouldRefresh = false;
 
+	int gizmoType = -1;
+	Vector3 rot;
+
 public:
 	SceneCameraController sceneCamera;
+
+	std::shared_ptr<GameObject> currentObject;
 };

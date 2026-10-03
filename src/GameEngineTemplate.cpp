@@ -68,6 +68,8 @@ const char* fragmentShaderSource = "\n"
 
 #define PI 3.1415926535
 
+WindowsManagerSystem* windowsManager;
+
 //std::shared_ptr<GameObjectManager> gameObjectManager = std::make_shared<GameObjectManager>();
     
 int main()
@@ -93,7 +95,7 @@ int main()
     SDL_WindowFlags flags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_MAXIMIZED;
     SDL_Window* window = SDL_CreateWindow("Split Engine", SCREEN_WIDTH, SCREEN_HEIGHT, flags);
 
-    WindowsManagerSystem* windowsManager = new WindowsManagerSystem();
+    windowsManager = new WindowsManagerSystem();
 
     windowsManager->GetWindowByName("Configuration")->SetWindow(window);
     SetConsole(windowsManager->GetConsole()); // Set Console to WindowsManagerSystem so that we can use LOG

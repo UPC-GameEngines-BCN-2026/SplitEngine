@@ -13,6 +13,12 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <glad/glad.h>
 
+enum OPERATION {
+    TRANSLATE,
+    ROTATE,
+    SCALE,
+};
+
 SceneWindow::SceneWindow()
 {
 	this->name = "Scene";
@@ -63,8 +69,53 @@ void SceneWindow::DrawWindow()
         glDisable(GL_DEPTH_TEST);
 
         ImGuizmo::SetRect(cursorScreenPos.x, cursorScreenPos.y, newSceneWindowSize.x, newSceneWindowSize.y);
+        gizmoType = ImGuizmo::OPERATION::ROTATE;
         ImGuizmo::SetDrawlist();
-        ImGuizmo::Manipulate(glm::value_ptr(viewMatrix), glm::value_ptr(projectionMatrix), ImGuizmo::TRANSLATE, ImGuizmo::WORLD, glm::value_ptr(modelMatrix));
+
+        if (currentObject != NULL) {
+            glm::mat4 currentObjectMat = currentObject->transform.GetLocalMatrix();
+            ImGuizmo::Manipulate(glm::value_ptr(viewMatrix), glm::value_ptr(projectionMatrix), (ImGuizmo::OPERATION)gizmoType, ImGuizmo::LOCAL, glm::value_ptr(currentObjectMat));
+
+            if (ImGuizmo::IsUsing()) {
+                glm::vec3 rotation, scale;
+
+                //translation
+                currentObject->transform.position = glm::vec3(currentObjectMat[3]);
+               
+                //scale
+                scale.x = glm::length(glm::vec3(currentObjectMat[0])); 
+                scale.y = glm::length(glm::vec3(currentObjectMat[1]));
+                scale.z = glm::length(glm::vec3(currentObjectMat[2]));
+                currentObject->transform.scale = scale;
+
+                //rotation
+                const glm::vec3 left = glm::normalize(glm::vec3(currentObjectMat[0])); // Normalized left axis
+                const glm::vec3 up = glm::normalize(glm::vec3(currentObjectMat[1])); // Normalized up axis
+                const glm::vec3 forward = glm::normalize(glm::vec3(currentObjectMat[2])); // Normalized forward axis
+
+                // Obtain the "unscaled" transform matrix
+                glm::mat4 m(0.0f);
+                m[0][0] = left.x;
+                m[0][1] = left.y;
+                m[0][2] = left.z;
+
+                m[1][0] = up.x;
+                m[1][1] = up.y;
+                m[1][2] = up.z;
+
+                m[2][0] = forward.x;
+                m[2][1] = forward.y;
+                m[2][2] = forward.z;
+
+                glm::vec3 rot;
+                rot.x = atan2f(m[1][2], m[2][2]);
+                rot.y = atan2f(-m[0][2], sqrtf(m[1][2] * m[1][2] + m[2][2] * m[2][2]));
+                rot.z = atan2f(m[0][1], m[0][0]);
+                rot = glm::degrees(rot); // Convert to degrees
+                currentObject->transform.rotation = rot;
+
+            }
+        }
 
         glEnable(GL_DEPTH_TEST);
     }

@@ -5,6 +5,9 @@
 
 #include "Config.h"
 #include "Windows/GameWindow.h"
+#include "Windows/SceneWindow.h"
+#include "Windows/WindowsManagerSystem.h"
+
 
 #include "GameObjects/Cube.h"
 #include "GameObjects/Sphere.h"
@@ -12,6 +15,8 @@
 #include "GameObjects/Capsule.h"
 #include "GameObjects/Plane.h"
 #include <Scene/SceneManager.h>
+
+extern WindowsManagerSystem* windowsManager;
 
 Hierarchy::Hierarchy() 
 {
@@ -28,12 +33,14 @@ void Hierarchy::DrawWindow()
 {
     if (!showWindow) return;
     if (scene == NULL || scene != SceneManager::GetActiveScene()) scene = SceneManager::GetActiveScene(); //de momento
+    if (sceneWindow!=NULL) sceneWindow = static_cast<SceneWindow*>(windowsManager->GetWindowByName("Scene"));
     //*objectIDs = SceneManager::GetActiveScene()->objectIDs; //habría que pasarle la lista desde scene cada vez que se actualice
     if (!ImGui::Begin("Hierarchy")) 
     {
         ImGui::End();
         return;
     }
+    static int selected = -1;
     if (ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Right)) ImGui::OpenPopup("my_toggle_popup");
     if (ImGui::BeginPopup("my_toggle_popup"))
     {
@@ -45,30 +52,45 @@ void Hierarchy::DrawWindow()
                 cube->CreateCube(Config::shaderProgram);
                 cube->Start();
                 scene->AddGameObject(cube);
+                ImGui::CloseCurrentPopup();
+                selected = scene->objectIDs.size() - 1;
+                if (sceneWindow != NULL)sceneWindow->currentObject = scene->FindGameObjectById(scene->objectIDs[selected].first);
             }
             if (ImGui::Button("Sphere")) {
                 std::shared_ptr<Sphere> sphere = std::make_shared<Sphere>();
                 sphere->CreateSphere(Config::shaderProgram);
                 sphere->Start();
                 scene->AddGameObject(sphere);
+                ImGui::CloseCurrentPopup();
+                selected = scene->objectIDs.size() - 1;
+                if (sceneWindow != NULL)sceneWindow->currentObject = scene->FindGameObjectById(scene->objectIDs[selected].first);
             }
             if (ImGui::Button("Plane")) {
                 std::shared_ptr<Plane> plane = std::make_shared<Plane>();
                 plane->CreatePlane(Config::shaderProgram);
                 plane->Start();
                 scene->AddGameObject(plane);
+                ImGui::CloseCurrentPopup();
+                selected = scene->objectIDs.size() - 1;
+                if (sceneWindow != NULL)sceneWindow->currentObject = scene->FindGameObjectById(scene->objectIDs[selected].first);
             }
             if (ImGui::Button("Capsule")) {
                 std::shared_ptr<Capsule> capsule = std::make_shared<Capsule>();
                 capsule->CreateCapsule(Config::shaderProgram);
                 capsule->Start();
                 scene->AddGameObject(capsule);
+                ImGui::CloseCurrentPopup();
+                selected = scene->objectIDs.size() - 1;
+                if (sceneWindow != NULL)sceneWindow->currentObject = scene->FindGameObjectById(scene->objectIDs[selected].first);
             }
             if (ImGui::Button("Cilynder")) {
                 std::shared_ptr<Cilynder> cilynder = std::make_shared<Cilynder>();
                 cilynder->CreateCilynder(Config::shaderProgram);
                 cilynder->Start();
                 scene->AddGameObject(cilynder);
+                ImGui::CloseCurrentPopup();
+                selected = scene->objectIDs.size() - 1;
+                if (sceneWindow != NULL)sceneWindow->currentObject = scene->FindGameObjectById(scene->objectIDs[selected].first);
             }
             ImGui::EndMenu();
 
@@ -78,32 +100,25 @@ void Hierarchy::DrawWindow()
 
         ImGui::PushItemFlag(ImGuiItemFlags_AllowDuplicateId, true);
         // Simple reordering
+    
+        
         for (int n = 0; n < scene->objectIDs.size(); n++)
         {
             std::pair<uint64_t, std::string> pair = scene->objectIDs[n];
-            static int item_selected_idx = 0; // Here we store our selected data as an index.
-            static bool item_highlight = false;
-            int item_highlighted_idx = -1; // Here we store our highlighted data as an index.
-            const bool is_selected = (item_selected_idx == n);
-            if (ImGui::Selectable(pair.second.data(), is_selected))
-                item_selected_idx = n;
-
-            if (item_highlight && ImGui::IsItemHovered())
-                item_highlighted_idx = n;
-
-            // Set the initial focus when opening the combo (scrolling + keyboard navigation focus)
-            if (is_selected)
-                ImGui::SetItemDefaultFocus();
-
+            std::string s = pair.second + "##" + std::to_string(pair.first); //we pass the id after "##" to dinstinguish objects with the same name with its id
+            if (ImGui::Selectable(s.data(), selected == n)) {
+                selected = n;
+                if (sceneWindow != NULL) sceneWindow->currentObject = scene->FindGameObjectById(pair.first); //give current object to scenewindow for the gizmo
+            }
             if (ImGui::IsItemActive() && !ImGui::IsItemHovered())
             {
                 int n_next = n + (ImGui::GetMouseDragDelta(0).y < 0.0f ? -1 : 1);
-                if (n_next >= 0 && n_next < scene->objectIDs.size())
-                {
-                    scene->objectIDs[n] = scene->objectIDs[n_next];
-                    scene->objectIDs[n_next] = pair;
-                    ImGui::ResetMouseDragDelta();
-                }
+                 if (n_next >= 0 && n_next < scene->objectIDs.size()) 
+                 {
+                     scene->objectIDs[n] = scene->objectIDs[n_next];
+                     scene->objectIDs[n_next] = pair;
+                     ImGui::ResetMouseDragDelta();
+                 }
             }
         }
 
@@ -116,3 +131,4 @@ namespace
 {
     bool registered = WindowRegistry::Register([]() -> std::unique_ptr<WindowsManager> { return std::make_unique<Hierarchy>(); });
 }
+

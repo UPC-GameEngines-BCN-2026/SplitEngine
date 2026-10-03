@@ -108,6 +108,10 @@ void Scene::DestroyQueue()
 	}
 }
 
+void Scene::SetCurrentObject(uint64_t id) {
+	currentObject = FindGameObjectById(id);
+}
+
 // Search
 std::shared_ptr<GameObject> Scene::FindGameObjectById(uint64_t id) const
 {
