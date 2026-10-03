@@ -1,7 +1,10 @@
 #include "Inspector.h"
 #include "WindowRegistry.h"
+#include "WindowsManagerSystem.h"
 #include "Component/ComponentRegistry.h"
 #include "Utility/SelectionManager.h"
+#include "Utility/TagManager.h"
+#include "Utility/LayerManager.h"
 #include <memory>
 #include <imgui.h>
 #include <imgui_stdlib.h>
@@ -30,12 +33,13 @@ void Inspector::DrawWindow()
 			return;
         }
 
-        ImGuiTreeNodeFlags open = ImGuiTreeNodeFlags_DefaultOpen;
+        ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_DefaultOpen;
+
         for (auto& object : selection)
         {
             if (!object) continue;
 
-            if (open == 0)
+            if (flags == 0)
             {
                 ImGui::Separator();
                 ImGui::Spacing();
@@ -44,25 +48,38 @@ void Inspector::DrawWindow()
             ImGui::PushID(object.get());
 
             ImGui::BeginChild(
-                "GameObjectFrame",
+                "ObjectFrame",
                 ImVec2(0, 0),
                 ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY
             );
 
-            std::string label = object->name + "###GameObject";
-            if (ImGui::TreeNodeEx(label.c_str(), open | ImGuiTreeNodeFlags_Framed | ImGuiTreeNodeFlags_SpanAvailWidth))
+            bool treeNodeOpen = ImGui::TreeNodeEx("##GameObjectHeader", 
+                flags 
+                | ImGuiTreeNodeFlags_Framed 
+                | ImGuiTreeNodeFlags_SpanAvailWidth 
+                | ImGuiTreeNodeFlags_AllowItemOverlap
+            );
+
+            ImGui::SameLine();
+            ImGui::Checkbox("##Active", &object->active);
+
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(150.0f);
+            ImGui::InputText("##Name", &object->name);
+
+            if (treeNodeOpen)
             {
                 DrawGameObject(object);
                 ImGui::TreePop();
             }
 
-            ImGui::EndChild();
+			ImGui::EndChild();
 
             ImGui::Spacing();
 
             ImGui::PopID();
 
-            open = 0;
+            flags = ImGuiTreeNodeFlags_None;
         }
     }
 
@@ -71,19 +88,33 @@ void Inspector::DrawWindow()
 
 void Inspector::DrawGameObject(std::shared_ptr<GameObject> object)
 {
-    ImGui::InputText("Name", &object->name);
-    ImGui::SameLine();
-    ImGui::Checkbox("Active", &object->active);
+    const auto& tagMap = TagManager::Get().GetTags();
 
-    int selectedTag = object->tag;
-    char* tags[] = {"TAG 1", "TAG 2", "TAG 3", "TAG 4", "TAG 5"}; // TODO: when tag manager is implemented, add available options
-    if (ImGui::Combo("Tag", &selectedTag, tags, (int)(sizeof(tags) / sizeof(*(tags))))) object->tag = selectedTag;
+    std::vector<const char*> tags;
+    tags.reserve(tagMap.size());
+
+    for (const auto& [id, name] : tagMap) tags.push_back(name.c_str());
+
+    ImGui::Combo("Tag", &object->tag, tags.data(), (int)tags.size());
+
+    // uncomment once WindowsManagerSystem is a singleton
+    //ImGui::SameLine();
+    //if (ImGui::Button("Layers...")) WindowsManagerSystem::Get().GetWindowByName("Tags")->showWindow = true;
 
     //ImGui::SameLine();
     
-    int selectedLayer = object->layer;
-    char* layers[] = { "LAYER 1", "LAYER 2", "LAYER 3", "LAYER 4", "LAYER 5" }; // TODO: when layer manager is implemented, add available options
-    if (ImGui::Combo("Layer", &selectedLayer, layers, (int)(sizeof(layers) / sizeof(*(layers))))) object->layer = selectedLayer;
+    const auto& layerMap = LayerManager::Get().GetLayers();
+
+    std::vector<const char*> layers;
+    layers.reserve(layerMap.size());
+
+    for (const auto& [id, name] : layerMap) layers.push_back(name.c_str());
+
+    ImGui::Combo("Layer", &object->layer, layers.data(), (int)layers.size());
+
+    // uncomment once WindowsManagerSystem is a singleton
+    //ImGui::SameLine();
+	//if (ImGui::Button("Layers...")) WindowsManagerSystem::Get().GetWindowByName("Layers")->showWindow = true;
 
     ImGui::SeparatorText("Components");
 
@@ -125,12 +156,20 @@ void Inspector::DrawComponent(Component* component, bool canBeDisabled)
         ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY
     );
 
-    if (ImGui::TreeNodeEx(ComponentRegistry::Get().GetName(component).c_str(), ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed | ImGuiTreeNodeFlags_SpanAvailWidth)) {
-        if (canBeDisabled)
-        {
-            ImGui::Checkbox("Active", &component->active);
-            ImGui::Separator();
-        }
+    bool compOpen = ImGui::TreeNodeEx("##ComponentHeader",
+        ImGuiTreeNodeFlags_DefaultOpen
+        | ImGuiTreeNodeFlags_Framed
+        | ImGuiTreeNodeFlags_SpanAvailWidth
+        | ImGuiTreeNodeFlags_AllowItemOverlap
+    );
+
+	ImGui::SameLine();
+    if (canBeDisabled) ImGui::Checkbox("##Active", &component->active);
+
+    ImGui::SameLine();
+	ImGui::Text(ComponentRegistry::Get().GetName(component).c_str());
+
+    if (compOpen) {
         component->DrawInspectorFields();
 		ImGui::TreePop();
     }

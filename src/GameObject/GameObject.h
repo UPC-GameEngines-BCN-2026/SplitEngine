@@ -101,8 +101,8 @@ public:
 	Transform* transform;
 	bool active = true;
 
-	uint16_t tag = -1;
-	uint16_t layer = -1;
+	int tag = 0;
+	int layer = 0;
 
 private:
 	uint64_t id;
