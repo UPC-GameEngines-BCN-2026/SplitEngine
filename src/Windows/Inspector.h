@@ -8,12 +8,9 @@ class Inspector : public WindowsManager
 public:
     Inspector();
 
-    void SetObject(std::shared_ptr<GameObject> object);
-
     void DrawWindow() override;
 
+    void DrawGameObject(std::shared_ptr<GameObject> object);
     void DrawComponent(Component* component, bool canBeDisabled = true);
 
-private:
-    std::shared_ptr<GameObject> object = nullptr;
 };

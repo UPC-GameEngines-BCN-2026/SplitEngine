@@ -1,11 +1,9 @@
 ﻿#include "Transform.h"
 
 #include <imgui.h>
+#include "Component/ComponentRegistry.h"
 
-std::string Transform::GetComponentTypeName()
-{
-    return "Transform";
-}
+REGISTER_COMPONENT(Transform);
 
 void Transform::DrawInspectorFields()
 {

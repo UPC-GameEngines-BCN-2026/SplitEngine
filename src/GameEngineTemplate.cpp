@@ -23,7 +23,6 @@
 #include "Windows/ConfigurationWindow.h"
 #include "Windows/Console.h"
 #include <Windows/AboutWindow.h>
-#include <Windows/Inspector.h>
 #include <Windows/WindowsManagerSystem.h>
 #include "Windows/Config.h"
 
@@ -32,6 +31,7 @@
 
 #include "Utility/Timer.h"
 #include "Utility/PerfTimer.h"
+#include "Utility/SelectionManager.h"
 
 #include "Components/CameraComponent.h"
 #include "Camera/SceneCameraContoller.h"
@@ -232,12 +232,11 @@ int main()
     square->AddComponent<SpriteRenderer>();
     SceneManager::GetActiveScene()->AddGameObject(square);
 
-    Inspector* inspectorWindow = static_cast<Inspector*>(windowsManager->GetWindowByName("Inspector"));
-    inspectorWindow->SetObject(square);
-
     // All the creation of the GameObjects must be before this two functions
     SceneManager::GetActiveScene()->Init();
     SceneManager::GetActiveScene()->Start();
+
+    for (auto& go : SceneManager::GetActiveScene()->GetGameObjects()) SelectionManager::Get().Select(go.second);
 
     GameWindow* gameWindow = static_cast<GameWindow*>(windowsManager->GetWindowByName("Game"));
 

@@ -7,6 +7,7 @@
 class Transform : public Component
 {
 public:
+	Transform() { typeId = GetTypeId<Transform>(); }
 	void Init() override {}
 	void Start() override {}
 	void PreUpdate(float dt) override {}
@@ -14,7 +15,6 @@ public:
 	void PostUpdate(float dt) override {}
 	void Render(const glm::mat4& view, const glm::mat4& projection) override {}
 	void Destroy() override {}
-	std::string GetComponentTypeName() override;
 	void DrawInspectorFields() override;
 	glm::mat4 GetLocalMatrix() const;	// Gets the matrix relative to the parent
 	glm::mat4 GetWorldMatrix() const;	// Gets the matrix to the world position

@@ -101,6 +101,9 @@ public:
 	Transform* transform;
 	bool active = true;
 
+	uint16_t tag = -1;
+	uint16_t layer = -1;
+
 private:
 	uint64_t id;
 	std::weak_ptr<GameObject> parent;

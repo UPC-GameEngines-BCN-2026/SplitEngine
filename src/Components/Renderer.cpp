@@ -1,6 +1,9 @@
 #include "Renderer.h"
 #include "GameObject/GameObject.h"
 #include <glm/gtc/type_ptr.hpp>
+#include "Component/ComponentRegistry.h"
+
+REGISTER_COMPONENT(Renderer);
 
 Renderer::Renderer() {
 

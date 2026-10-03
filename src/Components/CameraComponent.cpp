@@ -1,5 +1,8 @@
 ﻿#include "CameraComponent.h"
 #include "GameObject/GameObject.h"
+#include "Component/ComponentRegistry.h"
+
+REGISTER_COMPONENT_WITH_NAME(CameraComponent, Camera);
 
 glm::mat4 CameraComponent::GetViewMatrix() const
 {
