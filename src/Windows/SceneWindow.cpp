@@ -73,20 +73,20 @@ void SceneWindow::DrawWindow()
         ImGuizmo::SetDrawlist();
 
         if (currentObject != NULL) {
-            glm::mat4 currentObjectMat = currentObject->transform.GetLocalMatrix();
+            glm::mat4 currentObjectMat = currentObject->transform->GetLocalMatrix();
             ImGuizmo::Manipulate(glm::value_ptr(viewMatrix), glm::value_ptr(projectionMatrix), (ImGuizmo::OPERATION)gizmoType, ImGuizmo::LOCAL, glm::value_ptr(currentObjectMat));
 
             if (ImGuizmo::IsUsing()) {
                 glm::vec3 rotation, scale;
 
                 //translation
-                currentObject->transform.position = glm::vec3(currentObjectMat[3]);
+                currentObject->transform->position = glm::vec3(currentObjectMat[3]);
                
                 //scale
                 scale.x = glm::length(glm::vec3(currentObjectMat[0])); 
                 scale.y = glm::length(glm::vec3(currentObjectMat[1]));
                 scale.z = glm::length(glm::vec3(currentObjectMat[2]));
-                currentObject->transform.scale = scale;
+                currentObject->transform->scale = scale;
 
                 //rotation
                 const glm::vec3 left = glm::normalize(glm::vec3(currentObjectMat[0])); // Normalized left axis
@@ -112,7 +112,7 @@ void SceneWindow::DrawWindow()
                 rot.y = atan2f(-m[0][2], sqrtf(m[1][2] * m[1][2] + m[2][2] * m[2][2]));
                 rot.z = atan2f(m[0][1], m[0][0]);
                 rot = glm::degrees(rot); // Convert to degrees
-                currentObject->transform.rotation = rot;
+                currentObject->transform->rotation = rot;
 
             }
         }
