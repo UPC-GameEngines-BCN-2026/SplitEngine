@@ -79,7 +79,7 @@ void GameObject::PostUpdate(float dt)
 	for (auto& o : children)   if (o.second->IsActive()) o.second->PostUpdate(dt);
 }
 
-void GameObject::Render(const glm::mat4& view, const glm::mat4& projection)
+void GameObject::Render(const Matrix4x4& view, const Matrix4x4& projection)
 {
 	for (auto& c : components) if (c.second->IsActive()) c.second->Render(view, projection);
 	for (auto& o : children)   if (o.second->IsActive()) o.second->Render(view, projection);

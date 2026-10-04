@@ -28,7 +28,7 @@ void SceneManager::PostUpdate(float dt)
 	if (activeScene) activeScene->PostUpdate(dt);
 }
 
-void SceneManager::Render(const glm::mat4& view, const glm::mat4& projection)
+void SceneManager::Render(const Matrix4x4& view, const Matrix4x4& projection)
 {
 	if (activeScene) activeScene->Render(view, projection);
 }

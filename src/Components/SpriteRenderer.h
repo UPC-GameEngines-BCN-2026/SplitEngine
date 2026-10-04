@@ -3,12 +3,9 @@
 #include "Component/Component.h"
 #include "Utility/Color.h"
 #include "SubComponents/Sprite.h"
-#include "Vectors/Vector2.h"
+#include "Math/Vector2.h"
 
-#include <glm/glm.hpp>
-#include <glm/gtc/matrix_transform.hpp>
-#include <glm/gtc/type_ptr.hpp>
-#include <glm/fwd.hpp>
+#include <Math/Vector4.h>
 
 class SpriteRenderer : public Component
 {
@@ -20,7 +17,7 @@ public:
 	virtual void PreUpdate(float dt) override;
 	virtual void Update(float dt) override;
 	virtual void PostUpdate(float dt) override;
-	virtual void Render(const glm::mat4& view, const glm::mat4& projection) override;
+	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection) override;
 	virtual void Enable() override { active = true; }
 	virtual void Disable() override { active = false; }
 	virtual void Destroy() override;
@@ -30,7 +27,7 @@ public:
 	Space space = Space::Screen;
 
 	Sprite sprite;
-	glm::vec4 uvRect{ 0,0,1,1 }; // For an Sprite Sheet
+	Vector4 uvRect{ 0,0,1,1 }; // For an Sprite Sheet
 
 	Color color = Color::white;
 	int sortingOrder = 0;

@@ -1,8 +1,9 @@
 #include "SceneCameraContoller.h"
 #include "PrintLog/Log.h"
 
-#include <glm/gtc/matrix_transform.hpp>
 #include <imgui.h>
+#include <Math/Vector3.h>
+#include <Math/Mathf.h>
 
 SceneCameraController::SceneCameraController()
 {
@@ -27,16 +28,16 @@ void SceneCameraController::SetViewportSize(float width, float height)
 	camera.SetAspectRatio(width / height);
 }
 
-void SceneCameraController::FocusOnTarget(const glm::vec3& point, float distance)
+void SceneCameraController::FocusOnTarget(const Vector3& point, float newDistance)
 {
 	target = point;
-	distance = glm::clamp(distance, minDistance, maxDistance);
+	distance = Mathf::Clamp(newDistance, minDistance, maxDistance);
 	UpdateOrbitPosition();
 }
 
-glm::mat4 SceneCameraController::GetViewMatrix() const
+Matrix4x4 SceneCameraController::GetViewMatrix() const
 {
-	return glm::lookAt(position, target, GetUp());
+	return Matrix4x4::LookAt(position, target, GetUp());
 }
 
 void SceneCameraController::Orbit(float deltaX, float deltaY)
@@ -44,20 +45,17 @@ void SceneCameraController::Orbit(float deltaX, float deltaY)
 	const float yawAmount = -deltaX * mouseSensitivity;
 	const float pitchAmount = deltaY * mouseSensitivity;
 
-	const glm::quat yawRotation = glm::angleAxis(glm::radians(yawAmount), GetUp());
-	orientation = glm::normalize(yawRotation * orientation);
-
-	const glm::vec3 right = GetRight();
-	const glm::quat pitchRotation = glm::angleAxis(glm::radians(pitchAmount), right);
-	orientation = glm::normalize(pitchRotation * orientation);
+	orientation = Quaternion::AngleAxis(yawAmount, Vector3::up) * orientation; // Yaw
+	orientation = orientation * Quaternion::AngleAxis(pitchAmount, Vector3::right); // Pitch
+	orientation = orientation.normalized();
 
 	UpdateOrbitPosition();
 }
 
 void SceneCameraController::Pan(float deltaX, float deltaY)
 {
-	glm::vec3 right	= GetRight();
-	glm::vec3 up	= GetUp();
+	Vector3 right	= GetRight();
+	Vector3 up	= GetUp();
 
 	const float speed = panSpeed * distance; // Pan speed scales with distance to target
 
@@ -70,7 +68,7 @@ void SceneCameraController::Pan(float deltaX, float deltaY)
 void SceneCameraController::Zoom(float deltaZoom)
 {
 	distance *= (1.0f + zoomSpeed * deltaZoom); // Zoom speed scales with distance to target
-	distance = glm::clamp(distance, minDistance, maxDistance);
+	distance = Mathf::Clamp(distance, minDistance, maxDistance);
 
 	UpdateOrbitPosition();
 }

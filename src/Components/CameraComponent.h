@@ -3,7 +3,7 @@
 #include "Component/Component.h"
 #include "Camera/Camera.h"
 
-#include <glm/glm.hpp>
+#include "Math/Matrix4x4.h"
 
 class CameraComponent : public Component
 {
@@ -15,11 +15,11 @@ public:
 	virtual void PreUpdate(float dt) override;
 	virtual void Update(float dt) override;
 	virtual void PostUpdate(float dt) override;
-	virtual void Render(const glm::mat4& view, const glm::mat4& projection) override;
+	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection) override;
 	virtual void Destroy() override;
 
     void SetAspectRatio(float a) { camera.SetAspectRatio(a); }
 
-    glm::mat4 GetProjectionMatrix() const { return camera.GetProjectionMatrix(); }
-    glm::mat4 GetViewMatrix() const; // Gets the world matrix
+    Matrix4x4 GetProjectionMatrix() const { return camera.GetProjectionMatrix(); }
+    Matrix4x4 GetViewMatrix() const; // Gets the world matrix
 };

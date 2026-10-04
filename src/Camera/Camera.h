@@ -1,5 +1,5 @@
 #pragma once
-#include <glm/glm.hpp>
+#include "Math/Matrix4x4.h"
 
 // In a future will be the base form the Camera GameObject
 class Camera
@@ -24,10 +24,10 @@ public:
 	float GetOrthographicSize() const			{ return orthographicSize; }
 	float GetAspectRatio() const				{ return aspectRatio; }
 
-	const glm::mat4& GetProjectionMatrix() const; // Returns the projection matrix and rebuilds it if necessary
+	const Matrix4x4 GetProjectionMatrix() const; // Returns the projection matrix and rebuilds it if necessary
 
 	// Returns the view matrix from a given transform matrix, used to positioning & orientate the camera 
-	static glm::mat4 ViewFromTransform(const glm::mat4& transform); // Will be used when the camera GameObject is created
+	static Matrix4x4 ViewFromTransform(const Matrix4x4 transform); // Will be used when the camera GameObject is created
 
 private:
 	void RebuildProjection() const;
@@ -45,6 +45,6 @@ private:
 	float aspectRatio = 1.0f;
 
 	// This two variables are mutable because GetProjectionMatrix (especially) is const
-	mutable glm::mat4 projectionMatrix = glm::mat4(1.0f);	// Projection matrix, to transform 3D objects to a 2D image (screen)
+	mutable Matrix4x4 projectionMatrix = Matrix4x4::identity;	// Projection matrix, to transform 3D objects to a 2D image (screen)
 	mutable bool projectionDirty = true;	// Flag to indicate if the projection matrix needs to be rebuilt
 };

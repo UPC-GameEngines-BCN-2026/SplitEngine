@@ -42,7 +42,7 @@ void Scene::PostUpdate(float dt)
 	DestroyQueue();
 }
 
-void Scene::Render(const glm::mat4& view, const glm::mat4& projection)
+void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection)
 {
 	for (auto& o : gameObjects) if (o.second->IsActive()) o.second->Render(view, projection);
 }

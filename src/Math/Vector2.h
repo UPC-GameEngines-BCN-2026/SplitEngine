@@ -2,7 +2,7 @@
 #include <iostream>
 #include <cmath>
 
-class Vector2 
+class Vector2
 {
 public:
     // Constructors
@@ -17,31 +17,30 @@ public:
     static const Vector2 up;
     static const Vector2 down;
 
-    // Getters
-    float getX() const;
-    float getY() const;
-    float getZ() const;
-
-    // Setters
-    void setX(float x);
-    void setY(float y);
-    void setZ(float z);
-
     // Methods
-    static float Distance(Vector2 a, Vector2 b);
+    static float Distance(const Vector2& a, const Vector2& b);   // Euclidean distance
+    static float Dot(const Vector2& a, const Vector2& b);
     static float Lerp(float initialValue, float finalValue, float interpolation);
+    static Vector2 Lerp(const Vector2& a, const Vector2& b, float t);
 
     // Vector operations
-    float magnitude() const;
-    float LengthSquared() const;
+    float magnitude() const;        // Use when the real length is needed
+    float LengthSquared() const;    // Use to compare lengths (faster)
     Vector2 normalized() const;
+
     Vector2 operator+(const Vector2& other) const;
     Vector2 operator-(const Vector2& other) const;
     Vector2 operator-() const;
     Vector2 operator*(float scalar) const;
     Vector2 operator/(float scalar) const;
+
+    Vector2& operator+=(const Vector2& other);
+    Vector2& operator-=(const Vector2& other);
+    Vector2& operator*=(const Vector2& other);
+    Vector2& operator+=(float scalar);
+    Vector2& operator-=(float scalar);
     Vector2& operator*=(float scalar);
-    Vector2& operator=(const Vector2& other);
+    Vector2& operator/=(float scalar);
 
     bool operator==(const Vector2& other) const;
     bool operator!=(const Vector2& other) const;
@@ -55,7 +54,8 @@ public:
     // Output stream operator
     friend std::ostream& operator<<(std::ostream& os, const Vector2& vec);
 
-private:
     float x;
     float y;
 };
+
+Vector2 operator*(float scalar, const Vector2& v);

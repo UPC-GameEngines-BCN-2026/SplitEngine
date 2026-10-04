@@ -1,12 +1,13 @@
 #pragma once
 #include "Camera.h"
 
-#include <glm/glm.hpp>
-#include <glm/gtc/quaternion.hpp>
+#include <Math/Vector3.h>
+#include <Math/Quaternion.h>
+#include "Math/Matrix4x4.h"
 
 struct CameraInput
 {
-	glm::vec2 mouseDelta{ 0.0f, 0.0f };
+	Vector2 mouseDelta{ 0.0f, 0.0f };
 	float wheel = 0.0f;
 	bool orbit = false;
 	bool pan = false;
@@ -20,20 +21,20 @@ public:
 	void Update(const CameraInput& input,float deltaTime);
 	void SetViewportSize(float width, float height); // Updates aspect ratio of the camera based on the viewport size
 
-	void FocusOnTarget(const glm::vec3& point, float distance); // Focuses the camera on the target point (For the future, key F will be used)
+	void FocusOnTarget(const Vector3& point, float distance); // Focuses the camera on the target point (For the future, key F will be used)
 
 	Camera& GetCamera() { return camera; }
 	const Camera& GetCamera() const { return camera; }
 
-	glm::mat4 GetViewMatrix() const;	// Returns the view matrix based on the camera's position and orientation
-	const glm::mat4 GetProjectionMatrix() const { return camera.GetProjectionMatrix(); }	// Returns the projection matrix from the camera
+	Matrix4x4 GetViewMatrix() const;
+	Matrix4x4 GetProjectionMatrix() const { return camera.GetProjectionMatrix(); }
 
-	glm::vec3 GetPosition() const { return position; }
+	Vector3 GetPosition() const { return position; }
 
 	// Used to get the camera's forward, right, and up vectors based on its orientation
-	glm::vec3 GetForward() const	{ return orientation * glm::vec3(0.0f, 0.0f, 1.0f); }
-	glm::vec3 GetRight() const		{ return orientation * glm::vec3(1.0f, 0.0f, 0.0f); }
-	glm::vec3 GetUp() const			{ return orientation * glm::vec3(0.0f, 1.0f, 0.0f); }
+	Vector3 GetForward() const	{ return orientation * Vector3::forward; }
+	Vector3 GetRight() const	{ return orientation * Vector3::right; }
+	Vector3 GetUp() const		{ return orientation * Vector3::up; }
 
 private:
 	void Orbit(float deltaX, float deltaY);
@@ -45,11 +46,11 @@ private:
 private:
 	Camera camera;
 
-	glm::vec3 position	= glm::vec3(0.0f, 0.0f, -5.0f); // Camera position in world space
-	glm::vec3 target	= glm::vec3(0.0f, 0.0f, 0.0f);	// Point the camera is looking at
-	glm::vec3 up		= glm::vec3(0.0f, 1.0f, 0.0f);	// Up direction for the camera
+	Vector3 position = Vector3(0.0f, 0.0f, -5.0f); // Camera position in world space
+	Vector3 target	 = Vector3(0.0f, 0.0f, 0.0f);	// Point the camera is looking at
+	Vector3 up		 = Vector3(0.0f, 1.0f, 0.0f);	// Up direction for the camera
 
-	glm::quat orientation{ 1.0f, 0.0f, 0.0f, 0.0f }; // Camera orientation as a quaternion (sustitutes yaw and pitch so there are no limits while rotating)
+	Quaternion orientation = Quaternion::identity; // Camera orientation as a quaternion (sustitutes yaw and pitch so there are no limits while rotating)
 
 	float distance	= 5.0f;		// Distance from the camera to the target point
 

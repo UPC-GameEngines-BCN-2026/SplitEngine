@@ -1,6 +1,5 @@
 #include "Renderer.h"
 #include "GameObject/GameObject.h"
-#include <glm/gtc/type_ptr.hpp>
 
 Renderer::Renderer() {
 
@@ -33,7 +32,7 @@ void Renderer::PostUpdate(float dt)
 
 }
 
-void Renderer::Render(const glm::mat4& view, const glm::mat4& projection) 
+void Renderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 {
 	if (VAO == 0 || shaderProgram == 0) return;
 
@@ -43,7 +42,7 @@ void Renderer::Render(const glm::mat4& view, const glm::mat4& projection)
 	modelViewProj = projection * view * GetGameObject()->transform.GetWorldMatrix();
 
 	glUseProgram(shaderProgram);
-	glUniformMatrix4fv(modelViewProjLocation, 1, GL_FALSE, glm::value_ptr(modelViewProj));
+	glUniformMatrix4fv(modelViewProjLocation, 1, GL_FALSE, modelViewProj.data());
 	glUniform1f(isOutlineLocation, 0.0f);
 	glUniform1f(brightnessLocation, 1.0f);
 

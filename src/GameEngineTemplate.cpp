@@ -6,11 +6,6 @@
 #include <glad/glad.h>
 #include <SDL3/SDL.h>
 
-// GLM
-#include <glm/glm.hpp>
-#include <glm/gtc/matrix_transform.hpp>
-#include <glm/gtc/type_ptr.hpp>
-
 // ImGui
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
@@ -26,8 +21,8 @@
 #include <Windows/WindowsManagerSystem.h>
 #include "Windows/Config.h"
 
-#include "Vectors/Vector2.h"
-#include "Vectors/Vector3.h"
+#include "Math/Vector2.h"
+#include "Math/Vector3.h"
 
 #include "Utility/Timer.h"
 #include "Utility/PerfTimer.h"
@@ -236,8 +231,6 @@ int main()
     SceneManager::GetActiveScene()->Start();
 
     GameWindow* gameWindow = static_cast<GameWindow*>(windowsManager->GetWindowByName("Game"));
-
-    const ImVec2 menuBarButtonsSize = { 50,20 };
 
     bool shouldRefreshSceneWindow = false;
     bool isRunning = true;

@@ -1,7 +1,7 @@
 #include "Camera.h"
 #include "PrintLog/Log.h"
 
-#include <glm/gtc/matrix_transform.hpp>
+#include <Math/Mathf.h>
 
 void Camera::SetProjectionType(ProjectionType type)
 {
@@ -11,20 +11,20 @@ void Camera::SetProjectionType(ProjectionType type)
 
 void Camera::SetFieldOfView(float fov)
 {
-	fieldOfView = glm::clamp(fov, 1.0f, 179.0f); // Clamp to avoid extreme FOV values
+	fieldOfView = Mathf::Clamp(fov, 1.0f, 179.0f); // Clamp to avoid extreme FOV values
 	projectionDirty = true;
 }
 
 void Camera::SetClipPlanes(float nPlane, float fPlane)
 {
-	nearPlane = glm::max(nPlane, 0.01f); // Ensure near plane is positive
-	farPlane = glm::max(fPlane, nearPlane + 0.01f); // Ensure far plane is greater than near plane
+	nearPlane = std::max(nPlane, 0.01f); // Ensure near plane is positive
+	farPlane  = std::max(fPlane, nearPlane + 0.01f); // Ensure far plane is greater than near plane
 	projectionDirty = true;
 }
 
 void Camera::SetOrthographicSize(float halfHeight)
 {
-	orthographicSize = glm::max(halfHeight, 0.01f); // Ensure orthographic size is positive
+	orthographicSize = std::max(halfHeight, 0.01f); // Ensure orthographic size is positive
 	projectionDirty = true;
 }
 
@@ -40,7 +40,7 @@ void Camera::SetAspectRatio(float aspect)
 	projectionDirty = true;
 }
 
-const glm::mat4& Camera::GetProjectionMatrix() const
+const Matrix4x4 Camera::GetProjectionMatrix() const
 {
 	if (projectionDirty)
 	{
@@ -50,18 +50,18 @@ const glm::mat4& Camera::GetProjectionMatrix() const
 	return projectionMatrix;
 }
 
-glm::mat4 Camera::ViewFromTransform(const glm::mat4& transform) { return glm::inverse(transform); }
+Matrix4x4 Camera::ViewFromTransform(const Matrix4x4 transform) { return transform.Inverse(); }
 
 void Camera::RebuildProjection() const
 {
 	if (projectionType == ProjectionType::Perspective)
 	{
-		projectionMatrix = glm::perspective(glm::radians(fieldOfView), aspectRatio, nearPlane, farPlane);
+		// Matrix4x4::Perspective ya recibe grados: sin radians()
+		projectionMatrix = Matrix4x4::Perspective(fieldOfView, aspectRatio, nearPlane, farPlane);
 	}
-
 	else
 	{
 		const float halfWidth = orthographicSize * aspectRatio;
-		projectionMatrix = glm::ortho(-halfWidth, halfWidth, -orthographicSize, orthographicSize, nearPlane, farPlane);
+		projectionMatrix = Matrix4x4::Ortho(-halfWidth, halfWidth, -orthographicSize, orthographicSize, nearPlane, farPlane);
 	}
 }

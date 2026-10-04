@@ -3,6 +3,7 @@
 #include <memory>
 #include <string>
 #include <cstdint>
+
 #include "Interfaces/IGameLoop.h"
 
 class GameObject;
@@ -30,7 +31,7 @@ public:
 	virtual void PreUpdate(float dt) override = 0;
 	virtual void Update(float dt) override = 0;
 	virtual void PostUpdate(float dt) override = 0;
-	virtual void Render(const glm::mat4& view, const glm::mat4& projection) override = 0;
+	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection) override = 0;
 	virtual void Destroy() override = 0;
 
 	virtual void Enable() override { active = true; }

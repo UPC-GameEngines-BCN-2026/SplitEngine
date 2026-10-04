@@ -1,6 +1,5 @@
 #include "SpriteRenderer.h"
 #include <PrintLog/Log.h>
-#include <Vectors/Vector2.h>
 
 #include <glad/glad.h>
 
@@ -31,7 +30,7 @@ void SpriteRenderer::PostUpdate(float dt)
 {
 }
 
-void SpriteRenderer::Render(const glm::mat4& view, const glm::mat4& projection)
+void SpriteRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 {
 }
 

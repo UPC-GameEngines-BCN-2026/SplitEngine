@@ -8,6 +8,7 @@
 #include <glm/glm.hpp>
 #include <SDL3/SDL.h>
 #include <FrameBufferObject.h>
+#include "Math/Matrix4x4.h"
 
 //struct FrameBufferObject
 //{
@@ -26,17 +27,17 @@ public:
 	void BeginRender();
 	void EndRender();
 
-	const glm::mat4& GetView() const { return viewMatrix; }
-	const glm::mat4& GetProjection() const { return projectionMatrix; }
+	const Matrix4x4& GetView() const { return viewMatrix; }
+	const Matrix4x4& GetProjection() const { return projectionMatrix; }
 
 private:
 	//void CreateFBO(int width, int height);
 
 	FrameBufferObject fbo;
 
-	glm::mat4 viewMatrix		= { 1.0f };
-	glm::mat4 projectionMatrix	= { 1.0f };
-	glm::mat4 modelMatrix		= { 1.0f };
+	Matrix4x4 viewMatrix		= Matrix4x4::identity;
+	Matrix4x4 projectionMatrix	= Matrix4x4::identity;
+	Matrix4x4 modelMatrix		= Matrix4x4::identity;
 
 	ImVec2 sceneWindowSize = { 1920, 1080 };
 	bool shouldRefresh = false;

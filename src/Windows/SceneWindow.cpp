@@ -43,7 +43,7 @@ void SceneWindow::DrawWindow()
             ImGuiIO& io = ImGui::GetIO();
 
             CameraInput input;
-            input.mouseDelta = glm::vec2(io.MouseDelta.x, io.MouseDelta.y);
+            input.mouseDelta = Vector2(io.MouseDelta.x, io.MouseDelta.y);
             input.wheel = io.MouseWheel;
             input.orbit = io.KeyAlt && ImGui::IsMouseDown(ImGuiMouseButton_Left);
             input.pan = ImGui::IsMouseDown(ImGuiMouseButton_Middle);
@@ -64,7 +64,7 @@ void SceneWindow::DrawWindow()
 
         ImGuizmo::SetRect(cursorScreenPos.x, cursorScreenPos.y, newSceneWindowSize.x, newSceneWindowSize.y);
         ImGuizmo::SetDrawlist();
-        ImGuizmo::Manipulate(glm::value_ptr(viewMatrix), glm::value_ptr(projectionMatrix), ImGuizmo::TRANSLATE, ImGuizmo::WORLD, glm::value_ptr(modelMatrix));
+        ImGuizmo::Manipulate(viewMatrix.data(), projectionMatrix.data(), ImGuizmo::TRANSLATE, ImGuizmo::WORLD, modelMatrix.data());
 
         glEnable(GL_DEPTH_TEST);
     }

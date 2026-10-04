@@ -1,16 +1,63 @@
-﻿#include "Transform.h"
+#include "Transform.h"
+#include <Math/Quaternion.h>
+#include <Math/Matrix4x4.h>
 
-glm::mat4 Transform::GetLocalMatrix() const
+Quaternion Transform::GetRotation() const
 {
-    glm::mat4 Tranlate  = glm::translate(glm::mat4(1.0f), position);
-    glm::mat4 Rotate    = glm::mat4_cast(glm::quat(glm::radians(rotation)));
-    glm::mat4 Scale     = glm::scale(glm::mat4(1.0f), scale);
-
-    return Tranlate * Rotate * Scale;
+    return Quaternion::Euler(rotation);
 }
 
-glm::mat4 Transform::GetWorldMatrix() const
+void Transform::SetRotation(const Quaternion& q)
 {
-    glm::mat4 local = GetLocalMatrix();
+    rotation = q.normalized().EulerAngles();
+}
+
+Matrix4x4 Transform::GetLocalMatrix() const
+{
+    return Matrix4x4::TRS(position, GetRotation(), scale);
+}
+
+Matrix4x4 Transform::GetWorldMatrix() const
+{
+    Matrix4x4 local = GetLocalMatrix();
     return parent ? parent->GetWorldMatrix() * local : local;
+}
+
+Vector3 Transform::GetWorldPosition() const
+{
+    return GetWorldMatrix().GetPosition();
+}
+
+Vector3 Transform::Forward() const
+{
+    return GetWorldMatrix().GetColumn3(2).normalized();
+}
+
+Vector3 Transform::Right() const
+{
+    return GetWorldMatrix().GetColumn3(0).normalized();
+}
+
+Vector3 Transform::Up() const
+{
+    return GetWorldMatrix().GetColumn3(1).normalized();
+}
+
+void Transform::Translate(const Vector3& delta)
+{
+    position += GetRotation() * delta;
+}
+
+void Transform::Rotate(const Vector3& axis, float degrees)
+{
+    // Rotation around a local axis
+    SetRotation(GetRotation() * Quaternion::AngleAxis(degrees, axis));
+}
+
+// Ignores the parent's rotation
+void Transform::LookAt(const Vector3& worldTarget, const Vector3& up)
+{
+    Vector3 dir = worldTarget - GetWorldPosition();
+    if (dir.LengthSquared() <= 0.0f) return;
+    SetRotation(Quaternion::LookRotation(dir, up));
 }
