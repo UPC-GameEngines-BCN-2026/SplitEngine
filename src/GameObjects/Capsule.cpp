@@ -24,7 +24,7 @@ void Capsule::CreateCapsule(GLuint _shaderProgram, float _h, float _r, std::vect
     GLfloat stackStep = PI / stackCount;
     GLfloat sectorAngle, stackAngle;
 
-    float offset = h / 2;
+    float offset = (h-r) / 2;
 
     //first vertex
     verticesList.push_back(0.0f);

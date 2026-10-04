@@ -13,15 +13,10 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <glad/glad.h>
 
-enum OPERATION {
-    TRANSLATE,
-    ROTATE,
-    SCALE,
-};
-
 SceneWindow::SceneWindow()
 {
 	this->name = "Scene";
+    gizmoType = ImGuizmo::OPERATION::TRANSLATE;
 }
 
 void SceneWindow::DrawWindow()
@@ -69,7 +64,6 @@ void SceneWindow::DrawWindow()
         glDisable(GL_DEPTH_TEST);
 
         ImGuizmo::SetRect(cursorScreenPos.x, cursorScreenPos.y, newSceneWindowSize.x, newSceneWindowSize.y);
-        gizmoType = ImGuizmo::OPERATION::ROTATE;
         ImGuizmo::SetDrawlist();
 
         if (currentObject != NULL) {
@@ -122,6 +116,7 @@ void SceneWindow::DrawWindow()
 
     ImGui::End();
 }
+
 
 void SceneWindow::BeginRender()
 {

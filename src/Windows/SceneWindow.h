@@ -19,6 +19,13 @@
 //	GLuint RBO_DEPTH_STENCIL_ID = 0;
 //};  
 
+
+enum OPERATION {
+	TRANSLATE,
+	ROTATE,
+	SCALE,
+};
+
 class SceneWindow : public WindowsManager
 {
 public:
@@ -44,11 +51,11 @@ private:
 	ImVec2 sceneWindowSize = { 1920, 1080 };
 	bool shouldRefresh = false;
 
-	int gizmoType = -1;
 	Vector3 rot;
 
 public:
 	SceneCameraController sceneCamera;
 
 	std::shared_ptr<GameObject> currentObject;
+	int gizmoType = -1;
 };

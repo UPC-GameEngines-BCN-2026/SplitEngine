@@ -10,7 +10,7 @@ class Cilynder : public GameObject
 public:
 	Cilynder();
 
-	void CreateCilynder(GLuint _shaderProgram, int _sectorCount = 16, float _rT = 1.0f, float _rB = 1.0f, float _h = 2.0f, std::vector<float> _c = {1.0f,1.0f,1.0f});
+	void CreateCilynder(GLuint _shaderProgram, int _sectorCount = 16, float _rT = 0.5f, float _rB = 0.5f, float _h = 1.0f, std::vector<float> _c = {1.0f,1.0f,1.0f});
 
 private:
 	int sectorCount; //sectors
