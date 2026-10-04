@@ -18,6 +18,8 @@ public:
 	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection) override;
 	virtual void Destroy() override;
 
+	void DrawInspectorFields() override;
+
     void SetAspectRatio(float a) { camera.SetAspectRatio(a); }
 
     Matrix4x4 GetProjectionMatrix() const { return camera.GetProjectionMatrix(); }

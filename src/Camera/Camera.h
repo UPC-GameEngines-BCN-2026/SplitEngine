@@ -18,7 +18,7 @@ public:
 	void SetAspectRatio(float aspect);
 
 	ProjectionType GetProjectionType() const	{ return projectionType; }
-	float getFieldOfView() const				{ return fieldOfView; }
+	float GetFieldOfView() const				{ return fieldOfView; }
 	float GetNearPlane() const					{ return nearPlane; }
 	float GetFarPlane() const					{ return farPlane; }
 	float GetOrthographicSize() const			{ return orthographicSize; }

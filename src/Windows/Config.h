@@ -12,4 +12,5 @@ public:
 	inline static float dt;
 	inline static int currentFPS;
 	inline static GLuint shaderProgram;
+	inline static GLuint spriteShaderProgram;
 };

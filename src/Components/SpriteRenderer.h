@@ -22,6 +22,10 @@ public:
 	virtual void Disable() override { active = false; }
 	virtual void Destroy() override;
 
+	void DrawInspectorFields() override;
+	void BindVAO();
+	void CacheUniforms();
+
 public:
 	enum class Space { World, Screen };
 	Space space = Space::Screen;
@@ -32,9 +36,38 @@ public:
 	Color color = Color::white;
 	int sortingOrder = 0;
 
-
 	bool flipH = false;
 	bool flipV = false;
+
+	GLuint shaderProgram = 0;
+
+private:
+	GLuint VAO = 0;
+	GLuint VBO = 0;
+	GLuint EBO = 0;
+	unsigned int NUM_INDICES = 0;
+
+	GLint modelViewProjLocation = -1;
+	GLint colorLocation = -1;
+	GLint textureLocation = -1;
+	GLint uvRectLocation = -1;
+	GLint flipLocation = -1;
+
+	GLint screenModeLocation = -1;
+	GLint screenPosLocation = -1;
+	GLint screenSizeLocation = -1;
+	GLint viewportSizeLocation = -1;
+
+	Matrix4x4 modelViewProj = Matrix4x4::identity;
+
+	// pos (x, y, z) + uv (u, v)
+	static constexpr float quadVertices[] = {
+		-0.5f, -0.5f, 0.0f,  0.0f, 0.0f,
+		 0.5f, -0.5f, 0.0f,  1.0f, 0.0f,
+		 0.5f,  0.5f, 0.0f,  1.0f, 1.0f,
+		-0.5f,  0.5f, 0.0f,  0.0f, 1.0f,
+	};
+	static constexpr unsigned int quadIndices[] = { 0, 1, 2, 2, 3, 0 };
 
 private:
 
