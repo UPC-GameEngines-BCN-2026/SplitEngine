@@ -32,6 +32,8 @@ public:
 	virtual void PostUpdate(float dt) override = 0;
 	virtual void Render(const glm::mat4& view, const glm::mat4& projection) override = 0;
 	virtual void Destroy() override = 0;
+	//virtual std::string GetComponentTypeName() { return "Component"; } // make abstract later to force override
+	virtual void DrawInspectorFields() {} // make abstract later to force override
 
 	virtual void Enable() override { active = true; }
 	virtual void Disable() override { active = false; }
@@ -45,12 +47,11 @@ public:
 	uint64_t GetId() const { return id; }
 	TypeId GetType() const { return typeId; }
 
+	bool active = true;
+
 protected:
 	uint64_t id = 0;
 	std::weak_ptr<GameObject> gameObject;
-	bool active = true;
-
-private:
 	friend class GameObject;	// GameObject sets the typeId when adding a component
 	TypeId typeId = nullptr;
 };

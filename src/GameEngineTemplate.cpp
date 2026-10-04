@@ -31,6 +31,7 @@
 
 #include "Utility/Timer.h"
 #include "Utility/PerfTimer.h"
+#include "Utility/SelectionManager.h"
 
 #include "Components/CameraComponent.h"
 #include "Camera/SceneCameraContoller.h"
@@ -193,20 +194,22 @@ int main()
     // Creation of the GameObject Main Camera 
     auto cameraGO = std::make_shared<GameObject>();
     cameraGO->SetName("MainCamera");
-    cameraGO->transform.position = {0.0f, 2.0f, 10.0f};
+    cameraGO->transform->position = {0.0f, 2.0f, 10.0f};
     cameraGO->AddComponent<CameraComponent>();
     SceneManager::GetActiveScene()->AddGameObject(cameraGO);
 
     // For testing SpriteRenderer
     auto square = std::make_shared<GameObject>();
     square->SetName("Square");
-    square->transform.position = {-500.0f, 8.0f, 0.0f};
+    square->transform->position = {-500.0f, 8.0f, 0.0f};
     square->AddComponent<SpriteRenderer>();
     SceneManager::GetActiveScene()->AddGameObject(square);
 
     // All the creation of the GameObjects must be before this two functions
     SceneManager::GetActiveScene()->Init();
     SceneManager::GetActiveScene()->Start();
+
+    for (auto& go : SceneManager::GetActiveScene()->GetGameObjects()) SelectionManager::Get().Select(go.second);
 
     GameWindow* gameWindow = static_cast<GameWindow*>(windowsManager->GetWindowByName("Game"));
 

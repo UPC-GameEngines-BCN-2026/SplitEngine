@@ -4,6 +4,10 @@
 
 #include <glad/glad.h>
 
+#include "Component/ComponentRegistry.h"
+
+REGISTER_COMPONENT_WITH_NAME(SpriteRenderer, Sprite Renderer);
+
 SpriteRenderer::SpriteRenderer()
 {
 

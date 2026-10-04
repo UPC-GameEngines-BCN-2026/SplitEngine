@@ -1,6 +1,9 @@
 #include "Renderer.h"
 #include "GameObject/GameObject.h"
 #include <glm/gtc/type_ptr.hpp>
+#include "Component/ComponentRegistry.h"
+
+REGISTER_COMPONENT(Renderer);
 
 Renderer::Renderer() {
 
@@ -40,7 +43,7 @@ void Renderer::Render(const glm::mat4& view, const glm::mat4& projection)
 	CacheUniforms();
 
 	// Transforms local space to world
-	modelViewProj = projection * view * GetGameObject()->transform.GetWorldMatrix();
+	modelViewProj = projection * view * GetGameObject()->transform->GetWorldMatrix();
 
 	glUseProgram(shaderProgram);
 	glUniformMatrix4fv(modelViewProjLocation, 1, GL_FALSE, glm::value_ptr(modelViewProj));
