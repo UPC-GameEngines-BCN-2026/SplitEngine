@@ -63,61 +63,48 @@ void SceneWindow::DrawWindow()
 
         ImGui::Image(fbo.RENDER_TO_TEXTURE_ID, newSceneWindowSize, ImVec2(0, 1), ImVec2(1, 0));
 
-        if (SelectionManager::Get().GetSelection().size() > 0);
+        const auto& selection = SelectionManager::Get().GetSelection();
+
+        if (!selection.empty())
         {
             glDisable(GL_DEPTH_TEST);
 
             ImGuizmo::SetRect(cursorScreenPos.x, cursorScreenPos.y, newSceneWindowSize.x, newSceneWindowSize.y);
             ImGuizmo::SetDrawlist();
 
-            glm::mat4 currentObjectMat(0);
+            Matrix4x4 gizmoMat;
+            if (selection.size() == 1)
+            {
+				// TODO: If has parent, the gizmo will have to work with GetWorldMatrix() instead of GetLocalMatrix()
+                gizmoMat = selection[0]->transform->GetLocalMatrix();
+            }
+            else
+            {
+                Vector3 center = Vector3::zero;
+                for (const auto& obj : selection)
+                    center += obj->transform->position;
 
-            for (int i = 0; i < SelectionManager::Get().GetSelection().size(); ++i) {
-                currentObjectMat += SelectionManager::Get().GetSelection()[i]->transform->GetLocalMatrix();
+                gizmoMat = Matrix4x4::Translate(center / static_cast<float>(selection.size()));
             }
 
-            ImGuizmo::Manipulate(glm::value_ptr(viewMatrix), glm::value_ptr(projectionMatrix), (ImGuizmo::OPERATION)gizmoType, (ImGuizmo::MODE)mode, glm::value_ptr(currentObjectMat));
+            const Matrix4x4 before = gizmoMat;
 
-            if (ImGuizmo::IsUsing()) {
-                for (int i = 0; i < SelectionManager::Get().GetSelection().size(); ++i) {
-                    glm::vec3 rotation, scale;
+            ImGuizmo::Manipulate(viewMatrix.data(), projectionMatrix.data(), (ImGuizmo::OPERATION)gizmoType, (ImGuizmo::MODE)mode, gizmoMat.data());
 
-                    //translation
-                    SelectionManager::Get().GetSelection()[i]->transform->position = glm::vec3(currentObjectMat[3]);
+            if (ImGuizmo::IsUsing())
+            {
+                const Matrix4x4 delta = gizmoMat * before.Inverse();
 
-                    //scale
-                    scale.x = glm::length(glm::vec3(currentObjectMat[0]));
-                    scale.y = glm::length(glm::vec3(currentObjectMat[1]));
-                    scale.z = glm::length(glm::vec3(currentObjectMat[2]));
-                    SelectionManager::Get().GetSelection()[i]->transform->scale = scale;
+                for (const auto& obj : selection)
+                {
+                    Vector3 position, scale;
+                    Quaternion rotation;
+                    (delta * obj->transform->GetLocalMatrix()).Decompose(position, rotation, scale);
 
-                    //rotation
-                    const glm::vec3 left = glm::normalize(glm::vec3(currentObjectMat[0])); // Normalized left axis
-                    const glm::vec3 up = glm::normalize(glm::vec3(currentObjectMat[1])); // Normalized up axis
-                    const glm::vec3 forward = glm::normalize(glm::vec3(currentObjectMat[2])); // Normalized forward axis
-
-                    // Obtain the "unscaled" transform matrix
-                    glm::mat4 m(0.0f);
-                    m[0][0] = left.x;
-                    m[0][1] = left.y;
-                    m[0][2] = left.z;
-
-                    m[1][0] = up.x;
-                    m[1][1] = up.y;
-                    m[1][2] = up.z;
-
-                    m[2][0] = forward.x;
-                    m[2][1] = forward.y;
-                    m[2][2] = forward.z;
-
-                    glm::vec3 rot;
-                    rot.x = atan2f(m[1][2], m[2][2]);
-                    rot.y = atan2f(-m[0][2], sqrtf(m[1][2] * m[1][2] + m[2][2] * m[2][2]));
-                    rot.z = atan2f(m[0][1], m[0][0]);
-                    rot = glm::degrees(rot); // Convert to degrees
-                    SelectionManager::Get().GetSelection()[i]->transform->rotation = rot;
+                    obj->transform->position = position;
+                    obj->transform->scale = scale;
+                    obj->transform->SetRotation(rotation);
                 }
-               
             }
         }
         glEnable(GL_DEPTH_TEST);

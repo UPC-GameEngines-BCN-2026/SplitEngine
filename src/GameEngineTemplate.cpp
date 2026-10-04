@@ -69,7 +69,7 @@ WindowsManagerSystem* windowsManager;
 //std::shared_ptr<GameObjectManager> gameObjectManager = std::make_shared<GameObjectManager>();
     
 int main()
- { 
+{ 
     // Window Resolution
     const int SCREEN_WIDTH = 1920;
     const int SCREEN_HEIGHT = 1080;

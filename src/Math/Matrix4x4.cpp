@@ -183,3 +183,21 @@ Matrix4x4 Matrix4x4::Inverse() const
 
     return result;
 }
+
+void Matrix4x4::Decompose(Vector3& position, Quaternion& rotation, Vector3& scale) const
+{
+    position = GetPosition();
+
+    Vector3 c0 = GetColumn3(0);
+    Vector3 c1 = GetColumn3(1);
+    Vector3 c2 = GetColumn3(2);
+
+    scale = Vector3(c0.magnitude(), c1.magnitude(), c2.magnitude());
+
+    // Remove the scale so the axes are pure rotation
+    if (scale.x > 0.0f) c0 = c0 / scale.x;
+    if (scale.y > 0.0f) c1 = c1 / scale.y;
+    if (scale.z > 0.0f) c2 = c2 / scale.z;
+
+    rotation = Quaternion::FromAxes(c0, c1, c2);
+}

@@ -67,11 +67,15 @@ Quaternion Quaternion::Slerp(Quaternion a, Quaternion b, float t)
 
 Quaternion Quaternion::LookRotation(const Vector3& forward, const Vector3& up)
 {
+    // Forward
     Vector3 f = forward.normalized();
     if (f == Vector3::zero) return identity;
 
+    // Right
     Vector3 r = Vector3::Cross(up, f).normalized();
     if (r == Vector3::zero) { r = Vector3::Cross(Vector3::right, f).normalized(); }
+
+    // Up
     Vector3 u = Vector3::Cross(f, r);
 
     // Rotation matrix with columns r, u, f -> quaternion
@@ -101,6 +105,33 @@ Quaternion Quaternion::LookRotation(const Vector3& forward, const Vector3& up)
     
     else 
     {
+        float s = std::sqrt(1.0f + m22 - m00 - m11) * 2.0f;
+        q = Quaternion((m02 + m20) / s, (m12 + m21) / s, 0.25f * s, (m10 - m01) / s);
+    }
+    return q.normalized();
+}
+
+Quaternion Quaternion::FromAxes(const Vector3& r, const Vector3& u, const Vector3& f)
+{
+    float m00 = r.x, m01 = u.x, m02 = f.x;
+    float m10 = r.y, m11 = u.y, m12 = f.y;
+    float m20 = r.z, m21 = u.z, m22 = f.z;
+
+    float trace = m00 + m11 + m22;
+    Quaternion q;
+    if (trace > 0.0f) {
+        float s = std::sqrt(trace + 1.0f) * 2.0f;
+        q = Quaternion((m21 - m12) / s, (m02 - m20) / s, (m10 - m01) / s, 0.25f * s);
+    }
+    else if (m00 > m11 && m00 > m22) {
+        float s = std::sqrt(1.0f + m00 - m11 - m22) * 2.0f;
+        q = Quaternion(0.25f * s, (m01 + m10) / s, (m02 + m20) / s, (m21 - m12) / s);
+    }
+    else if (m11 > m22) {
+        float s = std::sqrt(1.0f + m11 - m00 - m22) * 2.0f;
+        q = Quaternion((m01 + m10) / s, 0.25f * s, (m12 + m21) / s, (m02 - m20) / s);
+    }
+    else {
         float s = std::sqrt(1.0f + m22 - m00 - m11) * 2.0f;
         q = Quaternion((m02 + m20) / s, (m12 + m21) / s, 0.25f * s, (m10 - m01) / s);
     }

@@ -14,6 +14,9 @@ void Transform::DrawInspectorFields()
 }
 
 Quaternion Transform::GetRotation() const
+{
+    return Quaternion::Euler(rotation);
+}
 
 void Transform::SetRotation(const Quaternion& q)
 {

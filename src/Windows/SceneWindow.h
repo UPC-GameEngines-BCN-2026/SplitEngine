@@ -11,7 +11,7 @@
 #include <SDL3/SDL.h>
 #include <FrameBufferObject.h>
 #include "Math/Matrix4x4.h"
-#include "Vectors/Vector3.h"
+#include "Math/Vector3.h"
 
 
 //struct FrameBufferObject

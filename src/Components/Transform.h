@@ -33,7 +33,7 @@ public:
 	void PreUpdate(float dt) override {}
 	void Update(float dt) override {}
 	void PostUpdate(float dt) override {}
-	void Render(const Matrix4x4 view, const Matrix4x4 projection) override {}
+	void Render(const Matrix4x4& view, const Matrix4x4& projection) override {}
 	void Destroy() override {}
 	void DrawInspectorFields() override;
 

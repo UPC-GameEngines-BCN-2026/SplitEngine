@@ -16,6 +16,9 @@ public:
     static Quaternion Euler(float x, float y, float z);
     static Quaternion Euler(const Vector3& degrees) { return Euler(degrees.x, degrees.y, degrees.z); }
     static Quaternion LookRotation(const Vector3& forward, const Vector3& up = Vector3::up);
+
+    // Builds a rotation from three orthonormal axes (the columns of a rotation matrix)
+    static Quaternion FromAxes(const Vector3& right, const Vector3& up, const Vector3& forward);
     static Quaternion Slerp(Quaternion a, Quaternion b, float t);
     static float Dot(const Quaternion& a, const Quaternion& b);
 

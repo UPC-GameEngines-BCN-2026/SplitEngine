@@ -7,7 +7,7 @@ class Matrix4x4
 public:
     float m[4][4];
 
-    Matrix4x4();    // identity
+    Matrix4x4();    // Identity
 
     static const Matrix4x4 identity;
 
@@ -21,6 +21,10 @@ public:
 
     Matrix4x4 operator*(const Matrix4x4& other) const;
     Matrix4x4 Inverse() const;
+
+    // Splits a TRS matrix into position, rotation and scale
+    void Decompose(Vector3& position, Quaternion& rotation, Vector3& scale) const;  // Inverse of TRS
+
     Vector3 MultiplyPoint(const Vector3& p) const;
     Vector3 MultiplyVector(const Vector3& v) const;
 

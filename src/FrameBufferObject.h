@@ -12,46 +12,43 @@ struct FrameBufferObject
 	GLuint RBO_DEPTH_STENCIL_ID = 0;
 };
 
-inline void CreateFBO(int width, int height, FrameBufferObject& fbo)
+void CreateFBO(int width, int height, FrameBufferObject& frameBufferObject)
 {
-    // Create frame buffer object if it didnt exist
-    if (fbo.FBO_ID == 0)
-    {
-        // Create FrameBuffer objects
-        glGenFramebuffers(1, &fbo.FBO_ID);
-        glBindFramebuffer(GL_FRAMEBUFFER, fbo.FBO_ID);
+	// Generate Frame buffer textures if not done earlier
+	if (frameBufferObject.FBO_ID == 0)
+	{
+		glGenFramebuffers(1, &frameBufferObject.FBO_ID);
+		glGenTextures(1, &frameBufferObject.RENDER_TO_TEXTURE_ID);
+		glGenRenderbuffers(1, &frameBufferObject.RBO_DEPTH_STENCIL_ID);
+	}
 
-        glGenTextures(1, &fbo.RENDER_TO_TEXTURE_ID);
-        glBindTexture(GL_TEXTURE_2D, fbo.RENDER_TO_TEXTURE_ID);
+	// Bind the frame buffer
+	glBindFramebuffer(GL_FRAMEBUFFER, frameBufferObject.FBO_ID);
 
-        glGenRenderbuffers(1, &fbo.RBO_DEPTH_STENCIL_ID);
-        glBindRenderbuffer(GL_RENDERBUFFER, fbo.RBO_DEPTH_STENCIL_ID);
+	// Color texture
+	glBindTexture(GL_TEXTURE_2D, frameBufferObject.RENDER_TO_TEXTURE_ID);
 
-        // Setup texture filtering params
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+	// Setup texture filtering params
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
-        // Attach color + depth&stencil buffers
-        // We can attach more than one color fragment shader output simultanously. For our purpose, we only attach one. 
-        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, fbo.RENDER_TO_TEXTURE_ID, 0);
-        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, fbo.RBO_DEPTH_STENCIL_ID);
-    }
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
 
-    // Bind Render to Texture for resizing
-    glBindTexture(GL_TEXTURE_2D, fbo.RENDER_TO_TEXTURE_ID);
-    // glTexImage2D only reallocates color data within GPU memory inside existing ID
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+	// Depth/stencil
+	glBindRenderbuffer(GL_RENDERBUFFER, frameBufferObject.RBO_DEPTH_STENCIL_ID);
 
-    // Bind Depth&Stencil for resizing
-    glBindRenderbuffer(GL_RENDERBUFFER, fbo.RBO_DEPTH_STENCIL_ID);
-    // glRenderbufferStorage only reallocates depth&stencil data within GPU memory inside existing ID
-    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, width, height);
+	glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, width, height);
 
-    // Validation for creation/reuse of frame buffer
-    glBindFramebuffer(GL_FRAMEBUFFER, fbo.FBO_ID);
-    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
-    {
-        LOG_ERROR("Frame buffer incomplete");
-    }
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+	// Attach
+	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, frameBufferObject.RENDER_TO_TEXTURE_ID, 0);
+	glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, frameBufferObject.RBO_DEPTH_STENCIL_ID);
+
+	if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+	{
+		LOG_WARNING("Frame buffer incomplete");
+	}
+
+	glBindFramebuffer(GL_FRAMEBUFFER, 0);
+	glBindTexture(GL_TEXTURE_2D, 0);
+	glBindRenderbuffer(GL_RENDERBUFFER, 0);
 }
