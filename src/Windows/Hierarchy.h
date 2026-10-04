@@ -6,7 +6,7 @@
 #include "PrintLog/LogEntry.h"
 #include "WindowsManager.h"
 #include "Windows/SceneWindow.h"
-//#include "GameObjects/GameObjectManager.h"
+#include "Utility/SelectionManager.h"
 #include "Scene/Scene.h"
 
 // He creado la ventana de la jerarqu�a porque me daba tock que no estuviera xd

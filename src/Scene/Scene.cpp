@@ -2,6 +2,7 @@
 
 #include "Utility/ID.h"
 #include "Components/CameraComponent.h"
+#include "Utility/SelectionManager.h"
 
 // Constructor
 Scene::Scene() : id(ID::GetID()), name("New Scene") {}

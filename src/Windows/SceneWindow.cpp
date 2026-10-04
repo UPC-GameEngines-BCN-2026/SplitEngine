@@ -3,6 +3,7 @@
 #include "WindowRegistry.h"
 #include "Camera/SceneCameraContoller.h"
 #include "PrintLog/Log.h"
+#include "Utility/SelectionManager.h"
 
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
@@ -17,6 +18,7 @@ SceneWindow::SceneWindow()
 {
 	this->name = "Scene";
     gizmoType = ImGuizmo::OPERATION::TRANSLATE;
+    mode = ImGuizmo::MODE::LOCAL;
 }
 
 void SceneWindow::DrawWindow()
@@ -68,7 +70,7 @@ void SceneWindow::DrawWindow()
 
         if (currentObject != NULL) {
             glm::mat4 currentObjectMat = currentObject->transform->GetLocalMatrix();
-            ImGuizmo::Manipulate(glm::value_ptr(viewMatrix), glm::value_ptr(projectionMatrix), (ImGuizmo::OPERATION)gizmoType, ImGuizmo::LOCAL, glm::value_ptr(currentObjectMat));
+            ImGuizmo::Manipulate(glm::value_ptr(viewMatrix), glm::value_ptr(projectionMatrix), (ImGuizmo::OPERATION)gizmoType, (ImGuizmo::MODE)mode, glm::value_ptr(currentObjectMat));
 
             if (ImGuizmo::IsUsing()) {
                 glm::vec3 rotation, scale;

@@ -18,6 +18,27 @@ void GizmoWindow::DrawWindow()
     if (sceneWindow != NULL) sceneWindow = static_cast<SceneWindow*>(windowsManager->GetWindowByName("Scene"));
     if (ImGui::Begin(" "))
     {
+        int i = 0;
+        ImGui::PushID(i);
+        ImGui::PushStyleColor(ImGuiCol_Button, (ImVec4)ImColor::HSV(0.02f, 0.6f, 0.6f));
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, (ImVec4)ImColor::HSV(0.02f, 0.7f, 0.7f));
+        ImGui::PushStyleColor(ImGuiCol_ButtonActive, (ImVec4)ImColor::HSV(0.02f, 0.8f, 0.8f));
+        if (ImGui::Button("LOCAL")) {
+            if (sceneWindow != NULL)sceneWindow->mode = ImGuizmo::MODE::LOCAL;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("WORLD")) {
+            if (sceneWindow != NULL)sceneWindow->mode = ImGuizmo::MODE::WORLD;
+        }
+        ImGui::PopStyleColor(3);
+        ImGui::PopID();
+
+        i++;
+        ImGui::PushID(i);
+        ImGui::PushStyleColor(ImGuiCol_Button, (ImVec4)ImColor::HSV(0.6f, 0.6f, 0.6f));
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, (ImVec4)ImColor::HSV(0.6f, 0.7f, 0.7f));
+        ImGui::PushStyleColor(ImGuiCol_ButtonActive, (ImVec4)ImColor::HSV(0.6f, 0.8f, 0.8f));
+
         if (ImGui::Button("Translate")) {
             if (sceneWindow != NULL)sceneWindow->gizmoType = ImGuizmo::OPERATION::TRANSLATE;
         }
@@ -29,6 +50,8 @@ void GizmoWindow::DrawWindow()
         if (ImGui::Button("Scale")) {
             if (sceneWindow != NULL)sceneWindow->gizmoType = ImGuizmo::OPERATION::SCALE;
         }
+        ImGui::PopStyleColor(3);
+        ImGui::PopID();
          
         //for (int i = 0; i < 3; i++)
         //{

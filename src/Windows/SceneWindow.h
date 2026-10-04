@@ -26,6 +26,12 @@ enum OPERATION {
 	SCALE,
 };
 
+enum MODE {
+	LOCAL,
+	WORLD,
+};
+
+
 class SceneWindow : public WindowsManager
 {
 public:
@@ -58,4 +64,5 @@ public:
 
 	std::shared_ptr<GameObject> currentObject;
 	int gizmoType = -1;
+	int mode = -1;
 };
