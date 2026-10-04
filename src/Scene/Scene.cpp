@@ -4,6 +4,7 @@
 #include "Components/CameraComponent.h"
 #include "Utility/SelectionManager.h"
 
+
 // Constructor
 Scene::Scene() : id(ID::GetID()), name("New Scene") {}
 Scene::Scene(std::string name) : id(ID::GetID()), name(std::move(name)) {}
@@ -70,12 +71,14 @@ void Scene::AddGameObject(std::shared_ptr<GameObject> gameObject)
 {
 	if (!gameObject) return;
 	gameObjects.emplace(gameObject->GetId(), gameObject);
-	objectIDs.push_back(std::make_pair(gameObject->GetId(), gameObject->name.data()));
+	Selected s = { gameObject->GetId(), gameObject->name.data(), false };
+	SelectionManager::Get().objectIDs.push_back(s);
 }
 
 void Scene::DeleteGameObject(std::shared_ptr<GameObject> gameObject)
 {
 	if (gameObject) DeleteGameObject(gameObject->GetId());
+	//falta borrarlo del selection manager
 }
 
 void Scene::DeleteGameObject(uint64_t id)
@@ -107,10 +110,6 @@ void Scene::DestroyQueue()
 		if (auto parent = go->GetParent()) parent->DeleteChild(go->GetId());
 		else DeleteGameObject(go->GetId());
 	}
-}
-
-void Scene::SetCurrentObject(uint64_t id) {
-	currentObject = FindGameObjectById(id);
 }
 
 // Search

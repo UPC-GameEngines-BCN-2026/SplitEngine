@@ -63,9 +63,6 @@ private:
 	std::string name = "";
 	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> gameObjects; //map of game objects
 	std::vector<std::shared_ptr<GameObject>> destroyQueue;
-	GameObject currentObject;
-public:
-	std::vector<std::pair<uint64_t, std::string>> objectIDs; //vector with pairs of id and name of game objects (to use in hierarchy)
 };
 
 template<class T>

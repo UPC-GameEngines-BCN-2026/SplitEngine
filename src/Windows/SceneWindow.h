@@ -3,6 +3,7 @@
 #include "WindowsManager.h"
 #include "Camera/SceneCameraContoller.h"
 #include "GameObject/GameObject.h"
+#include "Utility/SelectionManager.h"
 
 #include "glad/glad.h"
 #include "imgui.h"
@@ -61,8 +62,6 @@ private:
 
 public:
 	SceneCameraController sceneCamera;
-
-	std::shared_ptr<GameObject> currentObject;
 	int gizmoType = -1;
 	int mode = -1;
 };

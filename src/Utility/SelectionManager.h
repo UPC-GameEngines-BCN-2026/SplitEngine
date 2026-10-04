@@ -5,6 +5,12 @@
 
 #include "GameObject/GameObject.h"
 
+struct Selected {
+	uint64_t id;
+	std::string name;
+	bool selected = false;
+};
+
 class SelectionManager
 {
 public:
@@ -17,6 +23,9 @@ public:
 	void Select(std::shared_ptr<GameObject> go)
 	{
 		if (std::find(selection.begin(), selection.end(), go) == selection.end()) selection.push_back(go);
+		for (int i = 0; i < objectIDs.size(); ++i) {
+			if (objectIDs[i].id == go->GetId()) objectIDs[i].selected = true;
+		}
 	}
 
 	void Deselect(std::shared_ptr<GameObject> go)
@@ -28,6 +37,10 @@ public:
 	void ClearSelection()
 	{
 		selection.clear();
+		for (int i = 0; i < objectIDs.size();++i) 
+		{
+			objectIDs[i].selected = false;
+		}
 	}
 
 	const std::vector<std::shared_ptr<GameObject>>& GetSelection() const
@@ -37,4 +50,6 @@ public:
 
 private:
 	std::vector<std::shared_ptr<GameObject>> selection;
+public:
+	std::vector<Selected> objectIDs; //vector with struct id and name and selection bool of game objects (to use in hierarchy)
 };
