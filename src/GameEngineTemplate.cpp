@@ -14,6 +14,8 @@
 
 #include "ImGuizmo.h"
 
+#include "Utility/ShaderUtils.h"
+
 #include "PrintLog/Log.h"
 #include "Windows/ConfigurationWindow.h"
 #include "Windows/Console.h"
@@ -101,7 +103,7 @@ int main()
     // Local Space
     SceneCameraController& sceneCamera = sceneWindow.sceneCamera;
 
-    const char* iconPath = "Assets/EngineIcon.bmp";
+    const char* iconPath = "Assets/Sprites/EngineIcon.bmp";
     SDL_Surface* iconSurface = SDL_LoadBMP(iconPath);
     if (iconSurface == nullptr) LOG_WARNING("Engine Icon not found in ", iconPath);
     else
@@ -176,13 +178,14 @@ int main()
     glAttachShader(Config::shaderProgram, fragmentShader);
     glLinkProgram(Config::shaderProgram);
 
+    Config::spriteShaderProgram = LoadShaderProgram("Assets/Shaders/Sprite.vert", "Assets/Shaders/Sprite.frag");
+
     // Delete shaders since we've created a program already and they are contained there
     glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
 
     //Loading entities test
     //gameObjectManager = std::make_shared<GameObjectManager>();
-
 
     auto& scene = std::make_shared<Scene>();
     SceneManager::AddScene(scene);
@@ -198,8 +201,10 @@ int main()
     // For testing SpriteRenderer
     auto square = std::make_shared<GameObject>();
     square->SetName("Square");
-    square->transform->position = {-500.0f, 8.0f, 0.0f};
+    square->transform->position = { 0.0f, 2.0f, 0.0f };
     square->AddComponent<SpriteRenderer>();
+    square->GetComponent<SpriteRenderer>()->shaderProgram = Config::spriteShaderProgram;
+	square->GetComponent<SpriteRenderer>()->sprite.Load("Assets/Sprites/Square.png");
     SceneManager::GetActiveScene()->AddGameObject(square);
 
     // All the creation of the GameObjects must be before this two functions

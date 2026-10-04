@@ -1,0 +1,6 @@
+#pragma once
+#include <glad/glad.h>
+#include <string>
+
+// Loads a shader program from vertex and fragment shader files
+GLuint LoadShaderProgram(const std::string& vertexPath, const std::string& fragmentPath);
