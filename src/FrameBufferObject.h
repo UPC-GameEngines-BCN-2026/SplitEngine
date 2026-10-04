@@ -12,7 +12,7 @@ struct FrameBufferObject
 	GLuint RBO_DEPTH_STENCIL_ID = 0;
 };
 
-void CreateFBO(int width, int height, FrameBufferObject& frameBufferObject)
+inline void CreateFBO(int width, int height, FrameBufferObject& frameBufferObject)
 {
 	// Generate Frame buffer textures if not done earlier
 	if (frameBufferObject.FBO_ID == 0)
