@@ -8,6 +8,7 @@
 #include <memory>
 #include <imgui.h>
 #include <imgui_stdlib.h>
+#include "Font/IconsFontAwesome6.h"
 
 Inspector::Inspector()
 {
@@ -108,7 +109,7 @@ void Inspector::DrawGameObject(std::shared_ptr<GameObject> object)
     ImGui::Combo("Tag", &object->tag, tags.data(), (int)tags.size());
 
     ImGui::SameLine();
-    if (ImGui::Button("Tags...")) WindowsManagerSystem::Get()->GetWindowByName("Tags")->showWindow = true;
+    if (ImGui::Button(ICON_FA_GEAR "##Tags")) WindowsManagerSystem::Get()->GetWindowByName("Tags")->showWindow = true;
 
     //ImGui::SameLine();
     
@@ -122,7 +123,7 @@ void Inspector::DrawGameObject(std::shared_ptr<GameObject> object)
     ImGui::Combo("Layer", &object->layer, layers.data(), (int)layers.size());
 
     ImGui::SameLine();
-	if (ImGui::Button("Layers...")) WindowsManagerSystem::Get()->GetWindowByName("Layers")->showWindow = true;
+	if (ImGui::Button(ICON_FA_GEAR "##Layers")) WindowsManagerSystem::Get()->GetWindowByName("Layers")->showWindow = true;
 
     ImGui::SeparatorText("Components");
 
