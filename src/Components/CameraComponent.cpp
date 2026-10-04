@@ -1,9 +1,12 @@
 ﻿#include "CameraComponent.h"
 #include "GameObject/GameObject.h"
+#include "Component/ComponentRegistry.h"
+
+REGISTER_COMPONENT_WITH_NAME(CameraComponent, Camera);
 
 Matrix4x4 CameraComponent::GetViewMatrix() const
 {
-    return Camera::ViewFromTransform(GetGameObject()->transform.GetWorldMatrix());
+    return Camera::ViewFromTransform(GetGameObject()->transform->GetWorldMatrix());
 }
 
 void CameraComponent::Init()

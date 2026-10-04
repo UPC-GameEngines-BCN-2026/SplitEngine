@@ -26,16 +26,12 @@
 
 #include "Utility/Timer.h"
 #include "Utility/PerfTimer.h"
+#include "Utility/SelectionManager.h"
 
 #include "Components/CameraComponent.h"
 #include "Camera/SceneCameraContoller.h"
 #include "Utility/Json.h"
 
-#include "GameObjects/Cube.h" //testing
-#include "GameObjects/Sphere.h" //testing
-#include "GameObjects/Cilynder.h" //testing
-#include "GameObjects/Plane.h" //testing
-#include "GameObjects/Capsule.h" //testing
 #include "Scene/SceneManager.h"
 #include "Windows/GameWindow.h"
 #include <Components/SpriteRenderer.h>
@@ -68,6 +64,8 @@ const char* fragmentShaderSource = "\n"
 
 #define PI 3.1415926535
 
+WindowsManagerSystem* windowsManager;
+
 //std::shared_ptr<GameObjectManager> gameObjectManager = std::make_shared<GameObjectManager>();
     
 int main()
@@ -93,7 +91,7 @@ int main()
     SDL_WindowFlags flags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_MAXIMIZED;
     SDL_Window* window = SDL_CreateWindow("Split Engine", SCREEN_WIDTH, SCREEN_HEIGHT, flags);
 
-    WindowsManagerSystem* windowsManager = new WindowsManagerSystem();
+    windowsManager = new WindowsManagerSystem();
 
     windowsManager->GetWindowByName("Configuration")->SetWindow(window);
     SetConsole(windowsManager->GetConsole()); // Set Console to WindowsManagerSystem so that we can use LOG
@@ -191,44 +189,22 @@ int main()
     // Creation of the GameObject Main Camera 
     auto cameraGO = std::make_shared<GameObject>();
     cameraGO->SetName("MainCamera");
-    cameraGO->transform.position = {0.0f, 2.0f, 10.0f};
+    cameraGO->transform->position = {0.0f, 2.0f, 10.0f};
     cameraGO->AddComponent<CameraComponent>();
     SceneManager::GetActiveScene()->AddGameObject(cameraGO);
-
-    //std::shared_ptr<Cube> cube = std::make_shared<Cube>();
-    //cube->CreateCube(Config::shaderProgram, 4.0f, 1.0f, 2.0f, { 0.0f,0.0f,0.7f });
-    //gameObjectManager->AddGameObject(cube);
-
-    //std::shared_ptr<Cilynder> cilynder = std::make_shared<Cilynder>();
-    //cilynder->CreateCilynder(shaderProgram, 16, 2.0f, 1.0f, 3.0f, { 0.7f,0.0f,0.7f });
-    //gameObjectManager->AddGameObject(cilynder);
-
-    //std::shared_ptr<Sphere> sphere = std::make_shared<Sphere>();
-    //sphere->CreateSphere(shaderProgram, 16, 16, 1.5f);
-    //gameObjectManager->AddGameObject(sphere);
-
-    //std::shared_ptr<Plane> plane = std::make_shared<Plane>();
-    //plane->CreatePlane(shaderProgram, 4.0f, 4.0f, { 0.2f,0.6f,0.2f });
-    //gameObjectManager->AddGameObject(plane);
-
-    //std::shared_ptr<Capsule> capsule = std::make_shared<Capsule>();
-    //capsule->CreateCapsule(shaderProgram, 3.0f, 1.0f, { 0.9f,0.6f,0.2f });
-    //gameObjectManager->AddGameObject(capsule);
-
-    /*std::shared_ptr<Capsule> capsule = std::make_shared<Capsule>();
-    capsule->CreateCapsule(Config::shaderProgram, 3.0f, 1.0f, { 0.9f,0.6f,0.2f });
-    gameObjectManager->AddGameObject(capsule);*/
 
     // For testing SpriteRenderer
     auto square = std::make_shared<GameObject>();
     square->SetName("Square");
-    square->transform.position = {-500.0f, 8.0f, 0.0f};
+    square->transform->position = {-500.0f, 8.0f, 0.0f};
     square->AddComponent<SpriteRenderer>();
     SceneManager::GetActiveScene()->AddGameObject(square);
 
     // All the creation of the GameObjects must be before this two functions
     SceneManager::GetActiveScene()->Init();
     SceneManager::GetActiveScene()->Start();
+
+    for (auto& go : SceneManager::GetActiveScene()->GetGameObjects()) SelectionManager::Get().Select(go.second);
 
     GameWindow* gameWindow = static_cast<GameWindow*>(windowsManager->GetWindowByName("Game"));
 

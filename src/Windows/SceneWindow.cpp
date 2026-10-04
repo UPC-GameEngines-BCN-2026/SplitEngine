@@ -3,6 +3,7 @@
 #include "WindowRegistry.h"
 #include "Camera/SceneCameraContoller.h"
 #include "PrintLog/Log.h"
+#include "Utility/SelectionManager.h"
 
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
@@ -16,6 +17,8 @@
 SceneWindow::SceneWindow()
 {
 	this->name = "Scene";
+    gizmoType = ImGuizmo::OPERATION::TRANSLATE;
+    mode = ImGuizmo::MODE::LOCAL;
 }
 
 void SceneWindow::DrawWindow()
@@ -60,17 +63,68 @@ void SceneWindow::DrawWindow()
 
         ImGui::Image(fbo.RENDER_TO_TEXTURE_ID, newSceneWindowSize, ImVec2(0, 1), ImVec2(1, 0));
 
-        glDisable(GL_DEPTH_TEST);
+        if (SelectionManager::Get().GetSelection().size() > 0);
+        {
+            glDisable(GL_DEPTH_TEST);
 
-        ImGuizmo::SetRect(cursorScreenPos.x, cursorScreenPos.y, newSceneWindowSize.x, newSceneWindowSize.y);
-        ImGuizmo::SetDrawlist();
-        ImGuizmo::Manipulate(viewMatrix.data(), projectionMatrix.data(), ImGuizmo::TRANSLATE, ImGuizmo::WORLD, modelMatrix.data());
+            ImGuizmo::SetRect(cursorScreenPos.x, cursorScreenPos.y, newSceneWindowSize.x, newSceneWindowSize.y);
+            ImGuizmo::SetDrawlist();
 
+            glm::mat4 currentObjectMat(0);
+
+            for (int i = 0; i < SelectionManager::Get().GetSelection().size(); ++i) {
+                currentObjectMat += SelectionManager::Get().GetSelection()[i]->transform->GetLocalMatrix();
+            }
+
+            ImGuizmo::Manipulate(glm::value_ptr(viewMatrix), glm::value_ptr(projectionMatrix), (ImGuizmo::OPERATION)gizmoType, (ImGuizmo::MODE)mode, glm::value_ptr(currentObjectMat));
+
+            if (ImGuizmo::IsUsing()) {
+                for (int i = 0; i < SelectionManager::Get().GetSelection().size(); ++i) {
+                    glm::vec3 rotation, scale;
+
+                    //translation
+                    SelectionManager::Get().GetSelection()[i]->transform->position = glm::vec3(currentObjectMat[3]);
+
+                    //scale
+                    scale.x = glm::length(glm::vec3(currentObjectMat[0]));
+                    scale.y = glm::length(glm::vec3(currentObjectMat[1]));
+                    scale.z = glm::length(glm::vec3(currentObjectMat[2]));
+                    SelectionManager::Get().GetSelection()[i]->transform->scale = scale;
+
+                    //rotation
+                    const glm::vec3 left = glm::normalize(glm::vec3(currentObjectMat[0])); // Normalized left axis
+                    const glm::vec3 up = glm::normalize(glm::vec3(currentObjectMat[1])); // Normalized up axis
+                    const glm::vec3 forward = glm::normalize(glm::vec3(currentObjectMat[2])); // Normalized forward axis
+
+                    // Obtain the "unscaled" transform matrix
+                    glm::mat4 m(0.0f);
+                    m[0][0] = left.x;
+                    m[0][1] = left.y;
+                    m[0][2] = left.z;
+
+                    m[1][0] = up.x;
+                    m[1][1] = up.y;
+                    m[1][2] = up.z;
+
+                    m[2][0] = forward.x;
+                    m[2][1] = forward.y;
+                    m[2][2] = forward.z;
+
+                    glm::vec3 rot;
+                    rot.x = atan2f(m[1][2], m[2][2]);
+                    rot.y = atan2f(-m[0][2], sqrtf(m[1][2] * m[1][2] + m[2][2] * m[2][2]));
+                    rot.z = atan2f(m[0][1], m[0][0]);
+                    rot = glm::degrees(rot); // Convert to degrees
+                    SelectionManager::Get().GetSelection()[i]->transform->rotation = rot;
+                }
+               
+            }
+        }
         glEnable(GL_DEPTH_TEST);
     }
-
     ImGui::End();
 }
+
 
 void SceneWindow::BeginRender()
 {

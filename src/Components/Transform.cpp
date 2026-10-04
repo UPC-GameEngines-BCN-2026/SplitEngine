@@ -1,11 +1,19 @@
 #include "Transform.h"
 #include <Math/Quaternion.h>
 #include <Math/Matrix4x4.h>
+#include <imgui.h>
+#include "Component/ComponentRegistry.h"
+
+REGISTER_COMPONENT(Transform);
+
+void Transform::DrawInspectorFields()
+{
+	ImGui::InputFloat3("Position", &position.x);
+	ImGui::InputFloat3("Rotation", &rotation.x);
+	ImGui::InputFloat3("Scale", &scale.x);
+}
 
 Quaternion Transform::GetRotation() const
-{
-    return Quaternion::Euler(rotation);
-}
 
 void Transform::SetRotation(const Quaternion& q)
 {

@@ -1,6 +1,8 @@
 #pragma once
 #include "WindowsManager.h"
 
+#include "GameObject/GameObject.h"
+
 class Inspector : public WindowsManager
 {
 public:
@@ -8,6 +10,7 @@ public:
 
     void DrawWindow() override;
 
-private:
+    void DrawGameObject(std::shared_ptr<GameObject> object);
+    void DrawComponent(Component* component, bool canBeDisabled = true);
 
 };

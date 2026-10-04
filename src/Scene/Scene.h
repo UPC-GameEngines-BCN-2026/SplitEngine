@@ -53,13 +53,15 @@ public:
 
 	const std::unordered_map<uint64_t, std::shared_ptr<GameObject>>& GetGameObjects() const;
 
+	void SetCurrentObject(uint64_t id); //set as current object the selected object from the hierarchy
+
 private:
 	void DestroyQueue();
 
 private:
 	uint64_t id = 0;
 	std::string name = "";
-	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> gameObjects;
+	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> gameObjects; //map of game objects
 	std::vector<std::shared_ptr<GameObject>> destroyQueue;
 };
 
