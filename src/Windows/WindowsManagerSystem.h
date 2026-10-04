@@ -11,6 +11,12 @@
 class WindowsManagerSystem
 {
 public:
+    static WindowsManagerSystem* instance;
+    static WindowsManagerSystem* Get()
+    {
+        return instance;
+    }
+
     WindowsManagerSystem();
     ~WindowsManagerSystem();
 

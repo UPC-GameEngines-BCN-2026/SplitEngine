@@ -2,6 +2,8 @@
 
 #include "Utility/ID.h"
 #include "Scene/SceneManager.h"
+#include <Utility/TagManager.h>
+#include <Utility/LayerManager.h>
 
 #pragma region Constructor
 
@@ -261,6 +263,40 @@ void GameObject::DeleteComponent(uint64_t id)
 	auto comp = it->second;
 	components.erase(it);
 	comp->Destroy();
+}
+
+std::string GameObject::GetTagName() const
+{
+	return *TagManager::Get().GetTag(tag);
+}
+
+std::string GameObject::GetLayerName() const
+{
+	return *LayerManager::Get().GetLayer(layer);
+}
+
+uint64_t GameObject::SetTagByName(std::string name)
+{
+	uint64_t id = TagManager::Get().GetTagId(name);
+	if (id != (uint64_t)-1) tag = id;
+	return tag;
+}
+
+uint64_t GameObject::SetLayerByName(std::string name)
+{
+	uint64_t id = LayerManager::Get().GetLayerId(name);
+	if (id != (uint64_t)-1) layer = id;
+	return layer;
+}
+
+bool GameObject::CompareTag(std::shared_ptr<GameObject> other) const
+{
+	return tag == other->tag;
+}
+
+bool GameObject::CanCollide(std::shared_ptr<GameObject> other) const
+{
+	return LayerManager::Get().GetCollisionMatrix().CanCollide(layer, other->layer);
 }
 
 void GameObject::DeleteComponents(const std::unordered_set<uint64_t>& ids)

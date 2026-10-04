@@ -89,6 +89,15 @@ public:
 	void DeleteComponents(const std::unordered_set<uint64_t>& ids);
 	void DeleteComponent(uint64_t id);
 
+	std::string GetTagName() const;
+	std::string GetLayerName() const;
+	
+	uint64_t SetTagByName(std::string name);
+	uint64_t SetLayerByName(std::string name);
+
+	bool CompareTag(std::shared_ptr<GameObject> other) const;
+	bool CanCollide(std::shared_ptr<GameObject> other) const;
+
 	// State and identity
 	bool IsActive() const;
 	bool IsPendingDestroy() const;

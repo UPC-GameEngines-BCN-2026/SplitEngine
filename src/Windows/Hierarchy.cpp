@@ -17,8 +17,6 @@
 #include "GameObjects/Plane.h"
 #include <Scene/SceneManager.h>
 
-extern WindowsManagerSystem* windowsManager;
-
 Hierarchy::Hierarchy() 
 {
     this->name = "Hierarchy";
@@ -34,7 +32,7 @@ void Hierarchy::DrawWindow()
 {
     if (!showWindow) return;
     if (scene == NULL || scene != SceneManager::GetActiveScene()) scene = SceneManager::GetActiveScene(); //de momento
-    if (sceneWindow!=NULL) sceneWindow = static_cast<SceneWindow*>(windowsManager->GetWindowByName("Scene"));
+    if (sceneWindow!=NULL) sceneWindow = static_cast<SceneWindow*>(WindowsManagerSystem::Get()->GetWindowByName("Scene"));
     //*objectIDs = SceneManager::GetActiveScene()->objectIDs; //habría que pasarle la lista desde scene cada vez que se actualice
     if (!ImGui::Begin("Hierarchy")) 
     {
