@@ -270,7 +270,8 @@ int main()
             {
             }
 
-            if (event.type == SDL_EVENT_DROP_FILE) DropHandler::Handle(event.drop);
+            if (event.type == SDL_EVENT_DROP_FILE) DropHandler::Get().HandleDrop(event.drop);
+            if (event.type == SDL_EVENT_DROP_POSITION) DropHandler::Get().HandleHover(event.drop);
         }
 
         // SDL KEYS

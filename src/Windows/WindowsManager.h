@@ -2,6 +2,8 @@
 
 #include <string>
 #include <SDL3/SDL.h>
+#include <imgui.h>
+#include "Math/Vector2.h"
 
 class WindowsManager
 {
@@ -12,6 +14,8 @@ public:
     virtual void DrawWindow() = 0;
     virtual void SetWindow(SDL_Window*) {};
     virtual float GetBrightness() const { return 1.0f; }
+    // Necessary for Drag&Drop behaviour
+    virtual bool IsInsideWindow(Vector2 pos) { return false; };
 
 public:
     bool showWindow = true;
@@ -22,4 +26,5 @@ public:
     // If empty, the window will appear in the top level of the View menu. If not empty, it will be grouped under a submenu with this name.
     std::string category;
     std::string name;
+    
 };

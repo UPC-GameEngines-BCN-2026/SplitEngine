@@ -44,6 +44,8 @@ public:
 	void BeginRender();
 	void EndRender();
 
+	bool IsInsideWindow(Vector2 pos) override;
+
 	const Matrix4x4& GetView() const { return viewMatrix; }
 	const Matrix4x4& GetProjection() const { return projectionMatrix; }
 
@@ -60,6 +62,11 @@ private:
 	bool shouldRefresh = false;
 
 	Vector3 rot;
+
+	bool hovered = false;
+
+	ImVec2 position;
+	ImVec2 size;
 
 public:
 	SceneCameraController sceneCamera;
