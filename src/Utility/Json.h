@@ -13,6 +13,8 @@
 */
 // -------------------------------- Serialization registry --------------------------------
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(Config, targetFrameRate);
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class RenderSettings, screenWidth, screenHeight);
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class EditorSettings, editorMode);
 // ----------------------------------------------------------------------------------------
 
 using json = nlohmann::json;
@@ -24,6 +26,8 @@ public:
 
 	template<class T>
 	static T Load(const char* path);
+
+	static bool Exists(const char* path);
 };
 
 template<class T>
@@ -46,4 +50,9 @@ inline T Json::Load(const char* path)
 	json js;
 	inFile >> js;
 	return js.get<T>();
+}
+
+inline bool Json::Exists(const char* path) {
+	std::ifstream f(path);
+	return f.good();
 }
