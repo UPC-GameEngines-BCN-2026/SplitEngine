@@ -94,7 +94,7 @@ void Renderer::CacheUniforms()
 	if (modelViewProjLocation >= 0) return;
 
 	modelViewProjLocation = glGetUniformLocation(shaderProgram, "modelViewProj");
-	isOutlineLocation = glGetUniformLocation(shaderProgram, "isOutline");
+	isOutlineLocation = glGetUniformLocation(shaderProgram, "scale");
 	brightnessLocation = glGetUniformLocation(shaderProgram, "brightness");
 }
 

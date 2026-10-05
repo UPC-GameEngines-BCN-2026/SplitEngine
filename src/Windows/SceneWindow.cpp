@@ -148,7 +148,13 @@ void SceneWindow::PickingPhase()
 
     Vector4 rayClip = Vector4(rayNds.x, rayNds.y, -1.0, 1.0);
 
-    //Vector4 rayEye = projectionMatrix.Inverse() * rayClip;
+    Vector4 rayEye = projectionMatrix.Inverse().MultiplyVector4(rayClip);
+
+    rayEye = Vector4(rayEye.x, rayEye.y, -1.0, 0.0);
+
+    Vector4 rayWor4 = viewMatrix.Inverse().MultiplyVector4(rayEye);
+    Vector3 rayWor = Vector3(rayWor4.x, rayWor4.y, rayWor4.z);
+    rayWor = rayWor.normalized();
 }
 
 // Auto-registration of the SceneWindow in the WindowRegistry
