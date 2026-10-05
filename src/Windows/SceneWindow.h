@@ -12,6 +12,7 @@
 #include <FrameBufferObject.h>
 #include "Math/Matrix4x4.h"
 #include "Math/Vector3.h"
+#include "Math/Vector4.h"
 
 
 //struct FrameBufferObject
@@ -48,6 +49,8 @@ public:
 	const Matrix4x4& GetProjection() const { return projectionMatrix; }
 
 private:
+	void PickingPhase();
+
 	//void CreateFBO(int width, int height);
 
 	FrameBufferObject fbo;

@@ -33,6 +33,12 @@ void SceneManager::Render(const Matrix4x4& view, const Matrix4x4& projection)
 	if (activeScene) activeScene->Render(view, projection);
 }
 
+void SceneManager::PickingPhase() {
+	if (activeScene) {
+		if (!ImGui::IsKeyDown(ImGuiKey::ImGuiKey_LeftCtrl)) SelectionManager::Get().ClearSelection();
+	}	
+}
+
 void SceneManager::Enable()
 {
 	for (auto& s : scenes) s.second->Enable();
