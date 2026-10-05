@@ -16,6 +16,7 @@
 
 #include "Utility/ShaderUtils.h"
 
+#include "Input/DropHandler.h"
 #include "PrintLog/Log.h"
 #include "Windows/ConfigurationWindow.h"
 #include "Windows/Console.h"
@@ -268,6 +269,8 @@ int main()
             if ((event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_RIGHT))
             {
             }
+
+            if (event.type == SDL_EVENT_DROP_FILE) DropHandler::Handle(event.drop);
         }
 
         // SDL KEYS
