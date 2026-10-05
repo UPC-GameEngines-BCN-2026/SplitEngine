@@ -10,11 +10,11 @@
 #include "Utility/SelectionManager.h"
 
 
-#include "GameObjects/Cube.h"
-#include "GameObjects/Sphere.h"
-#include "GameObjects/Cilynder.h"
-#include "GameObjects/Capsule.h"
-#include "GameObjects/Plane.h"
+#include "GameObjects/3DObjects/Cube.h"
+#include "GameObjects/3DObjects/Sphere.h"
+#include "GameObjects/3DObjects/Cilynder.h"
+#include "GameObjects/3DObjects/Capsule.h"
+#include "GameObjects/3DObjects/Plane.h"
 #include <Scene/SceneManager.h>
 
 Hierarchy::Hierarchy() 
