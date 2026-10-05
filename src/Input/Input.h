@@ -27,35 +27,47 @@ enum KeyState
 class Input
 {
 public:
+    static Input& Get()
+    {
+        static Input instance;
+        return instance;
+    }
+
+    Input(const Input&) = delete;
+    Input& operator=(const Input&) = delete;
+
     Input();
     ~Input();
 
+    static void Start();
+    static void Update(SDL_Event event);
+
     // Keyboard
-    KeyState GetKey(int id) const { return keyboard[id]; }
-    KeyState GetMouseButtonDown(int id) const { return mouseButtons[id - 1]; }
+    static KeyState GetKey(int id) { return keyboard[id]; }
+    static KeyState GetMouseButtonDown(int id) { return mouseButtons[id - 1]; }
     bool GetWindowEvent(EventWindow ev) const;
 
     // Input detection
-    float GetAxisValue(SDL_Scancode negative, SDL_Scancode positive, KeyState keyState, bool clampResult) const;
-    bool GetMouseButtonUp(Uint8 button) const;
-    bool GetMouseButtonDown(Uint8 button) const;
-    bool GetMouseButton(Uint8 button) const;
-    float GetMouseWheel() const;
+    static float GetAxisValue(SDL_Scancode negative, SDL_Scancode positive, KeyState keyState, bool clampResult);
+    static bool GetMouseButtonUp(Uint8 button);
+    static bool GetMouseButtonDown(Uint8 button);
+    static bool GetMouseButton(Uint8 button);
+    static float GetMouseWheel();
 
 private:
-    bool windowEvents[WE_COUNT];
+    static bool windowEvents[WE_COUNT];
 
-    KeyState* keyboard;
-    KeyState mouseButtons[NUM_MOUSE_BUTTONS];
+    static KeyState* keyboard;
+    static KeyState mouseButtons[NUM_MOUSE_BUTTONS];
 
-    int mouseMotionX;
-    int mouseMotionY;
+    static int mouseMotionX;
+    static int mouseMotionY;
     int mouseX;
     int mouseY;
-    float mouseWheel = 0.0f;
+    static float mouseWheel;
 
-    float mouseScreenX, mouseScreenY;
-    float mouseWorldX, mouseWorldY;
+    static float mouseScreenX, mouseScreenY;
+    static float mouseWorldX, mouseWorldY;
 
     bool currentButtonState[SDL_GAMEPAD_BUTTON_COUNT] = { false };
     bool prevButtonState[SDL_GAMEPAD_BUTTON_COUNT] = { false };

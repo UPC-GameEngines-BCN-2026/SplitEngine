@@ -14,6 +14,7 @@
 
 #include "ImGuizmo.h"
 
+#include "Input/Input.h"
 #include "Utility/ShaderUtils.h"
 
 #include "PrintLog/Log.h"
@@ -269,16 +270,7 @@ int main()
             {
             }
         }
-
-        // SDL KEYS
-        int numKeys;
-        const bool* keys = SDL_GetKeyboardState(&numKeys);
-        /*if (keys[SDL_SCANCODE_LSHIFT])
-        {
-            if (keys[SDL_SCANCODE_Q]) LOG("This is an info log example");
-            if (keys[SDL_SCANCODE_W]) LOG_WARNING("This is a warning log example");
-            if (keys[SDL_SCANCODE_E]) LOG_ERROR("This is an error log example");
-        }*/
+        //Input::Update(event);
 
         // UPDATE
 

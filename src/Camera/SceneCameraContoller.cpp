@@ -4,6 +4,7 @@
 #include <imgui.h>
 #include <Math/Vector3.h>
 #include <Math/Mathf.h>
+#include <Input/Input.h>
 
 SceneCameraController::SceneCameraController()
 {
@@ -12,6 +13,7 @@ SceneCameraController::SceneCameraController()
 
 void SceneCameraController::Update(const CameraInput& input, float deltaTime)
 {
+	if (Input::GetMouseButtonDown(SDL_BUTTON_LEFT)) LOG("Click");
 	if (input.orbit)			Orbit(input.mouseDelta.x, input.mouseDelta.y);
 	else if (input.pan)			Pan(input.mouseDelta.x, input.mouseDelta.y);
 	if (input.wheel != 0.0f)	Zoom(input.wheel);
