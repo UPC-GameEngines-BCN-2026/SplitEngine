@@ -16,6 +16,7 @@
 #include "GameObjects/3DObjects/Capsule.h"
 #include "GameObjects/3DObjects/Plane.h"
 #include <Scene/SceneManager.h>
+#include <GameObjects/2DObjects/Shape2D.h>
 
 Hierarchy::Hierarchy() 
 {
@@ -43,6 +44,30 @@ void Hierarchy::DrawWindow()
     if (ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Right)) ImGui::OpenPopup("my_toggle_popup");
     if (ImGui::BeginPopup("my_toggle_popup"))
     {
+        if (ImGui::Button("Empty GameObject"))
+        {
+            std::shared_ptr<GameObject> emptyGameObject = std::make_shared<GameObject>();
+            scene->AddGameObject(emptyGameObject);
+            SelectionManager::Get().ClearSelection();
+            SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
+            ImGui::CloseCurrentPopup();
+        }
+
+        if (ImGui::BeginMenu("Create 2D Shape"))
+        {
+            if (ImGui::Button("Square"))
+            {
+                std::shared_ptr<Shape2D> square = std::make_shared<Shape2D>();
+                square->CreateShape2D();
+                square->Start();
+                scene->AddGameObject(square);
+                SelectionManager::Get().ClearSelection();
+                SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndMenu();
+        }
+
         if (ImGui::BeginMenu("Create 3D Shape"))
         {
             if (ImGui::Button("Cube")) { //generalizar creaci�n de formas (shape class con todos los "Create"?)

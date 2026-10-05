@@ -199,13 +199,13 @@ int main()
     SceneManager::GetActiveScene()->AddGameObject(cameraGO);
 
     // For testing SpriteRenderer
-    auto square = std::make_shared<GameObject>();
+    /*auto square = std::make_shared<GameObject>();
     square->SetName("Square");
     square->transform->position = { 0.0f, 2.0f, 0.0f };
     square->AddComponent<SpriteRenderer>();
     square->GetComponent<SpriteRenderer>()->shaderProgram = Config::spriteShaderProgram;
 	square->GetComponent<SpriteRenderer>()->sprite.Load("Assets/Sprites/Square.png");
-    SceneManager::GetActiveScene()->AddGameObject(square);
+    SceneManager::GetActiveScene()->AddGameObject(square);*/
 
     // All the creation of the GameObjects must be before this two functions
     SceneManager::GetActiveScene()->Init();
