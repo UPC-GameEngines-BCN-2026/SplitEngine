@@ -47,7 +47,7 @@ public:
             if (tag == name) 
                 return id;
 
-        return 0;
+        return -1;
     }
 
     std::map<uint64_t, std::string>& GetTags()

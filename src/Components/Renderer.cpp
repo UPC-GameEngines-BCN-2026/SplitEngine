@@ -105,4 +105,3 @@ void Renderer::Destroy()
 	if (VBO) { glDeleteBuffers(1, &VBO); VBO = 0; }
 	if (EBO) { glDeleteBuffers(1, &EBO); EBO = 0; }
 }
-

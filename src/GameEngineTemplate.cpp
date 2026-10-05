@@ -14,6 +14,8 @@
 
 #include "ImGuizmo.h"
 
+#include "Utility/ShaderUtils.h"
+
 #include "PrintLog/Log.h"
 #include "Windows/ConfigurationWindow.h"
 #include "Windows/Console.h"
@@ -35,6 +37,8 @@
 #include "Scene/SceneManager.h"
 #include "Windows/GameWindow.h"
 #include <Components/SpriteRenderer.h>
+
+#include "Font/FontLoader.h"
 
 // Setup VS and PS in GLSL
 // Move this to a separate file
@@ -64,8 +68,6 @@ const char* fragmentShaderSource = "\n"
 
 #define PI 3.1415926535
 
-WindowsManagerSystem* windowsManager;
-
 //std::shared_ptr<GameObjectManager> gameObjectManager = std::make_shared<GameObjectManager>();
     
 int main()
@@ -91,7 +93,7 @@ int main()
     SDL_WindowFlags flags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_MAXIMIZED;
     SDL_Window* window = SDL_CreateWindow("Split Engine", SCREEN_WIDTH, SCREEN_HEIGHT, flags);
 
-    windowsManager = new WindowsManagerSystem();
+    WindowsManagerSystem* windowsManager = WindowsManagerSystem::Get();
 
     windowsManager->GetWindowByName("Configuration")->SetWindow(window);
     SetConsole(windowsManager->GetConsole()); // Set Console to WindowsManagerSystem so that we can use LOG
@@ -101,7 +103,7 @@ int main()
     // Local Space
     SceneCameraController& sceneCamera = sceneWindow.sceneCamera;
 
-    const char* iconPath = "Assets/EngineIcon.bmp";
+    const char* iconPath = "Assets/Sprites/EngineIcon.bmp";
     SDL_Surface* iconSurface = SDL_LoadBMP(iconPath);
     if (iconSurface == nullptr) LOG_WARNING("Engine Icon not found in ", iconPath);
     else
@@ -159,6 +161,8 @@ int main()
     ImGui_ImplSDL3_InitForOpenGL(window, glContext);
     ImGui_ImplOpenGL3_Init();
 
+	FontLoader::LoadFonts();
+
     // Create & compile vertex and fragment shaders
     GLuint vertexShader = glCreateShader(GL_VERTEX_SHADER);
     glShaderSource(vertexShader, 1, &vertexShaderSource, NULL);
@@ -174,13 +178,14 @@ int main()
     glAttachShader(Config::shaderProgram, fragmentShader);
     glLinkProgram(Config::shaderProgram);
 
+    Config::spriteShaderProgram = LoadShaderProgram("Assets/Shaders/Sprite.vert", "Assets/Shaders/Sprite.frag");
+
     // Delete shaders since we've created a program already and they are contained there
     glDeleteShader(vertexShader);
     glDeleteShader(fragmentShader);
 
     //Loading entities test
     //gameObjectManager = std::make_shared<GameObjectManager>();
-
 
     auto& scene = std::make_shared<Scene>();
     SceneManager::AddScene(scene);
@@ -196,8 +201,10 @@ int main()
     // For testing SpriteRenderer
     auto square = std::make_shared<GameObject>();
     square->SetName("Square");
-    square->transform->position = {-500.0f, 8.0f, 0.0f};
+    square->transform->position = { 0.0f, 2.0f, 0.0f };
     square->AddComponent<SpriteRenderer>();
+    square->GetComponent<SpriteRenderer>()->shaderProgram = Config::spriteShaderProgram;
+	square->GetComponent<SpriteRenderer>()->sprite.Load("Assets/Sprites/Square.png");
     SceneManager::GetActiveScene()->AddGameObject(square);
 
     // All the creation of the GameObjects must be before this two functions

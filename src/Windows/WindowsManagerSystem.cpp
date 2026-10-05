@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <imgui.h>
 
+WindowsManagerSystem* WindowsManagerSystem::instance = new WindowsManagerSystem();
+
 WindowsManagerSystem::WindowsManagerSystem()
 {
     for (auto& factory : WindowRegistry::GetFactories())

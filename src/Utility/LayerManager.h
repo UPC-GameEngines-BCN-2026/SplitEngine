@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "Utility/ID.h"
+#include "Utility/CollisionMatrix.h"
 
 class LayerManager
 {
@@ -26,9 +27,7 @@ public:
     {
         uint64_t id;
         do { id = ID::GetID(); } while (layers.find(id) != layers.end());
-        layers[id] = layer;
-        order.push_back(id);
-        return id;
+        return AddLayer(id, layer);
     }
 
     std::string* GetLayer(uint64_t id)
@@ -49,7 +48,7 @@ public:
             if (layer == name)
                 return id;
 
-        return 0;
+        return -1;
     }
 
     std::map<uint64_t, std::string>& GetLayers()
@@ -85,6 +84,7 @@ public:
     {
         layers.erase(id);
         order.erase(std::remove(order.begin(), order.end(), id), order.end());
+        collisionMatrix.RemoveLayer(id);
     }
 
     bool IsDefault(uint64_t id) const
@@ -92,16 +92,27 @@ public:
         return id == DefaultID || id == CameraID || id == UIID;
     }
 
-private:
-    LayerManager() {
-        layers[DefaultID] = "Default";
-        layers[CameraID] = "Camera";
-        layers[UIID] = "UI";
-
-        order.push_back(DefaultID);
-        order.push_back(CameraID);
-        order.push_back(UIID);
+    CollisionMatrix& GetCollisionMatrix()
+    {
+        return collisionMatrix;
     }
+
+private:
+    uint64_t AddLayer(uint64_t id, const std::string& layer)
+    {
+        layers[id] = layer;
+        order.push_back(id);
+        collisionMatrix.AddLayer(id);
+        return id;
+    }
+
+    LayerManager() {
+		AddLayer(DefaultID, "Default");
+		AddLayer(CameraID, "Camera");
+		AddLayer(UIID, "UI");
+    }
+
+    CollisionMatrix& collisionMatrix = CollisionMatrix::Get();
 
     std::map<uint64_t, std::string> layers;
     std::vector<uint64_t> order;

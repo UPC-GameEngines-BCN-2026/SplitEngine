@@ -8,6 +8,7 @@
 #include <memory>
 #include <imgui.h>
 #include <imgui_stdlib.h>
+#include "Font/IconsFontAwesome6.h"
 
 Inspector::Inspector()
 {
@@ -28,7 +29,17 @@ void Inspector::DrawWindow()
         }
 
         if (selection.size() == 1) {
-			DrawGameObject(selection[0]);
+			auto& object = selection.front();
+
+            ImGui::Checkbox("##Active", &object->active);
+
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(300.0f);
+            ImGui::InputText("##Name", &object->name);
+
+            ImGui::Separator();
+
+			DrawGameObject(object);
             ImGui::End();
 			return;
         }
@@ -64,7 +75,7 @@ void Inspector::DrawWindow()
             ImGui::Checkbox("##Active", &object->active);
 
             ImGui::SameLine();
-            ImGui::SetNextItemWidth(150.0f);
+            ImGui::SetNextItemWidth(300.0f);
             ImGui::InputText("##Name", &object->name);
 
             if (treeNodeOpen)
@@ -97,9 +108,8 @@ void Inspector::DrawGameObject(std::shared_ptr<GameObject> object)
 
     ImGui::Combo("Tag", &object->tag, tags.data(), (int)tags.size());
 
-    // uncomment once WindowsManagerSystem is a singleton
-    //ImGui::SameLine();
-    //if (ImGui::Button("Layers...")) WindowsManagerSystem::Get().GetWindowByName("Tags")->showWindow = true;
+    ImGui::SameLine();
+    if (ImGui::Button(ICON_FA_GEAR "##Tags")) WindowsManagerSystem::Get()->GetWindowByName("Tags")->showWindow = true;
 
     //ImGui::SameLine();
     
@@ -112,9 +122,8 @@ void Inspector::DrawGameObject(std::shared_ptr<GameObject> object)
 
     ImGui::Combo("Layer", &object->layer, layers.data(), (int)layers.size());
 
-    // uncomment once WindowsManagerSystem is a singleton
-    //ImGui::SameLine();
-	//if (ImGui::Button("Layers...")) WindowsManagerSystem::Get().GetWindowByName("Layers")->showWindow = true;
+    ImGui::SameLine();
+	if (ImGui::Button(ICON_FA_GEAR "##Layers")) WindowsManagerSystem::Get()->GetWindowByName("Layers")->showWindow = true;
 
     ImGui::SeparatorText("Components");
 

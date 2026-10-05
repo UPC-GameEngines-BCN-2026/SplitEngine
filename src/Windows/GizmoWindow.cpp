@@ -5,8 +5,6 @@
 #include  <SDL3/SDL_surface.h>
 #include "ImGuizmo.h"
 
-extern WindowsManagerSystem* windowsManager;
-
 GizmoWindow::GizmoWindow()
 {
     this->name = "Gizmo";
@@ -15,7 +13,7 @@ GizmoWindow::GizmoWindow()
 void GizmoWindow::DrawWindow()
 {
     if (!showWindow) return;
-    if (sceneWindow != NULL) sceneWindow = static_cast<SceneWindow*>(windowsManager->GetWindowByName("Scene"));
+    if (sceneWindow != NULL) sceneWindow = static_cast<SceneWindow*>(WindowsManagerSystem::Get()->GetWindowByName("Scene"));
     if (ImGui::Begin(" "))
     {
         int i = 0;

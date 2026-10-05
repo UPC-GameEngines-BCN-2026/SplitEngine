@@ -38,7 +38,6 @@ public:
 	static const Color violet;
 	static const Color clear;
 
-private:
 	float r;
 	float g;
 	float b;
