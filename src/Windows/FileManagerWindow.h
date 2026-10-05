@@ -1,0 +1,47 @@
+#pragma once
+#include "WindowsManager.h"
+#include "Utility/FileSystem.h"
+#include <string>
+#include <vector>
+
+class FileManagerWindow : public WindowsManager
+{
+public:
+	FileManagerWindow();
+
+	void DrawWindow() override;
+	bool IsInsideWindow(Vector2 pos) override;
+
+	bool Navigate(const fs::path& dir);
+
+	void SetExtensions(std::vector<std::string> extensions);
+
+	const fs::path& GetSelected() const { return selected; }
+	const fs::path& GetDirectory() const { return current; }
+
+private:
+    void Reload();
+    void Sort();
+    void Filter();
+
+    const std::string startDir = "Assets";
+
+    // View state
+    fs::path               current;
+    fs::path               selected;
+    std::vector<FileEntry> entries;
+    std::vector<int>       visible;   // indices into entries_
+    std::string            error;
+
+    // UI state
+    FilterOptions          filter;
+    SortColumn             sortColumn = SortColumn::Name;
+    bool                   sortAscending = true;
+    char                   pathBuf[1024] = {};
+    char                   filterBuf[128] = {};
+
+	bool hovered = false;
+
+	ImVec2 position;
+	ImVec2 size;
+};
