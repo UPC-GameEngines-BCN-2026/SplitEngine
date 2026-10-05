@@ -16,7 +16,7 @@ void Cilynder::CreateCilynder(GLuint _shaderProgram, int _sectorCount, float _rT
      rT = _rT; //radius top
      rB = _rB; //radius base
      h = _h; //height
-     c = _c; //color (Red)
+     c = _c; //color
 
     GLfloat x, y, z;        // vertex position
 
