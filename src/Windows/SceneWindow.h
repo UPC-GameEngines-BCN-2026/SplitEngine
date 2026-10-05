@@ -13,15 +13,6 @@
 #include "Math/Matrix4x4.h"
 #include "Math/Vector3.h"
 
-
-//struct FrameBufferObject
-//{
-//	GLuint FBO_ID = 0;
-//	GLuint RENDER_TO_TEXTURE_ID = 0;
-//	GLuint RBO_DEPTH_STENCIL_ID = 0;
-//};  
-
-
 enum OPERATION {
 	TRANSLATE,
 	ROTATE,
@@ -32,7 +23,6 @@ enum MODE {
 	LOCAL,
 	WORLD,
 };
-
 
 class SceneWindow : public WindowsManager
 {
@@ -56,8 +46,9 @@ private:
 	Matrix4x4 projectionMatrix	= Matrix4x4::identity;
 	Matrix4x4 modelMatrix		= Matrix4x4::identity;
 
-	ImVec2 sceneWindowSize = { 1920, 1080 };
+	Vector2 sceneWindowSize = { 1920, 1080 };
 	bool shouldRefresh = false;
+	bool isOrbiting = false;
 
 	Vector3 rot;
 

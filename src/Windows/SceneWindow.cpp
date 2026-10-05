@@ -36,24 +36,22 @@ void SceneWindow::DrawWindow()
         if (newSceneWindowSize.x > 0 && newSceneWindowSize.y > 0 &&
             (newSceneWindowSize.x != sceneWindowSize.x || newSceneWindowSize.y != sceneWindowSize.y))
         {
-            sceneWindowSize = newSceneWindowSize;
+            sceneWindowSize = Vector2(newSceneWindowSize.x, newSceneWindowSize.y);
             sceneCamera.SetViewportSize(sceneWindowSize.x, sceneWindowSize.y);
             shouldRefresh = true;
         }
 
         // Update camera only when interacting with Scene
-        if (ImGui::IsWindowHovered())
-        {
-            ImGuiIO& io = ImGui::GetIO();
+        if (ImGui::IsWindowHovered() && Input::GetKey(SDL_SCANCODE_LALT) && Input::GetMouseButton(SDL_BUTTON_LEFT) && !isOrbiting) isOrbiting = true;
+		if (isOrbiting && (!Input::GetKey(SDL_SCANCODE_LALT) || !Input::GetMouseButton(SDL_BUTTON_LEFT))) isOrbiting = false;
 
-            CameraInput input;
-            input.mouseDelta = Input::GetMouseWorldPos();
-            input.wheel = io.MouseWheel;
-            input.orbit = io.KeyAlt && ImGui::IsMouseDown(ImGuiMouseButton_Left);
-            input.pan = ImGui::IsMouseDown(ImGuiMouseButton_Middle);
+        CameraInput input;
+        input.mouseDelta = Input::GetMouseDelta();
+        input.wheel = Input::GetMouseWheel();
+        input.orbit = isOrbiting;
+        input.pan = Input::GetMouseButton(SDL_BUTTON_MIDDLE);
 
-            sceneCamera.Update(input, Config::dt / 1000.0f); // Convert dt from milliseconds to seconds
-        }
+        sceneCamera.Update(input, Config::dt / 1000.0f);
 
         // Update camera matrices
         viewMatrix = sceneCamera.GetViewMatrix();
