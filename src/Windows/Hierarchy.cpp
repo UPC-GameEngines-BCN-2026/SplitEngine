@@ -15,6 +15,7 @@
 #include "GameObjects/Cilynder.h"
 #include "GameObjects/Capsule.h"
 #include "GameObjects/Plane.h"
+#include "GameObjects/Cone.h"
 #include <Scene/SceneManager.h>
 
 extern WindowsManagerSystem* windowsManager;
@@ -89,6 +90,15 @@ void Hierarchy::DrawWindow()
                 cilynder->CreateCilynder(Config::shaderProgram);
                 cilynder->Start();
                 scene->AddGameObject(cilynder);
+                SelectionManager::Get().ClearSelection();
+                SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
+                ImGui::CloseCurrentPopup();
+            }
+            if (ImGui::Button("Cone")) {
+                std::shared_ptr<Cone> cone = std::make_shared<Cone>();
+                cone->CreateCone(Config::shaderProgram);
+                cone->Start();
+                scene->AddGameObject(cone);
                 SelectionManager::Get().ClearSelection();
                 SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
                 ImGui::CloseCurrentPopup();

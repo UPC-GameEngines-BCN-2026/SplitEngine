@@ -204,7 +204,7 @@ int main()
     SceneManager::GetActiveScene()->Init();
     SceneManager::GetActiveScene()->Start();
 
-    for (auto& go : SceneManager::GetActiveScene()->GetGameObjects()) SelectionManager::Get().Select(go.second);
+    //for (auto& go : SceneManager::GetActiveScene()->GetGameObjects()) SelectionManager::Get().Select(go.second); //selects elements created on start
 
     GameWindow* gameWindow = static_cast<GameWindow*>(windowsManager->GetWindowByName("Game"));
 
