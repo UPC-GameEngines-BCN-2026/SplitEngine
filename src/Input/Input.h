@@ -4,6 +4,7 @@
 #include <SDL3/SDL_rect.h>
 #include <vector>
 #include <functional>
+#include <Math/Vector2.h>
 
 #define NUM_MOUSE_BUTTONS 5
 
@@ -40,12 +41,15 @@ public:
     ~Input();
 
     static void Start();
-    static void Update(SDL_Event event);
+    static void Update();
+
+    static Vector2 GetMouseWorldPos();
+    static Vector2 GetMouseScreenPos();
 
     // Keyboard
     static KeyState GetKey(int id) { return keyboard[id]; }
     static KeyState GetMouseButtonDown(int id) { return mouseButtons[id - 1]; }
-    bool GetWindowEvent(EventWindow ev) const;
+    static bool GetWindowEvent(EventWindow ev);
 
     // Input detection
     static float GetAxisValue(SDL_Scancode negative, SDL_Scancode positive, KeyState keyState, bool clampResult);

@@ -17,6 +17,7 @@
 #include "GameObjects/Cone.h"
 #include <Scene/SceneManager.h>
 #include <GameObjects/2DObjects/Shape2D.h>
+#include <Input/Input.h>
 
 Hierarchy::Hierarchy() 
 {
@@ -41,7 +42,7 @@ void Hierarchy::DrawWindow()
         return;
     }
     if (ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::IsKeyDown(ImGuiKey::ImGuiKey_LeftCtrl)) SelectionManager::Get().ClearSelection();
-    if (ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Right)) ImGui::OpenPopup("my_toggle_popup");
+    if (ImGui::IsWindowHovered() && Input::GetMouseButtonDown(SDL_BUTTON_RIGHT)) ImGui::OpenPopup("my_toggle_popup");
     if (ImGui::BeginPopup("my_toggle_popup"))
     {
         if (ImGui::Button("Empty GameObject"))

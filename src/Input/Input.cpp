@@ -1,7 +1,10 @@
 ﻿#include "Input.h"
 #include "PrintLog/Log.h"
+#include "Windows/Config.h"
 
 #include <algorithm>
+#include <imgui_impl_sdl3.h>
+#include <Utility/Json.h>
 
 #define MAX_KEYS 300
 
@@ -50,8 +53,10 @@ void Input::Start()
     }
 }
 
-void Input::Update(SDL_Event event)
+void Input::Update()
 {
+    SDL_Event event;
+
     // Keyboard
     int numKeys = 0;
     const bool* keys = SDL_GetKeyboardState(&numKeys);
@@ -78,6 +83,7 @@ void Input::Update(SDL_Event event)
 
     while (SDL_PollEvent(&event))
     {
+        if (Json::Load<EditorSettings>("Data/editor_settings.json").editorWindow) ImGui_ImplSDL3_ProcessEvent(&event);
         switch (event.type)
         {
         case SDL_EVENT_QUIT:
@@ -137,7 +143,17 @@ void Input::Update(SDL_Event event)
     return;
 }
 
-bool Input::GetWindowEvent(EventWindow ev) const { return windowEvents[ev]; }
+Vector2 Input::GetMouseWorldPos()
+{
+    return Vector2(mouseWorldX, mouseWorldY);
+}
+
+Vector2 Input::GetMouseScreenPos()
+{
+    return Vector2(mouseScreenX, mouseScreenY);
+}
+
+bool Input::GetWindowEvent(EventWindow ev) { return windowEvents[ev]; }
 
 float Input::GetAxisValue(SDL_Scancode negative, SDL_Scancode positive, KeyState keyState, bool clampResult)
 {

@@ -4,6 +4,7 @@
 #include "Camera/SceneCameraContoller.h"
 #include "PrintLog/Log.h"
 #include "Utility/SelectionManager.h"
+#include "Input/Input.h"
 
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
@@ -46,7 +47,7 @@ void SceneWindow::DrawWindow()
             ImGuiIO& io = ImGui::GetIO();
 
             CameraInput input;
-            input.mouseDelta = Vector2(io.MouseDelta.x, io.MouseDelta.y);
+            input.mouseDelta = Input::GetMouseWorldPos();
             input.wheel = io.MouseWheel;
             input.orbit = io.KeyAlt && ImGui::IsMouseDown(ImGuiMouseButton_Left);
             input.pan = ImGui::IsMouseDown(ImGuiMouseButton_Middle);

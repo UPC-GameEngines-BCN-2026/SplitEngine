@@ -247,33 +247,18 @@ int main()
     //Initialize time and counter for framerate operations
     PerfTimer initialTime = PerfTimer();
     int lastSecFrameCount = 0;
+    Input::Start();
 
     while (isRunning)
     {
         PerfTimer frameTime = PerfTimer();
+
         // INPUT
-        // SDL EVENTS
-        SDL_Event event;
-        while (SDL_PollEvent(&event))
-        {
-            if (EDITOR_MODE) ImGui_ImplSDL3_ProcessEvent(&event);
-            if (event.type == SDL_EVENT_QUIT)
-            {
-                isRunning = false;
-            }
-
-            if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_RIGHT)
-            {
-            }
-
-            if ((event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_RIGHT))
-            {
-            }
+        Input::Update();
+        if (Input::GetWindowEvent(WE_QUIT)) {
+            isRunning = false;
         }
-        //Input::Update(event);
-
-        // UPDATE
-
+        
         //update all entites
         SceneManager::GetActiveScene()->Update(Config::dt / 1000.0f);
 
