@@ -55,16 +55,22 @@ void Hierarchy::DrawWindow()
 
         if (ImGui::BeginMenu("Create 2D Shape"))
         {
-            if (ImGui::Button("Square"))
+            std::string object = "";
+            if (ImGui::Button("Square"))    object = "Square";
+            if (ImGui::Button("Triangle"))  object = "Triangle";
+            if (ImGui::Button("Circle"))    object = "Circle";
+
+            if (object != "")
             {
-                std::shared_ptr<Shape2D> square = std::make_shared<Shape2D>();
-                square->CreateShape2D();
-                square->Start();
-                scene->AddGameObject(square);
+                std::shared_ptr<Shape2D> shape2D = std::make_shared<Shape2D>();
+                shape2D->CreateShape2D(object);
+                shape2D->Start();
+                scene->AddGameObject(shape2D);
                 SelectionManager::Get().ClearSelection();
                 SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
                 ImGui::CloseCurrentPopup();
             }
+
             ImGui::EndMenu();
         }
 
