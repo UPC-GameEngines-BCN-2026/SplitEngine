@@ -155,6 +155,8 @@ void SceneWindow::PickingPhase()
     Vector4 rayWor4 = viewMatrix.Inverse().MultiplyVector4(rayEye);
     Vector3 rayWor = Vector3(rayWor4.x, rayWor4.y, rayWor4.z);
     rayWor = rayWor.normalized();
+
+    
 }
 
 // Auto-registration of the SceneWindow in the WindowRegistry
