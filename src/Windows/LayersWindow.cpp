@@ -5,6 +5,7 @@
 #include <string>
 #include "WindowRegistry.h"
 #include "Utility/LayerManager.h"
+#include "Font/IconsFontAwesome6.h"
 
 LayersWindow::LayersWindow()
 {
@@ -32,7 +33,7 @@ void LayersWindow::DrawWindow()
 
         ImGui::SameLine();
 
-        if (ImGui::Button("Add") && !newLayerName.empty())
+        if (ImGui::Button(ICON_FA_SQUARE_PLUS) && !newLayerName.empty())
         {
             layerManager.AddLayer(newLayerName);
             newLayerName.clear();
@@ -50,7 +51,7 @@ void LayersWindow::DrawWindow()
         {
             ImGui::TableSetupColumn("Order", ImGuiTableColumnFlags_WidthFixed, 60.0f);
             ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_WidthStretch, 200.f);
-            ImGui::TableSetupColumn("Actions", ImGuiTableColumnFlags_WidthFixed, 200.0f);
+            ImGui::TableSetupColumn("Actions", ImGuiTableColumnFlags_WidthFixed, 80.0f);
             ImGui::TableHeadersRow();
 
             int removeId = -1;
@@ -85,14 +86,14 @@ void LayersWindow::DrawWindow()
                 ImGui::TableSetColumnIndex(2);
 
                 ImGui::BeginDisabled(disabled);
-                if (ImGui::Button("Remove"))
+                if (ImGui::Button(ICON_FA_TRASH))
                     removeId = id;
 				ImGui::EndDisabled();
                 ImGui::SameLine();
-                if (ImGui::Button("Move up"))
+                if (ImGui::Button(ICON_FA_ARROW_UP))
                     layerManager.MoveLayerUp(id);
                 ImGui::SameLine();
-                if (ImGui::Button("Move down"))
+                if (ImGui::Button(ICON_FA_ARROW_DOWN))
                     layerManager.MoveLayerDown(id);
 
                 ImGui::PopID();

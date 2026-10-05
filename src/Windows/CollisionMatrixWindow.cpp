@@ -15,7 +15,7 @@ void CollisionMatrixWindow::DrawWindow()
 {
     if (!showWindow) return;
 
-    ImGui::SetNextWindowSize(ImVec2(300, 200), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(400, 200), ImGuiCond_FirstUseEver);
     if (ImGui::Begin("Collision Matrix", &showWindow))
     {
         DrawCollisionMatrix();

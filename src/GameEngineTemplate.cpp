@@ -38,6 +38,8 @@
 #include "Windows/GameWindow.h"
 #include <Components/SpriteRenderer.h>
 
+#include "Font/FontLoader.h"
+
 // Setup VS and PS in GLSL
 // Move this to a separate file
 const char* vertexShaderSource = "\n"
@@ -158,6 +160,8 @@ int main()
     // Setup Platform/Renderer backends
     ImGui_ImplSDL3_InitForOpenGL(window, glContext);
     ImGui_ImplOpenGL3_Init();
+
+	FontLoader::LoadFonts();
 
     // Create & compile vertex and fragment shaders
     GLuint vertexShader = glCreateShader(GL_VERTEX_SHADER);
