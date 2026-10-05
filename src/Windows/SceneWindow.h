@@ -49,6 +49,8 @@ private:
 	Vector2 sceneWindowSize = { 1920, 1080 };
 	bool shouldRefresh = false;
 	bool isOrbiting = false;
+	bool isRotating = false;
+	bool isfreeMoving = false;
 
 	Vector3 rot;
 
