@@ -14,7 +14,10 @@ public:
 
 	bool Navigate(const fs::path& dir);
 
-	void SetExtensions(std::vector<std::string> extensions);
+    void SetExtensions(std::vector<std::string> extensions);
+
+    void HandleDroppedFile(fs::path path);
+    void ImportFbxFile(fs::path path);
 
 	const fs::path& GetSelected() const { return selected; }
 	const fs::path& GetDirectory() const { return current; }
@@ -26,14 +29,12 @@ private:
 
     const std::string startDir = "Assets";
 
-    // View state
     fs::path               current;
     fs::path               selected;
     std::vector<FileEntry> entries;
-    std::vector<int>       visible;   // indices into entries_
+    std::vector<int>       visible;
     std::string            error;
 
-    // UI state
     FilterOptions          filter;
     SortColumn             sortColumn = SortColumn::Name;
     bool                   sortAscending = true;
