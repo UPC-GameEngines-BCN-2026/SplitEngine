@@ -60,16 +60,15 @@ void SpriteRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 
 		glUniform1i(screenModeLocation, 1);
 		glUniform2f(screenPosLocation, transform->position.x, transform->position.y);
-		glUniform2f(screenSizeLocation, sprite.width * transform->scale.x, sprite.height * transform->scale.y);
+		glUniform2f(screenSizeLocation, sprite.GetWidth() * transform->scale.x, sprite.GetHeight() * transform->scale.y);
 		glUniform2f(viewportSizeLocation, (float)vp[2], (float)vp[3]);
 	}
 
 	glUniform4f(colorLocation, color.r, color.g, color.b, color.a);
 	glUniform4f(uvRectLocation, uvRect.x, uvRect.y, uvRect.z, uvRect.w);
-	glUniform2f(flipLocation, flipH ? 1.0f : 0.0f, flipV ? 1.0f : 0.0f);
+	glUniform2f(screenSizeLocation, sprite.GetWidth() * transform->scale.x, sprite.GetHeight() * transform->scale.y);
 
-	glActiveTexture(GL_TEXTURE0);
-	glBindTexture(GL_TEXTURE_2D, sprite.texture);
+	sprite.texture->Bind(0);
 	glUniform1i(textureLocation, 0);
 
 	// To avoid changing the state of the OpenGL context, the current state is saved and is restored after rendering the sprite
