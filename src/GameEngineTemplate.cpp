@@ -32,6 +32,7 @@
 #include "Utility/SelectionManager.h"
 #include "Utility/RenderSettings.h"
 #include "Utility/EditorSettings.h"
+#include "Geometry/ModelImporter.h"
 
 #include "Components/CameraComponent.h"
 #include "Camera/SceneCameraContoller.h"
@@ -216,11 +217,13 @@ int main()
     SceneManager::ChangeActiveScene(scene->GetId());
 
     // Creation of the GameObject Main Camera 
-    auto cameraGO = std::make_shared<GameObject>();
+    auto& cameraGO = std::make_shared<GameObject>();
     cameraGO->SetName("MainCamera");
     cameraGO->transform->position = {0.0f, 2.0f, 10.0f};
     cameraGO->AddComponent<CameraComponent>();
     SceneManager::GetActiveScene()->AddGameObject(cameraGO);
+
+    ModelImporter::Load("Assets/Meshes/HollowKnight.fbx");
 
     // For testing SpriteRenderer
     /*auto square = std::make_shared<GameObject>();

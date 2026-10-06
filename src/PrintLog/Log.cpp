@@ -34,7 +34,7 @@ void SetConsole(Console* newConsole) { console = newConsole; }
 
 void LogImproved(int level, const char file[], int line, const std::string& text)
 {
-    std::string message = GetFileName(file) + "(" + std::to_string(line) + "):" + text;
+    std::string message = GetFileName(file) + "(" + std::to_string(line) + "): " + text;
 
     switch (level)
     {
