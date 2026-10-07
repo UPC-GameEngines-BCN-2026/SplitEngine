@@ -4,7 +4,7 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
-#include "Components/Renderer.h"
+#include "Components/MeshRenderer.h"
 
 
 Sphere::Sphere() {}
@@ -114,9 +114,8 @@ void Sphere::CreateSphere(GLuint _shaderProgram, int _stackCount, int _sectorCou
 
     NUM_INDICES = indicesList.size();
 
-    AddComponent<Renderer>();
-    GetComponent<Renderer>()->verticesList = verticesList;
-    GetComponent<Renderer>()->indicesList = indicesList;
-    GetComponent<Renderer>()->NUM_INDICES = NUM_INDICES;
-    GetComponent<Renderer>()->shaderProgram = _shaderProgram;
+    AddComponent<MeshRenderer>();
+    GetComponent<MeshRenderer>()->verticesList = verticesList;
+    GetComponent<MeshRenderer>()->indicesList = indicesList;
+    GetComponent<MeshRenderer>()->NUM_INDICES = NUM_INDICES;
 }

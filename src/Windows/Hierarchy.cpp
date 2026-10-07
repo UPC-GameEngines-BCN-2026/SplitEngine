@@ -14,7 +14,7 @@
 #include "GameObjects/3DObjects/Cilynder.h"
 #include "GameObjects/3DObjects/Capsule.h"
 #include "GameObjects/3DObjects/Plane.h"
-#include "GameObjects/Cone.h"
+#include "GameObjects/3DObjects/Cone.h"
 #include <Scene/SceneManager.h>
 #include <GameObjects/2DObjects/Shape2D.h>
 #include <Input/Input.h>

@@ -13,4 +13,5 @@ public:
 	inline static int currentFPS;
 	inline static GLuint shaderProgram;
 	inline static GLuint spriteShaderProgram;
+	inline static GLuint meshShaderProgram;
 };

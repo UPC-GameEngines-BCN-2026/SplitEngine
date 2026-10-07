@@ -1,44 +1,48 @@
-#include "Renderer.h"
+#include "MeshRenderer.h"
 #include "GameObject/GameObject.h"
 #include <glm/gtc/type_ptr.hpp>
 #include "Component/ComponentRegistry.h"
+#include "Windows/Config.h"
+#include <PrintLog/Log.h>
 
-REGISTER_COMPONENT(Renderer);
+REGISTER_COMPONENT(MeshRenderer);
 
-Renderer::Renderer() {
-
+MeshRenderer::MeshRenderer() 
+{
+	shaderProgram = Config::shaderProgram;
+	meshProgram = Config::meshShaderProgram;
 }
 
-void Renderer::Init()
+void MeshRenderer::Init()
 {
 
 }
 
-void Renderer::Start()
+void MeshRenderer::Start()
 {
 	CacheUniforms();
 	BindVAO();
 }
 
-void Renderer::PreUpdate(float dt)
+void MeshRenderer::PreUpdate(float dt)
 {
 
 }
 
-void Renderer::Update(float dt)
+void MeshRenderer::Update(float dt)
 {
 	
 
 }
 
-void Renderer::PostUpdate(float dt)
+void MeshRenderer::PostUpdate(float dt)
 {
 
 }
 
-void Renderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
+void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 {
-	if (VAO == 0 || shaderProgram == 0) return;
+	if (VAO == 0 || (shaderProgram == 0 && meshProgram)) return;
 
 	CacheUniforms();
 
@@ -50,11 +54,26 @@ void Renderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 	glUniform1f(isOutlineLocation, 0.0f);
 	glUniform1f(brightnessLocation, 1.0f);
 
-	glBindVertexArray(VAO);
-	glDrawElements(GL_TRIANGLES, NUM_INDICES, GL_UNSIGNED_INT, 0);
+	if (!meshes.empty())
+		for (int i = 0; i < meshes.size(); ++i)
+			meshes[i]->Draw();
+
+	else
+	{
+		glBindVertexArray(VAO);
+		glDrawElements(GL_TRIANGLES, NUM_INDICES, GL_UNSIGNED_INT, 0);
+	}
+
+	if (texture)
+	{
+		texture->Bind(0);
+		glUniform1i(textureLocation, 0);
+		glUniform1i(hasTextureLocation, 1);
+	}
+	else glUniform1i(textureLocation, 0);
 }
 
-void Renderer::BindVAO()
+void MeshRenderer::BindVAO()
 {
 	glGenVertexArrays(1, &VAO);
 	glGenBuffers(1, &VBO);
@@ -89,16 +108,18 @@ void Renderer::BindVAO()
 }
 
 // Gets the ubication of the uniforms only the first time as it is slow
-void Renderer::CacheUniforms()
+void MeshRenderer::CacheUniforms()
 {
 	if (modelViewProjLocation >= 0) return;
 
 	modelViewProjLocation = glGetUniformLocation(shaderProgram, "modelViewProj");
 	isOutlineLocation = glGetUniformLocation(shaderProgram, "isOutline");
 	brightnessLocation = glGetUniformLocation(shaderProgram, "brightness");
+	textureLocation = glGetUniformLocation(meshProgram, "diffuseTexture");
+	hasTextureLocation = glGetUniformLocation(meshProgram, "hasTexture");
 }
 
-void Renderer::Destroy()
+void MeshRenderer::Destroy()
 {
 	// Shaderprogram is shared so is not destroyed here
 	if (VAO) { glDeleteVertexArrays(1, &VAO); VAO = 0; }

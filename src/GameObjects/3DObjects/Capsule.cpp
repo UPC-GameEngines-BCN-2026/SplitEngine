@@ -161,9 +161,8 @@ void Capsule::CreateCapsule(GLuint _shaderProgram, float _h, float _r, std::vect
 
     NUM_INDICES = indicesList.size();
 
-    AddComponent<Renderer>();
-    GetComponent<Renderer>()->verticesList = verticesList;
-    GetComponent<Renderer>()->indicesList = indicesList;
-    GetComponent<Renderer>()->NUM_INDICES = NUM_INDICES;
-    GetComponent<Renderer>()->shaderProgram = _shaderProgram;
+    AddComponent<MeshRenderer>();
+    GetComponent<MeshRenderer>()->verticesList = verticesList;
+    GetComponent<MeshRenderer>()->indicesList = indicesList;
+    GetComponent<MeshRenderer>()->NUM_INDICES = NUM_INDICES;
 }

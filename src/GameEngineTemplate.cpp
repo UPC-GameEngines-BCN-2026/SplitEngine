@@ -43,6 +43,7 @@
 #include <Components/SpriteRenderer.h>
 
 #include "Font/FontLoader.h"
+#include <Components/MeshRenderer.h>
 
 // Setup VS and PS in GLSL
 // Move this to a separate file
@@ -188,26 +189,9 @@ int main()
 	    FontLoader::LoadFonts();
     }
 
-    // Create & compile vertex and fragment shaders
-    GLuint vertexShader = glCreateShader(GL_VERTEX_SHADER);
-    glShaderSource(vertexShader, 1, &vertexShaderSource, NULL);
-    glCompileShader(vertexShader);
-
-    GLuint fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-    glShaderSource(fragmentShader, 1, &fragmentShaderSource, NULL);
-    glCompileShader(fragmentShader);
-
-    // Create Program and bind shaders
-    Config::shaderProgram = glCreateProgram();
-    glAttachShader(Config::shaderProgram, vertexShader);
-    glAttachShader(Config::shaderProgram, fragmentShader);
-    glLinkProgram(Config::shaderProgram);
-
+    Config::shaderProgram = LoadShaderProgram("Assets/Shaders/Source.vert", "Assets/Shaders/Source.frag");
     Config::spriteShaderProgram = LoadShaderProgram("Assets/Shaders/Sprite.vert", "Assets/Shaders/Sprite.frag");
-
-    // Delete shaders since we've created a program already and they are contained there
-    glDeleteShader(vertexShader);
-    glDeleteShader(fragmentShader);
+    Config::meshShaderProgram = LoadShaderProgram("Assets/Shaders/Mesh.vert", "Assets/Shaders/Mesh.frag");
 
     //Loading entities test
     //gameObjectManager = std::make_shared<GameObjectManager>();
@@ -223,16 +207,23 @@ int main()
     cameraGO->AddComponent<CameraComponent>();
     SceneManager::GetActiveScene()->AddGameObject(cameraGO);
 
-    ModelImporter::Load("Assets/Meshes/HollowKnight.fbx");
+    // Creation of the fbx (temporal)
+    std::shared_ptr<Model> model = ModelImporter::Load("Assets/Meshes/Knight2.fbx");
+    if (model && !model->meshes.empty())
+    {
+        auto& hollowKnight = std::make_shared<GameObject>();
+        hollowKnight->SetName("Knight");
+        hollowKnight->transform->position = { 0.0f, 0.0f, 0.0f };
+        hollowKnight->AddComponent<MeshRenderer>();
 
-    // For testing SpriteRenderer
-    /*auto square = std::make_shared<GameObject>();
-    square->SetName("Square");
-    square->transform->position = { 0.0f, 2.0f, 0.0f };
-    square->AddComponent<SpriteRenderer>();
-    square->GetComponent<SpriteRenderer>()->shaderProgram = Config::spriteShaderProgram;
-	square->GetComponent<SpriteRenderer>()->sprite.Load("Assets/Sprites/Square.png");
-    SceneManager::GetActiveScene()->AddGameObject(square);*/
+        auto& renderer = hollowKnight->GetComponent<MeshRenderer>();
+        renderer->shaderProgram = Config::shaderProgram;
+        renderer->meshes = model->meshes;
+        renderer->materialIndex = model->meshes[0]->GetMaterialIndex();
+        renderer->texture = model->textures[renderer->materialIndex];
+
+        SceneManager::GetActiveScene()->AddGameObject(hollowKnight);
+    }
 
     // All the creation of the GameObjects must be before this two functions
     SceneManager::GetActiveScene()->Init();

@@ -1,4 +1,5 @@
 #include "Mesh.h"
+#include <PrintLog/Log.h>
 
 Mesh::Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex) 
 {

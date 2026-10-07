@@ -88,7 +88,6 @@ void SceneCameraController::Pan(Vector2 delta)
 void SceneCameraController::Zoom(float deltaZoom)
 {
 	distance *= (1.0f + zoomSpeed * deltaZoom); // Zoom speed scales with distance to target
-	distance = Mathf::Clamp(distance, minDistance, maxDistance);
 
 	UpdateOrbitPosition();
 }

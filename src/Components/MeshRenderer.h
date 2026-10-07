@@ -1,14 +1,16 @@
 #pragma once
 #include "Component/Component.h"
 #include "Math/Matrix4x4.h"
+#include "Geometry/Mesh.h"
+#include "SubComponents/Texture.h"
 #include <glad/glad.h>
 #include <SDL3/SDL.h>
 #include <vector>
 
-class Renderer : public Component
+class MeshRenderer : public Component
 {
 public:
-	Renderer();
+	MeshRenderer();
 	virtual void Init() override;
 	virtual void Start() override;
 	virtual void PreUpdate(float dt) override;
@@ -19,9 +21,13 @@ public:
 	void BindVAO();
 	void CacheUniforms();
 
-
 public:
+	std::vector<std::shared_ptr<Mesh>> meshes;
+	std::shared_ptr<Texture> texture;
+	GLint textureLocation = -1;
+	GLint hasTextureLocation = -1;
 	std::vector<float> c; //color
+	int materialIndex = -1;
 
 	GLuint VAO = 0;
 	GLuint VBO = 0;
@@ -33,6 +39,7 @@ public:
 
 	Matrix4x4 modelViewProj = Matrix4x4::identity;
 	GLuint shaderProgram = 0;
+	GLuint meshProgram = 0;
 
 	std::vector<GLfloat> verticesList;
 	std::vector<GLint> indicesList;

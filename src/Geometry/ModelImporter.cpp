@@ -20,7 +20,7 @@ std::shared_ptr<Model> ModelImporter::Load(const std::string& path)
 		model->meshes.push_back(ProcessMesh(scene->mMeshes[i]));
 
 	for (unsigned int i = 0; i < scene->mNumMaterials; ++i)
-		model->textures.push_back(ProcessMaterial(scene->mMaterials[i], ""));
+		model->textures.push_back(ProcessMaterial(scene->mMaterials[i], "Assets/Meshes/images.png"));
 
 	model->node = ProcessNode(scene->mRootNode);
 
@@ -71,10 +71,10 @@ std::shared_ptr<Mesh> ModelImporter::ProcessMesh(const aiMesh* mesh)
 
 std::shared_ptr<Texture> ModelImporter::ProcessMaterial(const aiMaterial* material, const std::string& path = "")
 {
-	if (material->GetTextureCount(aiTextureType_DIFFUSE) == 0) return nullptr;
+	//if (material->GetTextureCount(aiTextureType_DIFFUSE) == 0) return nullptr;
 
-	aiString file;
-	material->GetTexture(aiTextureType_DIFFUSE, 0, &file);
+	//aiString file;
+	//material->GetTexture(aiTextureType_DIFFUSE, 0, &file);
 	
 	std::shared_ptr<Texture> texture = std::make_shared<Texture>();
 	if (!texture->Load(path)) return nullptr;

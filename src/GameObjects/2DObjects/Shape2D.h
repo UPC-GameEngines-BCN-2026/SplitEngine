@@ -1,6 +1,6 @@
 #pragma once
 #include "GameObject/GameObject.h"
-#include "Components/Renderer.h"
+#include "Components/MeshRenderer.h"
 #include <string>
 
 class Shape2D : public GameObject
