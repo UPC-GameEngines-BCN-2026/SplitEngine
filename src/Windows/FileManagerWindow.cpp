@@ -424,9 +424,7 @@ void FileManagerWindow::ShowDeletePopup(fs::path path)
             Reload();
         }
         ImGui::SameLine();
-        if (ImGui::Button("Cancel", ImVec2(120, 0))) {
-            ImGui::CloseCurrentPopup();
-        }
+        if (ImGui::Button("Cancel", ImVec2(120, 0))) ImGui::CloseCurrentPopup();
         ImGui::EndPopup();
     }
 }
@@ -435,24 +433,33 @@ void FileManagerWindow::ShowRenamePopup(fs::path path)
 {
     ImVec2 center = ImGui::GetMainViewport()->GetCenter();
     ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-    std::string name;
-    if (ImGui::BeginPopupModal("Rename item", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::InputText("New name:", &name);
+
+    if (ImGui::BeginPopupModal("Rename item", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+    {
+        static std::string name;
+        if (ImGui::IsWindowAppearing()) name = path.filename().string();
+        ImGui::InputText("Name", &name);
+
         ImGui::Separator();
 
-        if (ImGui::Button("Rename", ImVec2(120, 0))) {
-            fs::path newPath = path.parent_path() / name;
-            std::rename(path.string().c_str(), newPath.string().c_str());
-            ImGui::CloseCurrentPopup();
-            Reload();
+        if (ImGui::Button("Rename", ImVec2(120, 0)))
+        {
+            if (!name.empty())
+            {
+                fs::path newPath = path.parent_path() / name;
+                std::error_code ec;
+                fs::rename(path, newPath, ec);
+
+                ImGui::CloseCurrentPopup();
+                Reload();
+            }
         }
         ImGui::SameLine();
-        if (ImGui::Button("Cancel", ImVec2(120, 0))) {
-            ImGui::CloseCurrentPopup();
-        }
+        if (ImGui::Button("Cancel", ImVec2(120, 0))) ImGui::CloseCurrentPopup();
         ImGui::EndPopup();
     }
 }
+
 
 void FileManagerWindow::CopyOrCutFile(fs::path sourcePath, fs::path destinationPath, bool cut)
 {
