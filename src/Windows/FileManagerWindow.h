@@ -4,9 +4,16 @@
 #include <string>
 #include <vector>
 
+enum ContextMenuResult {
+    OPEN,
+    DEL,
+    RENAME,
+    NONE
+};
+
 struct CopyData {
     fs::path src;
-    bool cut;
+    bool cut = false;
 };
 
 class FileManagerWindow : public WindowsManager
@@ -24,9 +31,10 @@ public:
     void HandleDroppedFile(fs::path path);
     void ImportFbxFile(fs::path path);
 
-    bool ShowContextMenu(fs::path path, bool isDir, bool clickedOnEmpty = false);
+    ContextMenuResult ShowContextMenu(fs::path path, bool isDir, bool clickedOnEmpty = false);
     
     void ShowDeletePopup(fs::path path);
+    void ShowRenamePopup(fs::path path);
 
     void CopyOrCutFile(fs::path sourcePath, fs::path destinationPath, bool cut = false);
 

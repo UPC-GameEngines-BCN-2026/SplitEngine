@@ -1,5 +1,6 @@
 #include "FileManagerWindow.h"
 #include <imgui.h>
+#include <imgui_stdlib.h>
 #include <glad/glad.h>
 #include <SDL3/SDL_version.h>
 #include <glm/glm.hpp>
@@ -71,7 +72,7 @@ void FileManagerWindow::DrawWindow()
 
         const float footerHeight = ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y;
         const ImGuiTableFlags tableFlags =
-            ImGuiTableFlags_Sortable | ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg |
+            ImGuiTableFlags_Sortable | ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg | ImGuiTableFlags_ContextMenuInBody |
             ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersV | ImGuiTableFlags_SizingStretchProp;
 
         if (ImGui::BeginTable("##files", 3, tableFlags, ImVec2(0.0f, -footerHeight)))
@@ -98,7 +99,6 @@ void FileManagerWindow::DrawWindow()
 
             ImGuiListClipper clipper;
             clipper.Begin(visible.size());
-            chosen = ShowContextMenu(current, true, true);
             while (clipper.Step())
             {
                 for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row)
@@ -124,7 +124,28 @@ void FileManagerWindow::DrawWindow()
                         }
                         else if (!e.isDir) selected = e.path;
                     }
-                    chosen = ShowContextMenu(e.path, e.isDir);
+                    ImGui::OpenPopupOnItemClick("##TableItemPopup", ImGuiPopupFlags_MouseButtonRight);
+                    auto ctxRes = ShowContextMenu(e.path, e.isDir);
+                    switch (ctxRes)
+                    {
+                    case OPEN:
+                        chosen = true;
+                        break;
+                    case DEL:
+                        ImGui::OpenPopup("Confirm delete");
+                        break;
+                    case RENAME:
+                        ImGui::OpenPopup("Rename item");
+                        break;
+                    case NONE:
+                    default:
+                        break;
+                    }
+
+                    ShowDeletePopup(e.path);
+
+                    ShowRenamePopup(e.path);
+
                     ImGui::PopID();
 
                     ImGui::TableNextColumn();
@@ -135,6 +156,10 @@ void FileManagerWindow::DrawWindow()
                 }
             }
             ImGui::EndTable();
+
+            if (!ImGui::IsAnyItemHovered()) ImGui::OpenPopupOnItemClick("##TableEmptyPopup", ImGuiPopupFlags_MouseButtonRight);
+
+            ShowContextMenu(current, true, true);
         }
 
         ImGui::EndChild();
@@ -300,24 +325,27 @@ void FileManagerWindow::ImportFbxFile(fs::path path)
     std::error_code ec;
     fs::path imported;
     // imported = FbxImporter::Import(path); // TODO
-    if (!fs::exists(imported, ec)) return;
+    if (!fs::exists(imported, ec) || !fs::is_regular_file(imported)) return;
     fs::path newPath = current / imported.filename();
     if (!fs::exists(newPath, ec)) CopyOrCutFile(path, newPath);
     selected = newPath;
 }
 
-bool FileManagerWindow::ShowContextMenu(fs::path path, bool isDir, bool clickedOnEmpty)
+ContextMenuResult FileManagerWindow::ShowContextMenu(fs::path path, bool isDir, bool clickedOnEmpty)
 {
-    bool chosen = false;
-    bool dlt = false;
-    if (ImGui::BeginPopupContextItem())
+    ContextMenuResult ctxRes = NONE;
+    bool popupOpen = false;
+    if (clickedOnEmpty) popupOpen = ImGui::BeginPopup("##TableEmptyPopup");
+    else popupOpen = ImGui::BeginPopup("##TableItemPopup");
+
+    if (popupOpen)
     {
         if (!isDir) 
         {
             selected = path;
             if (ImGui::MenuItem(ICON_FA_FILE_PEN "Open"))
             {
-                chosen = true;
+                ctxRes = OPEN;
                 ImGui::CloseCurrentPopup();
             }
         }
@@ -333,6 +361,7 @@ bool FileManagerWindow::ShowContextMenu(fs::path path, bool isDir, bool clickedO
             {
                 fs::path dest = path / copyData.src.filename();
                 CopyOrCutFile(copyData.src, dest, copyData.cut);
+                Reload();
                 ImGui::CloseCurrentPopup();
             }
 
@@ -342,7 +371,8 @@ bool FileManagerWindow::ShowContextMenu(fs::path path, bool isDir, bool clickedO
         {
             if (ImGui::MenuItem(ICON_FA_FOLDER_PLUS "Create folder"))
             {
-                // TODO: Create folder
+                fs::create_directory(current / "New folder");
+                Reload();
                 ImGui::CloseCurrentPopup();
             }
         }
@@ -358,21 +388,22 @@ bool FileManagerWindow::ShowContextMenu(fs::path path, bool isDir, bool clickedO
                 copyData = CopyData{ path, true };
                 ImGui::CloseCurrentPopup();
             }
-            if (ImGui::MenuItem(ICON_FA_TRASH "Delete")) // TODO: not working
+            if (ImGui::MenuItem(ICON_FA_PEN "Rename")) 
             {
-                dlt = true;
-                
+                ctxRes = RENAME;
+                ImGui::CloseCurrentPopup();
+            }
+            if (ImGui::MenuItem(ICON_FA_TRASH "Delete"))
+            {
+                ctxRes = DEL;
+                ImGui::CloseCurrentPopup();
             }
         }
         
         ImGui::EndPopup();
     }
-    if (dlt) { // TODO: not working
-        ImGui::OpenPopup("Confirm delete");
-        ShowDeletePopup(path);
-        ImGui::CloseCurrentPopup();
-    }
-    return chosen;
+
+    return ctxRes;
 }
 
 void FileManagerWindow::ShowDeletePopup(fs::path path)
@@ -389,6 +420,29 @@ void FileManagerWindow::ShowDeletePopup(fs::path path)
         if (ImGui::Button("Delete", ImVec2(120, 0))) {
             std::error_code ec;
             fs::remove_all(path, ec);
+            ImGui::CloseCurrentPopup();
+            Reload();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel", ImVec2(120, 0))) {
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+    }
+}
+
+void FileManagerWindow::ShowRenamePopup(fs::path path)
+{
+    ImVec2 center = ImGui::GetMainViewport()->GetCenter();
+    ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    std::string name;
+    if (ImGui::BeginPopupModal("Rename item", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::InputText("New name:", &name);
+        ImGui::Separator();
+
+        if (ImGui::Button("Rename", ImVec2(120, 0))) {
+            fs::path newPath = path.parent_path() / name;
+            std::rename(path.string().c_str(), newPath.string().c_str());
             ImGui::CloseCurrentPopup();
             Reload();
         }
