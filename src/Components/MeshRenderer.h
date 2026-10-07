@@ -8,10 +8,29 @@
 #include <vector>
 #include <Geometry/Material.h>
 
+struct RenderUniforms
+{
+	GLint modelViewProj = -1;
+	GLint isOutline = -1;
+	GLint brightness = -1;
+	MaterialUniforms material;
+	bool cached = false;
+
+	void CacheUniforms(GLuint program)
+	{
+		modelViewProj = glGetUniformLocation(program, "modelViewProj");
+		isOutline = glGetUniformLocation(program, "isOutline");
+		brightness = glGetUniformLocation(program, "brightness");
+		material.CacheUniforms(program);
+		cached = true;
+	}
+};
+
 class MeshRenderer : public Component
 {
 public:
 	MeshRenderer();
+
 	virtual void Init() override;
 	virtual void Start() override;
 	virtual void PreUpdate(float dt) override;
@@ -19,16 +38,20 @@ public:
 	virtual void PostUpdate(float dt) override;
 	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection) override;
 	virtual void Destroy() override;
+
 	void BindVAO();
-	void CacheUniforms();
 
 public:
 	std::vector<std::shared_ptr<Mesh>> meshes;
 	std::vector<std::shared_ptr<Material>> materials;
+
+	RenderUniforms primitiveUniforms;
+	RenderUniforms meshUniforms;
+
 	GLint textureLocation = -1;
 	GLint hasTextureLocation = -1;
+
 	std::vector<float> c; //color
-	int materialIndex = -1;
 
 	GLuint VAO = 0;
 	GLuint VBO = 0;

@@ -16,11 +16,14 @@ std::shared_ptr<Model> ModelImporter::Load(const std::string& meshPath)
 	std::shared_ptr<Model> model = std::make_shared<Model>();
 	model->path = meshPath;
 
+	// Temporal to detect temporally de textures inside this same folder
+	const std::filesystem::path dir = std::filesystem::path(meshPath).parent_path();
+
 	for (unsigned int i = 0; i < scene->mNumMeshes; ++i)
 		model->meshes.push_back(ProcessMesh(scene->mMeshes[i]));
 
 	for (unsigned int i = 0; i < scene->mNumMaterials; ++i)
-		model->materials.push_back(ProcessMaterial(scene->mMaterials[i], "Assets/Meshes/images.png"));
+		model->materials.push_back(ProcessMaterial(scene, scene->mMaterials[i], dir));
 
 	model->node = ProcessNode(scene->mRootNode);
 
@@ -69,11 +72,59 @@ std::shared_ptr<Mesh> ModelImporter::ProcessMesh(const aiMesh* mesh)
 	return std::make_shared<Mesh>(std::move(vertices), std::move(indices), mesh->mMaterialIndex);
 }
 
-std::shared_ptr<Material> ModelImporter::ProcessMaterial(const aiMaterial* material, const std::string& path = "")
+std::shared_ptr<Material> ModelImporter::ProcessMaterial(const aiScene* scene, const aiMaterial* material, const std::filesystem::path& dir)
 {
-	// A medio hacer xd
+	std::shared_ptr<Material> mat = std::make_shared<Material>();
 
-	return nullptr;
+	// ¿¿For the inspector?? IDK who it will exactly be done
+	mat->name = material->GetName().C_Str();
+
+	// Sets which assimp fills each slot
+	static const struct { TextureType type; aiTextureType assimp; } map[] =
+	{
+		{ TextureType::Diffuse,		aiTextureType_BASE_COLOR },
+		{ TextureType::Normal,		aiTextureType_NORMALS },
+		{ TextureType::Metallic,	aiTextureType_METALNESS },
+		{ TextureType::Roughness,	aiTextureType_DIFFUSE_ROUGHNESS },
+		{ TextureType::Ambient,		aiTextureType_AMBIENT_OCCLUSION },
+		{ TextureType::Emissive,	aiTextureType_EMISSIVE },
+	};
+
+	for (const auto& entry : map)
+	{
+		TextureSlot& slot = mat->Slot(entry.type);
+		if (!slot.path.empty() || material->GetTextureCount(entry.assimp) == 0) continue;
+
+		aiString file;
+
+		// Gets the texture 0 of that type
+		material->GetTexture(entry.assimp, 0, &file);
+
+		// IDK if embedded textures will need to be added, but just in case, it is prepared
+		if (scene->GetEmbeddedTexture(file.C_Str()))
+		{
+			LOG_ERROR("Embedded textures not done yet: ", file.C_Str());
+			continue;
+		}
+;
+		if (file.C_Str() == "")
+		{
+			LOG_ERROR("Texture '", mat->name, "' not found: ", file.C_Str());
+			continue;
+		}
+
+		slot.SetPath(file.C_Str());
+	}
+
+	aiColor3D color(1.0f, 1.0f, 1.0f);
+	if (material->Get(AI_MATKEY_COLOR_DIFFUSE, color) == AI_SUCCESS)
+	{
+		mat->baseColor.r = color.r;
+		mat->baseColor.g = color.g;
+		mat->baseColor.b = color.b;
+	}
+
+	return mat;
 }
 
 Matrix4x4 ModelImporter::ToMatrix(const aiMatrix4x4& matrix)

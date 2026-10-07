@@ -1,7 +1,10 @@
 #pragma once
 #include <memory>
+#include <array>
+#include <string>
 #include <Components/SubComponents/Texture.h>
 #include <Components/SubComponents/TextureManager.h>
+#include "Component/ComponentRegistry.h"
 #include <Utility/Color.h>
 
 enum class TextureType
@@ -11,19 +14,31 @@ enum class TextureType
 	Metallic,
 	Roughness,
 	Ambient,
-	Emissive
+	Emissive,
+	LENGTH
 };
+
+constexpr int TextureTypeLength = (int)TextureType::LENGTH;
 
 struct TextureSlot
 {
 	std::string path;
 	std::shared_ptr<Texture> texture;
 
-	void SetPath(const std::string& path)
-	{
-		this->path = path;
-		texture = path.empty() ? nullptr : TextureManager::Get(path);
-	}
+	void SetPath(const std::string& newPath);
+};
+
+// Saves the location of the uniforms
+struct MaterialUniforms
+{
+	std::array<GLint, TextureTypeLength> sampler;
+	std::array<GLint, TextureTypeLength> hasTexture;
+	GLint baseColor = -1;
+
+	MaterialUniforms() { sampler.fill(-1); hasTexture.fill(-1); }
+
+	// Goes through the list of the names that has to coincide with the order of the enums & the names of gl
+	void CacheUniforms(GLuint program);
 };
 
 class Material
@@ -31,10 +46,10 @@ class Material
 public:
 	TextureSlot& Slot(TextureType type) { return textures[(int)type]; }
 
-	void Bind(GLint location[6], GLint hasTexture[6], GLint bColor) const;
+	void Bind(const MaterialUniforms& uniforms) const;
 
 public:
 	std::string name;
-	TextureSlot textures[6];
+	TextureSlot textures[TextureTypeLength];
 	Color baseColor = Color::lightGray;
 };

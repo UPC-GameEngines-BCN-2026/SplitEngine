@@ -10,6 +10,7 @@
 #include "Model.h"
 #include "Mesh.h"
 #include "Material.h"
+#include <filesystem>
 
 class ModelImporter
 {
@@ -36,6 +37,6 @@ private:
 	static std::shared_ptr<Mesh> ProcessMesh(const aiMesh* mesh);
 
 	// Search the material of the model
-	static std::shared_ptr<Material> ProcessMaterial(const aiMaterial* material, const std::string& path);
+	static std::shared_ptr<Material> ProcessMaterial(const aiScene* scene, const aiMaterial* material, const std::filesystem::path&);
 	static Matrix4x4 ToMatrix(const aiMatrix4x4& matrix);
 };

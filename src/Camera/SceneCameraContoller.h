@@ -64,5 +64,5 @@ private:
 	float zoomSpeed = -0.1f;		// Speed at which the camera zooms
 
 	float minDistance = 0.5f;	// Minimum distance from the camera to the target point
-	float maxDistance = 100.0f;	// Maximum distance from the camera to the target point
+	float maxDistance = 10000.0f;	// Maximum distance from the camera to the target point
 };

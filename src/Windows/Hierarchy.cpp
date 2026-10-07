@@ -135,33 +135,41 @@ void Hierarchy::DrawWindow()
             ImGui::EndMenu();
 
         }
-        ImGui::EndPopup();
-        }
 
-        ImGui::PushItemFlag(ImGuiItemFlags_AllowDuplicateId, true);
-       
-        for (int n = 0; n < SelectionManager::Get().objectIDs.size(); n++)
+        if (ImGui::BeginMenu("Create Material"))
         {
-            Selected selected = SelectionManager::Get().objectIDs[n];
-            std::string s = selected.name + "##" + std::to_string(selected.id); //we pass the id after "##" to dinstinguish objects with the same name through its id
-            if (ImGui::Selectable(s.data(), selected.selected)) {
-                SelectionManager::Get().objectIDs[n].selected = true;
-                SelectionManager::Get().Select(scene->FindGameObjectById(selected.id));
-            }
-            if (ImGui::IsItemActive() && !ImGui::IsItemHovered())
+            /*std::shared_ptr<Material> material = std::make_shared<Material>();
+            material->name = "Material";*/
+
+            ImGui::EndMenu();
+        }
+        ImGui::EndPopup();
+    }
+
+    ImGui::PushItemFlag(ImGuiItemFlags_AllowDuplicateId, true);
+       
+    for (int n = 0; n < SelectionManager::Get().objectIDs.size(); n++)
+    {
+        Selected selected = SelectionManager::Get().objectIDs[n];
+        std::string s = selected.name + "##" + std::to_string(selected.id); //we pass the id after "##" to dinstinguish objects with the same name through its id
+        if (ImGui::Selectable(s.data(), selected.selected)) {
+            SelectionManager::Get().objectIDs[n].selected = true;
+            SelectionManager::Get().Select(scene->FindGameObjectById(selected.id));
+        }
+        if (ImGui::IsItemActive() && !ImGui::IsItemHovered())
+        {
+            int n_next = n + (ImGui::GetMouseDragDelta(0).y < 0.0f ? -1 : 1);
+            if (n_next >= 0 && n_next < SelectionManager::Get().objectIDs.size())
             {
-                int n_next = n + (ImGui::GetMouseDragDelta(0).y < 0.0f ? -1 : 1);
-                 if (n_next >= 0 && n_next < SelectionManager::Get().objectIDs.size())
-                 {
-                     SelectionManager::Get().objectIDs[n] = SelectionManager::Get().objectIDs[n_next];
-                     SelectionManager::Get().objectIDs[n_next] = selected;
-                     ImGui::ResetMouseDragDelta();
-                 }
+                SelectionManager::Get().objectIDs[n] = SelectionManager::Get().objectIDs[n_next];
+                SelectionManager::Get().objectIDs[n_next] = selected;
+                ImGui::ResetMouseDragDelta();
             }
         }
+    }
 
-        ImGui::PopItemFlag();
-        ImGui::End();
+    ImGui::PopItemFlag();
+    ImGui::End();
 }
 
 // Auto-registration of the Hierarchy in the WindowRegistry

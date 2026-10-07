@@ -45,32 +45,6 @@
 #include "Font/FontLoader.h"
 #include <Components/MeshRenderer.h>
 
-// Setup VS and PS in GLSL
-// Move this to a separate file
-const char* vertexShaderSource = "\n"
-"#version 460 core\n"
-"layout (location = 0) in vec3 inPos;\n"
-"layout (location = 1) in vec3 inColor;\n"
-"out vec3 vertexColor;\n"
-"uniform mat4 modelViewProj;\n"
-"void main()\n"
-"{\n"
-"gl_Position = modelViewProj * vec4(inPos, 1.0);\n"
-"vertexColor = inColor;\n"
-"}\0";
-
-// Move this to a separate file
-const char* fragmentShaderSource = "\n"
-"#version 460 core\n"
-"in vec3 vertexColor;\n"
-"uniform float isOutline;\n"
-"uniform float brightness;\n"
-"out vec4 FragColor;\n"
-"void main()\n"
-"{\n"
-"   FragColor = vec4(vertexColor * brightness, 1.0f) + vec4(isOutline, isOutline, isOutline, isOutline);\n"
-"}\0";
-
 #define PI 3.1415926535
 
 //std::shared_ptr<GameObjectManager> gameObjectManager = std::make_shared<GameObjectManager>();
@@ -208,7 +182,7 @@ int main()
     SceneManager::GetActiveScene()->AddGameObject(cameraGO);
 
     // Creation of the fbx (temporal)
-    std::shared_ptr<Model> model = ModelImporter::Load("Assets/Meshes/Knight2.fbx");
+    std::shared_ptr<Model> model = ModelImporter::Load("Assets/Meshes/Watch tower.fbx");
     if (model && !model->meshes.empty())
     {
         auto& hollowKnight = std::make_shared<GameObject>();
@@ -217,10 +191,17 @@ int main()
         hollowKnight->AddComponent<MeshRenderer>();
 
         auto& renderer = hollowKnight->GetComponent<MeshRenderer>();
-        renderer->shaderProgram = Config::meshShaderProgram;
         renderer->meshes = model->meshes;
-        renderer->materialIndex = model->meshes[0]->GetMaterialIndex();
-        renderer->materials = model->materials;
+
+        for (auto& m : model->materials)
+            renderer->materials.push_back(std::make_shared<Material>(*m));
+
+        for (int i = 0; i < renderer->materials.size(); ++i)
+        {
+            renderer->materials[i]->Slot(TextureType::Diffuse).SetPath("Assets/Meshes/Watch_tower_Base_color.png");
+            renderer->materials[i]->Slot(TextureType::Ambient).SetPath("Assets/Meshes/Watch_tower_Mixed_AO.png");
+            renderer->materials[i]->Slot(TextureType::Normal).SetPath("Assets/Meshes/Watch_tower_Normal.png");
+        }
 
         SceneManager::GetActiveScene()->AddGameObject(hollowKnight);
     }

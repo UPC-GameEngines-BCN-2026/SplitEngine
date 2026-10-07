@@ -20,8 +20,7 @@ void MeshRenderer::Init()
 
 void MeshRenderer::Start()
 {
-	CacheUniforms();
-	BindVAO();
+	if (!verticesList.empty()) BindVAO();
 }
 
 void MeshRenderer::PreUpdate(float dt)
@@ -42,38 +41,40 @@ void MeshRenderer::PostUpdate(float dt)
 
 void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 {
-	if (VAO == 0 || (shaderProgram == 0 && meshProgram)) return;
+	const bool isModel = !meshes.empty();
+	const GLuint program = isModel ? meshProgram : shaderProgram;
 
-	CacheUniforms();
+	if (program == 0 || (!isModel && VAO == 0)) return;
 
-	// Transforms local space to world
+	RenderUniforms& uniforms = isModel ? meshUniforms : primitiveUniforms;
+	if (!uniforms.cached) uniforms.CacheUniforms(program);
+
 	modelViewProj = projection * view * GetGameObject()->transform->GetWorldMatrix();
 
-	glUseProgram(shaderProgram);
-	glUniformMatrix4fv(modelViewProjLocation, 1, GL_FALSE, modelViewProj.data());
-	glUniform1f(isOutlineLocation, 0.0f);
-	glUniform1f(brightnessLocation, 1.0f);
+	glUseProgram(program);
+	glUniformMatrix4fv(uniforms.modelViewProj, 1, GL_FALSE, modelViewProj.data());
+	glUniform1f(uniforms.isOutline, 0.0f);
+	glUniform1f(uniforms.brightness, 1.0f);
 
-	if (!meshes.empty())
-		for (int i = 0; i < meshes.size(); ++i)
-			meshes[i]->Draw();
+	if (isModel)
+	{
+		// Use this when a mesh has no valid material (I think it will store the texture with black & white squares but IDK)
+		static const Material fallback{};
 
+		for (const std::shared_ptr<Mesh>& mesh : meshes)
+		{
+			const unsigned int index = mesh->GetMaterialIndex();
+			const Material& material = (index < materials.size() && materials[index]) ? *materials[index] : fallback;
+
+			material.Bind(uniforms.material);
+			mesh->Draw();
+		}
+	}
 	else
 	{
 		glBindVertexArray(VAO);
 		glDrawElements(GL_TRIANGLES, NUM_INDICES, GL_UNSIGNED_INT, 0);
 	}
-
-	if (materials.empty())
-	{
-		for (int i = 0; i < materials.size(); ++i)
-			for (int j = 0; j < 6; ++j)
-				materials[i]->textures[j].texture->Bind(0);
-
-		glUniform1i(textureLocation, 0);
-		glUniform1i(hasTextureLocation, 1);
-	}
-	else glUniform1i(textureLocation, 0);
 }
 
 void MeshRenderer::BindVAO()
@@ -108,18 +109,6 @@ void MeshRenderer::BindVAO()
 	// Enable depth test
 	glEnable(GL_DEPTH_TEST);
 	NUM_INDICES = (unsigned int)indicesList.size();
-}
-
-// Gets the ubication of the uniforms only the first time as it is slow
-void MeshRenderer::CacheUniforms()
-{
-	if (modelViewProjLocation >= 0) return;
-
-	modelViewProjLocation = glGetUniformLocation(shaderProgram, "modelViewProj");
-	isOutlineLocation = glGetUniformLocation(shaderProgram, "isOutline");
-	brightnessLocation = glGetUniformLocation(shaderProgram, "brightness");
-	textureLocation = glGetUniformLocation(shaderProgram, "diffuseTexture");
-	hasTextureLocation = glGetUniformLocation(shaderProgram, "hasTexture");
 }
 
 void MeshRenderer::Destroy()

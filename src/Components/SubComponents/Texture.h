@@ -18,6 +18,7 @@ struct TextureSettings
 {
 	TextureFilter Filter = TextureFilter::Linear;
 	TextureWrap wrap = TextureWrap::Clamp;
+
 	bool generateMipmaps = false;
 	bool flipVertical = true;
 };
