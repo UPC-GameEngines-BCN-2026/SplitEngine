@@ -20,7 +20,7 @@ struct TextureSettings
 	TextureWrap wrap = TextureWrap::Clamp;
 
 	bool generateMipmaps = false;
-	bool flipVertical = true;
+	bool flipVertical = false;
 };
 
 class Texture

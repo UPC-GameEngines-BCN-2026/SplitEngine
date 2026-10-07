@@ -186,8 +186,9 @@ int main()
     if (model && !model->meshes.empty())
     {
         auto& hollowKnight = std::make_shared<GameObject>();
-        hollowKnight->SetName("Knight");
+        hollowKnight->SetName("Tower");
         hollowKnight->transform->position = { 0.0f, 0.0f, 0.0f };
+        hollowKnight->transform->scale = { 0.2f, 0.2f, 0.2f };
         hollowKnight->AddComponent<MeshRenderer>();
 
         auto& renderer = hollowKnight->GetComponent<MeshRenderer>();

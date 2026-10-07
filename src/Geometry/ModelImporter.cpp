@@ -76,7 +76,7 @@ std::shared_ptr<Material> ModelImporter::ProcessMaterial(const aiScene* scene, c
 {
 	std::shared_ptr<Material> mat = std::make_shared<Material>();
 
-	// ¿¿For the inspector?? IDK who it will exactly be done
+	// ¿¿For the inspector?? IDK how it will exactly be done
 	mat->name = material->GetName().C_Str();
 
 	// Sets which assimp fills each slot
@@ -93,6 +93,8 @@ std::shared_ptr<Material> ModelImporter::ProcessMaterial(const aiScene* scene, c
 	for (const auto& entry : map)
 	{
 		TextureSlot& slot = mat->Slot(entry.type);
+
+		// If the slot has a value or no texture is detected in the fbx skip
 		if (!slot.path.empty() || material->GetTextureCount(entry.assimp) == 0) continue;
 
 		aiString file;
@@ -100,20 +102,36 @@ std::shared_ptr<Material> ModelImporter::ProcessMaterial(const aiScene* scene, c
 		// Gets the texture 0 of that type
 		material->GetTexture(entry.assimp, 0, &file);
 
+		if (file.length == 0)
+		{
+			LOG_ERROR("Material '", mat->name, "' has an empty texture path");
+			continue;
+		}
+
 		// IDK if embedded textures will need to be added, but just in case, it is prepared
 		if (scene->GetEmbeddedTexture(file.C_Str()))
 		{
 			LOG_ERROR("Embedded textures not done yet: ", file.C_Str());
 			continue;
 		}
-;
-		if (file.C_Str() == "")
+
+		// Make the path relative to the model folder
+		std::string relativePath = file.C_Str();
+		std::replace(relativePath.begin(), relativePath.end(), '\\', '/');
+
+		std::filesystem::path path = std::filesystem::path(relativePath);
+		if (path.is_relative()) path = dir / path;
+		path = path.lexically_normal();
+
+		// If the path in the model does not exist skip
+		if (!std::filesystem::exists(path))
 		{
-			LOG_ERROR("Texture '", mat->name, "' not found: ", file.C_Str());
+			LOG_ERROR("Texture '", mat->name, "' not found: ", path.string());
 			continue;
 		}
 
-		slot.SetPath(file.C_Str());
+		// Set the path to load the texture immediately
+		slot.SetPath(path.string());
 	}
 
 	aiColor3D color(1.0f, 1.0f, 1.0f);
