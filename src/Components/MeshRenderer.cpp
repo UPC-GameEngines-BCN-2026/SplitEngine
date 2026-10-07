@@ -64,9 +64,12 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 		glDrawElements(GL_TRIANGLES, NUM_INDICES, GL_UNSIGNED_INT, 0);
 	}
 
-	if (texture)
+	if (materials.empty())
 	{
-		texture->Bind(0);
+		for (int i = 0; i < materials.size(); ++i)
+			for (int j = 0; j < 6; ++j)
+				materials[i]->textures[j].texture->Bind(0);
+
 		glUniform1i(textureLocation, 0);
 		glUniform1i(hasTextureLocation, 1);
 	}

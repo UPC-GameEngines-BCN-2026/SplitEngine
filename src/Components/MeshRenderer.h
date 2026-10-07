@@ -6,6 +6,7 @@
 #include <glad/glad.h>
 #include <SDL3/SDL.h>
 #include <vector>
+#include <Geometry/Material.h>
 
 class MeshRenderer : public Component
 {
@@ -23,7 +24,7 @@ public:
 
 public:
 	std::vector<std::shared_ptr<Mesh>> meshes;
-	std::shared_ptr<Texture> texture;
+	std::vector<std::shared_ptr<Material>> materials;
 	GLint textureLocation = -1;
 	GLint hasTextureLocation = -1;
 	std::vector<float> c; //color

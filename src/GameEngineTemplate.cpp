@@ -220,7 +220,7 @@ int main()
         renderer->shaderProgram = Config::meshShaderProgram;
         renderer->meshes = model->meshes;
         renderer->materialIndex = model->meshes[0]->GetMaterialIndex();
-        renderer->texture = model->textures[renderer->materialIndex];
+        renderer->materials = model->materials;
 
         SceneManager::GetActiveScene()->AddGameObject(hollowKnight);
     }

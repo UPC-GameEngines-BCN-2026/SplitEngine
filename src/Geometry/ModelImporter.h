@@ -9,6 +9,7 @@
 #include "Vertex.h"
 #include "Model.h"
 #include "Mesh.h"
+#include "Material.h"
 
 class ModelImporter
 {
@@ -34,7 +35,7 @@ private:
 	// Recieves the information of the vertices & the faces of the mesh
 	static std::shared_ptr<Mesh> ProcessMesh(const aiMesh* mesh);
 
-	// Search the texture of the model
-	static std::shared_ptr<Texture> ProcessMaterial(const aiMaterial* material, const std::string& path);
+	// Search the material of the model
+	static std::shared_ptr<Material> ProcessMaterial(const aiMaterial* material, const std::string& path);
 	static Matrix4x4 ToMatrix(const aiMatrix4x4& matrix);
 };

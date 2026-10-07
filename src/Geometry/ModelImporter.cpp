@@ -5,26 +5,26 @@ Assimp::Importer importer;
 
 ModelImporter::~ModelImporter() {}
 
-std::shared_ptr<Model> ModelImporter::Load(const std::string& path)
+std::shared_ptr<Model> ModelImporter::Load(const std::string& meshPath)
 {
-	const aiScene* scene = importer.ReadFile(path, aiProcess_Triangulate | aiProcess_FlipUVs | aiProcess_CalcTangentSpace);
+	const aiScene* scene = importer.ReadFile(meshPath, aiProcess_Triangulate | aiProcess_FlipUVs | aiProcess_CalcTangentSpace);
 	if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode)
 	{
 		LOG_ERROR("Assimp Error: ", importer.GetErrorString());
 		return nullptr;
 	}
 	std::shared_ptr<Model> model = std::make_shared<Model>();
-	model->path = path;
+	model->path = meshPath;
 
 	for (unsigned int i = 0; i < scene->mNumMeshes; ++i)
 		model->meshes.push_back(ProcessMesh(scene->mMeshes[i]));
 
 	for (unsigned int i = 0; i < scene->mNumMaterials; ++i)
-		model->textures.push_back(ProcessMaterial(scene->mMaterials[i], "Assets/Meshes/images.png"));
+		model->materials.push_back(ProcessMaterial(scene->mMaterials[i], "Assets/Meshes/images.png"));
 
 	model->node = ProcessNode(scene->mRootNode);
 
-	LOG("Model with path: ", path, " loaded");
+	LOG("Model with path: ", meshPath, " loaded");
 
 	return model;
 }
@@ -69,17 +69,11 @@ std::shared_ptr<Mesh> ModelImporter::ProcessMesh(const aiMesh* mesh)
 	return std::make_shared<Mesh>(std::move(vertices), std::move(indices), mesh->mMaterialIndex);
 }
 
-std::shared_ptr<Texture> ModelImporter::ProcessMaterial(const aiMaterial* material, const std::string& path = "")
+std::shared_ptr<Material> ModelImporter::ProcessMaterial(const aiMaterial* material, const std::string& path = "")
 {
-	//if (material->GetTextureCount(aiTextureType_DIFFUSE) == 0) return nullptr;
+	// A medio hacer xd
 
-	//aiString file;
-	//material->GetTexture(aiTextureType_DIFFUSE, 0, &file);
-	
-	std::shared_ptr<Texture> texture = std::make_shared<Texture>();
-	if (!texture->Load(path)) return nullptr;
-
-	return texture;
+	return nullptr;
 }
 
 Matrix4x4 ModelImporter::ToMatrix(const aiMatrix4x4& matrix)
