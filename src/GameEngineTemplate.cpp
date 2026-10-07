@@ -217,7 +217,7 @@ int main()
         hollowKnight->AddComponent<MeshRenderer>();
 
         auto& renderer = hollowKnight->GetComponent<MeshRenderer>();
-        renderer->shaderProgram = Config::shaderProgram;
+        renderer->shaderProgram = Config::meshShaderProgram;
         renderer->meshes = model->meshes;
         renderer->materialIndex = model->meshes[0]->GetMaterialIndex();
         renderer->texture = model->textures[renderer->materialIndex];

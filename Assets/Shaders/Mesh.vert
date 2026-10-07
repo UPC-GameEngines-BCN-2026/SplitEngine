@@ -15,4 +15,4 @@ void main()
 	vNormal = aNormal;
 	vUV = aUV;
 	gl_Position = modelViewProj * vec4(aPosition, 1.0f);
-};
+}

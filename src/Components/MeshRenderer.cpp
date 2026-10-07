@@ -115,8 +115,8 @@ void MeshRenderer::CacheUniforms()
 	modelViewProjLocation = glGetUniformLocation(shaderProgram, "modelViewProj");
 	isOutlineLocation = glGetUniformLocation(shaderProgram, "isOutline");
 	brightnessLocation = glGetUniformLocation(shaderProgram, "brightness");
-	textureLocation = glGetUniformLocation(meshProgram, "diffuseTexture");
-	hasTextureLocation = glGetUniformLocation(meshProgram, "hasTexture");
+	textureLocation = glGetUniformLocation(shaderProgram, "diffuseTexture");
+	hasTextureLocation = glGetUniformLocation(shaderProgram, "hasTexture");
 }
 
 void MeshRenderer::Destroy()
