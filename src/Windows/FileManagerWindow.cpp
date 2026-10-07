@@ -8,6 +8,7 @@
 #include <Font/IconsFontAwesome6.h>
 #include <Windows.h>
 #include <shellapi.h>
+#include <fstream>
 
 FileManagerWindow::FileManagerWindow()
 {
@@ -58,12 +59,7 @@ void FileManagerWindow::DrawWindow()
         ImGui::SetItemTooltip("Go to Assets");
 
         ImGui::SameLine();
-        if (ImGui::Button(ICON_FA_FOLDER_OPEN, ImVec2(20, 20)))
-        {
-            const std::string path = FileSystem::ToUtf8(fs::absolute(current));
-            std::string command = "explorer.exe /select,\"" + path + "\"";
-            std::system(command.c_str());
-        }
+        if (ImGui::Button(ICON_FA_FOLDER_OPEN, ImVec2(20, 20))) OpenFolder(current);
         ImGui::SetItemTooltip("Open folder in explorer");
 
         ImGui::SetNextItemWidth(220.0f);
@@ -102,6 +98,7 @@ void FileManagerWindow::DrawWindow()
 
             ImGuiListClipper clipper;
             clipper.Begin(visible.size());
+            chosen = ShowContextMenu(current, true, true);
             while (clipper.Step())
             {
                 for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row)
@@ -127,6 +124,7 @@ void FileManagerWindow::DrawWindow()
                         }
                         else if (!e.isDir) selected = e.path;
                     }
+                    chosen = ShowContextMenu(e.path, e.isDir);
                     ImGui::PopID();
 
                     ImGui::TableNextColumn();
@@ -195,12 +193,7 @@ void FileManagerWindow::DrawWindow()
 
         ImGui::Spacing();
 
-        if (ImGui::Button(ICON_FA_FOLDER_OPEN, ImVec2(-1.0f, 0.0f)))
-        {
-            const std::string path = FileSystem::ToUtf8(fs::absolute(selected));
-            std::string command = "explorer.exe /select,\"" + path + "\"";
-            std::system(command.c_str());
-        } 
+        if (ImGui::Button(ICON_FA_FOLDER_OPEN, ImVec2(-1.0f, 0.0f))) OpenFolder(selected);
         ImGui::SetItemTooltip("Find the file in explorer");
 
         ImGui::Spacing();
@@ -210,28 +203,9 @@ void FileManagerWindow::DrawWindow()
 
         ImGui::EndDisabled();
 
+        ShowDeletePopup(selected);
+
         ImVec2 center = ImGui::GetMainViewport()->GetCenter();
-        ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-
-        if (ImGui::BeginPopupModal("Confirm delete", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-            ImGui::Text("Are you sure you want to delete:");
-            ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "%s", selected.filename().string().c_str());
-            ImGui::Text("This cannot be undone.");
-            ImGui::Separator();
-
-            if (ImGui::Button("Delete", ImVec2(120, 0))) {
-                std::error_code ec;
-                fs::remove_all(selected, ec);
-                ImGui::CloseCurrentPopup();
-                Reload();
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("Cancel", ImVec2(120, 0))) {
-                ImGui::CloseCurrentPopup();
-            }
-            ImGui::EndPopup();
-        }
-
         ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
         
         if (ImGui::BeginPopupModal("Delete original file", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
@@ -309,7 +283,9 @@ void FileManagerWindow::HandleDroppedFile(fs::path path)
     if (!fs::exists(path) || !fs::is_regular_file(path)) return;
     fs::path newPath = current / path.filename();
     if (fs::exists(newPath)) return;
-    // TODO: Copy file on path to newPath
+
+    CopyOrCutFile(path, newPath);
+    
     selected = newPath;
     if (newPath.extension() == ".fbx") {
         ImportFbxFile(newPath);
@@ -321,7 +297,124 @@ void FileManagerWindow::HandleDroppedFile(fs::path path)
 
 void FileManagerWindow::ImportFbxFile(fs::path path)
 {
-	// TODO: Call FBX import functionality, get the new file path, add it to current folder and select it
+    std::error_code ec;
+    fs::path imported;
+    // imported = FbxImporter::Import(path); // TODO
+    if (!fs::exists(imported, ec)) return;
+    fs::path newPath = current / imported.filename();
+    if (!fs::exists(newPath, ec)) CopyOrCutFile(path, newPath);
+    selected = newPath;
+}
+
+bool FileManagerWindow::ShowContextMenu(fs::path path, bool isDir, bool clickedOnEmpty)
+{
+    bool chosen = false;
+    bool dlt = false;
+    if (ImGui::BeginPopupContextItem())
+    {
+        if (!isDir) 
+        {
+            selected = path;
+            if (ImGui::MenuItem(ICON_FA_FILE_PEN "Open"))
+            {
+                chosen = true;
+                ImGui::CloseCurrentPopup();
+            }
+        }
+        
+        if (ImGui::MenuItem(ICON_FA_FOLDER_OPEN "Find in explorer"))
+        {
+            OpenFolder(path);
+            ImGui::CloseCurrentPopup();
+        }
+
+        if (isDir || clickedOnEmpty) {
+            if (ImGui::MenuItem(ICON_FA_PASTE "Paste"))
+            {
+                fs::path dest = path / copyData.src.filename();
+                CopyOrCutFile(copyData.src, dest, copyData.cut);
+                ImGui::CloseCurrentPopup();
+            }
+
+        }
+
+        if (clickedOnEmpty) 
+        {
+            if (ImGui::MenuItem(ICON_FA_FOLDER_PLUS "Create folder"))
+            {
+                // TODO: Create folder
+                ImGui::CloseCurrentPopup();
+            }
+        }
+        else
+        {
+            if (ImGui::MenuItem(ICON_FA_COPY "Copy"))
+            {
+                copyData = CopyData{ path, false };
+                ImGui::CloseCurrentPopup();
+            }
+            if (ImGui::MenuItem(ICON_FA_SCISSORS "Cut"))
+            {
+                copyData = CopyData{ path, true };
+                ImGui::CloseCurrentPopup();
+            }
+            if (ImGui::MenuItem(ICON_FA_TRASH "Delete")) // TODO: not working
+            {
+                dlt = true;
+                
+            }
+        }
+        
+        ImGui::EndPopup();
+    }
+    if (dlt) { // TODO: not working
+        ImGui::OpenPopup("Confirm delete");
+        ShowDeletePopup(path);
+        ImGui::CloseCurrentPopup();
+    }
+    return chosen;
+}
+
+void FileManagerWindow::ShowDeletePopup(fs::path path)
+{
+    ImVec2 center = ImGui::GetMainViewport()->GetCenter();
+    ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+
+    if (ImGui::BeginPopupModal("Confirm delete", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::Text("Are you sure you want to delete:");
+        ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "%s", path.filename().string().c_str());
+        ImGui::Text("This cannot be undone.");
+        ImGui::Separator();
+
+        if (ImGui::Button("Delete", ImVec2(120, 0))) {
+            std::error_code ec;
+            fs::remove_all(path, ec);
+            ImGui::CloseCurrentPopup();
+            Reload();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel", ImVec2(120, 0))) {
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+    }
+}
+
+void FileManagerWindow::CopyOrCutFile(fs::path sourcePath, fs::path destinationPath, bool cut)
+{
+    std::ifstream src(sourcePath, std::ios::binary);
+    std::ofstream dst(destinationPath, std::ios::binary);
+    dst << src.rdbuf();
+    src.close();
+    dst.close();
+    if (cut) fs::remove_all(sourcePath);
+}
+
+void FileManagerWindow::OpenFolder(fs::path path)
+{
+    const std::string dirPath = FileSystem::ToUtf8(fs::absolute(path));
+    std::string command = "explorer.exe /select,\"" + dirPath + "\"";
+    std::system(command.c_str());
 }
 
 void FileManagerWindow::Reload()

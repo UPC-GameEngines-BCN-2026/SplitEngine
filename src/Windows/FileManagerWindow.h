@@ -4,6 +4,11 @@
 #include <string>
 #include <vector>
 
+struct CopyData {
+    fs::path src;
+    bool cut;
+};
+
 class FileManagerWindow : public WindowsManager
 {
 public:
@@ -19,6 +24,14 @@ public:
     void HandleDroppedFile(fs::path path);
     void ImportFbxFile(fs::path path);
 
+    bool ShowContextMenu(fs::path path, bool isDir, bool clickedOnEmpty = false);
+    
+    void ShowDeletePopup(fs::path path);
+
+    void CopyOrCutFile(fs::path sourcePath, fs::path destinationPath, bool cut = false);
+
+    void OpenFolder(fs::path path);
+
 	const fs::path& GetSelected() const { return selected; }
 	const fs::path& GetDirectory() const { return current; }
 
@@ -29,17 +42,18 @@ private:
 
     const std::string startDir = "Assets";
 
-    fs::path               current;
-    fs::path               selected;
+    fs::path current;
+    fs::path selected;
     std::vector<FileEntry> entries;
-    std::vector<int>       visible;
-    std::string            error;
+    std::vector<int> visible;
+    std::string error;
 
-    FilterOptions          filter;
-    SortColumn             sortColumn = SortColumn::Name;
-    bool                   sortAscending = true;
-    char                   pathBuf[1024] = {};
-    char                   filterBuf[128] = {};
+    CopyData copyData;
+    FilterOptions filter;
+    SortColumn sortColumn = SortColumn::Name;
+    bool sortAscending = true;
+    char pathBuf[1024] = {};
+    char filterBuf[128] = {};
 
 	bool hovered = false;
 
