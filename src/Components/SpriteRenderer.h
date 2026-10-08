@@ -7,6 +7,8 @@
 
 #include <Math/Vector4.h>
 
+enum class Space { World, Screen };
+
 class SpriteRenderer : public Component
 {
 public:
@@ -27,7 +29,6 @@ public:
 	void CacheUniforms();
 
 public:
-	enum class Space { World, Screen };
 	Space space = Space::Screen;
 
 	Sprite sprite;

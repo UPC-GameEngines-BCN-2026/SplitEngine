@@ -1,14 +1,36 @@
 #pragma once
 #include "Component/Component.h"
 #include "Math/Matrix4x4.h"
+#include "Geometry/Mesh.h"
+#include "SubComponents/Texture.h"
 #include <glad/glad.h>
 #include <SDL3/SDL.h>
 #include <vector>
+#include <Geometry/Material.h>
 
-class Renderer : public Component
+struct RenderUniforms
+{
+	GLint modelViewProj = -1;
+	GLint isOutline = -1;
+	GLint brightness = -1;
+	MaterialUniforms material;
+	bool cached = false;
+
+	void CacheUniforms(GLuint program)
+	{
+		modelViewProj = glGetUniformLocation(program, "modelViewProj");
+		isOutline = glGetUniformLocation(program, "isOutline");
+		brightness = glGetUniformLocation(program, "brightness");
+		material.CacheUniforms(program);
+		cached = true;
+	}
+};
+
+class MeshRenderer : public Component
 {
 public:
-	Renderer();
+	MeshRenderer();
+
 	virtual void Init() override;
 	virtual void Start() override;
 	virtual void PreUpdate(float dt) override;
@@ -16,11 +38,19 @@ public:
 	virtual void PostUpdate(float dt) override;
 	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection) override;
 	virtual void Destroy() override;
-	void BindVAO();
-	void CacheUniforms();
 
+	void BindVAO();
 
 public:
+	std::vector<std::shared_ptr<Mesh>> meshes;
+	std::vector<std::shared_ptr<Material>> materials;
+
+	RenderUniforms primitiveUniforms;
+	RenderUniforms meshUniforms;
+
+	GLint textureLocation = -1;
+	GLint hasTextureLocation = -1;
+
 	std::vector<float> c; //color
 
 	GLuint VAO = 0;
@@ -33,6 +63,7 @@ public:
 
 	Matrix4x4 modelViewProj = Matrix4x4::identity;
 	GLuint shaderProgram = 0;
+	GLuint meshProgram = 0;
 
 	std::vector<GLfloat> verticesList;
 	std::vector<GLint> indicesList;

@@ -14,6 +14,7 @@
 
 #include "ImGuizmo.h"
 
+#include "Input/Input.h"
 #include "Utility/ShaderUtils.h"
 
 #include "Input/DropHandler.h"
@@ -32,6 +33,7 @@
 #include "Utility/SelectionManager.h"
 #include "Utility/RenderSettings.h"
 #include "Utility/EditorSettings.h"
+#include "Geometry/ModelImporter.h"
 
 #include "Components/CameraComponent.h"
 #include "Camera/SceneCameraContoller.h"
@@ -42,32 +44,7 @@
 #include <Components/SpriteRenderer.h>
 
 #include "Font/FontLoader.h"
-
-// Setup VS and PS in GLSL
-// Move this to a separate file
-const char* vertexShaderSource = "\n"
-"#version 460 core\n"
-"layout (location = 0) in vec3 inPos;\n"
-"layout (location = 1) in vec3 inColor;\n"
-"out vec3 vertexColor;\n"
-"uniform mat4 modelViewProj;\n"
-"void main()\n"
-"{\n"
-"gl_Position = modelViewProj * vec4(inPos, 1.0);\n"
-"vertexColor = inColor;\n"
-"}\0";
-
-// Move this to a separate file
-const char* fragmentShaderSource = "\n"
-"#version 460 core\n"
-"in vec3 vertexColor;\n"
-"uniform float isOutline;\n"
-"uniform float brightness;\n"
-"out vec4 FragColor;\n"
-"void main()\n"
-"{\n"
-"   FragColor = vec4(vertexColor * brightness, 1.0f) + vec4(isOutline, isOutline, isOutline, isOutline);\n"
-"}\0";
+#include <Components/MeshRenderer.h>
 
 #define PI 3.1415926535
 
@@ -187,26 +164,9 @@ int main()
 	    FontLoader::LoadFonts();
     }
 
-    // Create & compile vertex and fragment shaders
-    GLuint vertexShader = glCreateShader(GL_VERTEX_SHADER);
-    glShaderSource(vertexShader, 1, &vertexShaderSource, NULL);
-    glCompileShader(vertexShader);
-
-    GLuint fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-    glShaderSource(fragmentShader, 1, &fragmentShaderSource, NULL);
-    glCompileShader(fragmentShader);
-
-    // Create Program and bind shaders
-    Config::shaderProgram = glCreateProgram();
-    glAttachShader(Config::shaderProgram, vertexShader);
-    glAttachShader(Config::shaderProgram, fragmentShader);
-    glLinkProgram(Config::shaderProgram);
-
+    Config::shaderProgram = LoadShaderProgram("Assets/Shaders/Source.vert", "Assets/Shaders/Source.frag");
     Config::spriteShaderProgram = LoadShaderProgram("Assets/Shaders/Sprite.vert", "Assets/Shaders/Sprite.frag");
-
-    // Delete shaders since we've created a program already and they are contained there
-    glDeleteShader(vertexShader);
-    glDeleteShader(fragmentShader);
+    Config::meshShaderProgram = LoadShaderProgram("Assets/Shaders/Mesh.vert", "Assets/Shaders/Mesh.frag");
 
     //Loading entities test
     //gameObjectManager = std::make_shared<GameObjectManager>();
@@ -216,20 +176,37 @@ int main()
     SceneManager::ChangeActiveScene(scene->GetId());
 
     // Creation of the GameObject Main Camera 
-    auto cameraGO = std::make_shared<GameObject>();
+    auto& cameraGO = std::make_shared<GameObject>();
     cameraGO->SetName("MainCamera");
     cameraGO->transform->position = {0.0f, 2.0f, 10.0f};
     cameraGO->AddComponent<CameraComponent>();
     SceneManager::GetActiveScene()->AddGameObject(cameraGO);
 
-    // For testing SpriteRenderer
-    auto square = std::make_shared<GameObject>();
-    square->SetName("Square");
-    square->transform->position = { 0.0f, 2.0f, 0.0f };
-    square->AddComponent<SpriteRenderer>();
-    square->GetComponent<SpriteRenderer>()->shaderProgram = Config::spriteShaderProgram;
-	square->GetComponent<SpriteRenderer>()->sprite.Load("Assets/Sprites/Square.png");
-    SceneManager::GetActiveScene()->AddGameObject(square);
+    // Creation of the fbx (temporal)
+    std::shared_ptr<Model> model = ModelImporter::Load("Assets/Meshes/Watch tower.fbx");
+    if (model && !model->meshes.empty())
+    {
+        auto& hollowKnight = std::make_shared<GameObject>();
+        hollowKnight->SetName("Tower");
+        hollowKnight->transform->position = { 0.0f, 0.0f, 0.0f };
+        hollowKnight->transform->scale = { 0.2f, 0.2f, 0.2f };
+        hollowKnight->AddComponent<MeshRenderer>();
+
+        auto& renderer = hollowKnight->GetComponent<MeshRenderer>();
+        renderer->meshes = model->meshes;
+
+        for (auto& m : model->materials)
+            renderer->materials.push_back(std::make_shared<Material>(*m));
+
+        for (int i = 0; i < renderer->materials.size(); ++i)
+        {
+            renderer->materials[i]->Slot(TextureType::Diffuse).SetPath("Assets/Meshes/Watch_tower_Base_color.png");
+            renderer->materials[i]->Slot(TextureType::Ambient).SetPath("Assets/Meshes/Watch_tower_Mixed_AO.png");
+            renderer->materials[i]->Slot(TextureType::Normal).SetPath("Assets/Meshes/Watch_tower_Normal.png");
+        }
+
+        SceneManager::GetActiveScene()->AddGameObject(hollowKnight);
+    }
 
     // All the creation of the GameObjects must be before this two functions
     SceneManager::GetActiveScene()->Init();
@@ -247,10 +224,12 @@ int main()
     //Initialize time and counter for framerate operations
     PerfTimer initialTime = PerfTimer();
     int lastSecFrameCount = 0;
+    Input::Start();
 
     while (isRunning)
     {
         PerfTimer frameTime = PerfTimer();
+
         // INPUT
         // SDL EVENTS
         SDL_Event event;
@@ -272,20 +251,11 @@ int main()
 
             if (event.type == SDL_EVENT_DROP_FILE) DropHandler::Get().HandleDrop(event.drop);
             if (event.type == SDL_EVENT_DROP_POSITION) DropHandler::Get().HandleHover(event.drop);
+            Input::Update();
+            if (Input::GetWindowEvent(WE_QUIT)) {
+                isRunning = false;
         }
-
-        // SDL KEYS
-        int numKeys;
-        const bool* keys = SDL_GetKeyboardState(&numKeys);
-        /*if (keys[SDL_SCANCODE_LSHIFT])
-        {
-            if (keys[SDL_SCANCODE_Q]) LOG("This is an info log example");
-            if (keys[SDL_SCANCODE_W]) LOG_WARNING("This is a warning log example");
-            if (keys[SDL_SCANCODE_E]) LOG_ERROR("This is an error log example");
-        }*/
-
-        // UPDATE
-
+        
         //update all entites
         SceneManager::GetActiveScene()->Update(Config::dt / 1000.0f);
 

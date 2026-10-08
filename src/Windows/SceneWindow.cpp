@@ -4,6 +4,7 @@
 #include "Camera/SceneCameraContoller.h"
 #include "PrintLog/Log.h"
 #include "Utility/SelectionManager.h"
+#include "Input/Input.h"
 
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
@@ -45,7 +46,7 @@ void SceneWindow::DrawWindow()
         if (newSceneWindowSize.x > 0 && newSceneWindowSize.y > 0 &&
             (newSceneWindowSize.x != sceneWindowSize.x || newSceneWindowSize.y != sceneWindowSize.y))
         {
-            sceneWindowSize = newSceneWindowSize;
+            sceneWindowSize = Vector2(newSceneWindowSize.x, newSceneWindowSize.y);
             sceneCamera.SetViewportSize(sceneWindowSize.x, sceneWindowSize.y);
             shouldRefresh = true;
         }
@@ -53,16 +54,23 @@ void SceneWindow::DrawWindow()
         // Update camera only when interacting with Scene
         if (ImGui::IsWindowHovered())
         {
-            ImGuiIO& io = ImGui::GetIO();
-
-            CameraInput input;
-            input.mouseDelta = Vector2(io.MouseDelta.x, io.MouseDelta.y);
-            input.wheel = io.MouseWheel;
-            input.orbit = io.KeyAlt && ImGui::IsMouseDown(ImGuiMouseButton_Left);
-            input.pan = ImGui::IsMouseDown(ImGuiMouseButton_Middle);
-
-            sceneCamera.Update(input, Config::dt / 1000.0f); // Convert dt from milliseconds to seconds
+            if (Input::GetMouseButton(SDL_BUTTON_RIGHT) && !isRotating) isRotating = true;
+			if (Input::GetKey(SDL_SCANCODE_LSHIFT) && isRotating && !isfreeMoving) isfreeMoving = true;
+			if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetMouseButton(SDL_BUTTON_LEFT) && !isOrbiting && !isfreeMoving) isOrbiting = true;
         }
+		if (isRotating && !Input::GetMouseButton(SDL_BUTTON_RIGHT)) isRotating = false;
+        if (isfreeMoving && (!Input::GetKey(SDL_SCANCODE_LSHIFT) || !isRotating)) isfreeMoving = false;
+		if (isOrbiting && (!Input::GetKey(SDL_SCANCODE_LALT) || !Input::GetMouseButton(SDL_BUTTON_LEFT) || isfreeMoving)) isOrbiting = false;
+
+        CameraInput input;
+        input.mouseDelta = Input::GetMouseDelta();
+		input.freeMove = isfreeMoving;
+        input.orbit = isOrbiting;
+		input.rotate = isRotating;
+        input.wheel = Input::GetMouseWheel();
+        input.pan = Input::GetMouseButton(SDL_BUTTON_MIDDLE);
+
+        sceneCamera.Update(input, Config::dt / 1000.0f);
 
         // Update camera matrices
         viewMatrix = sceneCamera.GetViewMatrix();

@@ -11,6 +11,9 @@ struct CameraInput
 	float wheel = 0.0f;
 	bool orbit = false;
 	bool pan = false;
+	bool rotate = false;
+	bool focus = false;
+	bool freeMove = false;
 };
 
 class SceneCameraController
@@ -22,6 +25,8 @@ public:
 	void SetViewportSize(float width, float height); // Updates aspect ratio of the camera based on the viewport size
 
 	void FocusOnTarget(const Vector3& point, float distance); // Focuses the camera on the target point (For the future, key F will be used)
+	void MoveWASD();
+	void Rotate(Vector2 delta = Vector2::zero);
 
 	Camera& GetCamera() { return camera; }
 	const Camera& GetCamera() const { return camera; }
@@ -37,8 +42,8 @@ public:
 	Vector3 GetUp() const		{ return orientation * Vector3::up; }
 
 private:
-	void Orbit(float deltaX, float deltaY);
-	void Pan(float deltaX, float deltaY);
+	void Orbit(Vector2 delta = Vector2::zero);
+	void Pan(Vector2 delta = Vector2::zero);
 	void Zoom(float deltaZoom);
 
 	void UpdateOrbitPosition();	// Updates the camera's position based on the current yaw, pitch, and distance from the target point
@@ -59,5 +64,5 @@ private:
 	float zoomSpeed = -0.1f;		// Speed at which the camera zooms
 
 	float minDistance = 0.5f;	// Minimum distance from the camera to the target point
-	float maxDistance = 100.0f;	// Maximum distance from the camera to the target point
+	float maxDistance = 10000.0f;	// Maximum distance from the camera to the target point
 };

@@ -9,15 +9,16 @@
 #include "Windows/WindowsManagerSystem.h"
 #include "Utility/SelectionManager.h"
 
-
-#include "GameObjects/Cube.h"
-#include "GameObjects/Sphere.h"
-#include "GameObjects/Cilynder.h"
-#include "GameObjects/Capsule.h"
-#include "GameObjects/Plane.h"
-#include "GameObjects/Cone.h"
+#include "GameObjects/3DObjects/Cube.h"
+#include "GameObjects/3DObjects/Sphere.h"
+#include "GameObjects/3DObjects/Cilynder.h"
+#include "GameObjects/3DObjects/Capsule.h"
+#include "GameObjects/3DObjects/Plane.h"
+#include "GameObjects/3DObjects/Cone.h"
 #include <Scene/SceneManager.h>
 #include "Input/DropHandler.h"
+#include <GameObjects/2DObjects/Shape2D.h>
+#include <Input/Input.h>
 
 Hierarchy::Hierarchy() 
 {
@@ -51,9 +52,39 @@ void Hierarchy::DrawWindow()
     size = ImGui::GetWindowSize();
 
     if (ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::IsKeyDown(ImGuiKey::ImGuiKey_LeftCtrl)) SelectionManager::Get().ClearSelection();
-    if (ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Right)) ImGui::OpenPopup("my_toggle_popup");
+    if (ImGui::IsWindowHovered() && Input::GetMouseButtonDown(SDL_BUTTON_RIGHT)) ImGui::OpenPopup("my_toggle_popup");
     if (ImGui::BeginPopup("my_toggle_popup"))
     {
+        if (ImGui::Button("Empty GameObject"))
+        {
+            std::shared_ptr<GameObject> emptyGameObject = std::make_shared<GameObject>();
+            scene->AddGameObject(emptyGameObject);
+            SelectionManager::Get().ClearSelection();
+            SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
+            ImGui::CloseCurrentPopup();
+        }
+
+        if (ImGui::BeginMenu("Create 2D Shape"))
+        {
+            std::string object = "";
+            if (ImGui::Button("Square"))    object = "Square";
+            if (ImGui::Button("Triangle"))  object = "Triangle";
+            if (ImGui::Button("Circle"))    object = "Circle";
+
+            if (object != "")
+            {
+                std::shared_ptr<Shape2D> shape2D = std::make_shared<Shape2D>();
+                shape2D->CreateShape2D(object);
+                shape2D->Start();
+                scene->AddGameObject(shape2D);
+                SelectionManager::Get().ClearSelection();
+                SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
+                ImGui::CloseCurrentPopup();
+            }
+
+            ImGui::EndMenu();
+        }
+
         if (ImGui::BeginMenu("Create 3D Shape"))
         {
             if (ImGui::Button("Cube")) { //generalizar creaci�n de formas (shape class con todos los "Create"?)
@@ -114,33 +145,41 @@ void Hierarchy::DrawWindow()
             ImGui::EndMenu();
 
         }
-        ImGui::EndPopup();
-        }
 
-        ImGui::PushItemFlag(ImGuiItemFlags_AllowDuplicateId, true);
-       
-        for (int n = 0; n < SelectionManager::Get().objectIDs.size(); n++)
+        if (ImGui::BeginMenu("Create Material"))
         {
-            Selected selected = SelectionManager::Get().objectIDs[n];
-            std::string s = selected.name + "##" + std::to_string(selected.id); //we pass the id after "##" to dinstinguish objects with the same name through its id
-            if (ImGui::Selectable(s.data(), selected.selected)) {
-                SelectionManager::Get().objectIDs[n].selected = true;
-                SelectionManager::Get().Select(scene->FindGameObjectById(selected.id));
-            }
-            if (ImGui::IsItemActive() && !ImGui::IsItemHovered())
+            /*std::shared_ptr<Material> material = std::make_shared<Material>();
+            material->name = "Material";*/
+
+            ImGui::EndMenu();
+        }
+        ImGui::EndPopup();
+    }
+
+    ImGui::PushItemFlag(ImGuiItemFlags_AllowDuplicateId, true);
+       
+    for (int n = 0; n < SelectionManager::Get().objectIDs.size(); n++)
+    {
+        Selected selected = SelectionManager::Get().objectIDs[n];
+        std::string s = selected.name + "##" + std::to_string(selected.id); //we pass the id after "##" to dinstinguish objects with the same name through its id
+        if (ImGui::Selectable(s.data(), selected.selected)) {
+            SelectionManager::Get().objectIDs[n].selected = true;
+            SelectionManager::Get().Select(scene->FindGameObjectById(selected.id));
+        }
+        if (ImGui::IsItemActive() && !ImGui::IsItemHovered())
+        {
+            int n_next = n + (ImGui::GetMouseDragDelta(0).y < 0.0f ? -1 : 1);
+            if (n_next >= 0 && n_next < SelectionManager::Get().objectIDs.size())
             {
-                int n_next = n + (ImGui::GetMouseDragDelta(0).y < 0.0f ? -1 : 1);
-                 if (n_next >= 0 && n_next < SelectionManager::Get().objectIDs.size())
-                 {
-                     SelectionManager::Get().objectIDs[n] = SelectionManager::Get().objectIDs[n_next];
-                     SelectionManager::Get().objectIDs[n_next] = selected;
-                     ImGui::ResetMouseDragDelta();
-                 }
+                SelectionManager::Get().objectIDs[n] = SelectionManager::Get().objectIDs[n_next];
+                SelectionManager::Get().objectIDs[n_next] = selected;
+                ImGui::ResetMouseDragDelta();
             }
         }
+    }
 
-        ImGui::PopItemFlag();
-        ImGui::End();
+    ImGui::PopItemFlag();
+    ImGui::End();
 }
 
 bool Hierarchy::IsInsideWindow(Vector2 pos)

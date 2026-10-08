@@ -4,6 +4,7 @@
 #include <imgui.h>
 #include <Math/Vector3.h>
 #include <Math/Mathf.h>
+#include <Input/Input.h>
 
 SceneCameraController::SceneCameraController()
 {
@@ -12,9 +13,12 @@ SceneCameraController::SceneCameraController()
 
 void SceneCameraController::Update(const CameraInput& input, float deltaTime)
 {
-	if (input.orbit)			Orbit(input.mouseDelta.x, input.mouseDelta.y);
-	else if (input.pan)			Pan(input.mouseDelta.x, input.mouseDelta.y);
-	if (input.wheel != 0.0f)	Zoom(input.wheel);
+	if (input.rotate)				Rotate(input.mouseDelta);
+	if (input.freeMove)				MoveWASD();
+	else if (input.wheel != 0.0f)	Zoom(input.wheel);
+
+	if (input.orbit)				Orbit(input.mouseDelta);
+	else if (input.pan)				Pan(input.mouseDelta);
 }
 
 void SceneCameraController::SetViewportSize(float width, float height)
@@ -35,15 +39,31 @@ void SceneCameraController::FocusOnTarget(const Vector3& point, float newDistanc
 	UpdateOrbitPosition();
 }
 
+void SceneCameraController::MoveWASD()
+{
+	if (Input::GetKey(SDL_SCANCODE_W)) target += GetForward() * 0.3f;
+	if (Input::GetKey(SDL_SCANCODE_A)) target += GetRight() * 0.3f;
+	if (Input::GetKey(SDL_SCANCODE_S)) target -= GetForward() * 0.3f;
+	if (Input::GetKey(SDL_SCANCODE_D)) target -= GetRight() * 0.3f;
+
+	UpdateOrbitPosition();
+}
+
+void SceneCameraController::Rotate(Vector2 delta)
+{
+	target -= GetRight() * delta.x * 0.03f;
+	target -= GetUp() * delta.y * 0.03f;
+}
+
 Matrix4x4 SceneCameraController::GetViewMatrix() const
 {
 	return Matrix4x4::LookAt(position, target, GetUp());
 }
 
-void SceneCameraController::Orbit(float deltaX, float deltaY)
+void SceneCameraController::Orbit(Vector2 delta)
 {
-	const float yawAmount = -deltaX * mouseSensitivity;
-	const float pitchAmount = deltaY * mouseSensitivity;
+	const float yawAmount = -delta.x * mouseSensitivity;
+	const float pitchAmount = delta.y * mouseSensitivity;
 
 	orientation = Quaternion::AngleAxis(yawAmount, Vector3::up) * orientation; // Yaw
 	orientation = orientation * Quaternion::AngleAxis(pitchAmount, Vector3::right); // Pitch
@@ -52,15 +72,15 @@ void SceneCameraController::Orbit(float deltaX, float deltaY)
 	UpdateOrbitPosition();
 }
 
-void SceneCameraController::Pan(float deltaX, float deltaY)
+void SceneCameraController::Pan(Vector2 delta)
 {
 	Vector3 right	= GetRight();
 	Vector3 up	= GetUp();
 
 	const float speed = panSpeed * distance; // Pan speed scales with distance to target
 
-	target += right * deltaX * speed;
-	target += up * deltaY * speed;
+	target += right * delta.x * speed;
+	target += up * delta.y * speed;
 
 	UpdateOrbitPosition();
 }
@@ -68,7 +88,6 @@ void SceneCameraController::Pan(float deltaX, float deltaY)
 void SceneCameraController::Zoom(float deltaZoom)
 {
 	distance *= (1.0f + zoomSpeed * deltaZoom); // Zoom speed scales with distance to target
-	distance = Mathf::Clamp(distance, minDistance, maxDistance);
 
 	UpdateOrbitPosition();
 }
