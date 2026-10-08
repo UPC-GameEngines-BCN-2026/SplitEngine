@@ -31,5 +31,5 @@ void main()
 	//FragColor = vec4(result, 1.0);
 
 	vec3 color = (hasDiffuse == 1) ? texture(diffuseMap, vUV).rgb : baseColor;
-	FragColor = vec4(color * brightness + vec3(isOutline), 1.0);
+	FragColor = vec4(color * brightness * ambientStrength + vec3(isOutline), 1.0);
 }

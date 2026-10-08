@@ -13,6 +13,18 @@ void Lightning::DrawInspectorFields()
 	if (ImGui::Combo("Light Type", &l, type, IM_ARRAYSIZE(type)))
 		lightningType = static_cast<LightningType>(l);
 	ImGui::Separator();
+
+	ImGui::DragFloat("Intensity", &intensity, 0.1f, 0.0f, 8.0f);
+
+	if (lightningType != LightningType::DirectionalLight)
+		ImGui::DragFloat("Range", &range, 0.1f);
+
+	ImGui::Text("Color");
+	ImGui::Separator();
+	if (ImGui::DragInt("R", &r, 1, 0.0f, 255)) color.r = r / static_cast<float>(255);
+	if (ImGui::DragInt("G", &g, 1, 0.0f, 255)) color.g = g / static_cast<float>(255);
+	if (ImGui::DragInt("B", &b, 1, 0.0f, 255)) color.b = b / static_cast<float>(255);
+	if (ImGui::DragInt("A", &a, 1, 0.0f, 255)) color.a = a / static_cast<float>(255);
 }
 
 void Lightning::Init()
@@ -21,6 +33,10 @@ void Lightning::Init()
 
 void Lightning::Start()
 {
+	r = 255 * color.r;
+	g = 255 * color.g;
+	b = 255 * color.b;
+	a = 255 * color.a;
 }
 
 void Lightning::PreUpdate(float dt)
