@@ -408,7 +408,7 @@ bool FileManagerWindow::ShowDeletePopup(fs::path path)
 {
     bool deleted = false;
     ImVec2 center = ImGui::GetMainViewport()->GetCenter();
-    ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowPos(center, ImGuiCond_Always, ImVec2(0.5f, 0.5f));
 
     if (ImGui::BeginPopupModal("Confirm delete", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         ImGui::Text("Are you sure you want to delete:");
@@ -427,8 +427,8 @@ bool FileManagerWindow::ShowDeletePopup(fs::path path)
         if (ImGui::Button("Cancel", ImVec2(120, 0))) ImGui::CloseCurrentPopup();
         ImGui::EndPopup();
 
-        return deleted;
     }
+    return deleted;
 }
 
 void FileManagerWindow::ShowDeleteFbxPopup(fs::path path)
@@ -472,7 +472,7 @@ void FileManagerWindow::ShowDeleteFbxPopup(fs::path path)
 void FileManagerWindow::ShowRenamePopup(fs::path path)
 {
     ImVec2 center = ImGui::GetMainViewport()->GetCenter();
-    ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowPos(center, ImGuiCond_Always, ImVec2(0.5f, 0.5f));
 
     if (ImGui::BeginPopupModal("Rename item", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
