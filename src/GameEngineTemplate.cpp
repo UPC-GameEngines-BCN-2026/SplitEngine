@@ -254,6 +254,7 @@ int main()
             Input::Update();
             if (Input::GetWindowEvent(WE_QUIT)) {
                 isRunning = false;
+            }
         }
         
         //update all entites

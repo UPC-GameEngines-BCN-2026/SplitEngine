@@ -22,6 +22,8 @@ constexpr int TextureTypeLength = (int)TextureType::LENGTH;
 
 struct TextureSlot
 {
+	TextureSlot() = default;
+
 	std::string path;
 	std::shared_ptr<Texture> texture;
 
@@ -44,6 +46,8 @@ struct MaterialUniforms
 class Material
 {
 public:
+	Material() = default;
+
 	TextureSlot& Slot(TextureType type) { return textures[(int)type]; }
 
 	void Bind(const MaterialUniforms& uniforms) const;

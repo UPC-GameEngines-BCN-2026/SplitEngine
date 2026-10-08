@@ -33,7 +33,8 @@ public:
 
     ContextMenuResult ShowContextMenu(fs::path path, bool isDir, bool clickedOnEmpty = false);
     
-    void ShowDeletePopup(fs::path path);
+    bool ShowDeletePopup(fs::path path);
+    void ShowDeleteFbxPopup(fs::path path);
     void ShowRenamePopup(fs::path path);
 
     void CopyOrCutFile(fs::path sourcePath, fs::path destinationPath, bool cut = false);

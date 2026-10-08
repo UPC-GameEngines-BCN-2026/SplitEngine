@@ -10,6 +10,8 @@
 #include <Windows.h>
 #include <shellapi.h>
 #include <fstream>
+#include "Geometry/ModelImporter.h"
+#include "Utility/Json.h"
 
 FileManagerWindow::FileManagerWindow()
 {
@@ -142,9 +144,7 @@ void FileManagerWindow::DrawWindow()
                         break;
                     }
 
-                    ShowDeletePopup(e.path);
-
-                    ShowRenamePopup(e.path);
+                    if (!ShowDeletePopup(e.path)) ShowRenamePopup(e.path);
 
                     ImGui::PopID();
 
@@ -228,37 +228,7 @@ void FileManagerWindow::DrawWindow()
 
         ImGui::EndDisabled();
 
-        ShowDeletePopup(selected);
-
-        ImVec2 center = ImGui::GetMainViewport()->GetCenter();
-        ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-        
-        if (ImGui::BeginPopupModal("Delete original file", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-            ImGui::Text("Do you want to delete the original .fbx file after importing:");
-            ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "%s", selected.filename().string().c_str());
-            ImGui::Text("This cannot be undone.");
-            ImGui::Separator();
-
-            if (ImGui::Button("Delete", ImVec2(120, 0))) {
-                std::error_code ec;
-                fs::path original = selected; // saves the original path because the selected path will change on ImportFbxFile
-                ImportFbxFile(original);
-                fs::remove_all(original, ec);
-                ImGui::CloseCurrentPopup();
-                Reload();
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("Keep", ImVec2(120, 0))) {
-                ImportFbxFile(selected);
-                ImGui::CloseCurrentPopup();
-                Reload();
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("Cancel", ImVec2(120, 0))) {
-                ImGui::CloseCurrentPopup();
-            }
-            ImGui::EndPopup();
-        }
+        if (!ShowDeletePopup(selected)) ShowDeleteFbxPopup(selected);
 
 		ImGui::EndChild();
     }
@@ -313,22 +283,26 @@ void FileManagerWindow::HandleDroppedFile(fs::path path)
     
     selected = newPath;
     if (newPath.extension() == ".fbx") {
-        ImportFbxFile(newPath);
+        ImGui::OpenPopup("Delete original file");
+        ShowDeleteFbxPopup(newPath);
+        /*ImportFbxFile(newPath);
         std::error_code ec;
-        fs::remove_all(newPath, ec);
+        fs::remove_all(newPath, ec);*/
     }
     Reload();
 }
 
 void FileManagerWindow::ImportFbxFile(fs::path path)
 {
+    fs::path newPath = current / path.filename();
     std::error_code ec;
-    fs::path imported;
-    // imported = FbxImporter::Import(path); // TODO
+    auto model = ModelImporter::Get().Load(path.string());
+    fs::path imported = newPath;
+    imported.replace_extension(model->FILE_EXTENSION);
+    Json::Save(imported.string().c_str(), *model);
     if (!fs::exists(imported, ec) || !fs::is_regular_file(imported)) return;
-    fs::path newPath = current / imported.filename();
     if (!fs::exists(newPath, ec)) CopyOrCutFile(path, newPath);
-    selected = newPath;
+    selected = imported;
 }
 
 ContextMenuResult FileManagerWindow::ShowContextMenu(fs::path path, bool isDir, bool clickedOnEmpty)
@@ -406,8 +380,9 @@ ContextMenuResult FileManagerWindow::ShowContextMenu(fs::path path, bool isDir, 
     return ctxRes;
 }
 
-void FileManagerWindow::ShowDeletePopup(fs::path path)
+bool FileManagerWindow::ShowDeletePopup(fs::path path)
 {
+    bool deleted = false;
     ImVec2 center = ImGui::GetMainViewport()->GetCenter();
     ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
 
@@ -422,9 +397,45 @@ void FileManagerWindow::ShowDeletePopup(fs::path path)
             fs::remove_all(path, ec);
             ImGui::CloseCurrentPopup();
             Reload();
+            deleted = true;
         }
         ImGui::SameLine();
         if (ImGui::Button("Cancel", ImVec2(120, 0))) ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+
+        return deleted;
+    }
+}
+
+void FileManagerWindow::ShowDeleteFbxPopup(fs::path path)
+{
+    ImVec2 center = ImGui::GetMainViewport()->GetCenter();
+    ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+
+    if (ImGui::BeginPopupModal("Delete original file", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::Text("Do you want to delete the original .fbx file after importing:");
+        ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "%s", path.filename().string().c_str());
+        ImGui::Text("This cannot be undone.");
+        ImGui::Separator();
+
+        if (ImGui::Button("Delete", ImVec2(120, 0))) {
+            std::error_code ec;
+            fs::path original = path; // saves the original path because the selected path will change on ImportFbxFile
+            ImportFbxFile(original);
+            fs::remove_all(original, ec);
+            ImGui::CloseCurrentPopup();
+            Reload();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Keep", ImVec2(120, 0))) {
+            ImportFbxFile(path);
+            ImGui::CloseCurrentPopup();
+            Reload();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel", ImVec2(120, 0))) {
+            ImGui::CloseCurrentPopup();
+        }
         ImGui::EndPopup();
     }
 }
