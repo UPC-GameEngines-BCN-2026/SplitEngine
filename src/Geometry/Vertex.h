@@ -6,6 +6,8 @@
 
 struct Vertex
 {
+	Vertex() = default;
+
 	Vector3 position;
 	Vector3 normal;
 	Vector2 uv;

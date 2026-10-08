@@ -11,6 +11,7 @@
 #include "imgui_impl_opengl3.h"
 #include "imgui_internal.h"
 #include "ImGuizmo.h"
+#include "Input/DropHandler.h"
 
 #include <glm/gtc/type_ptr.hpp>
 #include <glad/glad.h>
@@ -20,6 +21,8 @@ SceneWindow::SceneWindow()
 	this->name = "Scene";
     gizmoType = ImGuizmo::OPERATION::TRANSLATE;
     mode = ImGuizmo::MODE::LOCAL;
+    DropHandler::Get().AddDropHandler(name, [this](DropContext ctx) { /* load ctx.path and add game object */ });
+    DropHandler::Get().AddHoverHandler(name, [this](DropContext ctx) { hovered = true; });
 }
 
 void SceneWindow::DrawWindow()
@@ -30,6 +33,13 @@ void SceneWindow::DrawWindow()
     // Creates the scene window
     if (ImGui::Begin("Scene", nullptr, flags))
     {
+        if (hovered) {
+            ImGui::SetWindowFocus();
+            hovered = false;
+        }
+        position = ImGui::GetWindowPos();
+        size = ImGui::GetWindowSize();
+
         // Get the current scene size
         ImVec2 newSceneWindowSize = ImGui::GetContentRegionAvail();
 
@@ -144,6 +154,15 @@ void SceneWindow::EndRender()
 {
     glDisable(GL_STENCIL_TEST);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
+}
+
+
+bool SceneWindow::IsInsideWindow(Vector2 pos)
+{
+    return pos.x >= position.x &&
+        pos.x <= position.x + size.x &&
+        pos.y >= position.y &&
+        pos.y <= position.y + size.y;
 }
 
 // Auto-registration of the SceneWindow in the WindowRegistry

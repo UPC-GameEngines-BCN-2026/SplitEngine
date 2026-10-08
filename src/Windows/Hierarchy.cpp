@@ -16,13 +16,15 @@
 #include "GameObjects/3DObjects/Plane.h"
 #include "GameObjects/3DObjects/Cone.h"
 #include <Scene/SceneManager.h>
+#include "Input/DropHandler.h"
 #include <GameObjects/2DObjects/Shape2D.h>
 #include <Input/Input.h>
 
 Hierarchy::Hierarchy() 
 {
     this->name = "Hierarchy";
-   
+    DropHandler::Get().AddDropHandler(name, [this](DropContext ctx) { /* load ctx.path and add game object */ });
+    DropHandler::Get().AddHoverHandler(name, [this](DropContext ctx) { hovered = true; });
 }
 
 void Hierarchy::SetScene(std::shared_ptr<Scene> scene)
@@ -41,6 +43,14 @@ void Hierarchy::DrawWindow()
         ImGui::End();
         return;
     }
+
+    if (hovered) {
+        ImGui::SetWindowFocus();
+        hovered = false;
+    }
+    position = ImGui::GetWindowPos();
+    size = ImGui::GetWindowSize();
+
     if (ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::IsKeyDown(ImGuiKey::ImGuiKey_LeftCtrl)) SelectionManager::Get().ClearSelection();
     if (ImGui::IsWindowHovered() && Input::GetMouseButtonDown(SDL_BUTTON_RIGHT)) ImGui::OpenPopup("my_toggle_popup");
     if (ImGui::BeginPopup("my_toggle_popup"))
@@ -170,6 +180,14 @@ void Hierarchy::DrawWindow()
 
     ImGui::PopItemFlag();
     ImGui::End();
+}
+
+bool Hierarchy::IsInsideWindow(Vector2 pos)
+{
+    return pos.x >= position.x &&
+        pos.x <= position.x + size.x &&
+        pos.y >= position.y &&
+        pos.y <= position.y + size.y;
 }
 
 // Auto-registration of the Hierarchy in the WindowRegistry

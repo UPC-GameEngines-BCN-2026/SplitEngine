@@ -2,10 +2,12 @@
 #include <vector>
 #include "Vertex.h"
 #include <glad/glad.h>
+#include "Utility/Json.h"
 
 class Mesh
 {
 public:
+	Mesh() = default;
 	Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex = 0);
 	~Mesh();
 
@@ -27,4 +29,6 @@ private:
 
 	int indexCount = 0;
 	int materialIndex = 0;
+
+	NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(Mesh, vertices, indices, VAO, VBO, EBO, indexCount, materialIndex);
 };
