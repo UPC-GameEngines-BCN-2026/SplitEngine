@@ -13,6 +13,12 @@ public:
 	int GetWidth() const { return texture ? texture->width : 0; }
 	int GetHeight() const { return texture ? texture->height : 0; }
 
+	void SetPath(const std::string& path);
+
 public:
 	std::shared_ptr<Texture> texture = nullptr;
+	TextureSettings settings = {};
+
+private:
+	std::string path;
 };

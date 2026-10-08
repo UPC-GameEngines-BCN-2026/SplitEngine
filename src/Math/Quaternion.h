@@ -1,7 +1,7 @@
 #pragma once
 #include "Vector3.h"
 
-// Rotation quaternion. Public angles are in DEGREES (Unity style).
+// Similar class of the one in Unity
 class Quaternion
 {
 public:

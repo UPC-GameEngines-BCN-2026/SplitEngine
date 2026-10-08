@@ -17,10 +17,11 @@ enum class TextureWrap
 struct TextureSettings
 {
 	TextureFilter Filter = TextureFilter::Linear;
-	TextureWrap wrap = TextureWrap::Clamp;
+	TextureWrap Wrap = TextureWrap::Clamp;
 
 	bool generateMipmaps = false;
 	bool flipVertical = false;
+	bool flipHorizontal = false;
 };
 
 class Texture

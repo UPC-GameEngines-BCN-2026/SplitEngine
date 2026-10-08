@@ -14,6 +14,7 @@ bool Sprite::Load(const std::string& path, const TextureSettings& settings)
 		texture.reset();
 		return false;
 	}
+	this->path = path;
 	return true;
 }
 
@@ -24,4 +25,11 @@ void Sprite::Destroy()
 		texture->Destroy();
 		texture.reset();
 	}
+}
+
+void Sprite::SetPath(const std::string& path)
+{
+	if (this->path == path) return;
+
+	Load(path);
 }

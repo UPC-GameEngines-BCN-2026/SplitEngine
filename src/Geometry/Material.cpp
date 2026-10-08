@@ -11,7 +11,7 @@ void TextureSlot::SetPath(const std::string& newPath)
 	}
 
 	TextureSettings settings;
-	settings.wrap = TextureWrap::Repeat;
+	settings.Wrap = TextureWrap::Repeat;
 	settings.generateMipmaps = true;
 
 	texture = TextureManager::Get(path, settings);
