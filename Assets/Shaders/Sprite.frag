@@ -3,7 +3,7 @@ in vec2 vUV;
 out vec4 FragColor;
 
 uniform sampler2D spriteTexture;
-uniform float ambientStrength = 0.0f;
+uniform float ambientStrength = 1.0f;
 
 uniform vec4 color;
 uniform vec4 uvRect;
@@ -18,5 +18,5 @@ void main()
 
     vec4 texColor = texture(spriteTexture, uv) * color;
     if (texColor.a < 0.01) discard;
-    FragColor = vec4(texColor * ambientStrength, texColor.a);
+    FragColor = vec4(texColor.rgb * ambientStrength, texColor.a);
 }

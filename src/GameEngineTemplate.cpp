@@ -230,17 +230,8 @@ int main()
         PerfTimer frameTime = PerfTimer();
 
         // INPUT
-        // SDL EVENTS
-        SDL_Event event;
-        while (SDL_PollEvent(&event))
-        {
-            if (EDITOR_MODE) ImGui_ImplSDL3_ProcessEvent(&event);
-            
-            Input::Update();
-            if (Input::GetWindowEvent(WE_QUIT)) {
-                isRunning = false;
-            }
-        }
+        Input::Update();
+        if (Input::GetWindowEvent(WE_QUIT)) isRunning = false;
         
         //update all entites
         SceneManager::GetActiveScene()->Update(Config::dt / 1000.0f);

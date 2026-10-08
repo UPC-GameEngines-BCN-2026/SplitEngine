@@ -104,12 +104,12 @@ void Input::Update()
 
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
             if (event.button.button >= 1 && event.button.button <= NUM_MOUSE_BUTTONS)
-                mouseButtons[event.button.button - 1] = KEY_DOWN;
+                mouseButtons[event.button.button] = KEY_DOWN;
             break;
 
         case SDL_EVENT_MOUSE_BUTTON_UP:
             if (event.button.button >= 1 && event.button.button <= NUM_MOUSE_BUTTONS)
-                mouseButtons[event.button.button - 1] = KEY_UP;
+                mouseButtons[event.button.button] = KEY_UP;
             break;
 
         case SDL_EVENT_MOUSE_MOTION:
@@ -162,7 +162,7 @@ Vector2 Input::GetMouseWorldPos()   { return Vector2(mouseWorldX, mouseWorldY); 
 Vector2 Input::GetMouseScreenPos()  { return Vector2(mouseScreenX, mouseScreenY); }
 Vector2 Input::GetMouseDelta()      { return Vector2(mouseMotionX, mouseMotionY); }
 
-bool Input::GetKey(int id)      { return keyboard[id] == KEY_REPEAT; }
+bool Input::GetKey(int id)      { return keyboard[id] == KEY_DOWN || keyboard[id] == KEY_REPEAT; }
 bool Input::GetKeyUp(int id)    { return keyboard[id] == KEY_UP; }
 bool Input::GetKeyDown(int id)  { return keyboard[id] == KEY_DOWN; }
 
@@ -178,7 +178,7 @@ float Input::GetAxisValue(SDL_Scancode negative, SDL_Scancode positive, bool cla
     return clampResult ? std::clamp(value, -1.0f, 1.0f) : value;
 }
 
-bool Input::GetMouseButtonUp(Uint8 button)   { return mouseButtons[button - 1] == KEY_UP; }
-bool Input::GetMouseButtonDown(Uint8 button) { return mouseButtons[button - 1] == KEY_DOWN; }
-bool Input::GetMouseButton(Uint8 button)     { return mouseButtons[button - 1] == KEY_DOWN || mouseButtons[button - 1] == KEY_REPEAT; }
+bool Input::GetMouseButtonUp(Uint8 button)   { return mouseButtons[button] == KEY_UP; }
+bool Input::GetMouseButtonDown(Uint8 button) { return mouseButtons[button] == KEY_DOWN; }
+bool Input::GetMouseButton(Uint8 button)     { return mouseButtons[button] == KEY_DOWN || mouseButtons[button] == KEY_REPEAT; }
 float Input::GetMouseWheel() { return mouseWheel; }
