@@ -6,6 +6,7 @@
 #include <imgui_impl_sdl3.h>
 #include <Utility/Json.h>
 #include <Utility/EditorSettings.h>
+#include "DropHandler.h"
 
 #define MAX_KEYS 300
 
@@ -121,6 +122,12 @@ void Input::Update()
 
         case SDL_EVENT_MOUSE_WHEEL:
             mouseWheel += (float)event.wheel.y;
+            break;
+        case SDL_EVENT_DROP_FILE:
+            DropHandler::Get().HandleDrop(event.drop);
+            break;
+        case SDL_EVENT_DROP_POSITION:
+            DropHandler::Get().HandleHover(event.drop);
             break;
         }
     }

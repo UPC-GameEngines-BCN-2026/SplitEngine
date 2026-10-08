@@ -29,7 +29,8 @@ public:
     void SetExtensions(std::vector<std::string> extensions);
 
     void HandleDroppedFile(fs::path path);
-    void ImportFbxFile(fs::path path);
+    void ImportFbxFile(fs::path path, bool deleteAfter);
+    void ImportFbxFileTask(fs::path path, bool deleteAfter);
 
     ContextMenuResult ShowContextMenu(fs::path path, bool isDir, bool clickedOnEmpty = false);
     
@@ -63,6 +64,9 @@ private:
     bool sortAscending = true;
     char pathBuf[1024] = {};
     char filterBuf[128] = {};
+
+	bool shouldShowDeleteFbxPopup = false;
+	bool loadingFbx = false;
 
 	bool hovered = false;
 

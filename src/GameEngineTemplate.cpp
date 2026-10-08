@@ -17,7 +17,6 @@
 #include "Input/Input.h"
 #include "Utility/ShaderUtils.h"
 
-#include "Input/DropHandler.h"
 #include "PrintLog/Log.h"
 #include "Windows/ConfigurationWindow.h"
 #include "Windows/Console.h"
@@ -236,21 +235,7 @@ int main()
         while (SDL_PollEvent(&event))
         {
             if (EDITOR_MODE) ImGui_ImplSDL3_ProcessEvent(&event);
-            if (event.type == SDL_EVENT_QUIT)
-            {
-                isRunning = false;
-            }
-
-            if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_RIGHT)
-            {
-            }
-
-            if ((event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_RIGHT))
-            {
-            }
-
-            if (event.type == SDL_EVENT_DROP_FILE) DropHandler::Get().HandleDrop(event.drop);
-            if (event.type == SDL_EVENT_DROP_POSITION) DropHandler::Get().HandleHover(event.drop);
+            
             Input::Update();
             if (Input::GetWindowEvent(WE_QUIT)) {
                 isRunning = false;
