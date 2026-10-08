@@ -13,6 +13,11 @@ MeshRenderer::MeshRenderer()
 	meshProgram = Config::meshShaderProgram;
 }
 
+void MeshRenderer::DrawInspectorFields()
+{
+
+}
+
 void MeshRenderer::Init()
 {
 
@@ -53,8 +58,6 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 
 	glUseProgram(program);
 	glUniformMatrix4fv(uniforms.modelViewProj, 1, GL_FALSE, modelViewProj.data());
-	glUniform1f(uniforms.isOutline, 0.0f);
-	glUniform1f(uniforms.brightness, 1.0f);
 
 	if (isModel)
 	{

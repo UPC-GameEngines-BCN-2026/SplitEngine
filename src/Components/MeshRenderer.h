@@ -13,6 +13,7 @@ struct RenderUniforms
 	GLint modelViewProj = -1;
 	GLint isOutline = -1;
 	GLint brightness = -1;
+	GLint ambientStrength = -1;
 	MaterialUniforms material;
 	bool cached = false;
 
@@ -21,6 +22,7 @@ struct RenderUniforms
 		modelViewProj = glGetUniformLocation(program, "modelViewProj");
 		isOutline = glGetUniformLocation(program, "isOutline");
 		brightness = glGetUniformLocation(program, "brightness");
+		ambientStrength = glGetUniformLocation(program, "ambientStrength");
 		material.CacheUniforms(program);
 		cached = true;
 	}
@@ -30,6 +32,8 @@ class MeshRenderer : public Component
 {
 public:
 	MeshRenderer();
+
+	virtual void DrawInspectorFields() override;
 
 	virtual void Init() override;
 	virtual void Start() override;

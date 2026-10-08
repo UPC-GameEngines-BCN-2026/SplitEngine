@@ -7,12 +7,14 @@ layout (location = 3) in vec3 tangent;
 
 uniform mat4 modelViewProj;
 
+out vec3 vFragPos;
 out vec3 vNormal;
 out vec2 vUV;
 
 void main()
 {
+	vFragPos = aPosition;
 	vNormal = aNormal;
 	vUV = aUV;
-	gl_Position = modelViewProj * vec4(aPosition, 1.0f);
+	gl_Position = modelViewProj * vec4(vFragPos, 1.0f);
 }
