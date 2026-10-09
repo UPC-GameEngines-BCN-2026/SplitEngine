@@ -157,6 +157,9 @@ void Hierarchy::DrawWindow()
     }
 
     ImGui::PushItemFlag(ImGuiItemFlags_AllowDuplicateId, true);
+
+    if (Input::GetKey(SDL_SCANCODE_DELETE))
+        SelectionManager::Get().DeleteGameObject();
        
     for (int n = 0; n < SelectionManager::Get().objectIDs.size(); n++)
     {

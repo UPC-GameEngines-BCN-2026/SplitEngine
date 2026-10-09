@@ -34,6 +34,11 @@ public:
 		if (it != selection.end()) selection.erase(it);
 	}
 
+	void DeleteGameObject()
+	{
+
+	}
+
 	void ClearSelection()
 	{
 		selection.clear();
