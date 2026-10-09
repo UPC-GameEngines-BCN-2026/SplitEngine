@@ -58,6 +58,8 @@ private:
     std::vector<int> visible;
     std::string error;
 
+    std::vector<fs::path> toDelete;
+
     CopyData copyData;
     FilterOptions filter;
     SortColumn sortColumn = SortColumn::Name;

@@ -27,7 +27,7 @@ std::shared_ptr<Model> ModelImporter::Load(const std::string& meshPath)
 
 	model->node = ProcessNode(scene->mRootNode);
 
-	LOG("Model with path: ", meshPath, " loaded");
+	LOG("Model with path '", meshPath, "' loaded successfully");
 
 	return model;
 }

@@ -7,8 +7,6 @@
 #include "WindowRegistry.h"
 #include "Input/DropHandler.h"
 #include <Font/IconsFontAwesome6.h>
-#include <Windows.h>
-#include <shellapi.h>
 #include <fstream>
 #include "Geometry/ModelImporter.h"
 #include "Utility/Json.h"
@@ -20,14 +18,17 @@ FileManagerWindow::FileManagerWindow()
     this->name = "FileManager";
     DropHandler::Get().AddDropHandler(name, [this](DropContext ctx) { HandleDroppedFile(ctx.path); });
     DropHandler::Get().AddHoverHandler(name, [this](DropContext ctx) { hovered = true; });
-    if (!Navigate(fs::current_path().append(startDir))) Navigate(fs::current_path());
+    std::error_code ec;
+    fs::path currentPath = FileSystem::CurrentPath(ec);
+    if (ec) error = "Could not access Assets folder: " + ec.message();
+    else if (!Navigate(currentPath.append(startDir))) Navigate(currentPath);
 }
 
 void FileManagerWindow::DrawWindow()
 {
     if (!showWindow) return;
 
-    bool chosen = false;
+    bool open = false;
 
     ImGui::SetNextWindowSize(ImVec2(760, 500), ImGuiCond_FirstUseEver);
     if (!ImGui::Begin("Assets manager", &showWindow))
@@ -64,7 +65,7 @@ void FileManagerWindow::DrawWindow()
     {
         ImGui::BeginChild("ChildL", ImVec2(ImGui::GetContentRegionAvail().x * 0.7f, 0), ImGuiChildFlags_None | ImGuiChildFlags_ResizeX, ImGuiWindowFlags_HorizontalScrollbar);
 
-        if (ImGui::Button(ICON_FA_ARROW_UP)) pendingDir = FileSystem::Get().ParentOf(current);
+        if (ImGui::Button(ICON_FA_ARROW_UP)) pendingDir = FileSystem::ParentOf(current);
         ImGui::SetItemTooltip("Navigate up");
         ImGui::SameLine();
         if (ImGui::Button(ICON_FA_ARROW_ROTATE_RIGHT)) Reload();
@@ -75,7 +76,12 @@ void FileManagerWindow::DrawWindow()
         if (ImGui::InputText("##path", pathBuf, sizeof(pathBuf), ImGuiInputTextFlags_EnterReturnsTrue)) pendingDir = FileSystem::FromUtf8(pathBuf);
 
         ImGui::SameLine();
-        if (ImGui::Button(ICON_FA_HOUSE, ImVec2(20, 20))) Navigate(fs::current_path().append(startDir));
+        if (ImGui::Button(ICON_FA_HOUSE, ImVec2(20, 20)))
+        {
+            std::error_code ec;
+            if (ec) error = "Could not access Assets folder: " + ec.message();
+            else Navigate(FileSystem::CurrentPath(ec).append(startDir));
+        }
         ImGui::SetItemTooltip("Go to Assets");
 
         ImGui::SameLine();
@@ -138,7 +144,7 @@ void FileManagerWindow::DrawWindow()
                             else
                             {
                                 selected = e.path;
-                                chosen = true;
+                                open = true;
                             }
                         }
                         else if (!e.isDir) selected = e.path;
@@ -148,7 +154,7 @@ void FileManagerWindow::DrawWindow()
                     switch (ctxRes)
                     {
                     case OPEN:
-                        chosen = true;
+                        open = true;
                         break;
                     case DEL:
                         ImGui::OpenPopup("Confirm delete");
@@ -209,11 +215,14 @@ void FileManagerWindow::DrawWindow()
 
             ImGui::Separator();
 
-            if (fs::is_regular_file(selected, ec))
+            bool exists = FileSystem::IsFile(selected, ec);
+            if (exists && !ec)
             {
-                const auto size = fs::file_size(selected, ec);
-                if (!ec) ImGui::Text("Size: %s | %lld B", FileSystem::FormatSize(size).c_str(), static_cast<long long>(size));
+                const auto size = FileSystem::GetSize(selected, ec);
+                if (ec) error = "Error accessing size of \n" + FileSystem::ToUtf8(selected) + "\n: " + ec.message();
+                else ImGui::Text("Size: %s | %lld B", FileSystem::FormatSize(size).c_str(), static_cast<long long>(size));
             }
+            else if (ec) error = "Error accessing \n" + FileSystem::ToUtf8(selected) + "\n: " + ec.message();
 
             ImGui::Separator();
 
@@ -230,7 +239,7 @@ void FileManagerWindow::DrawWindow()
 
         ImGui::BeginDisabled(selected.empty() || !fs::exists(selected, ec));
 
-        if (ImGui::Button(ICON_FA_FILE_PEN, ImVec2(-1.0f, 0.0f))) chosen = true;
+        if (ImGui::Button(ICON_FA_FILE_PEN, ImVec2(-1.0f, 0.0f))) open = true;
         ImGui::SetItemTooltip("Open the file");
 
         ImGui::Spacing();
@@ -254,8 +263,9 @@ void FileManagerWindow::DrawWindow()
 
     if (!pendingDir.empty()) Navigate(pendingDir);
 
-    if (chosen && !selected.empty() && fs::exists(selected)) 
-        ShellExecute(nullptr, "open", selected.string().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    if (open && !selected.empty())
+        if (!(ec = FileSystem::Open(selected)))
+            error = "Cannot open \"" + FileSystem::ToUtf8(selected) + "\": " + ec.message();
 }
 
 bool FileManagerWindow::IsInsideWindow(Vector2 pos)
@@ -269,7 +279,7 @@ bool FileManagerWindow::IsInsideWindow(Vector2 pos)
 bool FileManagerWindow::Navigate(const fs::path& dir)
 {
     std::error_code ec;
-    fs::path resolved = FileSystem::Get().Resolve(dir, ec);
+    fs::path resolved = FileSystem::Resolve(dir, ec);
     if (ec)
     {
         error = "Cannot open \"" + FileSystem::ToUtf8(dir) + "\": " + ec.message();
@@ -522,7 +532,7 @@ void FileManagerWindow::Reload()
 {
     error.clear();
     std::error_code ec;
-    entries = FileSystem::Get().ListDirectory(current, ec);
+    entries = FileSystem::ListDirectory(current, ec);
     if (!fs::exists(selected, ec)) selected.clear();
     if (ec) error = "Cannot read directory: " + ec.message();
     Sort();
@@ -530,14 +540,14 @@ void FileManagerWindow::Reload()
 
 void FileManagerWindow::Sort()
 {
-    FileSystem::Get().Sort(entries, sortColumn, sortAscending);
+    FileSystem::Sort(entries, sortColumn, sortAscending);
     Filter();
 }
 
 void FileManagerWindow::Filter()
 {
     filter.text = filterBuf;
-    visible = FileSystem::Get().Filter(entries, filter);
+    visible = FileSystem::Filter(entries, filter);
 }
 
 // Auto-registration of the ConfigurationWindow in the WindowRegistry
