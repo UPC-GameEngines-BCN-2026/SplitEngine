@@ -48,6 +48,8 @@ public:
 
     static fs::path CurrentPath(std::error_code& ec);
 
+    static std::error_code CreateDir(const fs::path& path);
+
     static std::error_code Open(const fs::path& path);
 
     static std::error_code Rename(const fs::path& path);

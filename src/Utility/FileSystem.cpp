@@ -104,6 +104,21 @@ fs::path FileSystem::CurrentPath(std::error_code& ec)
     return fs::current_path(ec);
 }
 
+std::error_code FileSystem::CreateDir(const fs::path& path)
+{
+    std::error_code ec;
+    fs::path newPath = path;
+    int i = 0;
+    std::string newName;
+    while (Exists(newPath, ec)) {
+        newName = newPath.filename().string() + " (" + std::to_string(++i) + ")";
+        newPath.replace_extension(newName);
+    }
+    ec.clear();
+    fs::create_directory(newPath, ec);
+    return ec;
+}
+
 std::error_code FileSystem::Open(const fs::path& path)
 {
     std::error_code ec;
@@ -119,7 +134,9 @@ std::error_code FileSystem::Rename(const fs::path& path)
 
 std::error_code FileSystem::Delete(const fs::path& path)
 {
-    return std::error_code();
+    std::error_code ec;
+    fs::remove_all(path, ec);
+    return ec;
 }
 
 std::error_code FileSystem::Copy(const fs::path& path)
@@ -134,22 +151,26 @@ std::error_code FileSystem::Cut(const fs::path& path)
 
 bool FileSystem::Exists(const fs::path& path, std::error_code& ec)
 {
-    return false;
+    bool exists = fs::exists(path, ec);
+    if (ec) return false;
+    return exists;
 }
 
 bool FileSystem::IsFile(const fs::path& path, std::error_code& ec)
 {
-    return false;
+    bool isFile = fs::is_regular_file(path, ec);
+    if (ec) return false;
+    return isFile;
 }
 
 fs::path FileSystem::GetAbsolute(const fs::path& path, std::error_code& ec)
 {
-    return fs::path();
+    return fs::absolute(path, ec);
 }
 
 uintmax_t FileSystem::GetSize(const fs::path& path, std::error_code& ec)
 {
-    return uintmax_t();
+    return fs::file_size(path, ec);
 }
 
 fs::path FileSystem::FromUtf8(const std::string& s)

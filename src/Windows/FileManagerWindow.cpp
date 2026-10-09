@@ -191,7 +191,6 @@ void FileManagerWindow::DrawWindow()
 	ImGui::SameLine();
 
     {
-
 		ImGui::BeginChild("ChildR", ImVec2(0, 0), ImGuiChildFlags_Borders, ImGuiWindowFlags_None);
         
         const std::string selName = selected.empty() ? "No file selected" : FileSystem::ToUtf8(selected.filename());
@@ -226,8 +225,9 @@ void FileManagerWindow::DrawWindow()
 
             ImGui::Separator();
 
-            const std::string fullPath = FileSystem::ToUtf8(fs::absolute(selected, ec));
-            if (!fullPath.empty() && !ec)
+            const std::string fullPath = FileSystem::ToUtf8(FileSystem::GetAbsolute(selected, ec));
+            if (fullPath.empty() || ec) error = "Error resolving absolute path of \"" + FileSystem::ToUtf8(selected) + "\"" + (ec ? ": " + ec.message() : "");
+            else 
             {
                 ImGui::Text("Path:");
                 ImGui::TextWrapped("%s", fullPath.c_str());
@@ -237,7 +237,7 @@ void FileManagerWindow::DrawWindow()
         ImGui::Spacing();
         ImGui::Spacing();
 
-        ImGui::BeginDisabled(selected.empty() || !fs::exists(selected, ec));
+        ImGui::BeginDisabled(selected.empty() || !FileSystem::Exists(selected, ec));
 
         if (ImGui::Button(ICON_FA_FILE_PEN, ImVec2(-1.0f, 0.0f))) open = true;
         ImGui::SetItemTooltip("Open the file");
@@ -302,9 +302,10 @@ void FileManagerWindow::SetExtensions(std::vector<std::string> extensions)
 
 void FileManagerWindow::HandleDroppedFile(fs::path path)
 {
-    if (!fs::exists(path) || !fs::is_regular_file(path)) return;
+    std::error_code ec;
+    if (!FileSystem::Exists(path, ec) || !FileSystem::IsFile(path, ec)) return;
     fs::path newPath = current / path.filename();
-    if (fs::exists(newPath)) return;
+    if (FileSystem::Exists(newPath, ec)) return;
 
     CopyOrCutFile(path, newPath);
     
@@ -322,12 +323,13 @@ void FileManagerWindow::ImportFbxFile(fs::path path, bool deleteAfter)
     fs::path imported = newPath;
     imported.replace_extension(model->FILE_EXTENSION);
     Json::Save(imported.string().c_str(), *model);
-    if (!fs::exists(imported, ec) || !fs::is_regular_file(imported))
+    if (!FileSystem::Exists(imported, ec) || !FileSystem::IsFile(imported, ec))
     {
         loadingFbx = false;
         return;
     }
-    if (deleteAfter && fs::exists(newPath, ec)) fs::remove_all(newPath);//CopyOrCutFile(path, newPath);
+    if (deleteAfter && FileSystem::Exists(newPath, ec)) ec = FileSystem::Delete(newPath);//CopyOrCutFile(path, newPath);
+    if (ec) error = "Could not delete file \"" + FileSystem::ToUtf8(newPath) + "\": " + ec.message();
     selected = imported;
     Reload();
     loadingFbx = false;
@@ -379,7 +381,9 @@ ContextMenuResult FileManagerWindow::ShowContextMenu(fs::path path, bool isDir, 
         {
             if (ImGui::MenuItem(ICON_FA_FOLDER_PLUS "Create folder"))
             {
-                fs::create_directory(current / "New folder");
+                std::error_code ec;
+                ec = FileSystem::CreateDir(current / "New folder");
+                if (ec) error = "Could not create folder: " + ec.message();
                 Reload();
                 ImGui::CloseCurrentPopup();
             }
@@ -428,7 +432,8 @@ bool FileManagerWindow::ShowDeletePopup(fs::path path)
 
         if (ImGui::Button("Delete", ImVec2(120, 0))) {
             std::error_code ec;
-            fs::remove_all(path, ec);
+            ec = FileSystem::Delete(path);
+            if (ec) error = "Could not delete file \"" + FileSystem::ToUtf8(path) + "\": " + ec.message();
             ImGui::CloseCurrentPopup();
             Reload();
             deleted = true;
