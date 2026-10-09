@@ -1,4 +1,61 @@
 #include "Material.h"
+#include "Component/ComponentRegistry.h"
+#include <imgui.h>
+
+REGISTER_COMPONENT(Material);
+
+void Material::DrawInspectorFields()
+{
+	if (textures[0].texture)
+	{
+		ImGui::SeparatorText("Albedo Map");
+		ImGui::Text("Path: %s", textures[0].path.c_str());
+		ImGui::Text("Size: %d/%d", textures[0].texture->width, textures[0].texture->height);
+	}
+
+	if (textures[1].texture)
+	{
+		ImGui::SeparatorText("Normal Map");
+		ImGui::Text("Path: %s", textures[1].path.c_str());
+		ImGui::Text("Size: %d/%d", textures[1].texture->width, textures[1].texture->height);
+	}
+
+	if (textures[2].texture)
+	{
+		ImGui::SeparatorText("Metallic Map");
+		ImGui::Text("Path: %s", textures[2].path.c_str());
+		ImGui::Text("Size: %d/%d", textures[2].texture->width, textures[2].texture->height);
+	}
+
+	if (textures[3].texture)
+	{
+		ImGui::SeparatorText("Roughness Map");
+		ImGui::Text("Path: %s", textures[3].path.c_str());
+		ImGui::Text("Size: %d/%d", textures[3].texture->width, textures[3].texture->height);
+	}
+
+	if (textures[4].texture)
+	{
+		ImGui::SeparatorText("Ambient Map");
+		ImGui::Text("Path: %s", textures[4].path.c_str());
+		ImGui::Text("Size: %d/%d", textures[4].texture->width, textures[4].texture->height);
+	}
+
+	if (textures[5].texture)
+	{
+		ImGui::SeparatorText("Emissive Map");
+		ImGui::Text("Path: %s", textures[5].path.c_str());
+		ImGui::Text("Size: %d/%d", textures[5].texture->width, textures[5].texture->height);
+	}
+}
+
+void Material::Init() {}
+void Material::Start() {}
+void Material::PreUpdate(float dt) {}
+void Material::Update(float dt) {}
+void Material::PostUpdate(float dt) {}
+void Material::Render(const Matrix4x4& view, const Matrix4x4& projection) {}
+void Material::Destroy() {}
 
 void TextureSlot::SetPath(const std::string& newPath)
 {

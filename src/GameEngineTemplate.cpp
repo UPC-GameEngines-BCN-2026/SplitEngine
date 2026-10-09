@@ -185,13 +185,13 @@ int main()
     std::shared_ptr<Model> model = ModelImporter::Load("Assets/Meshes/Watch tower.fbx");
     if (model && !model->meshes.empty())
     {
-        auto& hollowKnight = std::make_shared<GameObject>();
-        hollowKnight->SetName("Tower");
-        hollowKnight->transform->position = { 0.0f, 0.0f, 0.0f };
-        hollowKnight->transform->scale = { 0.2f, 0.2f, 0.2f };
-        hollowKnight->AddComponent<MeshRenderer>();
+        auto& gameObject = std::make_shared<GameObject>();
+        gameObject->SetName("Tower");
+        gameObject->transform->position = { 0.0f, 0.0f, 0.0f };
+        gameObject->transform->scale = { 0.2f, 0.2f, 0.2f };
+        gameObject->AddComponent<MeshRenderer>();
 
-        auto& renderer = hollowKnight->GetComponent<MeshRenderer>();
+        auto& renderer = gameObject->GetComponent<MeshRenderer>();
         renderer->meshes = model->meshes;
 
         for (auto& m : model->materials)
@@ -202,9 +202,9 @@ int main()
             renderer->materials[i]->Slot(TextureType::Diffuse).SetPath("Assets/Meshes/Watch_tower_Base_color.png");
             renderer->materials[i]->Slot(TextureType::Ambient).SetPath("Assets/Meshes/Watch_tower_Mixed_AO.png");
             renderer->materials[i]->Slot(TextureType::Normal).SetPath("Assets/Meshes/Watch_tower_Normal.png");
+            gameObject->AddComponent(renderer->materials[i]);
         }
-
-        SceneManager::GetActiveScene()->AddGameObject(hollowKnight);
+        SceneManager::GetActiveScene()->AddGameObject(gameObject);
     }
 
     // All the creation of the GameObjects must be before this two functions
