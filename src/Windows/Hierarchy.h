@@ -22,6 +22,13 @@ public:
     bool IsInsideWindow(Vector2 pos) override;
 
 private:
+    void Create2DShapeButtons();
+    void Create3DShapeButtons();
+
+    void SelectObjects();
+    void DeleteGameObject();
+
+private:
     SDL_Window* window = nullptr;
     std::shared_ptr<Scene> scene;
     SceneWindow* sceneWindow;

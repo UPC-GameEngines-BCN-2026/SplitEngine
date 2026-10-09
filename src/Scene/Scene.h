@@ -54,6 +54,7 @@ public:
 	const std::unordered_map<uint64_t, std::shared_ptr<GameObject>>& GetGameObjects() const;
 
 	void SetCurrentObject(uint64_t id); //set as current object the selected object from the hierarchy
+	void DeleteSelectedObject(uint64_t id);
 
 private:
 	void DestroyQueue();

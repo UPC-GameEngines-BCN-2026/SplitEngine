@@ -34,9 +34,11 @@ public:
 		if (it != selection.end()) selection.erase(it);
 	}
 
-	void DeleteGameObject()
+	void DeleteGameObject(uint64_t id)
 	{
-
+		for (size_t i = 0; i < objectIDs.size(); ++i)
+			if (objectIDs[i].id == id)
+				objectIDs.erase(objectIDs.begin() + i);
 	}
 
 	void ClearSelection()
