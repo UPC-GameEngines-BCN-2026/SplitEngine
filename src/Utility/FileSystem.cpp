@@ -6,6 +6,8 @@
 #include <cstdio>
 #include <Windows.h>
 #include <shellapi.h>
+#include <iostream>
+#include <fstream>
 
 fs::path FileSystem::Resolve(const fs::path& path, std::error_code& ec)
 {
@@ -80,14 +82,14 @@ std::vector<int> FileSystem::Filter(const std::vector<FileEntry>& entries, const
 {
     std::vector<int> visible;
     visible.reserve(entries.size());
-    const std::string needle = ToLower(options.text);
+    const std::string lower = ToLower(options.text);
 
     for (int i = 0; i < entries.size(); ++i)
     {
         const FileEntry& e = entries[i];
 
         if (!options.showHidden && !e.name.empty() && e.name[0] == '.') continue;
-        if (!needle.empty() && ToLower(e.name).find(needle) == std::string::npos) continue;
+        if (!lower.empty() && ToLower(e.name).find(lower) == std::string::npos) continue;
         if (!e.isDir && !options.extensions.empty())
         {
             const std::string extenstion = ToLower(ToUtf8(e.path.extension()));
@@ -100,7 +102,6 @@ std::vector<int> FileSystem::Filter(const std::vector<FileEntry>& entries, const
 
 fs::path FileSystem::CurrentPath(std::error_code& ec)
 {
-    std::error_code ec;
     return fs::current_path(ec);
 }
 
@@ -122,14 +123,27 @@ std::error_code FileSystem::CreateDir(const fs::path& path)
 std::error_code FileSystem::Open(const fs::path& path)
 {
     std::error_code ec;
-    if (!Exists(path, ec)) return std::make_error_code(std::errc::file_exists);
-    ShellExecute(nullptr, "open", path.string().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    if (!Exists(path, ec)) return std::make_error_code(std::errc::bad_address);
+    
+    if (IsFile(path, ec)) ShellExecute(nullptr, "open", path.string().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    else 
+    {
+        const std::string dirPath = FileSystem::ToUtf8(GetAbsolute(path, ec));
+        std::string command = "explorer.exe /select,\"" + dirPath + "\"";
+        std::system(command.c_str());
+    }
+
     return ec;
 }
 
-std::error_code FileSystem::Rename(const fs::path& path)
+std::error_code FileSystem::Rename(const fs::path& path, const fs::path& newName)
 {
-    return std::error_code();
+    std::error_code ec;
+    fs::path newPath = path.parent_path() / newName;
+    if (Exists(newPath, ec)) return std::make_error_code(std::errc::file_exists);
+    fs::rename(path, newPath, ec);
+    return ec;
+
 }
 
 std::error_code FileSystem::Delete(const fs::path& path)
@@ -139,14 +153,27 @@ std::error_code FileSystem::Delete(const fs::path& path)
     return ec;
 }
 
-std::error_code FileSystem::Copy(const fs::path& path)
+std::error_code FileSystem::Copy(const fs::path& origin, const fs::path& destination)
 {
-    return std::error_code();
+    std::error_code ec;
+    if (!Exists(origin, ec)) return std::make_error_code(std::errc::bad_address);
+    std::ifstream src(origin, std::ios::binary);
+    if (!src.good()) return std::make_error_code(std::errc::io_error);
+    std::ofstream dst(destination, std::ios::binary);
+    dst << src.rdbuf();
+    if (!dst.good()) ec = std::make_error_code(std::errc::io_error);
+    src.close();
+    dst.close();
+    return ec;
 }
 
-std::error_code FileSystem::Cut(const fs::path& path)
+std::error_code FileSystem::Cut(const fs::path& origin, const fs::path& destination)
 {
-    return std::error_code();
+    std::error_code ec;
+    ec = Copy(origin, destination);
+    if (ec) return ec;
+    ec = Delete(origin);
+    return ec;
 }
 
 bool FileSystem::Exists(const fs::path& path, std::error_code& ec)

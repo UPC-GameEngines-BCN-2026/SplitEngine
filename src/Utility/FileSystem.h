@@ -52,13 +52,13 @@ public:
 
     static std::error_code Open(const fs::path& path);
 
-    static std::error_code Rename(const fs::path& path);
+    static std::error_code Rename(const fs::path& path, const fs::path& newName);
 
     static std::error_code Delete(const fs::path& path);
 
-    static std::error_code Copy(const fs::path& path);
+    static std::error_code Copy(const fs::path& origin, const fs::path& destination);
 
-    static std::error_code Cut(const fs::path& path);
+    static std::error_code Cut(const fs::path& origin, const fs::path& destination);
 
     static bool Exists(const fs::path& path, std::error_code& ec);
 

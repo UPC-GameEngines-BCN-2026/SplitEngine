@@ -7,10 +7,8 @@
 #include "WindowRegistry.h"
 #include "Input/DropHandler.h"
 #include <Font/IconsFontAwesome6.h>
-#include <fstream>
 #include "Geometry/ModelImporter.h"
 #include "Utility/Json.h"
-#include <iostream>
 #include <thread>
 
 FileManagerWindow::FileManagerWindow()
@@ -266,6 +264,26 @@ void FileManagerWindow::DrawWindow()
     if (open && !selected.empty())
         if (!(ec = FileSystem::Open(selected)))
             error = "Cannot open \"" + FileSystem::ToUtf8(selected) + "\": " + ec.message();
+    
+    if (!toDelete.empty())
+    {
+        std::vector<std::error_code> errors;
+        for (const auto& f : toDelete)
+        {
+            ec = FileSystem::Delete(f);
+            if (ec) errors.push_back(ec);
+        }
+        if (!errors.empty()) 
+        {
+            std::string err = "Error deleting the file: ";
+            for (const auto& e : errors) {
+                err.append(e.message());
+                if (e != errors.back()) err.append("\n");
+            }
+        }
+        toDelete.clear();
+        Reload();
+    }
 }
 
 bool FileManagerWindow::IsInsideWindow(Vector2 pos)
@@ -328,8 +346,9 @@ void FileManagerWindow::ImportFbxFile(fs::path path, bool deleteAfter)
         loadingFbx = false;
         return;
     }
-    if (deleteAfter && FileSystem::Exists(newPath, ec)) ec = FileSystem::Delete(newPath);//CopyOrCutFile(path, newPath);
-    if (ec) error = "Could not delete file \"" + FileSystem::ToUtf8(newPath) + "\": " + ec.message();
+    if (deleteAfter && FileSystem::Exists(newPath, ec)) toDelete.push_back(newPath);
+    //if (deleteAfter && FileSystem::Exists(newPath, ec)) ec = FileSystem::Delete(newPath);
+    //if (ec) error = "Could not delete file \"" + FileSystem::ToUtf8(newPath) + "\": " + ec.message();
     selected = imported;
     Reload();
     loadingFbx = false;
@@ -432,8 +451,9 @@ bool FileManagerWindow::ShowDeletePopup(fs::path path)
 
         if (ImGui::Button("Delete", ImVec2(120, 0))) {
             std::error_code ec;
-            ec = FileSystem::Delete(path);
-            if (ec) error = "Could not delete file \"" + FileSystem::ToUtf8(path) + "\": " + ec.message();
+            toDelete.push_back(path);
+            //ec = FileSystem::Delete(path);
+            //if (ec) error = "Could not delete file \"" + FileSystem::ToUtf8(path) + "\": " + ec.message();
             ImGui::CloseCurrentPopup();
             Reload();
             deleted = true;
@@ -501,9 +521,9 @@ void FileManagerWindow::ShowRenamePopup(fs::path path)
         {
             if (!name.empty())
             {
-                fs::path newPath = path.parent_path() / name;
                 std::error_code ec;
-                fs::rename(path, newPath, ec);
+                ec = FileSystem::Rename(path, name);
+                if (ec) error = "Could not rename file to \"" + name + "\": " + ec.message();
 
                 ImGui::CloseCurrentPopup();
                 Reload();
@@ -518,19 +538,14 @@ void FileManagerWindow::ShowRenamePopup(fs::path path)
 
 void FileManagerWindow::CopyOrCutFile(fs::path sourcePath, fs::path destinationPath, bool cut)
 {
-    std::ifstream src(sourcePath, std::ios::binary);
-    std::ofstream dst(destinationPath, std::ios::binary);
-    dst << src.rdbuf();
-    src.close();
-    dst.close();
-    if (cut) fs::remove_all(sourcePath);
+    if (cut) FileSystem::Cut(sourcePath, destinationPath);
+    else FileSystem::Copy(sourcePath, destinationPath);
 }
 
 void FileManagerWindow::OpenFolder(fs::path path)
 {
-    const std::string dirPath = FileSystem::ToUtf8(fs::absolute(path));
-    std::string command = "explorer.exe /select,\"" + dirPath + "\"";
-    std::system(command.c_str());
+    std::error_code ec = FileSystem::Open(path);
+    if (ec) error = "Could not open folder \"" + FileSystem::ToUtf8(path) + "\": " + ec.message();
 }
 
 void FileManagerWindow::Reload()
@@ -538,8 +553,8 @@ void FileManagerWindow::Reload()
     error.clear();
     std::error_code ec;
     entries = FileSystem::ListDirectory(current, ec);
-    if (!fs::exists(selected, ec)) selected.clear();
     if (ec) error = "Cannot read directory: " + ec.message();
+    if (!FileSystem::Exists(selected, ec)) selected.clear();
     Sort();
 }
 
