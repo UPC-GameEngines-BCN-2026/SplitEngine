@@ -194,6 +194,9 @@ int main()
         auto& renderer = gameObject->GetComponent<MeshRenderer>();
         renderer->meshes = model->meshes;
 
+        for (int i = 0; i < model->meshes.size(); ++i)
+            gameObject->AddComponent(renderer->meshes[i]);
+
         for (auto& m : model->materials)
             renderer->materials.push_back(std::make_shared<Material>(*m));
 

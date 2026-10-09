@@ -6,6 +6,9 @@ REGISTER_COMPONENT(Material);
 
 void Material::DrawInspectorFields()
 {
+	ImGui::Text("Material Name: %s", name.c_str());
+	ImGui::Separator();
+
 	if (textures[0].texture)
 	{
 		ImGui::SeparatorText("Albedo Map");
