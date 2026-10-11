@@ -50,7 +50,7 @@ public:
 
     static std::error_code CreateDir(const fs::path& path);
 
-    static std::error_code Open(const fs::path& path);
+    static std::error_code Open(const fs::path& path, bool openInExplorer);
 
     static std::error_code Rename(const fs::path& path, const fs::path& newName);
 

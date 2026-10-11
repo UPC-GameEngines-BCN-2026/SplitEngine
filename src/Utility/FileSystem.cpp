@@ -120,18 +120,18 @@ std::error_code FileSystem::CreateDir(const fs::path& path)
     return ec;
 }
 
-std::error_code FileSystem::Open(const fs::path& path)
+std::error_code FileSystem::Open(const fs::path& path, bool openInExplorer)
 {
     std::error_code ec;
     if (!Exists(path, ec)) return std::make_error_code(std::errc::bad_address);
     
-    if (IsFile(path, ec)) ShellExecute(nullptr, "open", path.string().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
-    else 
+    if (openInExplorer) 
     {
         const std::string dirPath = FileSystem::ToUtf8(GetAbsolute(path, ec));
         std::string command = "explorer.exe /select,\"" + dirPath + "\"";
         std::system(command.c_str());
     }
+    else ShellExecute(nullptr, "open", path.string().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
 
     return ec;
 }

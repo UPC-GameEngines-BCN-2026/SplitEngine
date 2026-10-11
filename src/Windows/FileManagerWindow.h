@@ -29,18 +29,20 @@ public:
     void SetExtensions(std::vector<std::string> extensions);
 
     void HandleDroppedFile(fs::path path);
-    void ImportFbxFile(fs::path path, bool deleteAfter);
-    void ImportFbxFileTask(fs::path path, bool deleteAfter);
+    void ImportFile(fs::path path, bool deleteAfter);
+    void ImportFileTask(fs::path path, bool deleteAfter);
 
     ContextMenuResult ShowContextMenu(fs::path path, bool isDir, bool clickedOnEmpty = false);
     
     bool ShowDeletePopup(fs::path path);
-    void ShowDeleteFbxPopup(fs::path path);
+    void ShowDeleteOriginalPopup(fs::path path);
     void ShowRenamePopup(fs::path path);
 
     void CopyOrCutFile(fs::path sourcePath, fs::path destinationPath, bool cut = false);
 
     void OpenFolder(fs::path path);
+
+    void SetLoading(bool loading, const char* message = "");
 
 	const fs::path& GetSelected() const { return selected; }
 	const fs::path& GetDirectory() const { return current; }
@@ -67,8 +69,10 @@ private:
     char pathBuf[1024] = {};
     char filterBuf[128] = {};
 
-	bool shouldShowDeleteFbxPopup = false;
-	bool loadingFbx = false;
+	bool shouldShowDeleteOriginalPopup = false;
+	
+    bool loading = false;
+	std::string loadingMessage;
 
 	bool hovered = false;
 
