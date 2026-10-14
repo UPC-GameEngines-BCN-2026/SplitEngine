@@ -3,6 +3,8 @@
 #include "Utility/ID.h"
 #include "Components/CameraComponent.h"
 #include "Utility/SelectionManager.h"
+#include <Geometry/Mesh.h>
+#include <PrintLog/Log.h>
 
 
 // Constructor
@@ -25,10 +27,16 @@ void Scene::Init()
 void Scene::Start()
 {
 	for (auto& o : gameObjects) if (o.second->IsActive()) o.second->Start();
+	gameObjectsToInitialize.clear();
 }
 
 void Scene::PreUpdate(float dt)
 {
+	if (!gameObjectsToInitialize.empty())
+	{
+		for (auto& o : gameObjectsToInitialize) if (o->IsActive()) o->Init();
+		gameObjectsToInitialize.clear();
+	}
 	for (auto& o : gameObjects) if (o.second->IsActive()) o.second->PreUpdate(dt);
 }
 
@@ -74,7 +82,7 @@ void Scene::AddGameObject(std::shared_ptr<GameObject> gameObject)
 	Selected s = { gameObject->GetId(), gameObject->name.data(), false };
 	SelectionManager::Get().objectIDs.push_back(s);
 
-	gameObject->Init();
+	gameObjectsToInitialize.push_back(gameObject);
 }
 
 void Scene::DeleteGameObject(std::shared_ptr<GameObject> gameObject)

@@ -255,8 +255,10 @@ int main()
         Input::Update();
         if (Input::GetWindowEvent(WE_QUIT)) isRunning = false;
         
-        //update all entites
+        // Update all entites
+        SceneManager::GetActiveScene()->PreUpdate(Config::dt / 1000.0f);
         SceneManager::GetActiveScene()->Update(Config::dt / 1000.0f);
+        SceneManager::GetActiveScene()->PostUpdate(Config::dt / 1000.0f);
 
         // Default Framebuffer
         glBindFramebuffer(GL_FRAMEBUFFER, 0);

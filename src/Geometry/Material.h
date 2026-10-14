@@ -46,7 +46,7 @@ struct MaterialUniforms
 class Material : public Component
 {
 public:
-	Material() = default;
+	Material() { typeId = GetTypeId<Material>(); }
 
 	virtual void DrawInspectorFields() override;
 

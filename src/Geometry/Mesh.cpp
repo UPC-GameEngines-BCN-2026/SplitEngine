@@ -22,8 +22,6 @@ Mesh::Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int mate
 	this->materialIndex = materialIndex;
 	this->numberOfFaces = numberOfFaces;
 	this->meshName		= name;
-
-	Upload();
 }
 
 Mesh::~Mesh() 
@@ -42,21 +40,15 @@ void Mesh::Draw() const
 	glBindVertexArray(0);
 }
 
+void Mesh::Init() { Upload(); }
+
 void Mesh::Upload()
 {
 	indexCount = static_cast<int>(indices.size());
 
-	LOG(VAO);
-	LOG(VBO);
-	LOG(EBO);
-
 	glGenVertexArrays(1, &VAO);
 	glGenBuffers(1, &VBO);
 	glGenBuffers(1, &EBO);
-
-	LOG(VAO);
-	LOG(VBO);
-	LOG(EBO);
 
 	// Bind VAO and VBO
 	glBindVertexArray(VAO);
@@ -86,7 +78,6 @@ void Mesh::Upload()
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 }
 
-void Mesh::Init() {}
 void Mesh::Start() {}
 void Mesh::PreUpdate(float dt) {}
 void Mesh::Update(float dt) {}

@@ -9,6 +9,8 @@ REGISTER_COMPONENT(MeshRenderer);
 
 MeshRenderer::MeshRenderer() 
 {
+	typeId = GetTypeId<MeshRenderer>();
+
 	shaderProgram = Config::shaderProgram;
 	meshProgram = Config::meshShaderProgram;
 }
@@ -82,7 +84,6 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 
 void MeshRenderer::BindVAO()
 {
-	LOG("Binding");
 	glGenVertexArrays(1, &VAO);
 	glGenBuffers(1, &VBO);
 	glGenBuffers(1, &EBO);

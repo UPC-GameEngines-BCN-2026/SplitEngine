@@ -348,9 +348,9 @@ void FileManagerWindow::ImportFile(fs::path path, bool deleteAfter)
     fs::path newPath = current / path.filename();
     std::error_code ec;
 
-    //auto model = ModelImporter::Get().Load(path.string());
-
-    // DOES NOT DRAW THIS MODEL 'CAUSE VAO IS NULL WHEN GENERETING HERE IDK WHY
+    // DOES NOT DRAW THIS MODEL 'CAUSE VAO IS NULL WHEN GENERETING HERE 
+    // BECAUSE IS CREATED IN ANOTHER THREAD
+    auto model = ModelImporter::Get().Load(path.string());
     if (model && !model->meshes.empty())
     {
         auto& gameObject = std::make_shared<GameObject>();
@@ -362,11 +362,17 @@ void FileManagerWindow::ImportFile(fs::path path, bool deleteAfter)
         auto& renderer = gameObject->GetComponent<MeshRenderer>();
         renderer->meshes = model->meshes;
 
+        for (int i = 0; i < model->meshes.size(); ++i)
+            gameObject->AddComponent(renderer->meshes[i]);
+
         for (auto& m : model->materials)
             renderer->materials.push_back(std::make_shared<Material>(*m));
 
         for (int i = 0; i < renderer->materials.size(); ++i)
         {
+            renderer->materials[i]->Slot(TextureType::Diffuse).SetPath("Assets/Meshes/Watch_tower_Base_color.dds");
+            renderer->materials[i]->Slot(TextureType::Ambient).SetPath("Assets/Meshes/Watch_tower_Mixed_AO.png");
+            renderer->materials[i]->Slot(TextureType::Normal).SetPath("Assets/Meshes/Watch_tower_Normal.png");
             gameObject->AddComponent(renderer->materials[i]);
         }
         SceneManager::GetActiveScene()->AddGameObject(gameObject);

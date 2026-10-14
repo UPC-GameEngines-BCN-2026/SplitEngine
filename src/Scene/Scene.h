@@ -63,6 +63,7 @@ private:
 	uint64_t id = 0;
 	std::string name = "";
 	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> gameObjects; //map of game objects
+	std::vector<std::shared_ptr<GameObject>> gameObjectsToInitialize;
 	std::vector<std::shared_ptr<GameObject>> destroyQueue;
 };
 
