@@ -24,7 +24,7 @@ public:
 	void Update(const CameraInput& input,float deltaTime);
 	void SetViewportSize(float width, float height); // Updates aspect ratio of the camera based on the viewport size
 
-	void FocusOnTarget(const Vector3& point, float distance); // Focuses the camera on the target point (For the future, key F will be used)
+	void FocusOnTarget(const Vector3& point); // Focuses the camera on the target point (For the future, key F will be used)
 	void MoveWASD();
 	void Rotate(Vector2 delta = Vector2::zero);
 

@@ -8,13 +8,28 @@ uniform sampler2D diffuseMap;
 uniform int hasDiffuse;
 uniform vec3 baseColor;
 
-uniform float brightness;
-uniform float isOutline = 0.0;
+uniform vec3 lightPosition;
+uniform vec3 lightColor;
+
+uniform float ambientStrength = 0.3f;
+uniform float brightness = 1.0f;
+uniform float isOutline = 0.0f;
 
 out vec4 FragColor;
 
 void main()
 {
+	//vec3 ambient = ambientStrength * lightColor;
+
+	//vec3 norm = normalize(vNormal);
+    //vec3 lightDir = normalize(lightPosition - vUV);
+    //float diff = max(dot(norm, lightDir), 0.0);
+    //vec3 diffuse = diff * lightColor;
+	
+    //vec3 result = (ambient + diffuse) * baseColor;
+
+	//FragColor = vec4(result, 1.0);
+
 	vec3 color = (hasDiffuse == 1) ? texture(diffuseMap, vUV).rgb : baseColor;
-	FragColor = vec4(color * brightness + vec3(isOutline), 1.0);
+	FragColor = vec4(color * brightness * ambientStrength + vec3(isOutline), 1.0);
 }

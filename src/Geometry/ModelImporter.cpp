@@ -69,7 +69,7 @@ std::shared_ptr<Mesh> ModelImporter::ProcessMesh(const aiMesh* mesh)
 		for (unsigned int j = 0; j < mesh->mFaces[i].mNumIndices; ++j)
 			indices.push_back(mesh->mFaces[i].mIndices[j]);
 
-	return std::make_shared<Mesh>(std::move(vertices), std::move(indices), mesh->mMaterialIndex);
+	return std::make_shared<Mesh>(std::move(vertices), std::move(indices), mesh->mMaterialIndex, mesh->mNumFaces, mesh->mName.C_Str());
 }
 
 std::shared_ptr<Material> ModelImporter::ProcessMaterial(const aiScene* scene, const aiMaterial* material, const std::filesystem::path& dir)

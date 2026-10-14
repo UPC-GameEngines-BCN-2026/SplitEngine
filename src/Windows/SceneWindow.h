@@ -53,6 +53,7 @@ private:
 	bool isOrbiting = false;
 	bool isRotating = false;
 	bool isfreeMoving = false;
+	bool isFocus = false;
 
 	Vector3 rot;
 

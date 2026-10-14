@@ -12,6 +12,8 @@
 #include <thread>
 #include "Utility/ImportableFormat.h"
 #include "Components/SubComponents/Texture.h"
+#include <Components/MeshRenderer.h>
+#include <Scene/SceneManager.h>
 
 FileManagerWindow::FileManagerWindow()
 {
@@ -344,6 +346,30 @@ void FileManagerWindow::ImportFile(fs::path path, bool deleteAfter)
 	SetLoading(true, buf);
     fs::path newPath = current / path.filename();
     std::error_code ec;
+
+    //auto model = ModelImporter::Get().Load(path.string());
+
+    // DOES NOT DRAW THIS MODEL 'CAUSE VAO IS NULL WHEN GENERETING HERE IDK WHY
+    /*if (model && !model->meshes.empty())
+    {
+        auto& gameObject = std::make_shared<GameObject>();
+        gameObject->SetName("Prueba");
+        gameObject->transform->position = { 0.0f, 0.0f, 0.0f };
+        gameObject->transform->scale = { 0.5f, 0.5f, 0.5f };
+        gameObject->AddComponent<MeshRenderer>();
+
+        auto& renderer = gameObject->GetComponent<MeshRenderer>();
+        renderer->meshes = model->meshes;
+
+        for (auto& m : model->materials)
+            renderer->materials.push_back(std::make_shared<Material>(*m));
+
+        for (int i = 0; i < renderer->materials.size(); ++i)
+        {
+            gameObject->AddComponent(renderer->materials[i]);
+        }
+        SceneManager::GetActiveScene()->AddGameObject(gameObject);
+    }*/
     fs::path imported = newPath;
     
     if (!ImportableFormat::IsImportable(ext)) {

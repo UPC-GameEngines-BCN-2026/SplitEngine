@@ -61,12 +61,14 @@ void SceneWindow::DrawWindow()
 		if (isRotating && !Input::GetMouseButton(SDL_BUTTON_RIGHT)) isRotating = false;
         if (isfreeMoving && (!Input::GetKey(SDL_SCANCODE_LSHIFT) || !isRotating)) isfreeMoving = false;
 		if (isOrbiting && (!Input::GetKey(SDL_SCANCODE_LALT) || !Input::GetMouseButton(SDL_BUTTON_LEFT) || isfreeMoving)) isOrbiting = false;
+        isFocus = Input::GetKeyDown(SDL_SCANCODE_F);
 
         CameraInput input;
         input.mouseDelta = Input::GetMouseDelta();
 		input.freeMove = isfreeMoving;
         input.orbit = isOrbiting;
 		input.rotate = isRotating;
+        input.focus = isFocus;
         input.wheel = Input::GetMouseWheel();
         input.pan = Input::GetMouseButton(SDL_BUTTON_MIDDLE);
 

@@ -70,6 +70,8 @@ private:
 	};
 	static constexpr unsigned int quadIndices[] = { 0, 1, 2, 2, 3, 0 };
 
-private:
-
+	int r = 0;
+	int g = 0;
+	int b = 0;
+	int a = 0;
 };

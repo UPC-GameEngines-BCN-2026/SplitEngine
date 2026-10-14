@@ -5,6 +5,7 @@
 #include <Math/Vector3.h>
 #include <Math/Mathf.h>
 #include <Input/Input.h>
+#include "Utility/SelectionManager.h"
 
 SceneCameraController::SceneCameraController()
 {
@@ -19,6 +20,13 @@ void SceneCameraController::Update(const CameraInput& input, float deltaTime)
 
 	if (input.orbit)				Orbit(input.mouseDelta);
 	else if (input.pan)				Pan(input.mouseDelta);
+
+	if (input.focus)
+	{
+		auto& selection = SelectionManager::Get().GetSelection();
+		if (!selection.empty()) FocusOnTarget(selection[0]->transform->position);
+		else FocusOnTarget({ 0.0f,0.0f,0.0f });
+	}
 }
 
 void SceneCameraController::SetViewportSize(float width, float height)
@@ -32,19 +40,21 @@ void SceneCameraController::SetViewportSize(float width, float height)
 	camera.SetAspectRatio(width / height);
 }
 
-void SceneCameraController::FocusOnTarget(const Vector3& point, float newDistance)
+void SceneCameraController::FocusOnTarget(const Vector3& point)
 {
 	target = point;
-	distance = Mathf::Clamp(newDistance, minDistance, maxDistance);
+	distance = Mathf::Clamp(distance, minDistance, maxDistance);
 	UpdateOrbitPosition();
 }
 
 void SceneCameraController::MoveWASD()
 {
-	if (Input::GetKey(SDL_SCANCODE_W)) target += GetForward() * 0.3f;
-	if (Input::GetKey(SDL_SCANCODE_A)) target += GetRight() * 0.3f;
-	if (Input::GetKey(SDL_SCANCODE_S)) target -= GetForward() * 0.3f;
-	if (Input::GetKey(SDL_SCANCODE_D)) target -= GetRight() * 0.3f;
+	float multiplier = Input::GetKey(SDL_SCANCODE_LSHIFT) ? 0.3f : 0.6f;
+
+	if (Input::GetKey(SDL_SCANCODE_W)) target += GetForward() * multiplier;
+	if (Input::GetKey(SDL_SCANCODE_A)) target += GetRight() * multiplier;
+	if (Input::GetKey(SDL_SCANCODE_S)) target -= GetForward() * multiplier;
+	if (Input::GetKey(SDL_SCANCODE_D)) target -= GetRight() * multiplier;
 
 	UpdateOrbitPosition();
 }

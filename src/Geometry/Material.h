@@ -43,10 +43,20 @@ struct MaterialUniforms
 	void CacheUniforms(GLuint program);
 };
 
-class Material
+class Material : public Component
 {
 public:
 	Material() = default;
+
+	virtual void DrawInspectorFields() override;
+
+	virtual void Init() override;
+	virtual void Start() override;
+	virtual void PreUpdate(float dt) override;
+	virtual void Update(float dt) override;
+	virtual void PostUpdate(float dt) override;
+	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection) override;
+	virtual void Destroy() override;
 
 	TextureSlot& Slot(TextureType type) { return textures[(int)type]; }
 

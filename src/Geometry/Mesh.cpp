@@ -1,11 +1,27 @@
 #include "Mesh.h"
 #include <PrintLog/Log.h>
+#include <imgui.h>
+#include "Component/ComponentRegistry.h"
+#include <Input/Input.h>
 
-Mesh::Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex) 
+REGISTER_COMPONENT(Mesh);
+
+void Mesh::DrawInspectorFields()
+{
+	ImGui::SeparatorText("Mesh");
+	ImGui::Text("Mesh name: %s", meshName.c_str());
+	ImGui::Text("Number of vertices: %d", vertices);
+	ImGui::Text("Number of indices: %d", indices);
+	ImGui::Text("Number of faces: %d", numberOfFaces);
+}
+
+Mesh::Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex, int numberOfFaces, std::string name)
 {
 	this->vertices		= std::move(vertices);
 	this->indices		= std::move(indices);
-	this->materialIndex = std::move(materialIndex);
+	this->materialIndex = materialIndex;
+	this->numberOfFaces = numberOfFaces;
+	this->meshName		= name;
 
 	Upload();
 }
@@ -61,3 +77,11 @@ void Mesh::Upload()
 	glBindVertexArray(0);
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 }
+
+void Mesh::Init() {}
+void Mesh::Start() {}
+void Mesh::PreUpdate(float dt) {}
+void Mesh::Update(float dt) {}
+void Mesh::PostUpdate(float dt) {}
+void Mesh::Render(const Matrix4x4& view, const Matrix4x4& projection) {}
+void Mesh::Destroy() {}
