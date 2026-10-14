@@ -20,12 +20,12 @@ void MeshRenderer::DrawInspectorFields()
 
 void MeshRenderer::Init()
 {
-
+	if (!verticesList.empty()) BindVAO();
 }
 
 void MeshRenderer::Start()
 {
-	if (!verticesList.empty()) BindVAO();
+	
 }
 
 void MeshRenderer::PreUpdate(float dt)
@@ -82,6 +82,7 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 
 void MeshRenderer::BindVAO()
 {
+	LOG("Binding");
 	glGenVertexArrays(1, &VAO);
 	glGenBuffers(1, &VBO);
 	glGenBuffers(1, &EBO);

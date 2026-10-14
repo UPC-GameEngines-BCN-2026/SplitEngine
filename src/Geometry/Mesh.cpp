@@ -46,9 +46,17 @@ void Mesh::Upload()
 {
 	indexCount = static_cast<int>(indices.size());
 
+	LOG(VAO);
+	LOG(VBO);
+	LOG(EBO);
+
 	glGenVertexArrays(1, &VAO);
 	glGenBuffers(1, &VBO);
 	glGenBuffers(1, &EBO);
+
+	LOG(VAO);
+	LOG(VBO);
+	LOG(EBO);
 
 	// Bind VAO and VBO
 	glBindVertexArray(VAO);

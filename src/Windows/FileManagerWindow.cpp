@@ -315,7 +315,7 @@ void FileManagerWindow::ImportFbxFile(fs::path path, bool deleteAfter)
     auto model = ModelImporter::Get().Load(path.string());
 
     // DOES NOT DRAW THIS MODEL 'CAUSE VAO IS NULL WHEN GENERETING HERE IDK WHY
-    /*if (model && !model->meshes.empty())
+    if (model && !model->meshes.empty())
     {
         auto& gameObject = std::make_shared<GameObject>();
         gameObject->SetName("Prueba");
@@ -334,7 +334,7 @@ void FileManagerWindow::ImportFbxFile(fs::path path, bool deleteAfter)
             gameObject->AddComponent(renderer->materials[i]);
         }
         SceneManager::GetActiveScene()->AddGameObject(gameObject);
-    }*/
+    }
 
     fs::path imported = newPath;
     imported.replace_extension(model->FILE_EXTENSION);

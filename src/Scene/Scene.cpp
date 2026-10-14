@@ -73,6 +73,8 @@ void Scene::AddGameObject(std::shared_ptr<GameObject> gameObject)
 	gameObjects.emplace(gameObject->GetId(), gameObject);
 	Selected s = { gameObject->GetId(), gameObject->name.data(), false };
 	SelectionManager::Get().objectIDs.push_back(s);
+
+	gameObject->Init();
 }
 
 void Scene::DeleteGameObject(std::shared_ptr<GameObject> gameObject)
