@@ -15,6 +15,7 @@
 #include "Components/SubComponents/Texture.h"
 #include <Components/MeshRenderer.h>
 #include <Scene/SceneManager.h>
+#include <Utility/MainThread.h>
 
 FileManagerWindow::FileManagerWindow()
 {
@@ -375,22 +376,24 @@ void FileManagerWindow::ImportFile(fs::path path, bool deleteAfter)
 	else if (targetExt == ".set") // Texture
     {
         auto texture = Texture();
-        if (!texture.Load(path.string()))
-		{
-			error = "Could not import file \"" + FileSystem::ToUtf8(path) + "\"";
-			SetLoading(false);
-			return;
-		}
-        auto& selectedObjects = SelectionManager::Get().GetSelection();
-        for (auto& o : selectedObjects)
-        {
-            /*MeshRenderer* renderer;
-            if (auto& renderer = o->TryGetComponent(Mesh))
-            {
 
-            }*/
-        }
-            //if (o->TryGetComponent()->materials[0]->Slot(TextureType::Ambient).SetPath(path.string());
+        MainThread::Enqueue([path, this]()
+            {
+                if (!TextureManager::Get(path.string()))
+                {
+                    error = "Could not import file \"" + FileSystem::ToUtf8(path) + "\"";
+                    SetLoading(false);
+                    return;
+                }
+                auto& selectedObjects = SelectionManager::Get().GetSelection();
+                for (auto& o : selectedObjects)
+                {
+                    if (MeshRenderer* renderer = o->TryGetComponent<MeshRenderer>())
+                    {
+                        renderer->materials[0]->Slot(TextureType::Diffuse).SetPath(path.string());
+                    }
+                }
+            });
         imported.replace_extension(targetExt);
         Json::Save(imported.string().c_str(), texture);
     }

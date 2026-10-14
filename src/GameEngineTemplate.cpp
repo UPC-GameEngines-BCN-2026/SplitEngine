@@ -49,6 +49,7 @@
 
 #include "Font/FontLoader.h"
 #include <Components/MeshRenderer.h>
+#include <Utility/MainThread.h>
 
 #define PI 3.1415926535
 
@@ -391,6 +392,9 @@ int main()
             lastSecFrameCount = 0;
         }
     }
+
+    // Clears all the tasks
+    MainThread::ClearTasks();
 
     // Cleans all the Game Objects & deletes the Shader Program
     SceneManager::GetActiveScene()->Destroy();

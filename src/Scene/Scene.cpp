@@ -5,7 +5,7 @@
 #include "Utility/SelectionManager.h"
 #include <Geometry/Mesh.h>
 #include <PrintLog/Log.h>
-
+#include <Utility/MainThread.h>
 
 // Constructor
 Scene::Scene() : id(ID::GetID()), name("New Scene") {}
@@ -32,6 +32,7 @@ void Scene::Start()
 
 void Scene::PreUpdate(float dt)
 {
+	MainThread::Process();
 	if (!gameObjectsToInitialize.empty())
 	{
 		for (auto& o : gameObjectsToInitialize) if (o->IsActive()) o->Init();
