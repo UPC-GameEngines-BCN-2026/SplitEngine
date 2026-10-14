@@ -384,11 +384,11 @@ void FileManagerWindow::ImportFile(fs::path path, bool deleteAfter)
         auto& selectedObjects = SelectionManager::Get().GetSelection();
         for (auto& o : selectedObjects)
         {
-            MeshRenderer* renderer;
+            /*MeshRenderer* renderer;
             if (auto& renderer = o->TryGetComponent(Mesh))
             {
 
-            }
+            }*/
         }
             //if (o->TryGetComponent()->materials[0]->Slot(TextureType::Ambient).SetPath(path.string());
         imported.replace_extension(targetExt);

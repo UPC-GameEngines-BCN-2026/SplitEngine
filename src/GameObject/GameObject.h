@@ -82,11 +82,11 @@ public:
 	template<class T>
 	std::shared_ptr<T> GetComponent() const;
 
-	template<class T>
+	/*template<class T>
 	bool TryGetComponent(T* &component) const;
 
 	template<class T>
-	std::optional<T> TryGetComponent2() const;
+	std::optional<T> TryGetComponent2() const;*/
 
 	template<class T, class... Args>
 	std::shared_ptr<T> AddComponent(Args&&... args);
@@ -178,39 +178,39 @@ std::unordered_map<uint64_t, std::shared_ptr<T>> GameObject::GetComponents() con
 	return result;
 }
 
-template<class T>
-std::shared_ptr<T> GameObject::TryGetComponent(T*& component) const
-{
-	static_assert(std::is_base_of_v<Component, T>, "T must derive from Component");
-
-	for (const auto& c : components)
-	{
-		if (c.second->GetType() == GetTypeId<T>())
-		{
-			component = c.second.get();
-			return true;
-		}
-	}
-	component = nullptr;
-	return false;
-}
-
-template<class T>
-std::shared_ptr<T> GameObject::TryGetComponent2() const
-{
-	static_assert(std::is_base_of_v<Component, T>, "T must derive from Component");
-
-	for (const auto& c : components)
-	{
-		if (c.second->GetType() == GetTypeId<T>())
-		{
-			component = c.second.get();
-			return true;
-		}
-	}
-	component = nullptr;
-	return false;
-}
+//template<class T>
+//std::shared_ptr<T> GameObject::TryGetComponent(T*& component) const
+//{
+//	static_assert(std::is_base_of_v<Component, T>, "T must derive from Component");
+//
+//	for (const auto& c : components)
+//	{
+//		if (c.second->GetType() == GetTypeId<T>())
+//		{
+//			component = c.second.get();
+//			return true;
+//		}
+//	}
+//	component = nullptr;
+//	return false;
+//}
+//
+//template<class T>
+//std::shared_ptr<T> GameObject::TryGetComponent2() const
+//{
+//	static_assert(std::is_base_of_v<Component, T>, "T must derive from Component");
+//
+//	for (const auto& c : components)
+//	{
+//		if (c.second->GetType() == GetTypeId<T>())
+//		{
+//			component = c.second.get();
+//			return true;
+//		}
+//	}
+//	component = nullptr;
+//	return false;
+//}
 
 template<class T>
 inline std::shared_ptr<T> GameObject::FindAnyObjectByType()
