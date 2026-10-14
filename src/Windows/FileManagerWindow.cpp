@@ -382,7 +382,14 @@ void FileManagerWindow::ImportFile(fs::path path, bool deleteAfter)
 		}
         auto& selectedObjects = SelectionManager::Get().GetSelection();
         for (auto& o : selectedObjects)
-            if (o->TryGetComponent(MeshRenderer& renderer)->materials[0]->Slot(TextureType::Ambient).SetPath(path.string());
+        {
+            MeshRenderer* renderer;
+            if (auto& renderer = o->TryGetComponent(Mesh))
+            {
+
+            }
+        }
+            //if (o->TryGetComponent()->materials[0]->Slot(TextureType::Ambient).SetPath(path.string());
         imported.replace_extension(targetExt);
         Json::Save(imported.string().c_str(), texture);
     }
