@@ -14,7 +14,7 @@ std::string LogEntry::print() const {
         case LogLevel::WARNING:
             levelStr = "WAR";
             break;
-        case LogLevel::ERROR:
+        case LogLevel::ERRORS:
             levelStr = "ERR";
             break;
         default:

@@ -14,13 +14,7 @@
     "implot",
     "opengl",
     "sdl3",
-    {
-      "name": "sdl3-image",
-      "features": [
-        "jpeg",
-        "png"
-      ]
-    },
+    "devil",
     "nlohmann-json",
     "assimp"
   ]

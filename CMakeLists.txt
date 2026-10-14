@@ -14,7 +14,9 @@ option(ENGINE_DISABLE_EXCEPTIONS "Disable C++ exceptions" ON)
 
 find_package(glm CONFIG REQUIRED)
 find_package(SDL3 CONFIG REQUIRED)
-find_package(SDL3_image CONFIG REQUIRED)
+find_package(DevIL REQUIRED)
+find_library(ILU_LIBRARY ILU)
+find_library(ILUT_LIBRARY ILUT)
 find_package(OpenGL REQUIRED)
 find_package(glad CONFIG REQUIRED)
 find_package(imgui CONFIG REQUIRED)
@@ -44,7 +46,7 @@ endif()
 
 target_link_libraries(${PROJECT_NAME} PRIVATE glm::glm)
 target_link_libraries(${PROJECT_NAME} PRIVATE SDL3::SDL3)
-target_link_libraries(${PROJECT_NAME} PRIVATE SDL3_image::SDL3_image) 
+target_link_libraries(${PROJECT_NAME} PRIVATE ${IL_LIBRARIES} ${ILU_LIBRARY} ${ILUT_LIBRARY})
 
 target_link_libraries(${PROJECT_NAME} PRIVATE ${OPENGL_LIBRARIES})
 target_include_directories(${PROJECT_NAME} PRIVATE ${OPENGL_INCLUDE_DIR})
@@ -54,6 +56,11 @@ target_link_libraries(${PROJECT_NAME} PRIVATE imgui::imgui)
 target_link_libraries(${PROJECT_NAME} PRIVATE imguizmo::imguizmo)
 target_link_libraries(${PROJECT_NAME} PRIVATE implot::implot)
 target_link_libraries(${PROJECT_NAME} PRIVATE assimp::assimp)
+
+target_link_libraries(${PROJECT_NAME} PRIVATE ${IL_LIBRARIES} ${ILU_LIBRARIES} ${ILUT_LIBRARIES})
+target_include_directories(${PROJECT_NAME} PRIVATE ${IL_INCLUDE_DIR})
+
+include_directories(${IL_INCLUDE_DIR})
 
 # For generating the release, we need to copy assets folder to build folder
 file(COPY ${CMAKE_SOURCE_DIR}/Data DESTINATION ${CMAKE_BINARY_DIR})

@@ -14,6 +14,11 @@
 
 #include "ImGuizmo.h"
 
+// DevIL
+#include <IL/il.h>
+#include <IL/ilu.h>
+#include <IL/ilut.h>
+
 #include "Input/Input.h"
 #include "Utility/ShaderUtils.h"
 
@@ -77,6 +82,10 @@ int main()
     {
         return -1;
     }
+
+    ilInit();
+    iluInit();
+    ilutInit();
 
     // Setup Min/Major version for using OpenGL 4.6
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
