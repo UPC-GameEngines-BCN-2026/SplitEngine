@@ -380,6 +380,9 @@ void FileManagerWindow::ImportFile(fs::path path, bool deleteAfter)
 			SetLoading(false);
 			return;
 		}
+        auto& selectedObjects = SelectionManager::Get().GetSelection();
+        for (auto& o : selectedObjects)
+            if (o->TryGetComponent(MeshRenderer& renderer)->materials[0]->Slot(TextureType::Ambient).SetPath(path.string());
         imported.replace_extension(targetExt);
         Json::Save(imported.string().c_str(), texture);
     }
