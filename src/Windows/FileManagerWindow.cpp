@@ -6,6 +6,7 @@
 #include <glm/glm.hpp>
 #include "WindowRegistry.h"
 #include "Input/DropHandler.h"
+#include "Input/Input.h"
 #include <Font/IconsFontAwesome6.h>
 #include <Windows.h>
 #include <shellapi.h>
@@ -242,7 +243,7 @@ void FileManagerWindow::DrawWindow()
 
         ImGui::Spacing();
 
-        if (ImGui::Button(ICON_FA_TRASH, ImVec2(-1.0f, 0.0f))) ImGui::OpenPopup("Confirm delete");
+        if (ImGui::Button(ICON_FA_TRASH, ImVec2(-1.0f, 0.0f)) || Input::GetKeyDown(SDL_SCANCODE_DELETE)) ImGui::OpenPopup("Confirm delete");
         ImGui::SetItemTooltip("Delete the file");
 
         ImGui::EndDisabled();
