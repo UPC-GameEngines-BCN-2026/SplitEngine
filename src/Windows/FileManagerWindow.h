@@ -44,6 +44,8 @@ public:
 
     void SetLoading(bool loading, const char* message = "");
 
+    const std::string GetFileLabel(const FileEntry& entry);
+
 	const fs::path& GetSelected() const { return selected; }
 	const fs::path& GetDirectory() const { return current; }
 

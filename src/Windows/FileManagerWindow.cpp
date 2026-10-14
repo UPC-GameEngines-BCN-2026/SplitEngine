@@ -136,7 +136,8 @@ void FileManagerWindow::DrawWindow()
                     ImGui::TableNextColumn();
 
                     ImGui::PushID(row);
-                    const std::string label = (e.isDir ? ICON_FA_FOLDER " " : ICON_FA_FILE " ") + e.name;
+                    const std::string label = GetFileLabel(e);
+                    //const std::string label = (e.isDir ? ICON_FA_FOLDER " " : ICON_FA_FILE " ") + e.name;
                     const bool isSelected = (e.path == selected);
 
                     if (ImGui::Selectable(label.c_str(), isSelected, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowDoubleClick))
@@ -626,6 +627,303 @@ void FileManagerWindow::SetLoading(bool loading, const char* message)
 {
 	this->loading = loading;
 	loadingMessage = (message && message != "") ? message : "Loading...";
+}
+
+const std::string FileManagerWindow::GetFileLabel(const FileEntry& entry)
+{
+    if (entry.isDir)
+        return ICON_FA_FOLDER " " + entry.name;
+
+    std::string ext = FileSystem::ToLower(entry.path.extension().string());
+
+    const auto is = [&ext](std::initializer_list<const char*> extensions) { return std::any_of(extensions.begin(), extensions.end(), [&ext](const char* e) { return ext == e; }); };
+
+    // Images, photographs and graphics.
+    if (is({
+        ".png", ".jpg", ".jpeg", ".jpe", ".jfif",
+        ".webp", ".avif", ".gif", ".bmp", ".dib",
+        ".tif", ".tiff", ".ico", ".icns", ".cur",
+        ".heic", ".heif", ".jxl", ".jp2", ".j2k",
+        ".jpf", ".jpx", ".jpm", ".mj2",
+        ".raw", ".dng", ".cr2", ".cr3", ".nef",
+        ".nrw", ".arw", ".srf", ".sr2", ".orf",
+        ".rw2", ".raf", ".pef", ".ptx", ".3fr",
+        ".fff", ".iiq", ".kdc", ".dcr", ".erf",
+        ".mef", ".mos", ".mrw", ".rwl", ".x3f",
+        ".psd", ".psb", ".xcf", ".kra", ".ora",
+        ".ai", ".eps", ".svg", ".emf", ".wmf",
+        ".exr", ".hdr", ".pic", ".tga", ".dds",
+        ".ktx", ".ktx2", ".basis", ".pbm", ".pgm",
+        ".ppm", ".pnm", ".pam", ".pcx", ".sgi",
+        ".rgb", ".rgba", ".bw", ".pict", ".pct",
+        ".fits", ".fit", ".flif", ".bpg"
+        }))
+        return ICON_FA_FILE_IMAGE " " + entry.name;
+
+    // Video files and video projects.
+    if (is({
+        ".mp4", ".m4v", ".mkv", ".mov", ".avi",
+        ".wmv", ".flv", ".f4v", ".webm", ".mpeg",
+        ".mpg", ".mpe", ".mpv", ".m2v", ".m4p",
+        ".m4v", ".3gp", ".3g2", ".mts", ".m2ts",
+        ".ts", ".vob", ".ogv", ".ogg", ".rm",
+        ".rmvb", ".asf", ".divx", ".xvid", ".yuv",
+        ".roq", ".nsv", ".amv", ".mxf", ".r3d",
+        ".braw", ".crm", ".ari", ".cine", ".dpx",
+        ".m2t", ".m2p", ".mpe", ".mp2",
+        ".prproj", ".drp", ".kdenlive", ".mlt",
+        ".veg", ".vproj", ".fcpxml", ".imovieproj"
+        }))
+        return ICON_FA_FILE_VIDEO " " + entry.name;
+
+    // Audio, music, recordings and audio projects.
+    if (is({
+        ".mp3", ".wav", ".wave", ".flac", ".aac",
+        ".m4a", ".m4b", ".m4p", ".ogg", ".oga",
+        ".opus", ".wma", ".aiff", ".aif", ".aifc",
+        ".mid", ".midi", ".kar", ".amr", ".awb",
+        ".ape", ".wv", ".tta", ".tak", ".mpc",
+        ".mpp", ".ra", ".ram", ".au", ".snd",
+        ".voc", ".8svx", ".caf", ".ac3", ".eac3",
+        ".dts", ".dsf", ".dff", ".spx", ".gsm",
+        ".mod", ".xm", ".it", ".s3m", ".mt2",
+        ".mptm", ".umx", ".sf2", ".sfz",
+        ".als", ".flp", ".logicx", ".band",
+        ".aup", ".aup3", ".sesx", ".aupreset"
+        }))
+        return ICON_FA_FILE_AUDIO " " + entry.name;
+
+    // PDF documents.
+    if (is({ ".pdf" }))
+        return ICON_FA_FILE_PDF " " + entry.name;
+
+    // Word-processing documents and text documents.
+    if (is({
+        ".doc", ".docx", ".docm", ".dot", ".dotx",
+        ".dotm", ".odt", ".ott", ".rtf", ".wps",
+        ".wpd", ".pages", ".abw", ".sxw", ".stw",
+        ".tex", ".latex", ".bib", ".md", ".markdown",
+        ".rst", ".adoc", ".asciidoc", ".txt", ".text",
+        ".log", ".nfo", ".readme", ".me"
+        }))
+        return ICON_FA_FILE_WORD " " + entry.name;
+
+    // Spreadsheets and tabular data.
+    if (is({
+        ".xls", ".xlsx", ".xlsm", ".xlsb", ".xlt",
+        ".xltx", ".xltm", ".ods", ".ots", ".csv",
+        ".tsv", ".dif", ".slk", ".numbers", ".fods",
+        ".123", ".wk1", ".wk3", ".wk4", ".wks"
+        }))
+        return ICON_FA_FILE_EXCEL " " + entry.name;
+
+    // Presentations and slide decks.
+    if (is({
+        ".ppt", ".pptx", ".pptm", ".pps", ".ppsx",
+        ".ppsm", ".pot", ".potx", ".potm", ".odp",
+        ".otp", ".key", ".sxi", ".show"
+        }))
+        return ICON_FA_FILE_POWERPOINT " " + entry.name;
+
+    // Archives and compressed files.
+    if (is({
+        ".zip", ".zipx", ".7z", ".rar", ".tar",
+        ".gz", ".gzip", ".bz", ".bz2", ".xz",
+        ".zst", ".lz", ".lzma", ".lzo", ".lz4",
+        ".br", ".cab", ".arj", ".ace", ".alz",
+        ".apk", ".ipa", ".deb", ".rpm", ".dmg",
+        ".iso", ".img", ".udf", ".vhd", ".vhdx",
+        ".vmdk", ".vdi", ".qcow", ".qcow2",
+        ".wim", ".esd", ".swm", ".squashfs",
+        ".tgz", ".tbz", ".tbz2", ".txz", ".tlz",
+        ".taz", ".z", ".lz4", ".zoo", ".pak",
+        ".war", ".ear", ".jar", ".whl", ".gem",
+        ".nupkg", ".vsix", ".crx", ".xpi"
+        }))
+        return ICON_FA_FILE_ZIPPER " " + entry.name;
+
+    // Source code, scripts, markup and configuration.
+    if (is({
+        ".c", ".h", ".i", ".cc", ".hh", ".cpp",
+        ".hpp", ".cxx", ".hxx", ".inl", ".ipp",
+        ".ixx", ".m", ".mm", ".metal",
+        ".cs", ".csx", ".vb", ".vbs", ".vba",
+        ".fs", ".fsx", ".fsi", ".fsscript",
+        ".java", ".class", ".kt", ".kts", ".scala",
+        ".sc", ".clj", ".cljs", ".cljc", ".edn",
+        ".groovy", ".gvy", ".gy", ".gsh",
+        ".py", ".pyw", ".pyi", ".pyx", ".pxd",
+        ".pxi", ".ipynb", ".rb", ".rake", ".gemspec",
+        ".php", ".phtml", ".phar", ".php3", ".php4",
+        ".php5", ".php7", ".phps",
+        ".js", ".mjs", ".cjs", ".jsx",
+        ".ts", ".mts", ".cts", ".tsx",
+        ".vue", ".svelte", ".astro",
+        ".html", ".htm", ".xhtml", ".shtml",
+        ".css", ".scss", ".sass", ".less", ".styl",
+        ".xml", ".xsd", ".xsl", ".xslt", ".dtd",
+        ".svgz", ".wsdl", ".xaml", ".resx",
+        ".json", ".jsonc", ".json5", ".ndjson",
+        ".yaml", ".yml", ".toml", ".ini", ".cfg",
+        ".conf", ".config", ".properties",
+        ".env", ".editorconfig", ".gitignore",
+        ".gitattributes", ".gitmodules",
+        ".sql", ".psql", ".mysql", ".pgsql",
+        ".sh", ".bash", ".zsh", ".fish", ".ksh",
+        ".csh", ".command", ".bat", ".cmd",
+        ".ps1", ".psm1", ".psd1",
+        ".awk", ".sed", ".tcl", ".tk",
+        ".lua", ".pl", ".pm", ".r", ".rmd",
+        ".jl", ".dart", ".ex", ".exs", ".erl",
+        ".hrl", ".hs", ".lhs", ".elm", ".purs",
+        ".ml", ".mli", ".re", ".rei", ".res",
+        ".resi", ".cl", ".cljs", ".cljc",
+        ".lisp", ".lsp", ".scm", ".ss", ".rkt",
+        ".pro", ".prolog", ".plg",
+        ".go", ".mod", ".sum",
+        ".rs", ".rlib",
+        ".swift", ".playground",
+        ".d", ".di", ".zig", ".nim", ".nims",
+        ".v", ".sv", ".svh", ".vhd", ".vhdl",
+        ".asm", ".s", ".S", ".inc",
+        ".f", ".for", ".f90", ".f95", ".f03",
+        ".f08", ".ftn", ".cob", ".cbl", ".cpy",
+        ".pas", ".pp", ".p", ".lpr", ".dpr",
+        ".adb", ".ads", ".ada",
+        ".sol", ".vy", ".move",
+        ".proto", ".thrift", ".graphql", ".gql",
+        ".prisma", ".tf", ".tfvars", ".hcl",
+        ".nix", ".dhall", ".bzl", ".bazel",
+        ".mk", ".mak", ".make", ".cmake",
+        ".gradle", ".gradle.kts", ".pom",
+        ".sln", ".csproj", ".vbproj", ".fsproj",
+        ".vcxproj", ".vcproj", ".props", ".targets",
+        ".xcodeproj", ".xcworkspace", ".pbxproj",
+        ".lock", ".patch", ".diff", ". Dockerfile"
+        }))
+        return ICON_FA_FILE_CODE " " + entry.name;
+
+    // Generic structured data and database files.
+    if (is({
+        ".db", ".db3", ".sqlite", ".sqlite3", ".mdb",
+        ".accdb", ".realm", ".rdb", ".dump", ".bak",
+        ".sqlitedb", ".parquet", ".avro", ".orc",
+        ".feather", ".arrow", ".h5", ".hdf5",
+        ".hdf", ".nc", ".netcdf", ".mat", ".rdata",
+        ".rds", ".sav", ".sas7bdat", ".dta",
+        ".por", ".arff", ".pkl", ".pickle",
+        ".joblib", ".npy", ".npz", ".pt", ".pth",
+        ".onnx", ".pb", ".tfrecord", ".record",
+        ".bson", ".msgpack", ".cbor", ".protobuf",
+        ".bin", ".dat", ".data"
+        }))
+        return ICON_FA_DATABASE " " + entry.name;
+
+    // Fonts.
+    if (is({
+        ".ttf", ".otf", ".woff", ".woff2", ".eot",
+        ".fon", ".fnt", ".pfb", ".pfm", ".afm",
+        ".bdf", ".pcf", ".sfd", ".ufo", ".vfb",
+        ".vfc", ".suit", ".dfont"
+        }))
+        return ICON_FA_FONT " " + entry.name;
+
+    // 3D models, CAD, meshes and scenes.
+    if (is({
+        ".obj", ".mtl", ".fbx", ".gltf", ".glb",
+        ".stl", ".dae", ".3ds", ".blend", ".blend1",
+        ".max", ".ma", ".mb", ".abc", ".usd",
+        ".usda", ".usdc", ".usdz", ".ply", ".off",
+        ".wrl", ".vrml", ".x3d", ".3mf", ".amf",
+        ".step", ".stp", ".iges", ".igs", ".brep",
+        ".sat", ".sab", ".3dm", ".skp", ".ifc",
+        ".dwg", ".dxf", ".sldprt", ".sldasm",
+        ".ipt", ".iam", ".f3d", ".f3z", ".fcstd",
+        ".scad", ".gcode", ".3mf", ".c4d",
+        ".unity", ".unitypackage", ".uasset", ".umap",
+        ".vwx", ".rvt", ".rfa", ".3ds"
+        }))
+        return ICON_FA_CUBE " " + entry.name;
+
+    // Design, drawing and publishing project files.
+    if (is({
+        ".indd", ".indt", ".idml", ".sketch",
+        ".fig", ".afdesign", ".afphoto", ".afpub",
+        ".xd", ".aep", ".aepx", ".aegraphic",
+        ".mogrt", ".psd1", ".ase", ".aseprite",
+        ".procreate", ".clip", ".sai", ".sai2",
+        ".paint", ".xcf", ".kra", ".ora",
+        ".blend", ".dwg", ".dxf", ".cdr", ".cmx",
+        ".vsd", ".vsdx", ".vssx", ".vstx",
+        ".drawio", ".excalidraw", ".mindnode",
+        ".mmap", ".opml"
+        }))
+        return ICON_FA_PALETTE " " + entry.name;
+
+    // Executables, libraries, drivers and compiled binaries.
+    if (is({
+        ".exe", ".com", ".msi", ".msp", ".mst",
+        ".dll", ".sys", ".drv", ".ocx", ".scr",
+        ".cpl", ".app", ".dylib", ".so", ".so.1",
+        ".a", ".lib", ".o", ".obj", ".pdb",
+        ".ilk", ".exp", ".elf", ".out", ".bin",
+        ".wasm", ".pyc", ".pyo", ".whl",
+        ".appimage", ".run", ".deb", ".rpm",
+        ".service", ".desktop", ".lnk", ".url",
+        ".webloc", ".alias"
+        }))
+        return ICON_FA_GEAR " " + entry.name;
+
+    // Disk images, virtual machines and firmware.
+    if (is({
+        ".vdi", ".vmdk", ".vhd", ".vhdx", ".vma",
+        ".ova", ".ovf", ".qcow2", ".pvm", ".pvs",
+        ".rom", ".bin", ".img", ".iso", ".nrg",
+        ".mdf", ".mds", ".cue", ".ccd", ".sub",
+        ".chd", ".wad", ".ips", ".bps", ".xdelta",
+        ".hex", ".eep", ".eeprom", ".uf2", ".elf"
+        }))
+        return ICON_FA_HARD_DRIVE " " + entry.name;
+
+    // E-books and digital publications.
+    if (is({
+        ".epub", ".mobi", ".azw", ".azw3", ".azw4",
+        ".kfx", ".lit", ".lrf", ".lrx", ".fb2",
+        ".djvu", ".djv", ".cbr", ".cbz", ".cb7",
+        ".cbt", ".chm", ".opf", ".pdb", ".ibooks"
+        }))
+        return ICON_FA_BOOK_OPEN " " + entry.name;
+
+    // Email and calendar files.
+    if (is({
+        ".eml", ".msg", ".mbox", ".pst", ".ost",
+        ".vcf", ".vcard", ".ics", ".ical", ".icalendar",
+        ".emlx", ".oft", ".olk"
+        }))
+        return ICON_FA_ENVELOPE " " + entry.name;
+
+    // Certificates, keys and security-related files.
+    if (is({
+        ".pem", ".crt", ".cer", ".der", ".p12",
+        ".pfx", ".p7b", ".p7c", ".p7s", ".p8",
+        ".key", ".pub", ".asc", ".gpg", ".pgp",
+        ".sig", ".csr", ".jks", ".keystore",
+        ".kdb", ".ovpn", ".mobileconfig"
+        }))
+        return ICON_FA_FILE_SHIELD " " + entry.name;
+
+    // Logs, reports and general plain-text files.
+    if (is({
+        ".out", ".err", ".trace", ".stacktrace",
+        ".report", ".summary", ".manifest", ".list",
+        ".lst", ".tmp", ".temp", ".old", ".orig",
+        ".rej", ".swp", ".swo", ".backup"
+        }))
+        return ICON_FA_FILE_LINES " " + entry.name;
+
+    // Unknown or uncategorized file.
+    return ICON_FA_FILE " " + entry.name;
+
 }
 
 void FileManagerWindow::Reload()
