@@ -349,35 +349,6 @@ void FileManagerWindow::ImportFile(fs::path path, bool deleteAfter)
     fs::path newPath = current / path.filename();
     std::error_code ec;
 
-    // DOES NOT DRAW THIS MODEL 'CAUSE VAO IS NULL WHEN GENERETING HERE 
-    // BECAUSE IS CREATED IN ANOTHER THREAD
-    auto model = ModelImporter::Get().Load(path.string());
-    if (model && !model->meshes.empty())
-    {
-        auto& gameObject = std::make_shared<GameObject>();
-        gameObject->SetName("Prueba");
-        gameObject->transform->position = { 0.0f, 0.0f, 0.0f };
-        gameObject->transform->scale = { 0.5f, 0.5f, 0.5f };
-        gameObject->AddComponent<MeshRenderer>();
-
-        auto& renderer = gameObject->GetComponent<MeshRenderer>();
-        renderer->meshes = model->meshes;
-
-        for (int i = 0; i < model->meshes.size(); ++i)
-            gameObject->AddComponent(renderer->meshes[i]);
-
-        for (auto& m : model->materials)
-            renderer->materials.push_back(std::make_shared<Material>(*m));
-
-        for (int i = 0; i < renderer->materials.size(); ++i)
-        {
-            renderer->materials[i]->Slot(TextureType::Diffuse).SetPath("Assets/Meshes/Watch_tower_Base_color.dds");
-            renderer->materials[i]->Slot(TextureType::Ambient).SetPath("Assets/Meshes/Watch_tower_Mixed_AO.png");
-            renderer->materials[i]->Slot(TextureType::Normal).SetPath("Assets/Meshes/Watch_tower_Normal.png");
-            gameObject->AddComponent(renderer->materials[i]);
-        }
-        SceneManager::GetActiveScene()->AddGameObject(gameObject);
-    }
     fs::path imported = newPath;
     
     if (!ImportableFormat::IsImportable(ext)) {
@@ -397,6 +368,7 @@ void FileManagerWindow::ImportFile(fs::path path, bool deleteAfter)
 			SetLoading(false);
 			return;
 		}
+        CreateImported3DModel(path);
         imported.replace_extension(targetExt);
         Json::Save(imported.string().c_str(), *model);
     }
@@ -409,6 +381,16 @@ void FileManagerWindow::ImportFile(fs::path path, bool deleteAfter)
 			SetLoading(false);
 			return;
 		}
+        auto& selectedObjects = SelectionManager::Get().GetSelection();
+        for (auto& o : selectedObjects)
+        {
+            MeshRenderer* renderer;
+            if (auto& renderer = o->TryGetComponent(Mesh))
+            {
+
+            }
+        }
+            //if (o->TryGetComponent()->materials[0]->Slot(TextureType::Ambient).SetPath(path.string());
         imported.replace_extension(targetExt);
         Json::Save(imported.string().c_str(), texture);
     }
@@ -946,6 +928,41 @@ void FileManagerWindow::Filter()
 {
     filter.text = filterBuf;
     visible = FileSystem::Filter(entries, filter);
+}
+
+void FileManagerWindow::CreateImported3DModel(fs::path path)
+{
+    auto model = ModelImporter::Get().Load(path.string());
+    if (model && !model->meshes.empty())
+    {
+        std::string name = path.stem().string();
+
+        auto& gameObject = std::make_shared<GameObject>();
+
+        gameObject->SetName(name);
+        gameObject->transform->position = { 0.0f, 0.0f, 0.0f };
+        gameObject->transform->scale = { 1.0f, 1.0f, 1.0f };
+        gameObject->AddComponent<MeshRenderer>();
+
+        auto& renderer = gameObject->GetComponent<MeshRenderer>();
+        renderer->meshes = model->meshes;
+
+        for (int i = 0; i < model->meshes.size(); ++i)
+            gameObject->AddComponent(renderer->meshes[i]);
+
+        for (auto& m : model->materials)
+            renderer->materials.push_back(std::make_shared<Material>(*m));
+
+        for (int i = 0; i < renderer->materials.size(); ++i)
+        {
+            // Hardcoded until drag & drop of the textures is done
+            renderer->materials[i]->Slot(TextureType::Diffuse).SetPath("Assets/Meshes/Watch_tower_Base_color.dds");
+            renderer->materials[i]->Slot(TextureType::Ambient).SetPath("Assets/Meshes/Watch_tower_Mixed_AO.png");
+            renderer->materials[i]->Slot(TextureType::Normal).SetPath("Assets/Meshes/Watch_tower_Normal.png");
+            gameObject->AddComponent(renderer->materials[i]);
+        }
+        SceneManager::GetActiveScene()->AddGameObject(gameObject);
+    }
 }
 
 // Auto-registration of the ConfigurationWindow in the WindowRegistry

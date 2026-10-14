@@ -53,6 +53,7 @@ private:
     void Reload();
     void Sort();
     void Filter();
+    void CreateImported3DModel(fs::path path);
 
     const std::string startDir = "Assets";
 
