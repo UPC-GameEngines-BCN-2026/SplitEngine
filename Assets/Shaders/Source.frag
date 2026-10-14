@@ -1,9 +1,9 @@
 #version 460 core
 
 in vec3 vertexColor;
-uniform float ambientStrength = 0.15f;
-uniform float isOutline;
-uniform float brightness;
+uniform float ambientStrength = 1.0f;
+uniform float isOutline = 0.0f;
+uniform float brightness = 1.0f;
 out vec4 FragColor;
 
 void main()

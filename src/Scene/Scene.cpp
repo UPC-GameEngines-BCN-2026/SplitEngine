@@ -137,3 +137,15 @@ const std::unordered_map<uint64_t, std::shared_ptr<GameObject>>& Scene::GetGameO
 {
 	return gameObjects;
 }
+
+void Scene::DeleteSelectedObject(uint64_t id)
+{
+	auto& gameObject = FindGameObjectById(id);
+	if (!gameObject || gameObject->IsPendingDestroy() || gameObject->IsDestroyed()) return;
+
+	SelectionManager::Get().DeleteGameObject(gameObject->GetId());
+
+	gameObjects.erase(id);
+
+	GameObject::Delete(gameObject);
+}

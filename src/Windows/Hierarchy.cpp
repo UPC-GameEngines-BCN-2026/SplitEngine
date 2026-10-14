@@ -35,9 +35,11 @@ void Hierarchy::SetScene(std::shared_ptr<Scene> scene)
 void Hierarchy::DrawWindow() 
 {
     if (!showWindow) return;
-    if (scene == NULL || scene != SceneManager::GetActiveScene()) scene = SceneManager::GetActiveScene(); //de momento
-    if (sceneWindow!=NULL) sceneWindow = static_cast<SceneWindow*>(WindowsManagerSystem::Get()->GetWindowByName("Scene"));
+    if (scene == nullptr || scene != SceneManager::GetActiveScene()) scene = SceneManager::GetActiveScene(); //de momento
+    if (sceneWindow != nullptr) sceneWindow = static_cast<SceneWindow*>(WindowsManagerSystem::Get()->GetWindowByName("Scene"));
+
     //*objectIDs = SceneManager::GetActiveScene()->objectIDs; //habría que pasarle la lista desde scene cada vez que se actualice
+
     if (!ImGui::Begin("Hierarchy")) 
     {
         ImGui::End();
@@ -48,6 +50,7 @@ void Hierarchy::DrawWindow()
         ImGui::SetWindowFocus();
         hovered = false;
     }
+
     position = ImGui::GetWindowPos();
     size = ImGui::GetWindowSize();
 
@@ -55,6 +58,7 @@ void Hierarchy::DrawWindow()
     if (ImGui::IsWindowHovered() && Input::GetMouseButtonDown(SDL_BUTTON_RIGHT)) ImGui::OpenPopup("my_toggle_popup");
     if (ImGui::BeginPopup("my_toggle_popup"))
     {
+        bool isSelecting = !SelectionManager::Get().GetSelection().empty();
         if (ImGui::Button("Empty GameObject"))
         {
             std::shared_ptr<GameObject> emptyGameObject = std::make_shared<GameObject>();
@@ -66,84 +70,14 @@ void Hierarchy::DrawWindow()
 
         if (ImGui::BeginMenu("Create 2D Shape"))
         {
-            std::string object = "";
-            if (ImGui::Button("Square"))    object = "Square";
-            if (ImGui::Button("Triangle"))  object = "Triangle";
-            if (ImGui::Button("Circle"))    object = "Circle";
-
-            if (object != "")
-            {
-                std::shared_ptr<Shape2D> shape2D = std::make_shared<Shape2D>();
-                shape2D->CreateShape2D(object);
-                shape2D->Start();
-                scene->AddGameObject(shape2D);
-                SelectionManager::Get().ClearSelection();
-                SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
-                ImGui::CloseCurrentPopup();
-            }
-
+            Create2DShapeButtons();
             ImGui::EndMenu();
         }
 
         if (ImGui::BeginMenu("Create 3D Shape"))
         {
-            if (ImGui::Button("Cube")) { //generalizar creaci�n de formas (shape class con todos los "Create"?)
-                std::shared_ptr<Cube> cube = std::make_shared<Cube>();
-                cube->CreateCube(Config::shaderProgram);
-                cube->Start();
-                scene->AddGameObject(cube);
-                SelectionManager::Get().ClearSelection();
-                SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
-                ImGui::CloseCurrentPopup();
-                //if (sceneWindow != NULL)sceneWindow->currentObject = scene->FindGameObjectById(scene->objectIDs[selected].first);
-            }
-            if (ImGui::Button("Sphere")) {
-                std::shared_ptr<Sphere> sphere = std::make_shared<Sphere>();
-                sphere->CreateSphere(Config::shaderProgram);
-                sphere->Start();
-                scene->AddGameObject(sphere);
-                SelectionManager::Get().ClearSelection();
-                SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
-                ImGui::CloseCurrentPopup();
-            }
-            if (ImGui::Button("Plane")) {
-                std::shared_ptr<Plane> plane = std::make_shared<Plane>();
-                plane->CreatePlane(Config::shaderProgram);
-                plane->Start();
-                scene->AddGameObject(plane);
-                SelectionManager::Get().ClearSelection();
-                SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
-                ImGui::CloseCurrentPopup();
-            }
-            if (ImGui::Button("Capsule")) {
-                std::shared_ptr<Capsule> capsule = std::make_shared<Capsule>();
-                capsule->CreateCapsule(Config::shaderProgram);
-                capsule->Start();
-                scene->AddGameObject(capsule);
-                SelectionManager::Get().ClearSelection();
-                SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
-                ImGui::CloseCurrentPopup();
-            }
-            if (ImGui::Button("Cilynder")) {
-                std::shared_ptr<Cilynder> cilynder = std::make_shared<Cilynder>();
-                cilynder->CreateCilynder(Config::shaderProgram);
-                cilynder->Start();
-                scene->AddGameObject(cilynder);
-                SelectionManager::Get().ClearSelection();
-                SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
-                ImGui::CloseCurrentPopup();
-            }
-            if (ImGui::Button("Cone")) {
-                std::shared_ptr<Cone> cone = std::make_shared<Cone>();
-                cone->CreateCone(Config::shaderProgram);
-                cone->Start();
-                scene->AddGameObject(cone);
-                SelectionManager::Get().ClearSelection();
-                SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
-                ImGui::CloseCurrentPopup();
-            }
+            Create3DShapeButtons();
             ImGui::EndMenu();
-
         }
 
         if (ImGui::BeginMenu("Create Material"))
@@ -153,11 +87,114 @@ void Hierarchy::DrawWindow()
 
             ImGui::EndMenu();
         }
+
+        if (ImGui::Button("Delete") && isSelecting)
+        {
+            DeleteGameObject();
+            ImGui::CloseCurrentPopup();
+        }
+
         ImGui::EndPopup();
     }
 
     ImGui::PushItemFlag(ImGuiItemFlags_AllowDuplicateId, true);
+
+    if (Input::GetKey(SDL_SCANCODE_DELETE)) DeleteGameObject();
        
+    SelectObjects();
+
+    ImGui::PopItemFlag();
+    ImGui::End();
+}
+
+bool Hierarchy::IsInsideWindow(Vector2 pos)
+{
+    return pos.x >= position.x &&
+        pos.x <= position.x + size.x &&
+        pos.y >= position.y &&
+        pos.y <= position.y + size.y;
+}
+
+void Hierarchy::Create2DShapeButtons()
+{
+    std::string object = "";
+    if (ImGui::Button("Square"))    object = "Square";
+    if (ImGui::Button("Triangle"))  object = "Triangle";
+    if (ImGui::Button("Circle"))    object = "Circle";
+
+    if (object != "")
+    {
+        std::shared_ptr<Shape2D> shape2D = std::make_shared<Shape2D>();
+        shape2D->CreateShape2D(object);
+        shape2D->Start();
+        scene->AddGameObject(shape2D);
+        SelectionManager::Get().ClearSelection();
+        SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
+        ImGui::CloseCurrentPopup();
+    }
+}
+
+void Hierarchy::Create3DShapeButtons()
+{
+    if (ImGui::Button("Cube")) { //generalizar creaci�n de formas (shape class con todos los "Create"?)
+        std::shared_ptr<Cube> cube = std::make_shared<Cube>();
+        cube->CreateCube(Config::shaderProgram);
+        cube->Start();
+        scene->AddGameObject(cube);
+        SelectionManager::Get().ClearSelection();
+        SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
+        ImGui::CloseCurrentPopup();
+        //if (sceneWindow != NULL)sceneWindow->currentObject = scene->FindGameObjectById(scene->objectIDs[selected].first);
+    }
+    if (ImGui::Button("Sphere")) {
+        std::shared_ptr<Sphere> sphere = std::make_shared<Sphere>();
+        sphere->CreateSphere(Config::shaderProgram);
+        sphere->Start();
+        scene->AddGameObject(sphere);
+        SelectionManager::Get().ClearSelection();
+        SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
+        ImGui::CloseCurrentPopup();
+    }
+    if (ImGui::Button("Plane")) {
+        std::shared_ptr<Plane> plane = std::make_shared<Plane>();
+        plane->CreatePlane(Config::shaderProgram);
+        plane->Start();
+        scene->AddGameObject(plane);
+        SelectionManager::Get().ClearSelection();
+        SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
+        ImGui::CloseCurrentPopup();
+    }
+    if (ImGui::Button("Capsule")) {
+        std::shared_ptr<Capsule> capsule = std::make_shared<Capsule>();
+        capsule->CreateCapsule(Config::shaderProgram);
+        capsule->Start();
+        scene->AddGameObject(capsule);
+        SelectionManager::Get().ClearSelection();
+        SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
+        ImGui::CloseCurrentPopup();
+    }
+    if (ImGui::Button("Cilynder")) {
+        std::shared_ptr<Cilynder> cilynder = std::make_shared<Cilynder>();
+        cilynder->CreateCilynder(Config::shaderProgram);
+        cilynder->Start();
+        scene->AddGameObject(cilynder);
+        SelectionManager::Get().ClearSelection();
+        SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
+        ImGui::CloseCurrentPopup();
+    }
+    if (ImGui::Button("Cone")) {
+        std::shared_ptr<Cone> cone = std::make_shared<Cone>();
+        cone->CreateCone(Config::shaderProgram);
+        cone->Start();
+        scene->AddGameObject(cone);
+        SelectionManager::Get().ClearSelection();
+        SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
+        ImGui::CloseCurrentPopup();
+    }
+}
+
+void Hierarchy::SelectObjects()
+{
     for (int n = 0; n < SelectionManager::Get().objectIDs.size(); n++)
     {
         Selected selected = SelectionManager::Get().objectIDs[n];
@@ -177,17 +214,15 @@ void Hierarchy::DrawWindow()
             }
         }
     }
-
-    ImGui::PopItemFlag();
-    ImGui::End();
 }
 
-bool Hierarchy::IsInsideWindow(Vector2 pos)
+void Hierarchy::DeleteGameObject()
 {
-    return pos.x >= position.x &&
-        pos.x <= position.x + size.x &&
-        pos.y >= position.y &&
-        pos.y <= position.y + size.y;
+    auto objectsToDelete = SelectionManager::Get().GetSelection();
+    SelectionManager::Get().ClearSelection();
+
+    for (auto& object : objectsToDelete)
+        SceneManager::GetActiveScene()->DeleteSelectedObject(object->GetId());
 }
 
 // Auto-registration of the Hierarchy in the WindowRegistry

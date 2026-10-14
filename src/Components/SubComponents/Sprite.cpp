@@ -1,9 +1,6 @@
 #include "Sprite.h"
 #include <PrintLog/Log.h>
 
-#include <SDL3/SDL.h>
-#include <SDL3_image/SDL_image.h>
-
 bool Sprite::Load(const std::string& path, const TextureSettings& settings)
 {
 	// For a future: FileManager::GetTexture(path, settings);
