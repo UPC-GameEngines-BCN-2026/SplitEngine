@@ -135,7 +135,7 @@ void FileManagerWindow::DrawWindow()
                     ImGui::TableNextColumn();
 
                     ImGui::PushID(row);
-                    const std::string label = (e.isDir ? "[DIR]  " : "       ") + e.name;
+                    const std::string label = (e.isDir ? ICON_FA_FOLDER " " : ICON_FA_FILE " ") + e.name;
                     const bool isSelected = (e.path == selected);
 
                     if (ImGui::Selectable(label.c_str(), isSelected, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowDoubleClick))
