@@ -101,9 +101,11 @@ int main()
     SDL_Window* window = SDL_CreateWindow(title.c_str(), SCREEN_WIDTH, SCREEN_HEIGHT, flags);
 
     WindowsManagerSystem* windowsManager = WindowsManagerSystem::Get();
-
+    
     windowsManager->GetWindowByName("Configuration")->SetWindow(window);
     SetConsole(windowsManager->GetConsole()); // Set Console to WindowsManagerSystem so that we can use LOG
+    LOG("SDL3 library loaded successfully.");
+    LOG("SDL3 initalized successfully.");
 
     SceneWindow& sceneWindow = windowsManager->GetScene();
 
@@ -130,15 +132,18 @@ int main()
     // Link OpenGL context to SDL, after this you can load OpenGL functions and start rendering
     // Multi-threading -> Define multiple context and make them current
     SDL_GLContext glContext = SDL_GL_CreateContext(window);
+    LOG("OpenGL library loaded successfully.");
     if (!glContext)
     {
         SDL_DestroyWindow(window);
         SDL_Quit();
         return -1;
     }
+    LOG("OpenGL context created successfully.");
 
     // Init all OpenGL function pointers at runtime (not linked at compile time)
     gladLoadGL();
+    LOG("OpenGL initialized successfully.");
 
     // I cannot see how it looks if it does :)
     glEnable(GL_LIGHTING);       // Turn on lighting calculations
@@ -159,7 +164,9 @@ int main()
         // IMGUI
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
+        LOG("ImGui context created successfully.");
         ImPlot::CreateContext();
+        LOG("ImPlot context created successfully.");
         ImGuiIO& io = ImGui::GetIO();
         io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;     // Enable Keyboard Controls
         io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;      // Enable Gamepad Controls
@@ -167,7 +174,10 @@ int main()
     
         // Setup Platform/Renderer backends
         ImGui_ImplSDL3_InitForOpenGL(window, glContext);
+        LOG("ImGui backend for SDL3 initialized successfully.");
         ImGui_ImplOpenGL3_Init();
+        LOG("ImGui backend for OpenGL initialized successfully.");
+
     
 	    FontLoader::LoadFonts();
     }
@@ -387,15 +397,21 @@ int main()
     if (EDITOR_MODE) {
         // Deinit ImGui
         ImGui_ImplOpenGL3_Shutdown();
+        LOG("ImGui backend for OpenGL shut down successfully.");
         ImGui_ImplSDL3_Shutdown();
+        LOG("ImGui backend for SDL3 shut down successfully.");
         ImPlot::DestroyContext();
+        LOG("ImPlot context created successfully.");
         ImGui::DestroyContext();
+        LOG("ImGui context created successfully.");
     }
 
     // DeInit SDL
     SDL_GL_DestroyContext(glContext);
+    LOG("SDL context destroyed successfully.");
     SDL_DestroyWindow(window);
     SDL_Quit();
+    LOG("SDL quit successfully.");
 
     return 0;
 }

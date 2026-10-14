@@ -8,13 +8,11 @@
 #include "Input/DropHandler.h"
 #include "Input/Input.h"
 #include <Font/IconsFontAwesome6.h>
-#include <Windows.h>
-#include <shellapi.h>
-#include <fstream>
 #include "Geometry/ModelImporter.h"
 #include "Utility/Json.h"
-#include <iostream>
 #include <thread>
+#include "Utility/ImportableFormat.h"
+#include "Components/SubComponents/Texture.h"
 #include <Components/MeshRenderer.h>
 #include <Scene/SceneManager.h>
 
@@ -23,14 +21,17 @@ FileManagerWindow::FileManagerWindow()
     this->name = "FileManager";
     DropHandler::Get().AddDropHandler(name, [this](DropContext ctx) { HandleDroppedFile(ctx.path); });
     DropHandler::Get().AddHoverHandler(name, [this](DropContext ctx) { hovered = true; });
-    if (!Navigate(fs::current_path().append(startDir))) Navigate(fs::current_path());
+    std::error_code ec;
+    fs::path currentPath = FileSystem::CurrentPath(ec);
+    if (ec) error = "Could not access Assets folder: " + ec.message();
+    else if (!Navigate(currentPath.append(startDir))) Navigate(currentPath);
 }
 
 void FileManagerWindow::DrawWindow()
 {
     if (!showWindow) return;
 
-    bool chosen = false;
+    bool open = false;
 
     ImGui::SetNextWindowSize(ImVec2(760, 500), ImGuiCond_FirstUseEver);
     if (!ImGui::Begin("Assets manager", &showWindow))
@@ -49,25 +50,25 @@ void FileManagerWindow::DrawWindow()
     fs::path pendingDir;
     std::error_code ec;
 
-    if (loadingFbx) 
+    if (loading) 
     {
-        ImGui::OpenPopup("LoadingFBX");
+        ImGui::OpenPopup("LoadingFile");
 
-        ImGui::BeginPopup("LoadingFBX");
-        ImGui::ProgressBar(-1.0f * (float)ImGui::GetTime(), ImVec2(0.0f, 0.0f), "Loading FBX...");
+        ImGui::BeginPopup("LoadingFile");
+        ImGui::ProgressBar(-1.0f * (float)ImGui::GetTime(), ImVec2(0.0f, 0.0f), loadingMessage.c_str());
         ImGui::EndPopup();
     }
 
-    if (shouldShowDeleteFbxPopup)
+    if (shouldShowDeleteOriginalPopup)
     {
         ImGui::OpenPopup("Delete original file");
-        ShowDeleteFbxPopup(selected);
+        ShowDeleteOriginalPopup(selected);
     }
 
     {
         ImGui::BeginChild("ChildL", ImVec2(ImGui::GetContentRegionAvail().x * 0.7f, 0), ImGuiChildFlags_None | ImGuiChildFlags_ResizeX, ImGuiWindowFlags_HorizontalScrollbar);
 
-        if (ImGui::Button(ICON_FA_ARROW_UP)) pendingDir = FileSystem::Get().ParentOf(current);
+        if (ImGui::Button(ICON_FA_ARROW_UP)) pendingDir = FileSystem::ParentOf(current);
         ImGui::SetItemTooltip("Navigate up");
         ImGui::SameLine();
         if (ImGui::Button(ICON_FA_ARROW_ROTATE_RIGHT)) Reload();
@@ -78,7 +79,12 @@ void FileManagerWindow::DrawWindow()
         if (ImGui::InputText("##path", pathBuf, sizeof(pathBuf), ImGuiInputTextFlags_EnterReturnsTrue)) pendingDir = FileSystem::FromUtf8(pathBuf);
 
         ImGui::SameLine();
-        if (ImGui::Button(ICON_FA_HOUSE, ImVec2(20, 20))) Navigate(fs::current_path().append(startDir));
+        if (ImGui::Button(ICON_FA_HOUSE, ImVec2(20, 20)))
+        {
+            std::error_code ec;
+            if (ec) error = "Could not access Assets folder: " + ec.message();
+            else Navigate(FileSystem::CurrentPath(ec).append(startDir));
+        }
         ImGui::SetItemTooltip("Go to Assets");
 
         ImGui::SameLine();
@@ -130,7 +136,7 @@ void FileManagerWindow::DrawWindow()
                     ImGui::TableNextColumn();
 
                     ImGui::PushID(row);
-                    const std::string label = (e.isDir ? "[DIR]  " : "       ") + e.name;
+                    const std::string label = (e.isDir ? ICON_FA_FOLDER " " : ICON_FA_FILE " ") + e.name;
                     const bool isSelected = (e.path == selected);
 
                     if (ImGui::Selectable(label.c_str(), isSelected, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowDoubleClick))
@@ -141,7 +147,7 @@ void FileManagerWindow::DrawWindow()
                             else
                             {
                                 selected = e.path;
-                                chosen = true;
+                                open = true;
                             }
                         }
                         else if (!e.isDir) selected = e.path;
@@ -151,7 +157,7 @@ void FileManagerWindow::DrawWindow()
                     switch (ctxRes)
                     {
                     case OPEN:
-                        chosen = true;
+                        open = true;
                         break;
                     case DEL:
                         ImGui::OpenPopup("Confirm delete");
@@ -188,7 +194,6 @@ void FileManagerWindow::DrawWindow()
 	ImGui::SameLine();
 
     {
-
 		ImGui::BeginChild("ChildR", ImVec2(0, 0), ImGuiChildFlags_Borders, ImGuiWindowFlags_None);
         
         const std::string selName = selected.empty() ? "No file selected" : FileSystem::ToUtf8(selected.filename());
@@ -200,28 +205,34 @@ void FileManagerWindow::DrawWindow()
             if (!extension.empty())
             {
                 ImGui::Text("Extension: %s", FileSystem::ToUtf8(extension).c_str());
-                if (extension == ".fbx")
+                if (ImportableFormat::IsImportable(extension.string()))
                 {
                     ImGui::SameLine();
-                    if (ImGui::Button(ICON_FA_FILE_IMPORT "Import"))
-                    {
-                        ImGui::OpenPopup("Delete original file");
-                    }
+					
+                    std::string targetExt = ImportableFormat::GetImportExtension(extension.string());
+                    char buf[64];
+                    std::snprintf(buf, sizeof(buf), ICON_FA_FILE_IMPORT "Import as %s", targetExt.c_str());
+
+                    if (ImGui::Button(buf)) ImGui::OpenPopup("Delete original file");
                 }
             }
 
             ImGui::Separator();
 
-            if (fs::is_regular_file(selected, ec))
+            bool exists = FileSystem::IsFile(selected, ec);
+            if (exists && !ec)
             {
-                const auto size = fs::file_size(selected, ec);
-                if (!ec) ImGui::Text("Size: %s | %lld B", FileSystem::FormatSize(size).c_str(), static_cast<long long>(size));
+                const auto size = FileSystem::GetSize(selected, ec);
+                if (ec) error = "Error accessing size of \n" + FileSystem::ToUtf8(selected) + "\n: " + ec.message();
+                else ImGui::Text("Size: %s | %lld B", FileSystem::FormatSize(size).c_str(), static_cast<long long>(size));
             }
+            else if (ec) error = "Error accessing \n" + FileSystem::ToUtf8(selected) + "\n: " + ec.message();
 
             ImGui::Separator();
 
-            const std::string fullPath = FileSystem::ToUtf8(fs::absolute(selected, ec));
-            if (!fullPath.empty() && !ec)
+            const std::string fullPath = FileSystem::ToUtf8(FileSystem::GetAbsolute(selected, ec));
+            if (fullPath.empty() || ec) error = "Error resolving absolute path of \"" + FileSystem::ToUtf8(selected) + "\"" + (ec ? ": " + ec.message() : "");
+            else 
             {
                 ImGui::Text("Path:");
                 ImGui::TextWrapped("%s", fullPath.c_str());
@@ -231,9 +242,9 @@ void FileManagerWindow::DrawWindow()
         ImGui::Spacing();
         ImGui::Spacing();
 
-        ImGui::BeginDisabled(selected.empty() || !fs::exists(selected, ec));
+        ImGui::BeginDisabled(selected.empty() || !FileSystem::Exists(selected, ec));
 
-        if (ImGui::Button(ICON_FA_FILE_PEN, ImVec2(-1.0f, 0.0f))) chosen = true;
+        if (ImGui::Button(ICON_FA_FILE_PEN, ImVec2(-1.0f, 0.0f))) open = true;
         ImGui::SetItemTooltip("Open the file");
 
         ImGui::Spacing();
@@ -248,7 +259,7 @@ void FileManagerWindow::DrawWindow()
 
         ImGui::EndDisabled();
 
-        if (!ShowDeletePopup(selected)) ShowDeleteFbxPopup(selected);
+        if (!ShowDeletePopup(selected)) ShowDeleteOriginalPopup(selected);
 
 		ImGui::EndChild();
     }
@@ -257,8 +268,29 @@ void FileManagerWindow::DrawWindow()
 
     if (!pendingDir.empty()) Navigate(pendingDir);
 
-    if (chosen && !selected.empty() && fs::exists(selected)) 
-        ShellExecute(nullptr, "open", selected.string().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    if (open && !selected.empty())
+        if (ec = FileSystem::Open(selected, false))
+            error = "Cannot open \"" + FileSystem::ToUtf8(selected) + "\": " + ec.message();
+    
+    if (!toDelete.empty())
+    {
+        std::vector<std::error_code> errors;
+        for (const auto& f : toDelete)
+        {
+            ec = FileSystem::Delete(f);
+            if (ec) errors.push_back(ec);
+        }
+        if (!errors.empty()) 
+        {
+            std::string err = "Error deleting the file: ";
+            for (const auto& e : errors) {
+                err.append(e.message());
+                if (e != errors.back()) err.append("\n");
+            }
+        }
+        toDelete.clear();
+        Reload();
+    }
 }
 
 bool FileManagerWindow::IsInsideWindow(Vector2 pos)
@@ -272,7 +304,7 @@ bool FileManagerWindow::IsInsideWindow(Vector2 pos)
 bool FileManagerWindow::Navigate(const fs::path& dir)
 {
     std::error_code ec;
-    fs::path resolved = FileSystem::Get().Resolve(dir, ec);
+    fs::path resolved = FileSystem::Resolve(dir, ec);
     if (ec)
     {
         error = "Cannot open \"" + FileSystem::ToUtf8(dir) + "\": " + ec.message();
@@ -295,24 +327,28 @@ void FileManagerWindow::SetExtensions(std::vector<std::string> extensions)
 
 void FileManagerWindow::HandleDroppedFile(fs::path path)
 {
-    if (!fs::exists(path) || !fs::is_regular_file(path)) return;
+    std::error_code ec;
+    if (!FileSystem::Exists(path, ec) || !FileSystem::IsFile(path, ec)) return;
     fs::path newPath = current / path.filename();
-    if (fs::exists(newPath)) return;
+    if (FileSystem::Exists(newPath, ec)) return;
 
     CopyOrCutFile(path, newPath);
     
     selected = newPath;
-    if (newPath.extension() == ".fbx") shouldShowDeleteFbxPopup = true;
+    if (ImportableFormat::IsImportable(newPath.extension().string())) shouldShowDeleteOriginalPopup = true;
     else Reload();
 }
 
-void FileManagerWindow::ImportFbxFile(fs::path path, bool deleteAfter)
+void FileManagerWindow::ImportFile(fs::path path, bool deleteAfter)
 {
-    loadingFbx = true;
+	std::string ext = path.extension().string();
+	char buf[32];
+	std::snprintf(buf, sizeof(buf), "Importing %s file...", ext.c_str());
+	SetLoading(true, buf);
     fs::path newPath = current / path.filename();
     std::error_code ec;
 
-    auto model = ModelImporter::Get().Load(path.string());
+    //auto model = ModelImporter::Get().Load(path.string());
 
     // DOES NOT DRAW THIS MODEL 'CAUSE VAO IS NULL WHEN GENERETING HERE IDK WHY
     if (model && !model->meshes.empty())
@@ -335,24 +371,57 @@ void FileManagerWindow::ImportFbxFile(fs::path path, bool deleteAfter)
         }
         SceneManager::GetActiveScene()->AddGameObject(gameObject);
     }
-
     fs::path imported = newPath;
-    imported.replace_extension(model->FILE_EXTENSION);
-    Json::Save(imported.string().c_str(), *model);
-    if (!fs::exists(imported, ec) || !fs::is_regular_file(imported))
-    {
-        loadingFbx = false;
+    
+    if (!ImportableFormat::IsImportable(ext)) {
+        error = "Unsupported file format: " + ext;
+        SetLoading(false);
         return;
     }
-    if (deleteAfter && fs::exists(newPath, ec)) fs::remove_all(newPath);//CopyOrCutFile(path, newPath);
+
+    std::string targetExt = ImportableFormat::GetImportExtension(ext);
+    
+    if (targetExt == ".sem") // Mesh
+    {
+        auto model = ModelImporter::Get().Load(path.string());
+        if (!model)
+		{
+            error = "Could not import file \"" + FileSystem::ToUtf8(path) + "\"";
+			SetLoading(false);
+			return;
+		}
+        imported.replace_extension(targetExt);
+        Json::Save(imported.string().c_str(), *model);
+    }
+	else if (targetExt == ".set") // Texture
+    {
+        auto texture = Texture();
+        if (!texture.Load(path.string()))
+		{
+			error = "Could not import file \"" + FileSystem::ToUtf8(path) + "\"";
+			SetLoading(false);
+			return;
+		}
+        imported.replace_extension(targetExt);
+        Json::Save(imported.string().c_str(), texture);
+    }
+
+    if (!FileSystem::Exists(imported, ec) || !FileSystem::IsFile(imported, ec))
+    {
+        SetLoading(false);
+        return;
+    }
+    if (deleteAfter && FileSystem::Exists(newPath, ec)) toDelete.push_back(newPath);
+    //if (deleteAfter && FileSystem::Exists(newPath, ec)) ec = FileSystem::Delete(newPath);
+    //if (ec) error = "Could not delete file \"" + FileSystem::ToUtf8(newPath) + "\": " + ec.message();
     selected = imported;
     Reload();
-    loadingFbx = false;
+    SetLoading(false);
 }
 
-void FileManagerWindow::ImportFbxFileTask(fs::path path, bool deleteAfter)
+void FileManagerWindow::ImportFileTask(fs::path path, bool deleteAfter)
 {
-    std::thread task([this, path, deleteAfter] { ImportFbxFile(path, deleteAfter); });
+    std::thread task([this, path, deleteAfter] { ImportFile(path, deleteAfter); });
     if (task.joinable()) task.detach();
 }
 
@@ -396,7 +465,9 @@ ContextMenuResult FileManagerWindow::ShowContextMenu(fs::path path, bool isDir, 
         {
             if (ImGui::MenuItem(ICON_FA_FOLDER_PLUS "Create folder"))
             {
-                fs::create_directory(current / "New folder");
+                std::error_code ec;
+                ec = FileSystem::CreateDir(current / "New folder");
+                if (ec) error = "Could not create folder: " + ec.message();
                 Reload();
                 ImGui::CloseCurrentPopup();
             }
@@ -434,18 +505,23 @@ ContextMenuResult FileManagerWindow::ShowContextMenu(fs::path path, bool isDir, 
 bool FileManagerWindow::ShowDeletePopup(fs::path path)
 {
     bool deleted = false;
+    std::error_code ec;
     ImVec2 center = ImGui::GetMainViewport()->GetCenter();
     ImGui::SetNextWindowPos(center, ImGuiCond_Always, ImVec2(0.5f, 0.5f));
 
     if (ImGui::BeginPopupModal("Confirm delete", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         ImGui::Text("Are you sure you want to delete:");
-        ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "%s", path.filename().string().c_str());
+        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.4f, 0.4f, 1.0f));
+        ImGui::TextWrapped(path.filename().string().c_str());
+        if (!FileSystem::IsFile(path, ec)) ImGui::Text("And all its contents.");
+		ImGui::PopStyleColor();
         ImGui::Text("This cannot be undone.");
         ImGui::Separator();
 
         if (ImGui::Button("Delete", ImVec2(120, 0))) {
-            std::error_code ec;
-            fs::remove_all(path, ec);
+            toDelete.push_back(path);
+            //ec = FileSystem::Delete(path);
+            //if (ec) error = "Could not delete file \"" + FileSystem::ToUtf8(path) + "\": " + ec.message();
             ImGui::CloseCurrentPopup();
             Reload();
             deleted = true;
@@ -458,37 +534,37 @@ bool FileManagerWindow::ShowDeletePopup(fs::path path)
     return deleted;
 }
 
-void FileManagerWindow::ShowDeleteFbxPopup(fs::path path)
+void FileManagerWindow::ShowDeleteOriginalPopup(fs::path path)
 {
     ImVec2 center = ImGui::GetMainViewport()->GetCenter();
     ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
 
     if (ImGui::BeginPopupModal("Delete original file", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::Text("Do you want to keep a copy of the original .fbx file on the current folder:");
+        ImGui::Text("Do you want to keep a copy of the original %s file on the current folder:", path.extension().string().c_str());
         ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.4f, 0.4f, 1.0f));
         //ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "%s", path.string().c_str());
-        ImGui::TextWrapped("%s", path.string().c_str());
+        ImGui::TextWrapped(path.string().c_str());
         ImGui::PopStyleColor();
         ImGui::Text("This cannot be undone.");
         ImGui::Separator();
 
         if (ImGui::Button("Don't keep", ImVec2(120, 0))) {
-            ImportFbxFileTask(path, true);
+            ImportFileTask(path, true);
             ImGui::CloseCurrentPopup();
-            shouldShowDeleteFbxPopup = false;
+            shouldShowDeleteOriginalPopup = false;
             Reload();
         }
         ImGui::SameLine();
         if (ImGui::Button("Keep", ImVec2(120, 0))) {
-            ImportFbxFileTask(path, false);
+            ImportFileTask(path, false);
             ImGui::CloseCurrentPopup();
-            shouldShowDeleteFbxPopup = false;
+            shouldShowDeleteOriginalPopup = false;
             Reload();
         }
         ImGui::SameLine();
         if (ImGui::Button("Cancel import", ImVec2(120, 0))) {
             ImGui::CloseCurrentPopup();
-            shouldShowDeleteFbxPopup = false;
+            shouldShowDeleteOriginalPopup = false;
             Reload();
         }
 
@@ -513,9 +589,9 @@ void FileManagerWindow::ShowRenamePopup(fs::path path)
         {
             if (!name.empty())
             {
-                fs::path newPath = path.parent_path() / name;
                 std::error_code ec;
-                fs::rename(path, newPath, ec);
+                ec = FileSystem::Rename(path, name);
+                if (ec) error = "Could not rename file to \"" + name + "\": " + ec.message();
 
                 ImGui::CloseCurrentPopup();
                 Reload();
@@ -530,41 +606,42 @@ void FileManagerWindow::ShowRenamePopup(fs::path path)
 
 void FileManagerWindow::CopyOrCutFile(fs::path sourcePath, fs::path destinationPath, bool cut)
 {
-    std::ifstream src(sourcePath, std::ios::binary);
-    std::ofstream dst(destinationPath, std::ios::binary);
-    dst << src.rdbuf();
-    src.close();
-    dst.close();
-    if (cut) fs::remove_all(sourcePath);
+    if (cut) FileSystem::Cut(sourcePath, destinationPath);
+    else FileSystem::Copy(sourcePath, destinationPath);
 }
 
 void FileManagerWindow::OpenFolder(fs::path path)
 {
-    const std::string dirPath = FileSystem::ToUtf8(fs::absolute(path));
-    std::string command = "explorer.exe /select,\"" + dirPath + "\"";
-    std::system(command.c_str());
+    std::error_code ec = FileSystem::Open(path, true);
+    if (ec) error = "Could not open folder \"" + FileSystem::ToUtf8(path) + "\": " + ec.message();
+}
+
+void FileManagerWindow::SetLoading(bool loading, const char* message)
+{
+	this->loading = loading;
+	loadingMessage = (message && message != "") ? message : "Loading...";
 }
 
 void FileManagerWindow::Reload()
 {
     error.clear();
     std::error_code ec;
-    entries = FileSystem::Get().ListDirectory(current, ec);
-    if (!fs::exists(selected, ec)) selected.clear();
+    entries = FileSystem::ListDirectory(current, ec);
     if (ec) error = "Cannot read directory: " + ec.message();
+    if (!FileSystem::Exists(selected, ec)) selected.clear();
     Sort();
 }
 
 void FileManagerWindow::Sort()
 {
-    FileSystem::Get().Sort(entries, sortColumn, sortAscending);
+    FileSystem::Sort(entries, sortColumn, sortAscending);
     Filter();
 }
 
 void FileManagerWindow::Filter()
 {
     filter.text = filterBuf;
-    visible = FileSystem::Get().Filter(entries, filter);
+    visible = FileSystem::Filter(entries, filter);
 }
 
 // Auto-registration of the ConfigurationWindow in the WindowRegistry

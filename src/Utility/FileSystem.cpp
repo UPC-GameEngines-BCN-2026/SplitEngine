@@ -4,8 +4,12 @@
 #include <cctype>
 #include <chrono>
 #include <cstdio>
+#include <Windows.h>
+#include <shellapi.h>
+#include <iostream>
+#include <fstream>
 
-fs::path FileSystem::Resolve(const fs::path& path, std::error_code& ec) const
+fs::path FileSystem::Resolve(const fs::path& path, std::error_code& ec)
 {
     fs::path canon = fs::canonical(path, ec);
     if (ec) return {};
@@ -18,13 +22,13 @@ fs::path FileSystem::Resolve(const fs::path& path, std::error_code& ec) const
     return canon;
 }
 
-fs::path FileSystem::ParentOf(const fs::path& path) const
+fs::path FileSystem::ParentOf(const fs::path& path)
 {
     fs::path parent = path.parent_path();
     return parent.empty() ? path : parent;
 }
 
-std::vector<FileEntry> FileSystem::ListDirectory(const fs::path& directory, std::error_code& ec) const
+std::vector<FileEntry> FileSystem::ListDirectory(const fs::path& directory, std::error_code& ec)
 {
     std::vector<FileEntry> result;
 
@@ -55,7 +59,7 @@ std::vector<FileEntry> FileSystem::ListDirectory(const fs::path& directory, std:
     return result;
 }
 
-void FileSystem::Sort(std::vector<FileEntry>& entries, SortColumn column, bool ascending) const
+void FileSystem::Sort(std::vector<FileEntry>& entries, SortColumn column, bool ascending)
 {
     std::sort(entries.begin(), entries.end(), [column, ascending](const FileEntry& a, const FileEntry& b)
     {
@@ -74,18 +78,18 @@ void FileSystem::Sort(std::vector<FileEntry>& entries, SortColumn column, bool a
     });
 }
 
-std::vector<int> FileSystem::Filter(const std::vector<FileEntry>& entries, const FilterOptions& options) const
+std::vector<int> FileSystem::Filter(const std::vector<FileEntry>& entries, const FilterOptions& options)
 {
     std::vector<int> visible;
     visible.reserve(entries.size());
-    const std::string needle = ToLower(options.text);
+    const std::string lower = ToLower(options.text);
 
     for (int i = 0; i < entries.size(); ++i)
     {
         const FileEntry& e = entries[i];
 
         if (!options.showHidden && !e.name.empty() && e.name[0] == '.') continue;
-        if (!needle.empty() && ToLower(e.name).find(needle) == std::string::npos) continue;
+        if (!lower.empty() && ToLower(e.name).find(lower) == std::string::npos) continue;
         if (!e.isDir && !options.extensions.empty())
         {
             const std::string extenstion = ToLower(ToUtf8(e.path.extension()));
@@ -94,6 +98,106 @@ std::vector<int> FileSystem::Filter(const std::vector<FileEntry>& entries, const
         visible.push_back(i);
     }
     return visible;
+}
+
+fs::path FileSystem::CurrentPath(std::error_code& ec)
+{
+    return fs::current_path(ec);
+}
+
+std::error_code FileSystem::CreateDir(const fs::path& path)
+{
+    std::error_code ec;
+    fs::path newPath = path;
+    int i = 0;
+    std::string newName;
+    while (Exists(newPath, ec)) {
+        newName = newPath.filename().string() + " (" + std::to_string(++i) + ")";
+        newPath.replace_extension(newName);
+    }
+    ec.clear();
+    fs::create_directory(newPath, ec);
+    return ec;
+}
+
+std::error_code FileSystem::Open(const fs::path& path, bool openInExplorer)
+{
+    std::error_code ec;
+    if (!Exists(path, ec)) return std::make_error_code(std::errc::bad_address);
+    
+    if (openInExplorer) 
+    {
+        const std::string dirPath = FileSystem::ToUtf8(GetAbsolute(path, ec));
+        std::string command = "explorer.exe /select,\"" + dirPath + "\"";
+        std::system(command.c_str());
+    }
+    else ShellExecute(nullptr, "open", path.string().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+
+    return ec;
+}
+
+std::error_code FileSystem::Rename(const fs::path& path, const fs::path& newName)
+{
+    std::error_code ec;
+    fs::path newPath = path.parent_path() / newName;
+    if (Exists(newPath, ec)) return std::make_error_code(std::errc::file_exists);
+    fs::rename(path, newPath, ec);
+    return ec;
+
+}
+
+std::error_code FileSystem::Delete(const fs::path& path)
+{
+    std::error_code ec;
+    fs::remove_all(path, ec);
+    return ec;
+}
+
+std::error_code FileSystem::Copy(const fs::path& origin, const fs::path& destination)
+{
+    std::error_code ec;
+    if (!Exists(origin, ec)) return std::make_error_code(std::errc::bad_address);
+    std::ifstream src(origin, std::ios::binary);
+    if (!src.good()) return std::make_error_code(std::errc::io_error);
+    std::ofstream dst(destination, std::ios::binary);
+    dst << src.rdbuf();
+    if (!dst.good()) ec = std::make_error_code(std::errc::io_error);
+    src.close();
+    dst.close();
+    return ec;
+}
+
+std::error_code FileSystem::Cut(const fs::path& origin, const fs::path& destination)
+{
+    std::error_code ec;
+    ec = Copy(origin, destination);
+    if (ec) return ec;
+    ec = Delete(origin);
+    return ec;
+}
+
+bool FileSystem::Exists(const fs::path& path, std::error_code& ec)
+{
+    bool exists = fs::exists(path, ec);
+    if (ec) return false;
+    return exists;
+}
+
+bool FileSystem::IsFile(const fs::path& path, std::error_code& ec)
+{
+    bool isFile = fs::is_regular_file(path, ec);
+    if (ec) return false;
+    return isFile;
+}
+
+fs::path FileSystem::GetAbsolute(const fs::path& path, std::error_code& ec)
+{
+    return fs::absolute(path, ec);
+}
+
+uintmax_t FileSystem::GetSize(const fs::path& path, std::error_code& ec)
+{
+    return fs::file_size(path, ec);
 }
 
 fs::path FileSystem::FromUtf8(const std::string& s)

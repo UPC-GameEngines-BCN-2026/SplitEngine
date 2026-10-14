@@ -28,7 +28,7 @@ class Texture
 {
 public:
 	Texture() = default;
-	Texture(const Texture&) = delete;
+	//Texture(const Texture&) = delete; // Value access needed for import logic on FileManagerWindow.cpp
 	Texture& operator=(const Texture&) = delete;
 
 	bool Load(const std::string& path, const TextureSettings& settings = {});

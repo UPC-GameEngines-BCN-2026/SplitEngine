@@ -5,9 +5,12 @@ class FontLoader {
 public:
 	static void LoadFonts() {
 		ImGuiIO& io = ImGui::GetIO();
+		const char* mainFont = "fonts/ProggyClean.ttf"; // "fonts/Roboto-Regular.ttf";
+		const char* iconFont = "fonts/fa-solid-900.ttf";
 
-		io.Fonts->AddFontFromFileTTF("fonts/ProggyClean.ttf", 13.0f); // default imgui font
-		//io.Fonts->AddFontFromFileTTF("fonts/Roboto-Regular.ttf", 13.0f); // alternative font
+		io.Fonts->AddFontFromFileTTF(mainFont, 13.0f);
+
+		LOG("Font with path '", mainFont, "' loaded successfully.");
 
 		static const ImWchar icons_ranges[] = { ICON_MIN_FA, ICON_MAX_16_FA, 0 };
 		ImFontConfig cfg;
@@ -15,6 +18,8 @@ public:
 		cfg.PixelSnapH = true;
 		cfg.GlyphMinAdvanceX = 13.0f;
 
-		io.Fonts->AddFontFromFileTTF("fonts/fa-solid-900.ttf", 13.0f, &cfg, icons_ranges);
+		io.Fonts->AddFontFromFileTTF(iconFont, 13.0f, &cfg, icons_ranges);
+
+		LOG("Icons with path '", iconFont, "' loaded successfully.");
 	}
 };

@@ -7,7 +7,6 @@
 // Is a "template", recieves every part of the object
 struct Model
 {
-	const std::string FILE_EXTENSION = ".sem";
 	std::string path;
 	std::vector<std::shared_ptr<Mesh>> meshes;
 	std::vector<std::shared_ptr<Material>> materials;
