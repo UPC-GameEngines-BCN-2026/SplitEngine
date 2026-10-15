@@ -147,7 +147,6 @@ void SceneWindow::BeginRender()
     glEnable(GL_STENCIL_TEST);
     glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
-    
 }
 
 void SceneWindow::EndRender() 
