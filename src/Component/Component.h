@@ -4,7 +4,7 @@
 #include <string>
 #include <cstdint>
 
-#include "Interfaces/IGameLoop.h"
+#include "Interfaces/Module.h"
 
 class GameObject;
 
@@ -19,7 +19,7 @@ inline TypeId GetTypeId()
 }
 
 // Base class of all the components (and scripts)
-class Component : public IGameLoop
+class Component : public Module
 {
 public:
 	Component();

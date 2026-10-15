@@ -3,7 +3,7 @@
 #include <glm/glm.hpp>
 #include "Math/Matrix4x4.h"
 
-class IGameLoop
+class Module
 {
 public:
 	virtual void Init() = 0;

@@ -7,10 +7,11 @@
 
 #include "Scene.h"
 #include "Utility/SelectionManager.h"
+#include "Interfaces/Module.h"
 
 #include "imgui.h"
 
-class SceneManager : public IGameLoop
+class SceneManager : public Module
 {
 public:
 	static SceneManager& Get()
