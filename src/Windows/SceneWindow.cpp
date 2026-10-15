@@ -51,6 +51,10 @@ void SceneWindow::DrawWindow()
             shouldRefresh = true;
         }
 
+        // Update camera matrices
+        viewMatrix = sceneCamera.GetViewMatrix();
+        projectionMatrix = sceneCamera.GetProjectionMatrix();
+
         // Update camera only when interacting with Scene
         if (ImGui::IsWindowHovered())
         {
@@ -74,9 +78,8 @@ void SceneWindow::DrawWindow()
 
         sceneCamera.Update(input, Config::dt / 1000.0f);
 
-        // Update camera matrices
-        viewMatrix = sceneCamera.GetViewMatrix();
-        projectionMatrix = sceneCamera.GetProjectionMatrix();
+            //Select Object
+        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGuizmo::IsUsing()) PickingPhase();   
 
         // Get the current cursor position and the available content region size for the scene window
         ImVec2 cursorScreenPos = ImGui::GetCursorScreenPos();
@@ -155,6 +158,23 @@ void SceneWindow::EndRender()
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
+void SceneWindow::PickingPhase() //testing raycast
+{
+    float x = (2.0f * ImGui::GetMousePos().x) / sceneWindowSize.x - 1.0f;
+    float y = 1.0f - (2.0f * ImGui::GetMousePos().y) / sceneWindowSize.y;
+    float z = 1.0f;
+    Vector3 rayNds = Vector3(x, y, z);
+
+    Vector4 rayClip = Vector4(rayNds.x, rayNds.y, -1.0, 1.0);
+
+    Vector4 rayEye = projectionMatrix.Inverse().MultiplyVector4(rayClip);
+
+    rayEye = Vector4(rayEye.x, rayEye.y, -1.0, 0.0);
+
+    Vector4 rayWor4 = viewMatrix.Inverse().MultiplyVector4(rayEye);
+    Vector3 rayWor = Vector3(rayWor4.x, rayWor4.y, rayWor4.z);
+    rayWor = rayWor.normalized();   
+}
 
 bool SceneWindow::IsInsideWindow(Vector2 pos)
 {
