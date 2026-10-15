@@ -5,7 +5,6 @@
 #include <Math/Vector3.h>
 #include <Math/Mathf.h>
 #include <Input/Input.h>
-#include "Utility/SelectionManager.h"
 
 SceneCameraController::SceneCameraController()
 {
@@ -24,8 +23,7 @@ void SceneCameraController::Update(const CameraInput& input, float deltaTime)
 	if (input.focus)
 	{
 		auto& selection = SelectionManager::Get().GetSelection();
-		if (!selection.empty()) FocusOnTarget(selection[0]->transform->position);
-		else FocusOnTarget({ 0.0f,0.0f,0.0f });
+		FocusOnTarget(selection);
 	}
 }
 
@@ -40,10 +38,37 @@ void SceneCameraController::SetViewportSize(float width, float height)
 	camera.SetAspectRatio(width / height);
 }
 
-void SceneCameraController::FocusOnTarget(const Vector3& point)
+void SceneCameraController::FocusOnTarget(const std::vector<std::shared_ptr<GameObject>> selection)
 {
-	target = point;
-	distance = Mathf::Clamp(distance, minDistance, maxDistance);
+	Vector3 targetPosition = Vector3::zero;
+	Vector3 averageScale = Vector3::zero;
+
+	float nearPos = nearZoomDistance;
+	float farPos = farZoomDistance;
+
+	if (!selection.empty())
+	{
+		for (auto& s : selection)
+		{
+			targetPosition += s->transform->position;
+			targetPosition /= selection.size();
+
+			averageScale += s->transform->scale;
+			//averageScale /= selection.size();
+		}
+
+		nearPos *= averageScale.LengthSquared() * 0.1f;
+		farPos *= averageScale.LengthSquared() * 0.1f;
+	}
+
+	if (target == targetPosition)
+	{
+		if (distance == nearPos) distance = farPos;
+		else distance = nearPos;
+	}
+	else distance = farPos;
+
+	target = targetPosition;
 	UpdateOrbitPosition();
 }
 
