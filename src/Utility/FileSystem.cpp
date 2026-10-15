@@ -9,6 +9,51 @@
 #include <iostream>
 #include <fstream>
 
+const fs::path FileSystem::ASSETS_FOLDER_NAME = "Assets";
+
+std::vector<Asset> FileSystem::GetAssetsByExtension(const fs::path& ext, std::error_code& ec, const fs::path& path)
+{
+    std::vector<Asset> assets;
+
+    fs::path dir;
+    if (path == "") dir = CurrentPath(ec) / ASSETS_FOLDER_NAME;
+    else dir = path;
+
+    if (ec) return assets;
+
+    fs::directory_iterator dirIt(dir, fs::directory_options::skip_permission_denied, ec);
+    if (ec) return assets;
+
+    for (const fs::directory_entry& dirEntry : dirIt)
+    {
+        std::error_code e2;
+
+        if (dirEntry.is_directory(e2))
+        {
+            std::vector<Asset> subAssets = GetAssetsByExtension(ext, ec, dirEntry);
+            assets.insert(assets.end(), subAssets.begin(), subAssets.end());
+        }
+
+        e2.clear();
+
+        if (dirEntry.path().extension() != ext) continue;
+
+        Asset asset;
+        asset.path = dirEntry.path();
+        asset.relative = asset.path.relative_path();
+        asset.name = ToUtf8(asset.path.filename());
+        if (e2) asset.readError = true;
+
+        e2.clear();
+
+        assets.push_back(std::move(asset));
+    }
+
+    std::sort(assets.begin(), assets.end(), [](Asset& a1, Asset& a2) { return a1.name > a2.name; });
+
+    return assets;
+}
+
 fs::path FileSystem::Resolve(const fs::path& path, std::error_code& ec)
 {
     fs::path canon = fs::canonical(path, ec);

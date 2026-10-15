@@ -32,9 +32,18 @@ struct FilterOptions
     bool showHidden = false;
 };
 
+struct Asset {
+    fs::path path;
+    fs::path relative;
+    std::string name;
+    bool readError = false;
+};
+
 class FileSystem
 {
 public:
+
+    static std::vector<Asset> GetAssetsByExtension(const fs::path& ext, std::error_code& ec, const fs::path& path = "");
 
     static fs::path Resolve(const fs::path& path, std::error_code& ec);
 
@@ -79,6 +88,8 @@ public:
     static std::string FormatTime(std::time_t t);
 
     static std::time_t ToTimeT(fs::file_time_type ft);
+
+    static const fs::path ASSETS_FOLDER_NAME;
 
 private:
     FileSystem() = default;
