@@ -7,6 +7,8 @@
 
 #include <Math/Vector4.h>
 
+enum class Space { World, Screen };
+
 class SpriteRenderer : public Component
 {
 public:
@@ -27,7 +29,6 @@ public:
 	void CacheUniforms();
 
 public:
-	enum class Space { World, Screen };
 	Space space = Space::Screen;
 
 	Sprite sprite;
@@ -69,6 +70,8 @@ private:
 	};
 	static constexpr unsigned int quadIndices[] = { 0, 1, 2, 2, 3, 0 };
 
-private:
-
+	int r = 0;
+	int g = 0;
+	int b = 0;
+	int a = 0;
 };

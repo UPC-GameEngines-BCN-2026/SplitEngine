@@ -4,12 +4,14 @@
 #include "Camera/SceneCameraContoller.h"
 #include "PrintLog/Log.h"
 #include "Utility/SelectionManager.h"
+#include "Input/Input.h"
 
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_opengl3.h"
 #include "imgui_internal.h"
 #include "ImGuizmo.h"
+#include "Input/DropHandler.h"
 
 #include <glm/gtc/type_ptr.hpp>
 #include <glad/glad.h>
@@ -19,6 +21,8 @@ SceneWindow::SceneWindow()
 	this->name = "Scene";
     gizmoType = ImGuizmo::OPERATION::TRANSLATE;
     mode = ImGuizmo::MODE::LOCAL;
+    DropHandler::Get().AddDropHandler(name, [this](DropContext ctx) { /* load ctx.path and add game object */ });
+    DropHandler::Get().AddHoverHandler(name, [this](DropContext ctx) { hovered = true; });
 }
 
 void SceneWindow::DrawWindow()
@@ -29,13 +33,20 @@ void SceneWindow::DrawWindow()
     // Creates the scene window
     if (ImGui::Begin("Scene", nullptr, flags))
     {
+        if (hovered) {
+            ImGui::SetWindowFocus();
+            hovered = false;
+        }
+        position = ImGui::GetWindowPos();
+        size = ImGui::GetWindowSize();
+
         // Get the current scene size
         ImVec2 newSceneWindowSize = ImGui::GetContentRegionAvail();
 
         if (newSceneWindowSize.x > 0 && newSceneWindowSize.y > 0 &&
             (newSceneWindowSize.x != sceneWindowSize.x || newSceneWindowSize.y != sceneWindowSize.y))
         {
-            sceneWindowSize = newSceneWindowSize;
+            sceneWindowSize = Vector2(newSceneWindowSize.x, newSceneWindowSize.y);
             sceneCamera.SetViewportSize(sceneWindowSize.x, sceneWindowSize.y);
             shouldRefresh = true;
         }
@@ -47,15 +58,25 @@ void SceneWindow::DrawWindow()
         // Update camera only when interacting with Scene
         if (ImGui::IsWindowHovered())
         {
-            ImGuiIO& io = ImGui::GetIO();
+            if (Input::GetMouseButton(SDL_BUTTON_RIGHT) && !isRotating) isRotating = true;
+			if (Input::GetKey(SDL_SCANCODE_LSHIFT) && isRotating && !isfreeMoving) isfreeMoving = true;
+			if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetMouseButton(SDL_BUTTON_LEFT) && !isOrbiting && !isfreeMoving) isOrbiting = true;
+        }
+		if (isRotating && !Input::GetMouseButton(SDL_BUTTON_RIGHT)) isRotating = false;
+        if (isfreeMoving && (!Input::GetKey(SDL_SCANCODE_LSHIFT) || !isRotating)) isfreeMoving = false;
+		if (isOrbiting && (!Input::GetKey(SDL_SCANCODE_LALT) || !Input::GetMouseButton(SDL_BUTTON_LEFT) || isfreeMoving)) isOrbiting = false;
+        isFocus = Input::GetKeyDown(SDL_SCANCODE_F);
 
-            CameraInput input;
-            input.mouseDelta = Vector2(io.MouseDelta.x, io.MouseDelta.y);
-            input.wheel = io.MouseWheel;
-            input.orbit = io.KeyAlt && ImGui::IsMouseDown(ImGuiMouseButton_Left);
-            input.pan = ImGui::IsMouseDown(ImGuiMouseButton_Middle);
+        CameraInput input;
+        input.mouseDelta = Input::GetMouseDelta();
+		input.freeMove = isfreeMoving;
+        input.orbit = isOrbiting;
+		input.rotate = isRotating;
+        input.focus = isFocus;
+        input.wheel = Input::GetMouseWheel();
+        input.pan = Input::GetMouseButton(SDL_BUTTON_MIDDLE);
 
-            sceneCamera.Update(input, Config::dt / 1000.0f); // Convert dt from milliseconds to seconds
+        sceneCamera.Update(input, Config::dt / 1000.0f);
 
             //Select Object
         if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGuizmo::IsUsing()) PickingPhase();
@@ -139,7 +160,7 @@ void SceneWindow::EndRender()
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-void SceneWindow::PickingPhase()
+void SceneWindow::PickingPhase() //testing raycast
 {
     float x = (2.0f * ImGui::GetMousePos().x) / sceneWindowSize.x - 1.0f;
     float y = 1.0f - (2.0f * ImGui::GetMousePos().y) / sceneWindowSize.y;
@@ -154,9 +175,15 @@ void SceneWindow::PickingPhase()
 
     Vector4 rayWor4 = viewMatrix.Inverse().MultiplyVector4(rayEye);
     Vector3 rayWor = Vector3(rayWor4.x, rayWor4.y, rayWor4.z);
-    rayWor = rayWor.normalized();
+    rayWor = rayWor.normalized();   
+}
 
-    
+bool SceneWindow::IsInsideWindow(Vector2 pos)
+{
+    return pos.x >= position.x &&
+        pos.x <= position.x + size.x &&
+        pos.y >= position.y &&
+        pos.y <= position.y + size.y;
 }
 
 // Auto-registration of the SceneWindow in the WindowRegistry

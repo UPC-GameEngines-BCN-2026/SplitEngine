@@ -14,15 +14,6 @@
 #include "Math/Vector3.h"
 #include "Math/Vector4.h"
 
-
-//struct FrameBufferObject
-//{
-//	GLuint FBO_ID = 0;
-//	GLuint RENDER_TO_TEXTURE_ID = 0;
-//	GLuint RBO_DEPTH_STENCIL_ID = 0;
-//};  
-
-
 enum OPERATION {
 	TRANSLATE,
 	ROTATE,
@@ -34,7 +25,6 @@ enum MODE {
 	WORLD,
 };
 
-
 class SceneWindow : public WindowsManager
 {
 public:
@@ -44,6 +34,8 @@ public:
 
 	void BeginRender();
 	void EndRender();
+
+	bool IsInsideWindow(Vector2 pos) override;
 
 	const Matrix4x4& GetView() const { return viewMatrix; }
 	const Matrix4x4& GetProjection() const { return projectionMatrix; }
@@ -59,10 +51,19 @@ private:
 	Matrix4x4 projectionMatrix	= Matrix4x4::identity;
 	Matrix4x4 modelMatrix		= Matrix4x4::identity;
 
-	ImVec2 sceneWindowSize = { 1920, 1080 };
+	Vector2 sceneWindowSize = { 1920, 1080 };
 	bool shouldRefresh = false;
+	bool isOrbiting = false;
+	bool isRotating = false;
+	bool isfreeMoving = false;
+	bool isFocus = false;
 
 	Vector3 rot;
+
+	bool hovered = false;
+
+	ImVec2 position;
+	ImVec2 size;
 
 public:
 	SceneCameraController sceneCamera;

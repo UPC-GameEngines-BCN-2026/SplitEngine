@@ -1,20 +1,20 @@
-#include "Capsule.h"
+#include "Sphere.h"
 #include <glad/glad.h>
 #include <SDL3/SDL.h>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
+#include "Components/MeshRenderer.h"
 
 
-Capsule::Capsule() {}
+Sphere::Sphere() {}
 
-void Capsule::CreateCapsule(GLuint _shaderProgram, float _h, float _r, std::vector<float> _c)
+void Sphere::CreateSphere(GLuint _shaderProgram, int _stackCount, int _sectorCount, float _r, std::vector<float> _c)
 {
-    SetName("Capsule");
+    SetName("Sphere");
 
-    int stackCount = 16; //stack
-    int sectorCount = 16; //sectors
-    h = _h; //height
+    stackCount = _stackCount; //stack
+    sectorCount = _sectorCount; //sectors
     r = _r; //radius
     c = _c; //color
 
@@ -24,11 +24,9 @@ void Capsule::CreateCapsule(GLuint _shaderProgram, float _h, float _r, std::vect
     GLfloat stackStep = PI / stackCount;
     GLfloat sectorAngle, stackAngle;
 
-    float offset = (h-r) / 2;
-
     //first vertex
     verticesList.push_back(0.0f);
-    verticesList.push_back(offset);
+    verticesList.push_back(r);
     verticesList.push_back(0.0f);
     verticesList.push_back(c[0]);
     verticesList.push_back(c[1]);
@@ -38,7 +36,7 @@ void Capsule::CreateCapsule(GLuint _shaderProgram, float _h, float _r, std::vect
     {
         stackAngle = PI / 2 - i * stackStep;        // starting from pi/2 to -pi/2
         xy = r * cosf(stackAngle);             // r * cos(u)
-        z = r * sinf(stackAngle) + offset;              // r * sin(u)
+        z = r * sinf(stackAngle);              // r * sin(u)
 
         // add (sectorCount+1) vertices per stack
         // first and last vertices have same position and normal, but different tex coords
@@ -56,26 +54,9 @@ void Capsule::CreateCapsule(GLuint _shaderProgram, float _h, float _r, std::vect
             verticesList.push_back(c[1]);
             verticesList.push_back(c[2]);
         }
-        if (i == stackCount / 2) {
-            offset = -offset;
-            for (int j = 0; j < sectorCount; ++j)
-            {
-                sectorAngle = j * sectorStep;           // starting from 0 to 2pi
-
-                // vertex position (x, y, z)
-                x = xy * cosf(sectorAngle);             // r * cos(u) * cos(v)
-                y = xy * sinf(sectorAngle);             // r * cos(u) * sin(v)
-                verticesList.push_back(y);
-                verticesList.push_back(offset);
-                verticesList.push_back(x);
-                verticesList.push_back(c[0]);
-                verticesList.push_back(c[1]);
-                verticesList.push_back(c[2]);
-            } 
-        }
     }
     verticesList.push_back(0.0f);
-    verticesList.push_back(-r + offset);
+    verticesList.push_back(-r);
     verticesList.push_back(0.0f);
     verticesList.push_back(c[0]);
     verticesList.push_back(c[1]);
@@ -96,9 +77,7 @@ void Capsule::CreateCapsule(GLuint _shaderProgram, float _h, float _r, std::vect
     for (int i = 1; i < stackCount - 1; ++i)
     {
         k1 = 1 + (sectorCount * (i - 1));     // beginning of current stack
-        if (stackCount / 2 < i) k1 += sectorCount;
-        k2 = k1 + sectorCount;                // beginning of next stack
-          
+        k2 = k1 + sectorCount;            // beginning of next stack
         k1Initial = k1;
         k2Initial = k2;
 
@@ -126,32 +105,6 @@ void Capsule::CreateCapsule(GLuint _shaderProgram, float _h, float _r, std::vect
             ++k1;
             ++k2;
         }
-        if (i == stackCount / 2) {
-            for (int j = 0; j < sectorCount; ++j)
-            {
-                indicesList.push_back(k1);
-                if (k1 == (k2Initial - 1)) last = true;
-                if (last) {
-                    indicesList.push_back(k2Initial);
-                    indicesList.push_back(k1Initial);
-                }
-                else {
-                    indicesList.push_back(k2 + 1);
-                    indicesList.push_back(k1 + 1);
-                }
-
-                indicesList.push_back(k1);
-                indicesList.push_back(k2);
-                if (last) {
-                    indicesList.push_back(k2Initial);
-                    last = false;
-                }
-                else indicesList.push_back(k2 + 1);
-
-                ++k1;
-                ++k2;
-            }
-        }
     }
     for (int i = 0; i < sectorCount; ++i) {
         indicesList.push_back(k2);
@@ -161,9 +114,8 @@ void Capsule::CreateCapsule(GLuint _shaderProgram, float _h, float _r, std::vect
 
     NUM_INDICES = indicesList.size();
 
-    AddComponent<Renderer>();
-    GetComponent<Renderer>()->verticesList = verticesList;
-    GetComponent<Renderer>()->indicesList = indicesList;
-    GetComponent<Renderer>()->NUM_INDICES = NUM_INDICES;
-    GetComponent<Renderer>()->shaderProgram = _shaderProgram;
+    AddComponent<MeshRenderer>();
+    GetComponent<MeshRenderer>()->verticesList = verticesList;
+    GetComponent<MeshRenderer>()->indicesList = indicesList;
+    GetComponent<MeshRenderer>()->NUM_INDICES = NUM_INDICES;
 }

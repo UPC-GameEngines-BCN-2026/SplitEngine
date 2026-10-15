@@ -1,161 +1,184 @@
 ﻿#include "Input.h"
 #include "PrintLog/Log.h"
+#include "Windows/Config.h"
 
 #include <algorithm>
+#include <imgui_impl_sdl3.h>
+#include <Utility/Json.h>
+#include <Utility/EditorSettings.h>
+#include "DropHandler.h"
 
 #define MAX_KEYS 300
 
-Input::Input()
-{
-    //name = "input";
+bool Input::windowEvents[WE_COUNT] = { false };
 
-    keyboard = new KeyState[MAX_KEYS];
-    memset(keyboard, KEY_IDLE, sizeof(KeyState) * MAX_KEYS);
-    memset(mouseButtons, KEY_IDLE, sizeof(KeyState) * NUM_MOUSE_BUTTONS);
-    memset(windowEvents, 0, sizeof(windowEvents));
-    mouseMotionX = mouseMotionY = mouseX = mouseY = 0;
+KeyState Input::keyboard[SDL_SCANCODE_COUNT] = { KEY_IDLE };
+KeyState Input::mouseButtons[NUM_MOUSE_BUTTONS] = { KEY_IDLE };
+
+float Input::mouseMotionX = 0.0f;
+float Input::mouseMotionY = 0.0f;
+float Input::mouseWheel = 0.0f;
+
+float Input::mouseScreenX = 0.0f;
+float Input::mouseScreenY = 0.0f;
+
+float Input::mouseWorldX = 0.0f;
+float Input::mouseWorldY = 0.0f;
+
+float Input::prevMouseX = 0.0f;
+float Input::prevMouseY = 0.0f;
+bool  Input::mouseInitialized = false;
+
+const char* Input::jsonPath = "Data/editor_settings.json";
+bool Input::editorMode = false;
+
+Input::Input() {}
+Input::~Input() {}
+
+void Input::Start()
+{
+    LOG("Init SDL input event system");
+
+    if (SDL_InitSubSystem(SDL_INIT_EVENTS) != true)
+    {
+        LOG_ERROR("SDL_EVENTS could not initialize! SDL_Error: %s\n", SDL_GetError());
+    }
+
+    if (SDL_InitSubSystem(SDL_INIT_GAMEPAD) != true)
+    {
+        LOG_ERROR("SDL_GAMEPAD could not initialize! SDL_Error: %s\n", SDL_GetError());
+    }
+
+    float mx, my;
+    SDL_GetMouseState(&mx, &my);
+
+    mouseScreenX = prevMouseX = mx;
+    mouseScreenY = prevMouseY = my;
+
+    mouseWorldX = mouseScreenX;
+    mouseWorldY = mouseScreenY;
+
+    mouseInitialized = true;
+
+    RefreshSettings();
 }
 
-Input::~Input()
+void Input::Update()
 {
-    delete[] keyboard;
+    mouseWheel = 0.0f;
+    mouseMotionX = mouseMotionY = 0.0f;
+    std::memset(windowEvents, 0, sizeof(windowEvents));
+
+    for (int i = 0; i < NUM_MOUSE_BUTTONS; ++i)
+    {
+        if (mouseButtons[i] == KEY_DOWN)    mouseButtons[i] = KEY_REPEAT;
+        else if (mouseButtons[i] == KEY_UP) mouseButtons[i] = KEY_IDLE;
+    }
+
+    SDL_Event event;
+    while (SDL_PollEvent(&event))
+    {
+        if (editorMode) ImGui_ImplSDL3_ProcessEvent(&event);
+
+        switch (event.type)
+        {
+        case SDL_EVENT_QUIT:
+            windowEvents[WE_QUIT] = true;
+            break;
+
+        case SDL_EVENT_WINDOW_HIDDEN:
+        case SDL_EVENT_WINDOW_MINIMIZED:
+        case SDL_EVENT_WINDOW_FOCUS_LOST:
+            windowEvents[WE_HIDE] = true;
+            break;
+
+        case SDL_EVENT_WINDOW_SHOWN:
+        case SDL_EVENT_WINDOW_FOCUS_GAINED:
+            windowEvents[WE_SHOW] = true;
+            mouseInitialized = false;
+            break;
+        case SDL_EVENT_WINDOW_MAXIMIZED:
+        case SDL_EVENT_WINDOW_RESTORED:
+            windowEvents[WE_SHOW] = true;
+            break;
+
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+            if (event.button.button >= 1 && event.button.button <= NUM_MOUSE_BUTTONS)
+                mouseButtons[event.button.button] = KEY_DOWN;
+            break;
+
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+            if (event.button.button >= 1 && event.button.button <= NUM_MOUSE_BUTTONS)
+                mouseButtons[event.button.button] = KEY_UP;
+            break;
+
+        case SDL_EVENT_MOUSE_MOTION:
+            mouseScreenX = (float)event.motion.x;
+            mouseScreenY = (float)event.motion.y;
+
+            mouseWorldX = mouseScreenX;
+            mouseWorldY = mouseScreenY;
+            break;
+
+        case SDL_EVENT_MOUSE_WHEEL:
+            mouseWheel += (float)event.wheel.y;
+            break;
+        case SDL_EVENT_DROP_FILE:
+            DropHandler::Get().HandleDrop(event.drop);
+            break;
+        case SDL_EVENT_DROP_POSITION:
+            DropHandler::Get().HandleHover(event.drop);
+            break;
+        }
+    }
+
+    if (!mouseInitialized)
+    {
+        prevMouseX = mouseScreenX;
+        prevMouseY = mouseScreenY;
+        mouseInitialized = true;
+    }
+    mouseMotionX = mouseScreenX - prevMouseX;
+    mouseMotionY = mouseScreenY - prevMouseY;
+    prevMouseX = mouseScreenX;
+    prevMouseY = mouseScreenY;
+
+    int numKeys = 0;
+    const bool* keys = SDL_GetKeyboardState(&numKeys);
+    numKeys = std::min(numKeys, (int)SDL_SCANCODE_COUNT);
+    for (int i = 0; i < numKeys; ++i)
+    {
+        if (keys[i])    keyboard[i] = (keyboard[i] == KEY_IDLE || keyboard[i] == KEY_UP) ? KEY_DOWN : KEY_REPEAT;
+        else            keyboard[i] = (keyboard[i] == KEY_DOWN || keyboard[i] == KEY_REPEAT) ? KEY_UP : KEY_IDLE;
+    }
 }
 
-//bool Input::Awake()
-//{
-//    LOG("Init SDL input event system");
-//    bool ret = true;
-//
-//    if (SDL_InitSubSystem(SDL_INIT_EVENTS) != true)
-//    {
-//        LOG_ERROR("SDL_EVENTS could not initialize! SDL_Error: %s\n", SDL_GetError());
-//        ret = false;
-//    }
-//
-//    if (SDL_InitSubSystem(SDL_INIT_GAMEPAD) != true)
-//    {
-//        LOG_ERROR("SDL_GAMEPAD could not initialize! SDL_Error: %s\n", SDL_GetError());
-//    }
-//
-//    return ret;
-//}
-//
-//bool Input::Start()
-//{
-//    SDL_StopTextInput(U::window()->window);
-//
-//    return true;
-//}
-//
-//bool Input::PreUpdate()
-//{
-//    static SDL_Event event;
-//
-//    // Keyboard
-//    int numKeys = 0;
-//    const bool* keys = SDL_GetKeyboardState(&numKeys);
-//    for (int i = 0; i < MAX_KEYS; ++i)
-//    {
-//        if (keys[i] == 1)
-//        {
-//            keyboard[i] = (keyboard[i] == KEY_IDLE) ? KEY_DOWN : KEY_REPEAT;
-//            SDL_ShowCursor();
-//        }
-//        else
-//        {
-//            keyboard[i] = (keyboard[i] == KEY_DOWN || keyboard[i] == KEY_REPEAT) ? KEY_UP : KEY_IDLE;
-//        }
-//    }
-//
-//    // Mouse
-//    for (int i = 0; i < NUM_MOUSE_BUTTONS; ++i)
-//    {
-//        if (mouseButtons[i] == KEY_DOWN) mouseButtons[i] = KEY_REPEAT;
-//        if (mouseButtons[i] == KEY_UP)   mouseButtons[i] = KEY_IDLE;
-//    }
-//    mouseWheel = 0.0f;
-//
-//    while (SDL_PollEvent(&event))
-//    {
-//        switch (event.type)
-//        {
-//        case SDL_EVENT_QUIT:
-//            windowEvents[WE_QUIT] = true;
-//            break;
-//
-//        case SDL_EVENT_WINDOW_HIDDEN:
-//        case SDL_EVENT_WINDOW_MINIMIZED:
-//        case SDL_EVENT_WINDOW_FOCUS_LOST:
-//            windowEvents[WE_HIDE] = true;
-//            break;
-//
-//        case SDL_EVENT_WINDOW_SHOWN:
-//        case SDL_EVENT_WINDOW_FOCUS_GAINED:
-//        case SDL_EVENT_WINDOW_MAXIMIZED:
-//        case SDL_EVENT_WINDOW_RESTORED:
-//            windowEvents[WE_SHOW] = true;
-//            break;
-//
-//        case SDL_EVENT_MOUSE_BUTTON_DOWN:
-//            if (event.button.button >= 1 && event.button.button <= NUM_MOUSE_BUTTONS)
-//                mouseButtons[event.button.button - 1] = KEY_DOWN;
-//            lastInputSource = InputSource::KeyboardMouse;
-//            SDL_ShowCursor();
-//            break;
-//
-//        case SDL_EVENT_MOUSE_BUTTON_UP:
-//            if (event.button.button >= 1 && event.button.button <= NUM_MOUSE_BUTTONS)
-//                mouseButtons[event.button.button - 1] = KEY_UP;
-//            break;
-//
-//        case SDL_EVENT_MOUSE_MOTION:
-//        {
-//            int scale = U::window()->GetScale();
-//
-//            // Mouse screen position
-//            mouseScreenX = (float)event.motion.x;
-//            mouseScreenY = (float)event.motion.y;
-//
-//            // Mouse relative movement
-//            mouseMotionX = event.motion.xrel / scale;
-//            mouseMotionY = event.motion.yrel / scale;
-//
-//            // Mouse world position
-//            mouseWorldX = (mouseScreenX - U::render()->screenRect.x) / U::render()->renderScale - U::render()->camera.x;
-//            mouseWorldY = (mouseScreenY - U::render()->screenRect.y) / U::render()->renderScale - U::render()->camera.y;
-//
-//            lastInputSource = InputSource::KeyboardMouse;
-//            SDL_ShowCursor();
-//        }
-//        break;
-//
-//        case SDL_EVENT_MOUSE_WHEEL:
-//            mouseWheel += (float)event.wheel.y;
-//            lastInputSource = InputSource::KeyboardMouse;
-//            SDL_ShowCursor();
-//            break;
-//        }
-//    }
-//
-//    return true;
-//}
+void Input::RefreshSettings()
+{
+    editorMode = Json::Load<EditorSettings>(jsonPath).editorMode;
+}
 
-bool Input::GetWindowEvent(EventWindow ev) const { return windowEvents[ev]; }
+Vector2 Input::GetMouseWorldPos()   { return Vector2(mouseWorldX, mouseWorldY); }
+Vector2 Input::GetMouseScreenPos()  { return Vector2(mouseScreenX, mouseScreenY); }
+Vector2 Input::GetMouseDelta()      { return Vector2(mouseMotionX, mouseMotionY); }
 
-float Input::GetAxisValue(SDL_Scancode negative, SDL_Scancode positive, KeyState keyState, bool clampResult) const
+bool Input::GetKey(int id)      { return keyboard[id] == KEY_DOWN || keyboard[id] == KEY_REPEAT; }
+bool Input::GetKeyUp(int id)    { return keyboard[id] == KEY_UP; }
+bool Input::GetKeyDown(int id)  { return keyboard[id] == KEY_DOWN; }
+
+bool Input::GetWindowEvent(EventWindow ev) { return windowEvents[ev]; }
+
+float Input::GetAxisValue(SDL_Scancode negative, SDL_Scancode positive, bool clampResult)
 {
     float value = 0.0f;
 
-    // Keyboard
-    if (GetKey(negative) == keyState) value -= 1.0f;
-    if (GetKey(positive) == keyState) value += 1.0f;
+    if (GetKey(negative)) value -= 1.0f;
+    if (GetKey(positive)) value += 1.0f;
 
-    if (clampResult) return std::clamp(value, -1.0f, 1.0f);
-
-    return value;
+    return clampResult ? std::clamp(value, -1.0f, 1.0f) : value;
 }
 
-bool Input::GetMouseButtonUp(Uint8 button)   const { return mouseButtons[button] == KEY_UP; }
-bool Input::GetMouseButtonDown(Uint8 button) const { return mouseButtons[button] == KEY_DOWN; }
-bool Input::GetMouseButton(Uint8 button)     const { return mouseButtons[button] == KEY_REPEAT; }
-float Input::GetMouseWheel() const { return mouseWheel; }
+bool Input::GetMouseButtonUp(Uint8 button)   { return mouseButtons[button] == KEY_UP; }
+bool Input::GetMouseButtonDown(Uint8 button) { return mouseButtons[button] == KEY_DOWN; }
+bool Input::GetMouseButton(Uint8 button)     { return mouseButtons[button] == KEY_DOWN || mouseButtons[button] == KEY_REPEAT; }
+float Input::GetMouseWheel() { return mouseWheel; }

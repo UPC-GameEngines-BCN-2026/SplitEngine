@@ -14,6 +14,12 @@
 
 #include "ImGuizmo.h"
 
+// DevIL
+#include <IL/il.h>
+#include <IL/ilu.h>
+#include <IL/ilut.h>
+
+#include "Input/Input.h"
 #include "Utility/ShaderUtils.h"
 
 #include "PrintLog/Log.h"
@@ -29,6 +35,9 @@
 #include "Utility/Timer.h"
 #include "Utility/PerfTimer.h"
 #include "Utility/SelectionManager.h"
+#include "Utility/RenderSettings.h"
+#include "Utility/EditorSettings.h"
+#include "Geometry/ModelImporter.h"
 
 #include "Components/CameraComponent.h"
 #include "Camera/SceneCameraContoller.h"
@@ -39,32 +48,8 @@
 #include <Components/SpriteRenderer.h>
 
 #include "Font/FontLoader.h"
-
-// Setup VS and PS in GLSL
-// Move this to a separate file
-const char* vertexShaderSource = "\n"
-"#version 460 core\n"
-"layout (location = 0) in vec3 inPos;\n"
-"layout (location = 1) in vec3 inColor;\n"
-"out vec3 vertexColor;\n"
-"uniform mat4 modelViewProj;\n"
-"void main()\n"
-"{\n"
-"gl_Position = modelViewProj * vec4(inPos, 1.0);\n"
-"vertexColor = inColor;\n"
-"}\0";
-
-// Move this to a separate file
-const char* fragmentShaderSource = "\n"
-"#version 460 core\n"
-"in vec3 vertexColor;\n"
-"uniform float isOutline;\n"
-"uniform float brightness;\n"
-"out vec4 FragColor;\n"
-"void main()\n"
-"{\n"
-"   FragColor = vec4(vertexColor * brightness, 1.0f) + vec4(isOutline, isOutline, isOutline, isOutline);\n"
-"}\0";
+#include <Components/MeshRenderer.h>
+#include <Utility/MainThread.h>
 
 #define PI 3.1415926535
 
@@ -72,15 +57,36 @@ const char* fragmentShaderSource = "\n"
     
 int main()
 { 
+    const char* rendConfigPath = "Data/render_settings.json";
+    const char* editConfigPath = "Data/editor_settings.json";
+
+    if (!Json::Exists(rendConfigPath)) {
+        auto& newRenderSettings = RenderSettings();
+        Json::Save(rendConfigPath, newRenderSettings);
+    }
+    
+    if (!Json::Exists(editConfigPath)) {
+        auto& newEditorSettings = EditorSettings();
+        Json::Save(editConfigPath, newEditorSettings);
+    }
+    
+    auto& renderSettings = Json::Load<RenderSettings>(rendConfigPath);
+    auto& editorSettings = Json::Load<EditorSettings>(editConfigPath);
+
     // Window Resolution
-    const int SCREEN_WIDTH = 1920;
-    const int SCREEN_HEIGHT = 1080;
+    const int SCREEN_WIDTH = renderSettings.screenWidth;
+    const int SCREEN_HEIGHT = renderSettings.screenHeight;
+    const bool EDITOR_MODE = editorSettings.editorMode;
 
     // Init SDL
     if (!SDL_Init(SDL_INIT_VIDEO))
     {
         return -1;
     }
+
+    ilInit();
+    iluInit();
+    ilutInit();
 
     // Setup Min/Major version for using OpenGL 4.6
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
@@ -91,12 +97,16 @@ int main()
 
     // Create OpenGL window using SDL
     SDL_WindowFlags flags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_MAXIMIZED;
-    SDL_Window* window = SDL_CreateWindow("Split Engine", SCREEN_WIDTH, SCREEN_HEIGHT, flags);
+    std::string title = "Split Engine";
+    if (EDITOR_MODE) title.append(" - EDITOR MODE");
+    SDL_Window* window = SDL_CreateWindow(title.c_str(), SCREEN_WIDTH, SCREEN_HEIGHT, flags);
 
     WindowsManagerSystem* windowsManager = WindowsManagerSystem::Get();
-
+    
     windowsManager->GetWindowByName("Configuration")->SetWindow(window);
     SetConsole(windowsManager->GetConsole()); // Set Console to WindowsManagerSystem so that we can use LOG
+    LOG("SDL3 library loaded successfully.");
+    LOG("SDL3 initalized successfully.");
 
     SceneWindow& sceneWindow = windowsManager->GetScene();
 
@@ -123,15 +133,18 @@ int main()
     // Link OpenGL context to SDL, after this you can load OpenGL functions and start rendering
     // Multi-threading -> Define multiple context and make them current
     SDL_GLContext glContext = SDL_GL_CreateContext(window);
+    LOG("OpenGL library loaded successfully.");
     if (!glContext)
     {
         SDL_DestroyWindow(window);
         SDL_Quit();
         return -1;
     }
+    LOG("OpenGL context created successfully.");
 
     // Init all OpenGL function pointers at runtime (not linked at compile time)
     gladLoadGL();
+    LOG("OpenGL initialized successfully.");
 
     // I cannot see how it looks if it does :)
     glEnable(GL_LIGHTING);       // Turn on lighting calculations
@@ -148,41 +161,31 @@ int main()
     // Used for mapping NDC coordinates (-1.0f to 1.0f) to pixel coordinates (e.g. 1920x1080)
     glViewport(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 
-    // IMGUI
-    IMGUI_CHECKVERSION();
-    ImGui::CreateContext();
-    ImPlot::CreateContext();
-    ImGuiIO& io = ImGui::GetIO();
-    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;     // Enable Keyboard Controls
-    io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;      // Enable Gamepad Controls
-    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;         // Enable Docking
+    if (EDITOR_MODE) {
+        // IMGUI
+        IMGUI_CHECKVERSION();
+        ImGui::CreateContext();
+        LOG("ImGui context created successfully.");
+        ImPlot::CreateContext();
+        LOG("ImPlot context created successfully.");
+        ImGuiIO& io = ImGui::GetIO();
+        io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;     // Enable Keyboard Controls
+        io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;      // Enable Gamepad Controls
+        io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;         // Enable Docking
+    
+        // Setup Platform/Renderer backends
+        ImGui_ImplSDL3_InitForOpenGL(window, glContext);
+        LOG("ImGui backend for SDL3 initialized successfully.");
+        ImGui_ImplOpenGL3_Init();
+        LOG("ImGui backend for OpenGL initialized successfully.");
 
-    // Setup Platform/Renderer backends
-    ImGui_ImplSDL3_InitForOpenGL(window, glContext);
-    ImGui_ImplOpenGL3_Init();
+    
+	    FontLoader::LoadFonts();
+    }
 
-	FontLoader::LoadFonts();
-
-    // Create & compile vertex and fragment shaders
-    GLuint vertexShader = glCreateShader(GL_VERTEX_SHADER);
-    glShaderSource(vertexShader, 1, &vertexShaderSource, NULL);
-    glCompileShader(vertexShader);
-
-    GLuint fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-    glShaderSource(fragmentShader, 1, &fragmentShaderSource, NULL);
-    glCompileShader(fragmentShader);
-
-    // Create Program and bind shaders
-    Config::shaderProgram = glCreateProgram();
-    glAttachShader(Config::shaderProgram, vertexShader);
-    glAttachShader(Config::shaderProgram, fragmentShader);
-    glLinkProgram(Config::shaderProgram);
-
+    Config::shaderProgram = LoadShaderProgram("Assets/Shaders/Source.vert", "Assets/Shaders/Source.frag");
     Config::spriteShaderProgram = LoadShaderProgram("Assets/Shaders/Sprite.vert", "Assets/Shaders/Sprite.frag");
-
-    // Delete shaders since we've created a program already and they are contained there
-    glDeleteShader(vertexShader);
-    glDeleteShader(fragmentShader);
+    Config::meshShaderProgram = LoadShaderProgram("Assets/Shaders/Mesh.vert", "Assets/Shaders/Mesh.frag");
 
     //Loading entities test
     //gameObjectManager = std::make_shared<GameObjectManager>();
@@ -192,20 +195,40 @@ int main()
     SceneManager::ChangeActiveScene(scene->GetId());
 
     // Creation of the GameObject Main Camera 
-    auto cameraGO = std::make_shared<GameObject>();
+    auto& cameraGO = std::make_shared<GameObject>();
     cameraGO->SetName("MainCamera");
     cameraGO->transform->position = {0.0f, 2.0f, 10.0f};
     cameraGO->AddComponent<CameraComponent>();
     SceneManager::GetActiveScene()->AddGameObject(cameraGO);
 
-    // For testing SpriteRenderer
-    auto square = std::make_shared<GameObject>();
-    square->SetName("Square");
-    square->transform->position = { 0.0f, 2.0f, 0.0f };
-    square->AddComponent<SpriteRenderer>();
-    square->GetComponent<SpriteRenderer>()->shaderProgram = Config::spriteShaderProgram;
-	square->GetComponent<SpriteRenderer>()->sprite.Load("Assets/Sprites/Square.png");
-    SceneManager::GetActiveScene()->AddGameObject(square);
+    // Creation of the fbx (temporal)
+    std::shared_ptr<Model> model = ModelImporter::Load("Assets/Meshes/Watch tower.fbx");
+    if (model && !model->meshes.empty())
+    {
+        auto& gameObject = std::make_shared<GameObject>();
+        gameObject->SetName("Tower");
+        gameObject->transform->position = { 0.0f, 0.0f, 0.0f };
+        gameObject->transform->scale = { 0.2f, 0.2f, 0.2f };
+        gameObject->AddComponent<MeshRenderer>();
+
+        auto& renderer = gameObject->GetComponent<MeshRenderer>();
+        renderer->meshes = model->meshes;
+
+        for (int i = 0; i < model->meshes.size(); ++i)
+            gameObject->AddComponent(renderer->meshes[i]);
+
+        for (auto& m : model->materials)
+            renderer->materials.push_back(std::make_shared<Material>(*m));
+
+        for (int i = 0; i < renderer->materials.size(); ++i)
+        {
+            renderer->materials[i]->Slot(TextureType::Diffuse).SetPath("Assets/Meshes/Watch_tower_Base_color.dds");
+            renderer->materials[i]->Slot(TextureType::Ambient).SetPath("Assets/Meshes/Watch_tower_Mixed_AO.png");
+            renderer->materials[i]->Slot(TextureType::Normal).SetPath("Assets/Meshes/Watch_tower_Normal.png");
+            gameObject->AddComponent(renderer->materials[i]);
+        }
+        SceneManager::GetActiveScene()->AddGameObject(gameObject);
+    }
 
     // All the creation of the GameObjects must be before this two functions
     SceneManager::GetActiveScene()->Init();
@@ -223,137 +246,119 @@ int main()
     //Initialize time and counter for framerate operations
     PerfTimer initialTime = PerfTimer();
     int lastSecFrameCount = 0;
+    Input::Start();
 
     while (isRunning)
     {
         PerfTimer frameTime = PerfTimer();
+
         // INPUT
-        // SDL EVENTS
-        SDL_Event event;
-        while (SDL_PollEvent(&event))
-        {
-            ImGui_ImplSDL3_ProcessEvent(&event);
-            if (event.type == SDL_EVENT_QUIT)
-            { isRunning = false; }
-
-            if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_RIGHT)
-            {}
-
-            if ((event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_RIGHT))
-            {}
-        }
-
-        // SDL KEYS
-        int numKeys;
-        const bool* keys = SDL_GetKeyboardState(&numKeys);
-        /*if (keys[SDL_SCANCODE_LSHIFT])
-        {
-            if (keys[SDL_SCANCODE_Q]) LOG("This is an info log example");
-            if (keys[SDL_SCANCODE_W]) LOG_WARNING("This is a warning log example");
-            if (keys[SDL_SCANCODE_E]) LOG_ERROR("This is an error log example");
-        }*/
-
-        // UPDATE
-
-        //update all entites
+        Input::Update();
+        if (Input::GetWindowEvent(WE_QUIT)) isRunning = false;
+        
+        // Update all entites
+        SceneManager::GetActiveScene()->PreUpdate(Config::dt / 1000.0f);
         SceneManager::GetActiveScene()->Update(Config::dt / 1000.0f);
-       
+        SceneManager::GetActiveScene()->PostUpdate(Config::dt / 1000.0f);
+
         // Default Framebuffer
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        ImGui_ImplOpenGL3_NewFrame();
-        ImGui_ImplSDL3_NewFrame();
-        ImGui::NewFrame();
-        ImGuizmo::BeginFrame();
+        if (EDITOR_MODE) {
+            ImGui_ImplOpenGL3_NewFrame();
+            ImGui_ImplSDL3_NewFrame();
+            ImGui::NewFrame();
+            ImGuizmo::BeginFrame();
 
-        ImGuiID dockspace_id = ImGui::GetID("Default Dockspace");
-        ImGuiViewport* viewport = ImGui::GetMainViewport();
+            ImGuiID dockspace_id = ImGui::GetID("Default Dockspace");
+            ImGuiViewport* viewport = ImGui::GetMainViewport();
 
-        // Create settings
-        if (ImGui::DockBuilderGetNode(dockspace_id) == nullptr)
-        {
-            ImGui::DockBuilderAddNode(dockspace_id, ImGuiDockNodeFlags_DockSpace);
-            ImGui::DockBuilderSetNodeSize(dockspace_id, viewport->Size);
+            // Create settings
+            if (ImGui::DockBuilderGetNode(dockspace_id) == nullptr)
+            {
+                ImGui::DockBuilderAddNode(dockspace_id, ImGuiDockNodeFlags_DockSpace);
+                ImGui::DockBuilderSetNodeSize(dockspace_id, viewport->Size);
 
-            ImGuiID dock_id_left = 0;
-            ImGuiID dock_id_main = dockspace_id;
+                ImGuiID dock_id_left = 0;
+                ImGuiID dock_id_main = dockspace_id;
 
-            ImGui::DockBuilderSplitNode(dock_id_main, ImGuiDir_Left, 0.20f, &dock_id_left, &dock_id_main);
+                ImGui::DockBuilderSplitNode(dock_id_main, ImGuiDir_Left, 0.20f, &dock_id_left, &dock_id_main);
 
-            ImGuiID dock_id_left_top = 0;
-            ImGuiID dock_id_left_bottom = 0;
+                ImGuiID dock_id_left_top = 0;
+                ImGuiID dock_id_left_bottom = 0;
 
-            ImGui::DockBuilderSplitNode(dock_id_left, ImGuiDir_Up, 0.50f, &dock_id_left_top, &dock_id_left_bottom);
-            ImGui::DockBuilderDockWindow("Game", dock_id_main);
-            ImGui::DockBuilderDockWindow("Properties", dock_id_left_top);
-            ImGui::DockBuilderDockWindow("Scene", dock_id_left_bottom);
-            ImGui::DockBuilderFinish(dockspace_id);
+                ImGui::DockBuilderSplitNode(dock_id_left, ImGuiDir_Up, 0.50f, &dock_id_left_top, &dock_id_left_bottom);
+                ImGui::DockBuilderDockWindow("Game", dock_id_main);
+                ImGui::DockBuilderDockWindow("Properties", dock_id_left_top);
+                ImGui::DockBuilderDockWindow("Scene", dock_id_left_bottom);
+                ImGui::DockBuilderFinish(dockspace_id);
+            }
+
+            // Submit dockspace
+            ImGui::DockSpaceOverViewport(dockspace_id, viewport, ImGuiDockNodeFlags_PassthruCentralNode);
+
+            // Creation the main menu bar
+            if (ImGui::BeginMainMenuBar())
+            {
+                // Creation of the header menu buttons
+                if (ImGui::BeginMenu("File"))
+                {
+                    if (ImGui::MenuItem("Exit")) isRunning = false;
+
+                    ImGui::EndMenu();
+                }
+
+                if (ImGui::BeginMenu("View"))
+                {
+                    ImGui::Checkbox("Show/Hide Demo Window", &showDemoWindow); // Demo window is not a managed window, so we handle it here
+                    windowsManager->DrawMenuCheckboxes();
+                    ImGui::EndMenu();
+                }
+
+                if (ImGui::BeginMenu("Help"))
+                {
+                    if (ImGui::MenuItem("Github Documentation"))
+                    {
+                        SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/tree/main/docs");
+                    }
+                    if (ImGui::MenuItem("Report a Bug"))
+                    {
+                        SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/issues");
+                    }
+                    if (ImGui::MenuItem("Download Latest"))
+                    {
+                        SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/releases");
+                    }
+                    if (ImGui::MenuItem("About"))
+                    {
+                        windowsManager->GetWindowByName("About")->showWindow = !windowsManager->GetWindowByName("About")->showWindow;
+                    }
+
+                    ImGui::EndMenu();
+                }
+
+                ImGui::EndMainMenuBar();
+            }
+            else LOG("Failed to create menu bar");
+
+            if (showDemoWindow) ImGui::ShowDemoWindow();
+
+            // Draw all the windows managed by the WindowsManagerSystem
+            windowsManager->DrawWindows();
+
+            // Draws all the Game Objects & the Scene Window
+            sceneWindow.BeginRender();
+            SceneManager::GetActiveScene()->Render(sceneWindow.GetView(), sceneWindow.GetProjection());
+            sceneWindow.EndRender();
+
+            // Draws in the Game Window
+            gameWindow->Render();
+
+            // Render ImGui
+            ImGui::Render();
+            ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
         }
-
-        // Submit dockspace
-        ImGui::DockSpaceOverViewport(dockspace_id, viewport, ImGuiDockNodeFlags_PassthruCentralNode);
-
-        // Creation the main menu bar
-        if (ImGui::BeginMainMenuBar())
-        {
-            // Creation of the header menu buttons
-            if (ImGui::BeginMenu("File"))
-            {
-                if (ImGui::MenuItem("Exit")) isRunning = false;
-
-                ImGui::EndMenu();
-            }
-
-            if (ImGui::BeginMenu("View"))
-            {
-                ImGui::Checkbox("Show/Hide Demo Window", &showDemoWindow); // Demo window is not a managed window, so we handle it here
-                windowsManager->DrawMenuCheckboxes();
-                ImGui::EndMenu();
-            }
-
-            if (ImGui::BeginMenu("Help"))
-            {
-                if (ImGui::MenuItem("Github Documentation"))
-                {
-                    SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/tree/main/docs");
-                }
-                if (ImGui::MenuItem("Report a Bug"))
-                {
-                    SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/issues");
-                }
-                if (ImGui::MenuItem("Download Latest"))
-                {
-                    SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/releases");
-                }
-                if (ImGui::MenuItem("About"))
-                {
-                    windowsManager->GetWindowByName("About")->showWindow = !windowsManager->GetWindowByName("About")->showWindow;
-                }
-
-                ImGui::EndMenu();
-            }
-
-            ImGui::EndMainMenuBar();
-        }
-        else LOG("Failed to create menu bar");
-
-        if (showDemoWindow) ImGui::ShowDemoWindow();
-
-        // Draw all the windows managed by the WindowsManagerSystem
-        windowsManager->DrawWindows();
-
-        // Draws all the Game Objects & the Scene Window
-        sceneWindow.BeginRender();
-        SceneManager::GetActiveScene()->Render(sceneWindow.GetView(), sceneWindow.GetProjection());
-        sceneWindow.EndRender();
-
-        // Draws in the Game Window
-        gameWindow->Render();
-
-        // Render ImGui
-        ImGui::Render();
-        ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 
         // Swap window
         SDL_GL_SwapWindow(window);
@@ -388,20 +393,31 @@ int main()
         }
     }
 
+    // Clears all the tasks
+    MainThread::ClearTasks();
+
     // Cleans all the Game Objects & deletes the Shader Program
     SceneManager::GetActiveScene()->Destroy();
     glDeleteProgram(Config::shaderProgram);
 
-    // Deinit ImGui
-    ImGui_ImplOpenGL3_Shutdown();
-    ImGui_ImplSDL3_Shutdown();
-    ImPlot::DestroyContext();
-    ImGui::DestroyContext();
+    if (EDITOR_MODE) {
+        // Deinit ImGui
+        ImGui_ImplOpenGL3_Shutdown();
+        LOG("ImGui backend for OpenGL shut down successfully.");
+        ImGui_ImplSDL3_Shutdown();
+        LOG("ImGui backend for SDL3 shut down successfully.");
+        ImPlot::DestroyContext();
+        LOG("ImPlot context created successfully.");
+        ImGui::DestroyContext();
+        LOG("ImGui context created successfully.");
+    }
 
     // DeInit SDL
     SDL_GL_DestroyContext(glContext);
+    LOG("SDL context destroyed successfully.");
     SDL_DestroyWindow(window);
     SDL_Quit();
+    LOG("SDL quit successfully.");
 
     return 0;
 }

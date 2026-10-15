@@ -1,0 +1,127 @@
+#include "Material.h"
+#include "Component/ComponentRegistry.h"
+#include <imgui.h>
+
+REGISTER_COMPONENT(Material);
+
+void Material::DrawInspectorFields()
+{
+	ImGui::Text("Material Name: %s", name.c_str());
+	ImGui::Separator();
+
+	if (textures[0].texture)
+	{
+		ImGui::SeparatorText("Albedo Map");
+		ImGui::Text("Path: %s", textures[0].path.c_str());
+		ImGui::Text("Size: %d/%d", textures[0].texture->width, textures[0].texture->height);
+	}
+
+	if (textures[1].texture)
+	{
+		ImGui::SeparatorText("Normal Map");
+		ImGui::Text("Path: %s", textures[1].path.c_str());
+		ImGui::Text("Size: %d/%d", textures[1].texture->width, textures[1].texture->height);
+	}
+
+	if (textures[2].texture)
+	{
+		ImGui::SeparatorText("Metallic Map");
+		ImGui::Text("Path: %s", textures[2].path.c_str());
+		ImGui::Text("Size: %d/%d", textures[2].texture->width, textures[2].texture->height);
+	}
+
+	if (textures[3].texture)
+	{
+		ImGui::SeparatorText("Roughness Map");
+		ImGui::Text("Path: %s", textures[3].path.c_str());
+		ImGui::Text("Size: %d/%d", textures[3].texture->width, textures[3].texture->height);
+	}
+
+	if (textures[4].texture)
+	{
+		ImGui::SeparatorText("Ambient Map");
+		ImGui::Text("Path: %s", textures[4].path.c_str());
+		ImGui::Text("Size: %d/%d", textures[4].texture->width, textures[4].texture->height);
+	}
+
+	if (textures[5].texture)
+	{
+		ImGui::SeparatorText("Emissive Map");
+		ImGui::Text("Path: %s", textures[5].path.c_str());
+		ImGui::Text("Size: %d/%d", textures[5].texture->width, textures[5].texture->height);
+	}
+}
+
+void Material::Init() {}
+void Material::Start() {}
+void Material::PreUpdate(float dt) {}
+void Material::Update(float dt) {}
+void Material::PostUpdate(float dt) {}
+void Material::Render(const Matrix4x4& view, const Matrix4x4& projection) {}
+void Material::Destroy() {}
+
+void TextureSlot::SetPath(const std::string& newPath)
+{
+	path = newPath;
+
+	if (path.empty())
+	{
+		texture = nullptr;
+		return;
+	}
+
+	TextureSettings settings;
+	settings.Wrap = TextureWrap::Repeat;
+	settings.generateMipmaps = true;
+
+	texture = TextureManager::Get(path, settings);
+}
+
+void MaterialUniforms::CacheUniforms(GLuint program)
+{
+	static const char* sampleNames[TextureTypeLength] = 
+	{
+		"diffuseMap",
+		"normalMap",
+		"metallicMap",
+		"roughnessMap",
+		"ambientMap",
+		"emissiveMap"
+	};
+
+	static const char* hasNames[TextureTypeLength] =
+	{
+		"hasDiffuse",
+		"hasNormal",
+		"hasMetallic",
+		"hasRoughness",
+		"hasAmbient",
+		"hasEmissive"
+	};
+
+	for (int i = 0; i < TextureTypeLength; ++i)
+	{
+		sampler[i] = glGetUniformLocation(program, sampleNames[i]);
+		hasTexture[i] = glGetUniformLocation(program, hasNames[i]);
+	}
+
+	baseColor = glGetUniformLocation(program, "baseColor");
+}
+
+void Material::Bind(const MaterialUniforms& uniforms) const
+{
+	for (int i = 0; i < TextureTypeLength; ++i)
+	{
+		const std::shared_ptr<Texture>& texture = textures[i].texture;
+		if (texture)
+		{
+			texture->Bind(i);
+			glUniform1i(uniforms.sampler[i], i);
+			glUniform1i(uniforms.hasTexture[i], 1);
+		}
+
+		else glUniform1i(uniforms.hasTexture[i], 0);
+	}
+
+	glUniform3f(uniforms.baseColor, baseColor.r, baseColor.g, baseColor.b);
+}

@@ -1,0 +1,83 @@
+#include "Texture.h"
+#include <IL/il.h>
+#include <IL/ilu.h>
+#include <IL/ilut.h>
+#include <PrintLog/Log.h>
+
+bool Texture::Load(const std::string& filePath, const TextureSettings& settings)
+{
+	ILuint ImgId = 0;
+	ilGenImages(1, &ImgId);
+	ilBindImage(ImgId);
+
+	ILboolean image = ilLoadImage(filePath.c_str());
+	if (!image)
+	{
+		LOG_ERROR("Could not load texture");
+		ilDeleteImages(1, &ImgId);
+		return false;
+	}
+
+	// Set to RGBA format for OpenGL
+	if (!ilConvertImage(IL_RGBA, IL_UNSIGNED_BYTE))
+	{
+		LOG_ERROR("Could not convert texture to RGBA");
+		return false;
+	}
+
+	if (settings.flipVertical) iluFlipImage();
+
+	Destroy();
+
+	width = ilGetInteger(IL_IMAGE_WIDTH);
+	height = ilGetInteger(IL_IMAGE_HEIGHT);
+
+	glGenTextures(1, &id);
+	glBindTexture(GL_TEXTURE_2D, id);
+
+	const GLint wrap = (settings.Wrap == TextureWrap::Clamp) ? GL_CLAMP_TO_EDGE : GL_REPEAT;
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap);
+
+	const bool isLinear = (settings.Filter == TextureFilter::Linear);
+	GLint minFilter = isLinear ? GL_LINEAR : GL_NEAREST;
+
+	if (settings.generateMipmaps) minFilter = isLinear ? GL_LINEAR_MIPMAP_LINEAR : GL_NEAREST_MIPMAP_NEAREST;
+
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, minFilter);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, isLinear ? GL_LINEAR : GL_NEAREST);
+
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, ilGetData());
+	glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+
+	if (settings.generateMipmaps) glGenerateMipmap(GL_TEXTURE_2D);
+
+	ilDeleteImages(1, &ImgId);
+	glBindTexture(GL_TEXTURE_2D, 0);
+
+	path = filePath;
+	return true;
+}
+
+void Texture::Destroy()
+{
+	if (id != 0)
+	{
+		glDeleteTextures(1, &id);
+		id = 0;
+	}
+	width = height = 0;
+	path.clear();
+}
+
+void Texture::Bind(unsigned int unit) const
+{
+	glActiveTexture(GL_TEXTURE0 + unit);
+	glBindTexture(GL_TEXTURE_2D, id);
+}
+
+void Texture::Unbind(unsigned int unit)
+{
+	glActiveTexture(GL_TEXTURE0 + unit);
+	glBindTexture(GL_TEXTURE_2D, 0);
+}

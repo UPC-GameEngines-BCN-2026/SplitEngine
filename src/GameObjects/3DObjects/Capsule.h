@@ -4,7 +4,7 @@
 #include <glm/glm.hpp>
 #include <SDL3/SDL.h>
 #include "GameObject/GameObject.h"
-#include "Components/Renderer.h"
+#include "Components/MeshRenderer.h"
 
 class Capsule : public GameObject
 {

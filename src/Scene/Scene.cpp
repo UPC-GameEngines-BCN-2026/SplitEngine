@@ -3,7 +3,9 @@
 #include "Utility/ID.h"
 #include "Components/CameraComponent.h"
 #include "Utility/SelectionManager.h"
-
+#include <Geometry/Mesh.h>
+#include <PrintLog/Log.h>
+#include <Utility/MainThread.h>
 
 // Constructor
 Scene::Scene() : id(ID::GetID()), name("New Scene") {}
@@ -25,10 +27,17 @@ void Scene::Init()
 void Scene::Start()
 {
 	for (auto& o : gameObjects) if (o.second->IsActive()) o.second->Start();
+	gameObjectsToInitialize.clear();
 }
 
 void Scene::PreUpdate(float dt)
 {
+	MainThread::Process();
+	if (!gameObjectsToInitialize.empty())
+	{
+		for (auto& o : gameObjectsToInitialize) if (o->IsActive()) o->Init();
+		gameObjectsToInitialize.clear();
+	}
 	for (auto& o : gameObjects) if (o.second->IsActive()) o.second->PreUpdate(dt);
 }
 
@@ -73,6 +82,8 @@ void Scene::AddGameObject(std::shared_ptr<GameObject> gameObject)
 	gameObjects.emplace(gameObject->GetId(), gameObject);
 	Selected s = { gameObject->GetId(), gameObject->name.data(), false };
 	SelectionManager::Get().objectIDs.push_back(s);
+
+	gameObjectsToInitialize.push_back(gameObject);
 }
 
 void Scene::DeleteGameObject(std::shared_ptr<GameObject> gameObject)
@@ -136,4 +147,16 @@ std::shared_ptr<GameObject> Scene::Find(const std::string& name) const
 const std::unordered_map<uint64_t, std::shared_ptr<GameObject>>& Scene::GetGameObjects() const
 {
 	return gameObjects;
+}
+
+void Scene::DeleteSelectedObject(uint64_t id)
+{
+	auto& gameObject = FindGameObjectById(id);
+	if (!gameObject || gameObject->IsPendingDestroy() || gameObject->IsDestroyed()) return;
+
+	SelectionManager::Get().DeleteGameObject(gameObject->GetId());
+
+	gameObjects.erase(id);
+
+	GameObject::Delete(gameObject);
 }

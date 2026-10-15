@@ -24,7 +24,7 @@ void Console::printWarning(std::string text) {
 }
 
 void Console::printError(std::string text) {
-    addLog(LogEntry(text, LogLevel::ERROR));
+    addLog(LogEntry(text, LogLevel::ERRORS));
 }
 
 void Console::clearConsole() {
@@ -92,7 +92,7 @@ void Console::ShowWindow() {
         bool hasColor = true;
         switch (log->level) {
         case LogLevel::WARNING: color = warningColor; break;
-        case LogLevel::ERROR:   color = errorColor; break;
+        case LogLevel::ERRORS:  color = errorColor; break;
         default: hasColor = false; break; // INFO stays default (white) text
         }
         if (hasColor) ImGui::PushStyleColor(ImGuiCol_Text, color);
@@ -143,7 +143,7 @@ const std::vector<const LogEntry*>& Console::getFilteredLogs() {
             ++warningLogCount;
             if (showWarnings && matchesFilter) filteredLogsCache.push_back(&log);
             break;
-        case LogLevel::ERROR:
+        case LogLevel::ERRORS:
             ++errorLogCount;
             if (showErrors && matchesFilter) filteredLogsCache.push_back(&log);
             break;
