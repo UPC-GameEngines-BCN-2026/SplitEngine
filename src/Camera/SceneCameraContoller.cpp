@@ -13,12 +13,15 @@ SceneCameraController::SceneCameraController()
 
 void SceneCameraController::Update(const CameraInput& input, float deltaTime)
 {
-	if (input.rotate)				Rotate(input.mouseDelta);
-	if (input.freeMove)				MoveWASD();
-	else if (input.wheel != 0.0f)	Zoom(input.wheel);
+	if (input.rotate)
+	{
+		LookAround(input.mouseDelta);
+		MoveWASD(deltaTime);
+	}
+	else if (input.orbit) Orbit(input.mouseDelta);
+	else if (input.pan)   Pan(input.mouseDelta);
 
-	if (input.orbit)				Orbit(input.mouseDelta);
-	else if (input.pan)				Pan(input.mouseDelta);
+	if (!input.rotate && input.wheel != 0.0f) Zoom(input.wheel);
 
 	if (input.focus)
 	{
@@ -51,11 +54,9 @@ void SceneCameraController::FocusOnTarget(const std::vector<std::shared_ptr<Game
 		for (auto& s : selection)
 		{
 			targetPosition += s->transform->position;
-			targetPosition /= selection.size();
-
 			averageScale += s->transform->scale;
-			//averageScale /= selection.size();
 		}
+		targetPosition /= selection.size();
 
 		nearPos *= averageScale.LengthSquared() * 0.1f;
 		farPos *= averageScale.LengthSquared() * 0.1f;
@@ -72,16 +73,27 @@ void SceneCameraController::FocusOnTarget(const std::vector<std::shared_ptr<Game
 	UpdateOrbitPosition();
 }
 
-void SceneCameraController::MoveWASD()
+void SceneCameraController::LookAround(Vector2 deltaMouse)
 {
-	float multiplier = Input::GetKey(SDL_SCANCODE_LSHIFT) ? 0.3f : 0.6f;
+	ApplyRotation(deltaMouse);
+	UpdateTargetFromPosition();
+}
 
-	if (Input::GetKey(SDL_SCANCODE_W)) target += GetForward() * multiplier;
-	if (Input::GetKey(SDL_SCANCODE_A)) target += GetRight() * multiplier;
-	if (Input::GetKey(SDL_SCANCODE_S)) target -= GetForward() * multiplier;
-	if (Input::GetKey(SDL_SCANCODE_D)) target -= GetRight() * multiplier;
+void SceneCameraController::MoveWASD(float dt)
+{
+	Vector3 dir = Vector3::zero;
 
-	UpdateOrbitPosition();
+	if (Input::GetKey(SDL_SCANCODE_W)) dir += GetForward();
+	if (Input::GetKey(SDL_SCANCODE_S)) dir -= GetForward();
+	if (Input::GetKey(SDL_SCANCODE_D)) dir += GetRight();
+	if (Input::GetKey(SDL_SCANCODE_A)) dir -= GetRight();
+
+	if (dir.LengthSquared() < 0.0001f) return;
+
+	float speed = moveSpeed * Input::GetKey(SDL_SCANCODE_LSHIFT) ? moveMultiplier : 1.0f;
+
+	position += dir.normalized() * speed * dt;
+	UpdateTargetFromPosition();
 }
 
 void SceneCameraController::Rotate(Vector2 delta)
@@ -97,13 +109,7 @@ Matrix4x4 SceneCameraController::GetViewMatrix() const
 
 void SceneCameraController::Orbit(Vector2 delta)
 {
-	const float yawAmount = -delta.x * mouseSensitivity;
-	const float pitchAmount = delta.y * mouseSensitivity;
-
-	orientation = Quaternion::AngleAxis(yawAmount, Vector3::up) * orientation; // Yaw
-	orientation = orientation * Quaternion::AngleAxis(pitchAmount, Vector3::right); // Pitch
-	orientation = orientation.normalized();
-
+	ApplyRotation(delta);
 	UpdateOrbitPosition();
 }
 
@@ -130,4 +136,19 @@ void SceneCameraController::Zoom(float deltaZoom)
 void SceneCameraController::UpdateOrbitPosition()
 {
 	position = target - GetForward() * distance;
+}
+
+void SceneCameraController::ApplyRotation(Vector2 delta)
+{
+	const float yawAmount = -delta.x * mouseSensitivity;
+	const float pitchAmount = delta.y * mouseSensitivity;
+
+	orientation = Quaternion::AngleAxis(yawAmount, Vector3::up) * orientation; // Yaw
+	orientation = orientation * Quaternion::AngleAxis(pitchAmount, Vector3::right); // Pitch
+	orientation = orientation.normalized();
+}
+
+void SceneCameraController::UpdateTargetFromPosition()
+{
+	target = position + GetForward() * distance;
 }
