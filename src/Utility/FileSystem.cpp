@@ -40,7 +40,7 @@ std::vector<Asset> FileSystem::GetAssetsByExtension(const fs::path& ext, std::er
 
         Asset asset;
         asset.path = dirEntry.path();
-        asset.relative = asset.path.relative_path();
+        asset.relative = asset.path.relative_path(); // relative path from /Assets
         asset.name = ToUtf8(asset.path.filename());
         if (e2) asset.readError = true;
 
