@@ -137,6 +137,7 @@ std::shared_ptr<T> GameObject::AddComponent(Args&&... args)
 	comp->typeId = GetTypeId<T>();
 	comp->gameObject = shared_from_this();
 	components.emplace(comp->GetId(), comp);
+
 	return comp;
 }
 
@@ -149,6 +150,7 @@ std::shared_ptr<T> GameObject::AddComponent(std::shared_ptr<T> component)
 	component->typeId = GetTypeId<T>();
 	component->gameObject = shared_from_this();
 	components.emplace(component->GetId(), component);
+
 	return component;
 }
 

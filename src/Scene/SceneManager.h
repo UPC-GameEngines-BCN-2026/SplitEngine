@@ -24,6 +24,8 @@ public:
 	SceneManager& operator=(const SceneManager&) = delete;
 	~SceneManager();
 
+	SceneManager() = default;
+
 	// Game loop
 	void Init() override;
 	void Start() override;
@@ -51,7 +53,7 @@ public:
 	static std::shared_ptr<Scene> GetActiveScene() 				{ return Get().GetCurrentScene(); }
 
 private:
-	SceneManager() = default;
+	
 
 	void AddSceneByScene(std::shared_ptr<Scene> scene);
 	void DeleteSceneByScene(std::shared_ptr<Scene> scene);

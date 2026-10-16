@@ -32,7 +32,7 @@ bool  Input::mouseInitialized = false;
 const char* Input::jsonPath = "Data/editor_settings.json";
 bool Input::editorMode = false;
 
-Input::Input() {}
+Input::Input() : Module() {}
 Input::~Input() {}
 
 void Input::Init() {}
@@ -66,10 +66,6 @@ void Input::Start()
 }
 
 void Input::PreUpdate(float dt)
-{
-}
-
-void Input::Update(float dt)
 {
     mouseWheel = 0.0f;
     mouseMotionX = mouseMotionY = 0.0f;
@@ -159,6 +155,7 @@ void Input::Update(float dt)
     }
 }
 
+void Input::Update(float dt) {}
 void Input::PostUpdate(float dt) {}
 void Input::Render(const Matrix4x4& view, const Matrix4x4& projection) {}
 void Input::Enable() {}

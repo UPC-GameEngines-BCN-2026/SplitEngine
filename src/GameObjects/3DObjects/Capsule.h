@@ -21,5 +21,4 @@ private:
 	std::vector<GLfloat> verticesList;
 	std::vector<GLint> indicesList;
 	unsigned int NUM_INDICES = 0;
-	
 };

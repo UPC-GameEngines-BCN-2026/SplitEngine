@@ -30,17 +30,8 @@ enum KeyState
 class Input : public Module
 {
 public:
-    static Input& Get()
-    {
-        static Input instance;
-        return instance;
-    }
-
-    Input(const Input&) = delete;
-    Input& operator=(const Input&) = delete;
-
     Input();
-    ~Input();
+    virtual ~Input();
 
     void Init() override;
     void Start() override;
