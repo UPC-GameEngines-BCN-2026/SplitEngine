@@ -246,14 +246,14 @@ int main()
     //Initialize time and counter for framerate operations
     PerfTimer initialTime = PerfTimer();
     int lastSecFrameCount = 0;
-    Input::Start();
+    Input::Get().Start();
 
     while (isRunning)
     {
         PerfTimer frameTime = PerfTimer();
 
         // INPUT
-        Input::Update();
+        Input::Get().Update(Config::dt);
         if (Input::GetWindowEvent(WE_QUIT)) isRunning = false;
         
         // Update all entites

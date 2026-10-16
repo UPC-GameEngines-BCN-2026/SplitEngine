@@ -35,6 +35,8 @@ bool Input::editorMode = false;
 Input::Input() {}
 Input::~Input() {}
 
+void Input::Init() {}
+
 void Input::Start()
 {
     LOG("Init SDL input event system");
@@ -63,7 +65,11 @@ void Input::Start()
     RefreshSettings();
 }
 
-void Input::Update()
+void Input::PreUpdate(float dt)
+{
+}
+
+void Input::Update(float dt)
 {
     mouseWheel = 0.0f;
     mouseMotionX = mouseMotionY = 0.0f;
@@ -152,6 +158,13 @@ void Input::Update()
         else            keyboard[i] = (keyboard[i] == KEY_DOWN || keyboard[i] == KEY_REPEAT) ? KEY_UP : KEY_IDLE;
     }
 }
+
+void Input::PostUpdate(float dt) {}
+void Input::Render(const Matrix4x4& view, const Matrix4x4& projection) {}
+void Input::Enable() {}
+
+void Input::Disable() {}
+void Input::Destroy() {}
 
 void Input::RefreshSettings()
 {

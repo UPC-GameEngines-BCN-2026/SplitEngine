@@ -1,5 +1,6 @@
 #pragma once
 #include "Vector3.h"
+#include "Vector4.h"
 #include "Quaternion.h"
 
 class Matrix4x4
@@ -27,6 +28,7 @@ public:
 
     Vector3 MultiplyPoint(const Vector3& p) const;
     Vector3 MultiplyVector(const Vector3& v) const;
+    Vector4 MultiplyVector4(const Vector4& v) const;
 
     Vector3 GetPosition() const { return Vector3(m[3][0], m[3][1], m[3][2]); }
     Vector3 GetColumn3(int c) const { return Vector3(m[c][0], m[c][1], m[c][2]); }

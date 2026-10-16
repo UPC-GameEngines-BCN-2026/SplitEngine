@@ -6,8 +6,12 @@
 #include <unordered_map>
 
 #include "Scene.h"
+#include "Utility/SelectionManager.h"
+#include "Interfaces/Module.h"
 
-class SceneManager : public IGameLoop
+#include "imgui.h"
+
+class SceneManager : public Module
 {
 public:
 	static SceneManager& Get()
@@ -59,6 +63,8 @@ private:
 	void ChangeCurrentScene(std::shared_ptr<Scene> scene);
 	void ChangeCurrentScene(uint64_t sceneID);
 	std::shared_ptr<Scene> GetCurrentScene() const;
+
+	void PickingPhase(); //clicking on the scene
 
 private:
 	std::shared_ptr<Scene> activeScene;

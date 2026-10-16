@@ -10,7 +10,7 @@
 
 class CameraComponent;
 
-class Scene : public IGameLoop
+class Scene : public Module
 {
 public:
 	Scene();

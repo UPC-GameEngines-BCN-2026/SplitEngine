@@ -56,6 +56,7 @@ void Hierarchy::DrawWindow()
 
     if (ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::IsKeyDown(ImGuiKey::ImGuiKey_LeftCtrl)) SelectionManager::Get().ClearSelection();
     if (ImGui::IsWindowHovered() && Input::GetMouseButtonDown(SDL_BUTTON_RIGHT)) ImGui::OpenPopup("my_toggle_popup");
+
     if (ImGui::BeginPopup("my_toggle_popup"))
     {
         bool isSelecting = !SelectionManager::Get().GetSelection().empty();
@@ -200,6 +201,7 @@ void Hierarchy::SelectObjects()
         Selected selected = SelectionManager::Get().objectIDs[n];
         std::string s = selected.name + "##" + std::to_string(selected.id); //we pass the id after "##" to dinstinguish objects with the same name through its id
         if (ImGui::Selectable(s.data(), selected.selected)) {
+            if (SelectionManager::Get().GetLockInspector()) continue;
             SelectionManager::Get().objectIDs[n].selected = true;
             SelectionManager::Get().Select(scene->FindGameObjectById(selected.id));
         }

@@ -51,32 +51,32 @@ void SceneWindow::DrawWindow()
             shouldRefresh = true;
         }
 
+        // Update camera matrices
+        viewMatrix = sceneCamera.GetViewMatrix();
+        projectionMatrix = sceneCamera.GetProjectionMatrix();
+
         // Update camera only when interacting with Scene
         if (ImGui::IsWindowHovered())
         {
-            if (Input::GetMouseButton(SDL_BUTTON_RIGHT) && !isRotating) isRotating = true;
-			if (Input::GetKey(SDL_SCANCODE_LSHIFT) && isRotating && !isfreeMoving) isfreeMoving = true;
-			if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetMouseButton(SDL_BUTTON_LEFT) && !isOrbiting && !isfreeMoving) isOrbiting = true;
+            if (Input::GetMouseButton(SDL_BUTTON_RIGHT) && !isRotating && !isOrbiting) isRotating = true;
+            if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetMouseButton(SDL_BUTTON_LEFT) && !isOrbiting && !isRotating) isOrbiting = true;
         }
-		if (isRotating && !Input::GetMouseButton(SDL_BUTTON_RIGHT)) isRotating = false;
-        if (isfreeMoving && (!Input::GetKey(SDL_SCANCODE_LSHIFT) || !isRotating)) isfreeMoving = false;
-		if (isOrbiting && (!Input::GetKey(SDL_SCANCODE_LALT) || !Input::GetMouseButton(SDL_BUTTON_LEFT) || isfreeMoving)) isOrbiting = false;
+        if (isRotating && !Input::GetMouseButton(SDL_BUTTON_RIGHT)) isRotating = false;
+        if (isOrbiting && (!Input::GetKey(SDL_SCANCODE_LALT) || !Input::GetMouseButton(SDL_BUTTON_LEFT))) isOrbiting = false;
         isFocus = Input::GetKeyDown(SDL_SCANCODE_F);
 
         CameraInput input;
         input.mouseDelta = Input::GetMouseDelta();
-		input.freeMove = isfreeMoving;
         input.orbit = isOrbiting;
-		input.rotate = isRotating;
+        input.rotate = isRotating;
         input.focus = isFocus;
         input.wheel = Input::GetMouseWheel();
         input.pan = Input::GetMouseButton(SDL_BUTTON_MIDDLE);
 
         sceneCamera.Update(input, Config::dt / 1000.0f);
 
-        // Update camera matrices
-        viewMatrix = sceneCamera.GetViewMatrix();
-        projectionMatrix = sceneCamera.GetProjectionMatrix();
+            //Select Object
+        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGuizmo::IsUsing()) PickingPhase();   
 
         // Get the current cursor position and the available content region size for the scene window
         ImVec2 cursorScreenPos = ImGui::GetCursorScreenPos();
@@ -147,7 +147,6 @@ void SceneWindow::BeginRender()
     glEnable(GL_STENCIL_TEST);
     glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
-    
 }
 
 void SceneWindow::EndRender() 
@@ -156,6 +155,23 @@ void SceneWindow::EndRender()
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
+void SceneWindow::PickingPhase() //testing raycast
+{
+    float x = (2.0f * ImGui::GetMousePos().x) / sceneWindowSize.x - 1.0f;
+    float y = 1.0f - (2.0f * ImGui::GetMousePos().y) / sceneWindowSize.y;
+    float z = 1.0f;
+    Vector3 rayNds = Vector3(x, y, z);
+
+    Vector4 rayClip = Vector4(rayNds.x, rayNds.y, -1.0, 1.0);
+
+    Vector4 rayEye = projectionMatrix.Inverse().MultiplyVector4(rayClip);
+
+    rayEye = Vector4(rayEye.x, rayEye.y, -1.0, 0.0);
+
+    Vector4 rayWor4 = viewMatrix.Inverse().MultiplyVector4(rayEye);
+    Vector3 rayWor = Vector3(rayWor4.x, rayWor4.y, rayWor4.z);
+    rayWor = rayWor.normalized();   
+}
 
 bool SceneWindow::IsInsideWindow(Vector2 pos)
 {

@@ -4,6 +4,8 @@
 #include <Math/Vector3.h>
 #include <Math/Quaternion.h>
 #include "Math/Matrix4x4.h"
+#include "Utility/SelectionManager.h"
+#include "GameObject/GameObject.h"
 
 struct CameraInput
 {
@@ -13,7 +15,6 @@ struct CameraInput
 	bool pan = false;
 	bool rotate = false;
 	bool focus = false;
-	bool freeMove = false;
 };
 
 class SceneCameraController
@@ -21,11 +22,12 @@ class SceneCameraController
 public:
 	SceneCameraController();
 
-	void Update(const CameraInput& input,float deltaTime);
+	void Update(const CameraInput& input, float deltaTime);
 	void SetViewportSize(float width, float height); // Updates aspect ratio of the camera based on the viewport size
 
-	void FocusOnTarget(const Vector3& point); // Focuses the camera on the target point (For the future, key F will be used)
-	void MoveWASD();
+	void FocusOnTarget(std::vector<std::shared_ptr<GameObject>> selection); // Focuses the camera on the target point (For the future, key F will be used)
+	void LookAround(Vector2 deltaMouse);
+	void MoveWASD(float dt);
 	void Rotate(Vector2 delta = Vector2::zero);
 
 	Camera& GetCamera() { return camera; }
@@ -47,6 +49,8 @@ private:
 	void Zoom(float deltaZoom);
 
 	void UpdateOrbitPosition();	// Updates the camera's position based on the current yaw, pitch, and distance from the target point
+	void ApplyRotation(Vector2 delta);
+	void UpdateTargetFromPosition();
 
 private:
 	Camera camera;
@@ -65,4 +69,10 @@ private:
 
 	float minDistance = 0.5f;	// Minimum distance from the camera to the target point
 	float maxDistance = 100000000.0f;	// Maximum distance from the camera to the target point
+
+	float nearZoomDistance = 7.0f;
+	float farZoomDistance = 13.5f;
+
+	float moveSpeed = 7.0f;
+	float moveMultiplier = 4.0f;
 };
