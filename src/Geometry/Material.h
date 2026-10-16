@@ -46,7 +46,7 @@ struct MaterialUniforms
 class Material : public Component
 {
 public:
-	Material() { typeId = GetTypeId<Material>(); }
+	Material();
 
 	virtual void DrawInspectorFields() override;
 
@@ -66,4 +66,9 @@ public:
 	std::string name;
 	TextureSlot textures[TextureTypeLength];
 	Color baseColor = Color::lightGray;
+
+private:
+	bool drawCheckerTexture = false;
+	std::string albedoPath;
+	std::string checkerPath;
 };

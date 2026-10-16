@@ -55,22 +55,25 @@ void SceneWindow::DrawWindow()
         viewMatrix = sceneCamera.GetViewMatrix();
         projectionMatrix = sceneCamera.GetProjectionMatrix();
 
+        CameraInput input;
+
         // Update camera only when interacting with Scene
         if (ImGui::IsWindowHovered())
         {
             if (Input::GetMouseButton(SDL_BUTTON_RIGHT) && !isRotating && !isOrbiting) isRotating = true;
             if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetMouseButton(SDL_BUTTON_LEFT) && !isOrbiting && !isRotating) isOrbiting = true;
+            input.wheel = Input::GetMouseWheel();
         }
+        else input.wheel = 0.0f;
+
         if (isRotating && !Input::GetMouseButton(SDL_BUTTON_RIGHT)) isRotating = false;
         if (isOrbiting && (!Input::GetKey(SDL_SCANCODE_LALT) || !Input::GetMouseButton(SDL_BUTTON_LEFT))) isOrbiting = false;
         isFocus = Input::GetKeyDown(SDL_SCANCODE_F);
 
-        CameraInput input;
         input.mouseDelta = Input::GetMouseDelta();
         input.orbit = isOrbiting;
         input.rotate = isRotating;
         input.focus = isFocus;
-        input.wheel = Input::GetMouseWheel();
         input.pan = Input::GetMouseButton(SDL_BUTTON_MIDDLE);
 
         sceneCamera.Update(input, Config::dt / 1000.0f);

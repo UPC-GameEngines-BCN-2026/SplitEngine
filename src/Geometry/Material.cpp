@@ -4,6 +4,12 @@
 
 REGISTER_COMPONENT(Material);
 
+Material::Material()
+{
+	typeId = GetTypeId<Material>();
+	checkerPath = "Assets/Meshes/Checker.png";
+}
+
 void Material::DrawInspectorFields()
 {
 	ImGui::Text("Material Name: %s", name.c_str());
@@ -50,9 +56,18 @@ void Material::DrawInspectorFields()
 		ImGui::Text("Path: %s", textures[5].path.c_str());
 		ImGui::Text("Size: %d/%d", textures[5].texture->width, textures[5].texture->height);
 	}
+
+	if (ImGui::Checkbox("Activate Checkers Texture", &drawCheckerTexture))
+	{
+		textures[0].SetPath(drawCheckerTexture ? checkerPath : albedoPath);
+	}
 }
 
-void Material::Init() {}
+void Material::Init() 
+{
+	albedoPath = textures[0].path;
+}
+
 void Material::Start() {}
 void Material::PreUpdate(float dt) {}
 void Material::Update(float dt) {}
