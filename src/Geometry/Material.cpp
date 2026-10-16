@@ -1,5 +1,6 @@
 #include "Material.h"
 #include "Component/ComponentRegistry.h"
+#include "Widgets/UIWidgets.h"
 #include <imgui.h>
 
 REGISTER_COMPONENT(Material);
@@ -21,6 +22,8 @@ void Material::DrawInspectorFields()
 		ImGui::SeparatorText("Normal Map");
 		ImGui::Text("Path: %s", textures[1].path.c_str());
 		ImGui::Text("Size: %d/%d", textures[1].texture->width, textures[1].texture->height);
+		std::string ext = ".set";
+		UIWidgets::AssetsSelector<Texture>(ext, [this](fs::path p) { Slot(TextureType::Normal).SetPath(p.string()); });
 	}
 
 	if (textures[2].texture)

@@ -10,54 +10,78 @@ public:
 	template <class T>
 	static void AssetsSelector(std::string& ext, std::function<void(fs::path&)> action);
 private:
-	static void AssetsSelectorTable(std::vector<Asset> assets, std::function<void(fs::path&)> action);
+	static bool AssetsSelectorTable(std::vector<Asset> assets);
+	static void ApplyFilter(std::vector<Asset> assets);
 
+    static bool showingScene;
     static char filterBuf[128];
-    static std::vector<Asset> assets;
+    static fs::path selected;
+    static std::vector<Asset> assetsFromFiles;
+    static std::vector<Asset> assetsFromScene;
+    static std::vector<int> visible;
 };
 
+
+// TODO: make the popup appear on the mouse/button position
+//       add a close button and close if outsie clicked
+//       improve table visually
+//       allow multiple extensions
 template <class T>
-void UIWidgets::AssetsSelector(std::string& ext, std::function<void(fs::path&)> action)
+inline void UIWidgets::AssetsSelector(std::string& ext, std::function<void(fs::path&)> action)
 {
-	std::error_code ec;
-	auto& assetsFromFiles = FileSystem::GetAssetsByExtension(ext, ec);
-	auto& assetsFromScene = std::vector<Asset>(); // get assets of type T from scene
+    bool open = false;
+
+    if (ImGui::Button("Test")) {
+        ImGui::OpenPopup("##AssetSelector");
+
+        std::error_code ec;
+	    assetsFromFiles = FileSystem::GetAssetsByExtension(ext, ec);
+	    assetsFromScene = std::vector<Asset>(); // get assets of type T from scene
+        ApplyFilter(showingScene ? assetsFromScene : assetsFromFiles);
+    }
 
 	if (ImGui::BeginPopupModal("##AssetSelector", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
 
 		ImGui::BeginTabBar("##AssetsTabs");
 		if (ImGui::BeginTabItem("Assets"))
 		{
-			AssetsSelectorTable(assetsFromFiles, action);
+            open = AssetsSelectorTable(assetsFromFiles);
 			ImGui::EndTabItem();
 		}
 		if (ImGui::BeginTabItem("Scene"))
 		{
-			AssetsSelectorTable(assetsFromScene, action);
+			open = AssetsSelectorTable(assetsFromScene);
 			ImGui::EndTabItem();
 		}
+
+        ImGui::EndTabBar();
 
 		ImGui::EndPopup();
 	}
 
-	//show selector
-	//if selected -> action(path)
+    if (open)
+    {
+        ImGui::CloseCurrentPopup();
+        action(selected);
+    }
 }
 
-void UIWidgets::AssetsSelectorTable(std::vector<Asset> assets, std::function<void(fs::path&)> action)
+inline bool UIWidgets::AssetsSelectorTable(std::vector<Asset> assets)
 {
+    bool open = false;
+
 	const ImGuiTableFlags tableFlags =
 		ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg | ImGuiTableFlags_ContextMenuInBody |
 		ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersV | ImGuiTableFlags_SizingStretchProp;
 
-	if (ImGui::BeginTable("AssetsTable", 2, tableFlags, ImVec2(0.0f, 0.0f))) {
+    //ImGui::SetNextItemWidth(220.0f);
+    if (ImGui::InputTextWithHint("##filter", "Filter by name...", filterBuf, sizeof(filterBuf))) ApplyFilter(assets);
+
+	if (ImGui::BeginTable("AssetsTable", 2, tableFlags, ImVec2(200.0f, 400.0f))) {
 		ImGui::TableSetupScrollFreeze(0, 1);
 		ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_DefaultSort | ImGuiTableColumnFlags_WidthStretch, 3.0f);
 		ImGui::TableSetupColumn("Path", ImGuiTableColumnFlags_WidthStretch, 1.0f);
 		ImGui::TableHeadersRow();
-
-        //ImGui::SetNextItemWidth(220.0f);
-        if (ImGui::InputTextWithHint("##filter", "Filter by name...", filterBuf, sizeof(filterBuf))) visible;
 
         ImGuiListClipper clipper;
         clipper.Begin(visible.size());
@@ -65,56 +89,45 @@ void UIWidgets::AssetsSelectorTable(std::vector<Asset> assets, std::function<voi
         {
             for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row)
             {
-                const FileEntry& e = visible[row];
+                const Asset& a = assets[visible[row]];
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
 
                 ImGui::PushID(row);
-                const std::string label = GetFileLabel(e);
-                //const std::string label = (e.isDir ? ICON_FA_FOLDER " " : ICON_FA_FILE " ") + e.name;
-                const bool isSelected = (e.path == selected);
+                const std::string label = a.name;
+                const bool isSelected = (a.path == selected);
 
                 if (ImGui::Selectable(label.c_str(), isSelected, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowDoubleClick))
                 {
                     if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
                     {
-                        if (e.isDir) pendingDir = e.path;
-                        else
-                        {
-                            selected = e.path;
-                            open = true;
-                        }
+                        selected = a.path;
+                        open = true;
                     }
-                    else if (!e.isDir) selected = e.path;
+                    else selected = a.path;
                 }
-                ImGui::OpenPopupOnItemClick("##TableItemPopup", ImGuiPopupFlags_MouseButtonRight);
-                auto ctxRes = ShowContextMenu(e.path, e.isDir);
-                switch (ctxRes)
-                {
-                case OPEN:
-                    open = true;
-                    break;
-                case DEL:
-                    ImGui::OpenPopup("Confirm delete");
-                    break;
-                case RENAME:
-                    ImGui::OpenPopup("Rename item");
-                    break;
-                case NONE:
-                default:
-                    break;
-                }
-
-                if (!ShowDeletePopup(e.path)) ShowRenamePopup(e.path);
-
+                
                 ImGui::PopID();
 
                 ImGui::TableNextColumn();
-                if (!e.isDir) ImGui::TextUnformatted(FileSystem::FormatSize(e.size).c_str());
-
-                ImGui::TableNextColumn();
-                ImGui::TextUnformatted(FileSystem::FormatTime(e.modified).c_str());
+                ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.8f, 0.8f, 0.8f, 1.f));
+                ImGui::Text(FileSystem::ToUtf8(a.path).c_str());
+                ImGui::PopStyleColor();
             }
         }
+
+        ImGui::EndTable();
 	}
+    return open;
+}
+
+inline void UIWidgets::ApplyFilter(std::vector<Asset> assets)
+{
+    visible.clear();
+    for (int i = 0; i < assets.size(); i++) {
+        Asset& a = assets[i];
+        const std::string lower = FileSystem::ToLower(filterBuf);
+        if (!lower.empty() && FileSystem::ToLower(a.name).find(lower) == std::string::npos) continue;
+        visible.push_back(i);
+    }
 }
