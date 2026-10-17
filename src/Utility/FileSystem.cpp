@@ -11,15 +11,17 @@
 
 const fs::path FileSystem::ASSETS_FOLDER_NAME = "Assets";
 
-std::vector<Asset> FileSystem::GetAssetsByExtension(const fs::path& ext, std::error_code& ec, const fs::path& path)
+std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs::path>& ext, std::error_code& ec, const fs::path& path)
 {
     std::vector<Asset> assets;
 
+	fs::path assetsDir = CurrentPath(ec) / ASSETS_FOLDER_NAME;
+
     fs::path dir;
-    if (path == "") dir = CurrentPath(ec) / ASSETS_FOLDER_NAME;
+    if (path == "") dir = assetsDir;
     else dir = path;
 
-    if (ec) return assets;
+    if (ec || !fs::is_directory(dir, ec)) return assets;
 
     fs::directory_iterator dirIt(dir, fs::directory_options::skip_permission_denied, ec);
     if (ec) return assets;
@@ -36,11 +38,11 @@ std::vector<Asset> FileSystem::GetAssetsByExtension(const fs::path& ext, std::er
 
         e2.clear();
 
-        if (dirEntry.path().extension() != ext) continue;
+        if (!ext.count(dirEntry.path().extension())) continue;
 
         Asset asset;
         asset.path = dirEntry.path();
-        asset.relative = asset.path.relative_path(); // relative path from /Assets
+        asset.relative = asset.path.parent_path().lexically_relative(assetsDir);
         asset.name = ToUtf8(asset.path.filename());
         if (e2) asset.readError = true;
 

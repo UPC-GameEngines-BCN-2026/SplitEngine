@@ -6,6 +6,7 @@
 #include <string>
 #include <system_error>
 #include <vector>
+#include <unordered_set>
 
 namespace fs = std::filesystem;
 
@@ -43,7 +44,7 @@ class FileSystem
 {
 public:
 
-    static std::vector<Asset> GetAssetsByExtension(const fs::path& ext, std::error_code& ec, const fs::path& path = "");
+    static std::vector<Asset> GetAssetsByExtension(const std::unordered_set<fs::path>& ext, std::error_code& ec, const fs::path& path = "");
 
     static fs::path Resolve(const fs::path& path, std::error_code& ec);
 
