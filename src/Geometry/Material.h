@@ -47,7 +47,7 @@ struct MaterialUniforms
 class Material : public Component
 {
 public:
-	Material() { typeId = GetTypeId<Material>(); }
+	Material();
 
 	virtual void DrawInspectorFields() override;
 	void AddSelector(const char* name, TextureType slot);
@@ -69,5 +69,9 @@ public:
 	TextureSlot textures[TextureTypeLength];
 	Color baseColor = Color::lightGray;
 
+private:
 	const std::unordered_set<fs::path> textureExtensions = { ".png", ".jpg", ".jpeg", ".dds", ".tga", ".bmp"};
+	bool drawCheckerTexture = false;
+	std::string albedoPath;
+	std::string checkerPath;
 };
