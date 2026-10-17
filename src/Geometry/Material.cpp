@@ -76,7 +76,19 @@ void Material::DrawInspectorFields()
 void Material::AddSelector(const char* name, TextureType slot) {
 	ImGui::Separator();
 	ImGui::Spacing();
-	AssetSelector::Show(name, textureExtensions, [this, slot](fs::path p) { Slot(slot).SetPath(p.string()); }, [this, slot](fs::path p) { Slot(slot).SetPath(""); }, fs::path(Slot(slot).path));
+
+	AssetSelector::AssetAction onSelect = [this, slot](fs::path p) {
+		Slot(slot).SetPath(p.string());
+		if (slot == TextureType::Diffuse) albedoPath = p.string();
+	};
+
+	AssetSelector::AssetAction onDeselect = [this, slot](fs::path p) {
+		Slot(slot).SetPath("");
+		if (slot == TextureType::Diffuse) albedoPath = "";
+	};
+
+	AssetSelector::Show(name, textureExtensions, onSelect, onDeselect, fs::path(Slot(slot).path));
+
 	ImGui::Spacing();
 }
 
