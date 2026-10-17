@@ -12,9 +12,18 @@ Material::Material()
 
 void Material::DrawInspectorFields()
 {
-	ImGui::Text("Material Name: %s", name.c_str());
-	ImGui::Separator();
+	ImGui::SeparatorText(("Material Name: " + name).c_str());
+	ImGui::Spacing();
+	ImGui::Spacing();
 
+	AddSelector("Albedo Map", TextureType::Diffuse);
+	AddSelector("Normal Map", TextureType::Normal);
+	AddSelector("Metallic Map", TextureType::Metallic);
+	AddSelector("Roughness Map", TextureType::Roughness);
+	AddSelector("Ambient Map", TextureType::Ambient);
+	AddSelector("Emissive Map", TextureType::Emissive);
+
+	/*
 	if (textures[0].texture)
 	{
 		ImGui::SeparatorText("Albedo Map");
@@ -56,11 +65,31 @@ void Material::DrawInspectorFields()
 		ImGui::Text("Path: %s", textures[5].path.c_str());
 		ImGui::Text("Size: %d/%d", textures[5].texture->width, textures[5].texture->height);
 	}
+	*/
 
 	if (ImGui::Checkbox("Activate Checkers Texture", &drawCheckerTexture))
 	{
 		textures[0].SetPath(drawCheckerTexture ? checkerPath : albedoPath);
 	}
+}
+
+void Material::AddSelector(const char* name, TextureType slot) {
+	ImGui::Separator();
+	ImGui::Spacing();
+
+	AssetSelector::AssetAction onSelect = [this, slot](fs::path p) {
+		Slot(slot).SetPath(p.string());
+		if (slot == TextureType::Diffuse) albedoPath = p.string();
+	};
+
+	AssetSelector::AssetAction onDeselect = [this, slot](fs::path p) {
+		Slot(slot).SetPath("");
+		if (slot == TextureType::Diffuse) albedoPath = "";
+	};
+
+	AssetSelector::Show(name, textureExtensions, onSelect, onDeselect, fs::path(Slot(slot).path));
+
+	ImGui::Spacing();
 }
 
 void Material::Init() 

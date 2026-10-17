@@ -6,6 +6,7 @@
 #include <Components/SubComponents/TextureManager.h>
 #include "Component/ComponentRegistry.h"
 #include <Utility/Color.h>
+#include "Widgets/AssetSelector.h"
 
 enum class TextureType
 {
@@ -49,6 +50,7 @@ public:
 	Material();
 
 	virtual void DrawInspectorFields() override;
+	void AddSelector(const char* name, TextureType slot);
 
 	virtual void Init() override;
 	virtual void Start() override;
@@ -68,6 +70,7 @@ public:
 	Color baseColor = Color::lightGray;
 
 private:
+	const std::unordered_set<fs::path> textureExtensions = { ".png", ".jpg", ".jpeg", ".dds", ".tga", ".bmp"};
 	bool drawCheckerTexture = false;
 	std::string albedoPath;
 	std::string checkerPath;
