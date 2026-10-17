@@ -45,6 +45,9 @@
 #include <Components/MeshRenderer.h>
 #include <Utility/MainThread.h>
 
+#include <Utility/Time.h>
+#include <Utility/Timer.h>
+
 // Constructor
 Engine::Engine() {
 
@@ -52,12 +55,6 @@ Engine::Engine() {
 
     // Measure the amount of ms that takes to execute the Engine constructor and LOG the result
     Timer timer = Timer();
-
-    startupTime = Timer();
-    initialTime = PerfTimer();
-    frameTime = PerfTimer();
-    lastSecFrameTime = PerfTimer();
-    frames = 0;
 
     const char* rendConfigPath = "Data/render_settings.json";
     const char* editConfigPath = "Data/editor_settings.json";
@@ -80,15 +77,18 @@ Engine::Engine() {
     SCREEN_HEIGHT = renderSettings.screenHeight;
     EDITOR_MODE = editorSettings.editorMode;
 
-    // Modules¡
+    // Modules
     input = std::make_shared<Input>();
     sceneManager = std::make_shared<SceneManager>();
+    windowsManagerSystem = std::make_shared<WindowsManagerSystem>();
 
     // Ordered for awake / Start / Update
     // Reverse order of CleanUp
     AddModule(std::static_pointer_cast<Module>(input));
+    AddModule(std::static_pointer_cast<Module>(sceneManager));
+    AddModule(std::static_pointer_cast<Module>(windowsManagerSystem));
 
-    // L2: TODO 3: Log the result of the timer
+    // Log the result of the timer
     LOG("====== Time to Load Engine Constructor : ", timer.ReadMSec(), "ms ======");
 }
 
@@ -130,15 +130,13 @@ bool Engine::Create()
     if (EDITOR_MODE) title.append(" - EDITOR MODE");
     window = SDL_CreateWindow(title.c_str(), SCREEN_WIDTH, SCREEN_HEIGHT, flags);
 
-    windowsManager = WindowsManagerSystem::Get();
-
-    windowsManager->GetWindowByName("Configuration")->SetWindow(window);
-    SetConsole(windowsManager->GetConsole()); // Set Console to WindowsManagerSystem so that we can use LOG
+    windowsManagerSystem->GetWindowByName("Configuration")->SetWindow(window);
+    SetConsole(windowsManagerSystem->GetConsole()); // Set Console to WindowsManagerSystem so that we can use LOG
     LOG("SDL3 library loaded successfully.");
     LOG("SDL3 initalized successfully.");;
 
     // Local Space
-    SceneCameraController& sceneCamera = windowsManager->GetScene().sceneCamera;
+    SceneCameraController& sceneCamera = windowsManagerSystem->GetScene().sceneCamera;
 
     const char* iconPath = "Assets/Sprites/EngineIcon.bmp";
     SDL_Surface* iconSurface = SDL_LoadBMP(iconPath);
@@ -218,15 +216,15 @@ bool Engine::Create()
     //gameObjectManager = std::make_shared<GameObjectManager>();
 
     auto& scene = std::make_shared<Scene>();
-    SceneManager::AddScene(scene);
-    SceneManager::ChangeActiveScene(scene->GetId());
+    sceneManager->AddScene(scene);
+    sceneManager->ChangeActiveScene(scene->GetId());
 
     // Creation of the GameObject Main Camera 
     auto& cameraGO = std::make_shared<GameObject>();
     cameraGO->SetName("MainCamera");
     cameraGO->transform->position = { 0.0f, 2.0f, 10.0f };
     cameraGO->AddComponent<CameraComponent>();
-    SceneManager::GetActiveScene()->AddGameObject(cameraGO);
+    sceneManager->GetActiveScene()->AddGameObject(cameraGO);
 
     // Creation of the fbx (temporal)
     std::shared_ptr<Model> model = ModelImporter::Load("Assets/Meshes/Watch tower.fbx");
@@ -254,23 +252,17 @@ bool Engine::Create()
             renderer->materials[i]->Slot(TextureType::Normal).SetPath("Assets/Meshes/Watch_tower_Normal.png");
             gameObject->AddComponent(renderer->materials[i]);
         }
-        SceneManager::GetActiveScene()->AddGameObject(gameObject);
+        sceneManager->GetActiveScene()->AddGameObject(gameObject);
     }
 
     // All the creation of the GameObjects must be before this two functions
-    SceneManager::GetActiveScene()->Init();
-    SceneManager::GetActiveScene()->Start();
+    sceneManager->GetActiveScene()->Init();
+    sceneManager->GetActiveScene()->Start();
 
-    gameWindow = static_cast<GameWindow*>(windowsManager->GetWindowByName("Game"));
-
-    bool shouldRefreshSceneWindow = false;
-    bool isRunning = true;
-
-    //Initialize time and counter for framerate operations
-    PerfTimer initialTime = PerfTimer();
-    int lastSecFrameCount = 0;
+    gameWindow = static_cast<GameWindow*>(windowsManagerSystem->GetWindowByName("Game"));
 
     LOG("====== Time to Load Engine Create: ", timer.ReadMSec(), "ms ======");
+    Time::Init();
 
     return true;
 }
@@ -336,28 +328,25 @@ bool Engine::Update()
 
 bool Engine::PrepareUpdate()
 {
-    frameTime.Start();
-
+    Time::BeginFrame();
     return true;
 }
 
 // Call modules before each loop iteration
 bool Engine::PreUpdate()
 {
-    PerfTimer frameTime = PerfTimer();
-
     //Iterates the module list and calls PreUpdate on each module
     for (const auto& module : moduleList) {
-        module->PreUpdate(dt);
+        module->PreUpdate(Time::deltaTime);
     }
 
     // INPUT
     if (input->GetWindowEvent(WE_QUIT)) return false;
 
     // Update all entites
-    /*SceneManager::GetActiveScene()->PreUpdate(Config::dt / 1000.0f);
-    SceneManager::GetActiveScene()->Update(Config::dt / 1000.0f);
-    SceneManager::GetActiveScene()->PostUpdate(Config::dt / 1000.0f);*/
+    /*sceneManager->GetActiveScene()->PreUpdate(Config::dt / 1000.0f);
+    sceneManager->GetActiveScene()->Update(Config::dt / 1000.0f);
+    sceneManager->GetActiveScene()->PostUpdate(Config::dt / 1000.0f);*/
 
     // Default Framebuffer
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -410,7 +399,7 @@ bool Engine::PreUpdate()
             if (ImGui::BeginMenu("View"))
             {
                 ImGui::Checkbox("Show/Hide Demo Window", &showDemoWindow); // Demo window is not a managed window, so we handle it here
-                windowsManager->DrawMenuCheckboxes();
+                windowsManagerSystem->DrawMenuCheckboxes();
                 ImGui::EndMenu();
             }
 
@@ -430,7 +419,7 @@ bool Engine::PreUpdate()
                 }
                 if (ImGui::MenuItem("About"))
                 {
-                    windowsManager->GetWindowByName("About")->showWindow = !windowsManager->GetWindowByName("About")->showWindow;
+                    windowsManagerSystem->GetWindowByName("About")->showWindow = !windowsManagerSystem->GetWindowByName("About")->showWindow;
                 }
 
                 ImGui::EndMenu();
@@ -449,7 +438,7 @@ void Engine::DoUpdate()
 {
     //Iterates the module list and calls Update on each module
     for (const auto& module : moduleList) {
-        module->Update(dt);
+        module->Update(Time::deltaTime);
     }
 }
 
@@ -457,18 +446,15 @@ void Engine::DoUpdate()
 void Engine::PostUpdate()
 {
     for (const auto& module : moduleList) {
-        module->PostUpdate(dt);
+        module->PostUpdate(Time::deltaTime);
     }
 
     if (showDemoWindow) ImGui::ShowDemoWindow();
 
-    // Draw all the windows managed by the WindowsManagerSystem
-    windowsManager->DrawWindows();
-
     // Draws all the Game Objects & the Scene Window
-    windowsManager->GetScene().BeginRender();
-    SceneManager::GetActiveScene()->Render(windowsManager->GetScene().GetView(), windowsManager->GetScene().GetProjection());
-    windowsManager->GetScene().EndRender();
+    windowsManagerSystem->GetScene().BeginRender();
+    sceneManager->GetActiveScene()->Render(windowsManagerSystem->GetScene().GetView(), windowsManagerSystem->GetScene().GetProjection());
+    windowsManagerSystem->GetScene().EndRender();
 
     // Draws in the Game Window
     gameWindow->Render();
@@ -479,74 +465,11 @@ void Engine::PostUpdate()
 
     // Swap window
     SDL_GL_SwapWindow(window);
-
-    // FRAME CONTROL
-    // Cap the framerate
-    double currentDt = frameTime.ReadMs(); // Get Delta Time
-    float maxFrameDuration = 1000.0f / Config::targetFrameRate;
-
-    lastSecFrameCount++;
-
-    if (Config::targetFrameRate > 0 && currentDt < maxFrameDuration) {
-        Uint32 delay = (Uint32)(maxFrameDuration - currentDt);
-        SDL_Delay(delay);
-    }
-
-    Config::dt = frameTime.ReadMs(); // Delta Time of current frame
-    if (Config::ms_log.size() == 30) {
-        Config::ms_log.erase(Config::ms_log.begin());
-    }
-    Config::ms_log.push_back(Config::dt);
-
-    // Updates current FPS every second
-    if ((initialTime.ReadMs()) > 1000) {
-        initialTime.Start();
-        if (Config::fps_log.size() == 30) {
-            Config::fps_log.erase(Config::fps_log.begin());
-        }
-        Config::fps_log.push_back(lastSecFrameCount);
-        Config::currentFPS = lastSecFrameCount;
-        lastSecFrameCount = 0;
-    }
 }
 
 void Engine::FinishUpdate()
 {
-    // L03: TODO 1: Cap the framerate of the gameloop
-    double currentDt = frameTime.ReadMs();
-    float maxFrameDuration = 1000.0f / targetFrameRate;
-    if (targetFrameRate > 0 && currentDt < maxFrameDuration) {
-        Uint32 delay = (Uint32)(maxFrameDuration - currentDt);
-
-        // L03: TODO 2: Measure accurately the amount of time SDL_Delay() actually waits compared to what was expected
-        PerfTimer delayTimer = PerfTimer();
-        SDL_Delay(delay);
-        //Measure accurately the amount of time SDL_Delay() actually waits compared to what was expected
-        //LOG("We waited for %I32u ms and got back in %f ms",delay,delayTimer.ReadMs()); // Uncomment this line to see the results
-    }
-
-    // L2: TODO 4: Calculate:
-
-    // Amount of frames since startup
-    frameCount++;
-
-    // Amount of time since game start (use a low resolution timer)
-    secondsSinceStartup = startupTime.ReadSec();
-
-    // Amount of ms took the last update (dt)
-    dt = (float)frameTime.ReadMs();
-    dt = std::min(dt, 40.0f); // Set the minimum to 40ms for bugs when loading or moving the window
-
-    // Amount of frames during the last second
-    lastSecFrameCount++;
-
-    // Average FPS for the whole game life
-    if (lastSecFrameTime.ReadMs() > 1000) {
-        lastSecFrameTime.Start();
-        averageFps = (averageFps + lastSecFrameCount) / 2;
-        framesPerSecond = lastSecFrameCount;
-        lastSecFrameCount = 0;
-    }
+    Time::EndFrame();
 }
 
 // Called before quitting
@@ -567,7 +490,7 @@ bool Engine::CleanUp() {
     MainThread::ClearTasks();
 
     // Cleans all the Game Objects & deletes the Shader Program
-    SceneManager::GetActiveScene()->Destroy();
+    sceneManager->GetActiveScene()->Destroy();
     glDeleteProgram(Config::shaderProgram);
 
     if (EDITOR_MODE) {

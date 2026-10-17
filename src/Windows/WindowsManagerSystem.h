@@ -7,8 +7,9 @@
 #include "WindowsManager.h"
 #include "Console.h"
 #include "SceneWindow.h"
+#include <Interfaces/Module.h>
 
-class WindowsManagerSystem
+class WindowsManagerSystem : public Module
 {
 public:
     static WindowsManagerSystem* instance;
@@ -21,7 +22,7 @@ public:
     ~WindowsManagerSystem();
 
     // To Draw all the windows
-    void DrawWindows();
+    void PostUpdate(float dt) override;
 
 	// Draw the menu checkboxes for all the windows
     void DrawMenuCheckboxes();

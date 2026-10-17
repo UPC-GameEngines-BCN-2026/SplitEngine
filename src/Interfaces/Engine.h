@@ -6,8 +6,6 @@
 #include <Interfaces/Module.h>
 #include <Input/Input.h>
 
-#include <Utility/Timer.h>
-#include <Utility/PerfTimer.h>
 #include <Utility/SelectionManager.h>
 #include <Utility/RenderSettings.h>
 #include <Utility/EditorSettings.h>
@@ -43,8 +41,6 @@ public:
 
 	// Called before quitting
 	bool CleanUp();
-
-	float GetDt() const { return dt; }
 
 private:
 
@@ -92,30 +88,11 @@ public:
 	// Modules
 	std::shared_ptr<Input> input;
 	std::shared_ptr<SceneManager> sceneManager;
+	std::shared_ptr<WindowsManagerSystem> windowsManagerSystem;
 
 	int targetFrameRate = 60;
 
 private:
-	// Delta time
-	float dt;
-
-	//Frames since startup
-	int frames;
-
-	// Calculate timing measures
-	// required variables are provided:
-	Timer startupTime;
-	PerfTimer initialTime;
-	PerfTimer frameTime;
-	PerfTimer lastSecFrameTime;
-
-	int frameCount = 0;
-	int framesPerSecond = 0;
-	int lastSecFrameCount = 0;
-
-	float averageFps = 0.0f;
-	int secondsSinceStartup = 0;
-
 	RenderSettings renderSettings;
 	EditorSettings editorSettings;
 
@@ -124,7 +101,6 @@ private:
 	bool EDITOR_MODE;
 
 	//SceneWindow sceneWindow;
-	WindowsManagerSystem* windowsManager = nullptr;
 	GameWindow* gameWindow = nullptr;
 	SDL_Window* window = nullptr;
 	SDL_GLContext glContext;

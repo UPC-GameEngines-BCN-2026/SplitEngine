@@ -19,7 +19,7 @@ WindowsManagerSystem::~WindowsManagerSystem()
     windows.clear();
 }
 
-void WindowsManagerSystem::DrawWindows()
+void WindowsManagerSystem::PostUpdate(float dt)
 {
     for (auto& window : windows)
     {

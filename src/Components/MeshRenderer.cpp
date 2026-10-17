@@ -22,7 +22,7 @@ void MeshRenderer::DrawInspectorFields()
 
 void MeshRenderer::Init()
 {
-	if (!verticesList.empty()) BindVAO();
+	
 }
 
 void MeshRenderer::Start()
@@ -48,6 +48,7 @@ void MeshRenderer::PostUpdate(float dt)
 
 void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 {
+	if (!verticesList.empty()) BindVAO();
 	const bool isModel = !meshes.empty();
 	const GLuint program = isModel ? meshProgram : shaderProgram;
 

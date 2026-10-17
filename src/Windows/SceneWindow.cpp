@@ -1,4 +1,4 @@
-#include "Config.h"
+#include "Utility/Time.h"
 #include "SceneWindow.h"
 #include "WindowRegistry.h"
 #include "Camera/SceneCameraContoller.h"
@@ -76,7 +76,7 @@ void SceneWindow::DrawWindow()
         input.focus = isFocus;
         input.pan = Input::GetMouseButton(SDL_BUTTON_MIDDLE);
 
-        sceneCamera.Update(input, Config::dt / 1000.0f);
+        sceneCamera.Update(input, Time::deltaTime / 1000.0f);
 
             //Select Object
         if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGuizmo::IsUsing()) PickingPhase();   
