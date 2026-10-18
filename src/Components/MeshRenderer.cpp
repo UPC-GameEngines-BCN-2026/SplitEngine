@@ -17,33 +17,6 @@ MeshRenderer::MeshRenderer()
 
 void MeshRenderer::DrawInspectorFields()
 {
-
-}
-
-void MeshRenderer::Init()
-{
-	
-}
-
-void MeshRenderer::Start()
-{
-	
-}
-
-void MeshRenderer::PreUpdate(float dt)
-{
-
-}
-
-void MeshRenderer::Update(float dt)
-{
-	
-
-}
-
-void MeshRenderer::PostUpdate(float dt)
-{
-
 }
 
 void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
@@ -64,7 +37,6 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 
 	if (isModel)
 	{
-		// Use this when a mesh has no valid material (I think it will store the texture with black & white squares but IDK)
 		static const Material fallback{};
 
 		for (const std::shared_ptr<Mesh>& mesh : meshes)

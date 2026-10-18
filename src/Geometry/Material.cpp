@@ -92,17 +92,11 @@ void Material::AddSelector(const char* name, TextureType slot) {
 	ImGui::Spacing();
 }
 
-void Material::Init() 
+bool Material::Init()
 {
 	albedoPath = textures[0].path;
+	return true;
 }
-
-void Material::Start() {}
-void Material::PreUpdate(float dt) {}
-void Material::Update(float dt) {}
-void Material::PostUpdate(float dt) {}
-void Material::Render(const Matrix4x4& view, const Matrix4x4& projection) {}
-void Material::Destroy() {}
 
 void TextureSlot::SetPath(const std::string& newPath)
 {

@@ -4,22 +4,7 @@
 #include <sstream>
 #include <iomanip>
 
-// OpenGL
-#include <glad/glad.h>
-#include <SDL3/SDL.h>
-
-// ImGui
-#include "imgui.h"
-#include "imgui_impl_sdl3.h"
-#include "imgui_impl_opengl3.h"
-#include "imgui_internal.h"
-
-#include "ImGuizmo.h"
-
-// DevIL
-#include <IL/il.h>
-#include <IL/ilu.h>
-#include <IL/ilut.h>
+#include <imgui_impl_opengl3.h>
 
 #include "Input/Input.h"
 #include "Utility/ShaderUtils.h"
@@ -49,13 +34,173 @@
 #include <Utility/Timer.h>
 
 // Constructor
-Engine::Engine() {
-
+Engine::Engine() 
+{
     LOG("Constructor Engine");
+}
 
-    // Measure the amount of ms that takes to execute the Engine constructor and LOG the result
+bool Engine::Create()
+{
     Timer timer = Timer();
 
+    // To load scenes, etc.
+    if (!LoadJSON()) return false;
+
+    // Window Resolution
+    SCREEN_WIDTH = renderSettings.screenWidth;
+    SCREEN_HEIGHT = renderSettings.screenHeight;
+    EDITOR_MODE = editorSettings.editorMode;
+
+    // Modules
+    windowModule                            = AddModule<WindowModule>(SCREEN_WIDTH, SCREEN_HEIGHT, EDITOR_MODE);
+    input                                   = AddModule<Input>();
+    resourceModule                          = AddModule<ResourceModule>();
+    if (EDITOR_MODE) editorModule           = AddModule<EditorModule>();
+    sceneManager                            = AddModule<SceneManager>();
+    if (EDITOR_MODE) windowsManagerSystem   = AddModule<WindowsManagerSystem>();
+
+    LOG("====== Time to Load Engine Create: ", timer.ReadMSec(), "ms ======");
+    Time::Init();
+
+    return true;
+}
+
+// Called before render is available
+bool Engine::Awake()
+{
+    // Measure the amount of ms that takes to execute the Awake and LOG the result
+    Timer timer = Timer();
+
+    LOG("Engine Awake");
+
+    // Iterates the module list and calls Awake on each module
+    for (const auto& module : moduleList) {
+        if (!module->Init())
+        {
+            LOG("An init module failed");
+            return false;
+        }
+    }
+
+    LoadScene();
+
+    // Log the result of the timer
+    LOG("====== Time to Load Engine Awake: ", timer.ReadMSec(), "ms ======");
+
+    return true;
+}
+
+// Called before the first frame
+bool Engine::Start()
+{
+    // Measure the amount of ms that takes to execute the Start() and LOG the result
+    Timer timer = Timer();
+
+    LOG("Engine Start");
+
+    // Iterates the module list and calls Start on each module
+    for (const auto& module : moduleList) {
+        module->Start();
+    }
+
+    // Log the result of the timer
+    LOG("====== Time to Load Engine Start: ", timer.ReadMSec(), "ms ======");
+
+    return true;
+}
+
+// Called each loop iteration
+bool Engine::Update()
+{
+    PrepareUpdate();
+    PreUpdate();
+    DoUpdate();
+    PostUpdate();
+    EndFrame();
+    FinishUpdate();
+
+    return !quitEngine;
+}
+
+void Engine::PrepareUpdate()
+{
+    Time::BeginFrame();
+}
+
+// Call modules before each loop iteration
+void Engine::PreUpdate()
+{
+    //Iterates the module list and calls PreUpdate on each module
+    for (const auto& module : moduleList) {
+        module->PreUpdate(Time::deltaTime);
+    }
+
+    // INPUT
+    if (input->GetWindowEvent(WE_QUIT)) QuitEngine();
+}
+
+// Call modules on each loop iteration
+void Engine::DoUpdate()
+{
+    //Iterates the module list and calls Update on each module
+    for (const auto& module : moduleList) {
+        module->Update(Time::deltaTime);
+    }
+}
+
+// Call modules after each loop iteration
+void Engine::PostUpdate()
+{
+    for (const auto& module : moduleList) {
+        module->PostUpdate(Time::deltaTime);
+    }
+}
+
+void Engine::EndFrame()
+{
+    for (auto it = moduleList.rbegin(); it != moduleList.rend(); ++it)
+        (*it)->EndFrame();
+}
+
+void Engine::FinishUpdate()
+{
+    Time::EndFrame();
+}
+
+// Called before quitting
+bool Engine::CleanUp()
+{
+    // Measure the amount of ms that takes to execute the Start() and LOG the result
+    Timer timer = Timer();
+
+    LOG("Engine CleanUp");
+
+    // Iterates the module list and calls Destroy on each module
+    for (auto it = moduleList.rbegin(); it != moduleList.rend(); ++it)
+        (*it)->Destroy();
+
+    // Cleans all the Game Objects & deletes the Shader Program
+    sceneManager->GetActiveScene()->Destroy();
+
+    windowsManagerSystem.reset();
+    sceneManager.reset();
+    editorModule.reset();
+    resourceModule.reset();
+    input.reset();
+    windowModule.reset();
+
+    while (!moduleList.empty())
+        moduleList.pop_back();
+
+    // Log the result of the timer
+    LOG("====== Time to Load Engine Clean Up: ", timer.ReadMSec(), "ms ======");
+
+    return true;
+}
+
+// Load config from XML file
+bool Engine::LoadJSON()
+{
     const char* rendConfigPath = "Data/render_settings.json";
     const char* editConfigPath = "Data/editor_settings.json";
 
@@ -72,143 +217,11 @@ Engine::Engine() {
     renderSettings = Json::Load<RenderSettings>(rendConfigPath);
     editorSettings = Json::Load<EditorSettings>(editConfigPath);
 
-    // Window Resolution
-    SCREEN_WIDTH = renderSettings.screenWidth;
-    SCREEN_HEIGHT = renderSettings.screenHeight;
-    EDITOR_MODE = editorSettings.editorMode;
-
-    // Modules
-    input = std::make_shared<Input>();
-    sceneManager = std::make_shared<SceneManager>();
-    windowsManagerSystem = std::make_shared<WindowsManagerSystem>();
-
-    // Ordered for awake / Start / Update
-    // Reverse order of CleanUp
-    AddModule(std::static_pointer_cast<Module>(input));
-    AddModule(std::static_pointer_cast<Module>(sceneManager));
-    AddModule(std::static_pointer_cast<Module>(windowsManagerSystem));
-
-    // Log the result of the timer
-    LOG("====== Time to Load Engine Constructor : ", timer.ReadMSec(), "ms ======");
+    return true;
 }
 
-void Engine::AddModule(std::shared_ptr<Module> module) {
-    module->Init();
-    moduleList.push_back(module);
-}
-
-bool Engine::Create()
+void Engine::LoadScene() const
 {
-    Timer timer = Timer();
-
-    // Init SDL
-    if (!SDL_Init(SDL_INIT_VIDEO))
-    {
-        return false;
-    }
-
-    ilInit();
-    iluInit();
-    ilutInit();
-
-    // Setup Min/Major version for using OpenGL 4.6
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
-
-    // Set Core Profile Mode
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-
-    // Create OpenGL window using SDL
-    SDL_WindowFlags flags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_MAXIMIZED;
-    std::string title = "Split Engine";
-    if (EDITOR_MODE) title.append(" - EDITOR MODE");
-    window = SDL_CreateWindow(title.c_str(), SCREEN_WIDTH, SCREEN_HEIGHT, flags);
-
-    windowsManagerSystem->GetWindowByName("Configuration")->SetWindow(window);
-    SetConsole(windowsManagerSystem->GetConsole()); // Set Console to WindowsManagerSystem so that we can use LOG
-    LOG("SDL3 library loaded successfully.");
-    LOG("SDL3 initalized successfully.");;
-
-    // Local Space
-    SceneCameraController& sceneCamera = windowsManagerSystem->GetScene().sceneCamera;
-
-    const char* iconPath = "Assets/Sprites/EngineIcon.bmp";
-    SDL_Surface* iconSurface = SDL_LoadBMP(iconPath);
-    if (iconSurface == nullptr) LOG_WARNING("Engine Icon not found in ", iconPath);
-    else
-    {
-        SDL_SetWindowIcon(window, iconSurface);
-        SDL_DestroySurface(iconSurface);
-    }
-
-    // Early out if window not valid
-    if (window == nullptr)
-    {
-        SDL_Quit();
-        return -1;
-    }
-
-    // OpenGL is context based and thread local
-    // Link OpenGL context to SDL, after this you can load OpenGL functions and start rendering
-    // Multi-threading -> Define multiple context and make them current
-    glContext = SDL_GL_CreateContext(window);
-    LOG("OpenGL library loaded successfully.");
-    if (!glContext)
-    {
-        SDL_DestroyWindow(window);
-        SDL_Quit();
-        return -1;
-    }
-    LOG("OpenGL context created successfully.");
-
-    // Init all OpenGL function pointers at runtime (not linked at compile time)
-    gladLoadGL();
-    LOG("OpenGL initialized successfully.");
-
-    // I cannot see how it looks if it does :)
-    glEnable(GL_LIGHTING);       // Turn on lighting calculations
-    glEnable(GL_LIGHT0);         // Enable the first light source
-    glEnable(GL_LIGHT1);         // Enable additional lights (up to GL_LIGHT7)
-
-    // Set light properties
-    const GLfloat lightColor[] = { 1.0f, 1.0f, 1.0f, 1.0f };
-    GLfloat lightPos[] = { 1.0, 1.0, 1.0, 1.0 };
-    glLightfv(GL_LIGHT0, GL_POSITION, lightPos);
-    glLightfv(GL_LIGHT0, GL_DIFFUSE, lightColor);
-    glLightfv(GL_LIGHT0, GL_SPECULAR, lightColor);
-
-    // Used for mapping NDC coordinates (-1.0f to 1.0f) to pixel coordinates (e.g. 1920x1080)
-    glViewport(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
-
-    if (EDITOR_MODE) {
-        // IMGUI
-        IMGUI_CHECKVERSION();
-        ImGui::CreateContext();
-        LOG("ImGui context created successfully.");
-        ImPlot::CreateContext();
-        LOG("ImPlot context created successfully.");
-        ImGuiIO& io = ImGui::GetIO();
-        io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;     // Enable Keyboard Controls
-        io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;      // Enable Gamepad Controls
-        io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;         // Enable Docking
-
-        // Setup Platform/Renderer backends
-        ImGui_ImplSDL3_InitForOpenGL(window, glContext);
-        LOG("ImGui backend for SDL3 initialized successfully.");
-        ImGui_ImplOpenGL3_Init();
-        LOG("ImGui backend for OpenGL initialized successfully.");
-
-
-        FontLoader::LoadFonts();
-    }
-
-    Config::shaderProgram = LoadShaderProgram("Assets/Shaders/Source.vert", "Assets/Shaders/Source.frag");
-    Config::spriteShaderProgram = LoadShaderProgram("Assets/Shaders/Sprite.vert", "Assets/Shaders/Sprite.frag");
-    Config::meshShaderProgram = LoadShaderProgram("Assets/Shaders/Mesh.vert", "Assets/Shaders/Mesh.frag");
-
-    //Loading entities test
-    //gameObjectManager = std::make_shared<GameObjectManager>();
-
     auto& scene = std::make_shared<Scene>();
     sceneManager->AddScene(scene);
     sceneManager->ChangeActiveScene(scene->GetId());
@@ -247,268 +260,6 @@ bool Engine::Create()
         sceneManager->GetActiveScene()->AddGameObject(gameObject);
     }
 
-    // All the creation of the GameObjects must be before this two functions
     sceneManager->GetActiveScene()->Init();
     sceneManager->GetActiveScene()->Start();
-
-    gameWindow = static_cast<GameWindow*>(windowsManagerSystem->GetWindowByName("Game"));
-
-    LOG("====== Time to Load Engine Create: ", timer.ReadMSec(), "ms ======");
-    Time::Init();
-
-    return true;
-}
-
-// Called before render is available
-bool Engine::Awake()
-{
-    // Measure the amount of ms that takes to execute the Awake and LOG the result
-    Timer timer = Timer();
-
-    LOG("Engine Awake");
-
-    // Add the LoadConfig() method here
-    LoadJSON();
-
-    // Iterates the module list and calls Awake on each module
-    for (const auto& module : moduleList) {
-        module->Init();
-    }
-
-    // Log the result of the timer
-    LOG("====== Time to Load Engine Awake: ", timer.ReadMSec(), "ms ======");
-
-    return true;
-}
-
-// Called before the first frame
-bool Engine::Start()
-{
-    // Measure the amount of ms that takes to execute the Start() and LOG the result
-    Timer timer = Timer();
-
-    LOG("Engine Start");
-
-    // Iterates the module list and calls Start on each module
-    for (const auto& module : moduleList) {
-        module->Start();
-    }
-
-    // Log the result of the timer
-    LOG("====== Time to Load Engine Start: ", timer.ReadMSec(), "ms ======");
-
-    return true;
-}
-
-// Called each loop iteration
-bool Engine::Update()
-{
-    bool ret = false;
-
-    ret = PrepareUpdate();
-
-    if (ret) ret = PreUpdate();
-    if (ret)
-    {
-        DoUpdate();
-        PostUpdate();
-        FinishUpdate();
-    }
-
-    return ret;
-}
-
-bool Engine::PrepareUpdate()
-{
-    Time::BeginFrame();
-    return true;
-}
-
-// Call modules before each loop iteration
-bool Engine::PreUpdate()
-{
-    //Iterates the module list and calls PreUpdate on each module
-    for (const auto& module : moduleList) {
-        module->PreUpdate(Time::deltaTime);
-    }
-
-    // INPUT
-    if (input->GetWindowEvent(WE_QUIT)) return false;
-
-    // Default Framebuffer
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-    if (EDITOR_MODE) {
-        ImGui_ImplOpenGL3_NewFrame();
-        ImGui_ImplSDL3_NewFrame();
-        ImGui::NewFrame();
-        ImGuizmo::BeginFrame();
-
-        ImGuiID dockspace_id = ImGui::GetID("Default Dockspace");
-        ImGuiViewport* viewport = ImGui::GetMainViewport();
-
-        // Create settings
-        if (ImGui::DockBuilderGetNode(dockspace_id) == nullptr)
-        {
-            ImGui::DockBuilderAddNode(dockspace_id, ImGuiDockNodeFlags_DockSpace);
-            ImGui::DockBuilderSetNodeSize(dockspace_id, viewport->Size);
-
-            ImGuiID dock_id_left = 0;
-            ImGuiID dock_id_main = dockspace_id;
-
-            ImGui::DockBuilderSplitNode(dock_id_main, ImGuiDir_Left, 0.20f, &dock_id_left, &dock_id_main);
-
-            ImGuiID dock_id_left_top = 0;
-            ImGuiID dock_id_left_bottom = 0;
-
-            ImGui::DockBuilderSplitNode(dock_id_left, ImGuiDir_Up, 0.50f, &dock_id_left_top, &dock_id_left_bottom);
-            ImGui::DockBuilderDockWindow("Game", dock_id_main);
-            ImGui::DockBuilderDockWindow("Properties", dock_id_left_top);
-            ImGui::DockBuilderDockWindow("Scene", dock_id_left_bottom);
-            ImGui::DockBuilderFinish(dockspace_id);
-        }
-
-        // Submit dockspace
-        ImGui::DockSpaceOverViewport(dockspace_id, viewport, ImGuiDockNodeFlags_PassthruCentralNode);
-
-        // Creation the main menu bar
-        if (ImGui::BeginMainMenuBar())
-        {
-            // Creation of the header menu buttons
-            if (ImGui::BeginMenu("File"))
-            {
-                if (ImGui::MenuItem("Exit")) return false;
-
-                ImGui::EndMenu();
-            }
-
-            if (ImGui::BeginMenu("View"))
-            {
-                ImGui::Checkbox("Show/Hide Demo Window", &showDemoWindow); // Demo window is not a managed window, so we handle it here
-                windowsManagerSystem->DrawMenuCheckboxes();
-                ImGui::EndMenu();
-            }
-
-            if (ImGui::BeginMenu("Help"))
-            {
-                if (ImGui::MenuItem("Github Documentation"))
-                {
-                    SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/tree/main/docs");
-                }
-                if (ImGui::MenuItem("Report a Bug"))
-                {
-                    SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/issues");
-                }
-                if (ImGui::MenuItem("Download Latest"))
-                {
-                    SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/releases");
-                }
-                if (ImGui::MenuItem("About"))
-                {
-                    windowsManagerSystem->GetWindowByName("About")->showWindow = !windowsManagerSystem->GetWindowByName("About")->showWindow;
-                }
-
-                ImGui::EndMenu();
-            }
-
-            ImGui::EndMainMenuBar();
-        }
-        else LOG("Failed to create menu bar");
-    }
-
-    return true;
-}
-
-// Call modules on each loop iteration
-void Engine::DoUpdate()
-{
-    //Iterates the module list and calls Update on each module
-    for (const auto& module : moduleList) {
-        module->Update(Time::deltaTime);
-    }
-}
-
-// Call modules after each loop iteration
-void Engine::PostUpdate()
-{
-    for (const auto& module : moduleList) {
-        module->PostUpdate(Time::deltaTime);
-    }
-
-    if (showDemoWindow) ImGui::ShowDemoWindow();
-
-    // Draws all the Game Objects & the Scene Window
-    windowsManagerSystem->GetScene().BeginRender();
-    sceneManager->GetActiveScene()->Render(windowsManagerSystem->GetScene().GetView(), windowsManagerSystem->GetScene().GetProjection());
-    windowsManagerSystem->GetScene().EndRender();
-
-    // Draws in the Game Window
-    gameWindow->Render();
-
-    // Render ImGui
-    ImGui::Render();
-    ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-
-    // Swap window
-    SDL_GL_SwapWindow(window);
-}
-
-void Engine::FinishUpdate()
-{
-    Time::EndFrame();
-}
-
-// Called before quitting
-bool Engine::CleanUp() {
-
-    // Measure the amount of ms that takes to execute the Start() and LOG the result
-    Timer timer = Timer();
-
-    LOG("Engine CleanUp");
-
-    // Iterates the module list and calls Destroy on each module
-    bool result = true;
-    for (const auto& module : moduleList) {
-        module->Destroy();
-    }
-
-    // Clears all the tasks
-    MainThread::ClearTasks();
-
-    // Cleans all the Game Objects & deletes the Shader Program
-    sceneManager->GetActiveScene()->Destroy();
-    glDeleteProgram(Config::shaderProgram);
-
-    if (EDITOR_MODE) {
-        // Deinit ImGui
-        ImGui_ImplOpenGL3_Shutdown();
-        LOG("ImGui backend for OpenGL shut down successfully.");
-        ImGui_ImplSDL3_Shutdown();
-        LOG("ImGui backend for SDL3 shut down successfully.");
-        ImPlot::DestroyContext();
-        LOG("ImPlot context created successfully.");
-        ImGui::DestroyContext();
-        LOG("ImGui context created successfully.");
-    }
-
-    // DeInit SDL
-    SDL_GL_DestroyContext(glContext);
-
-    LOG("SDL context destroyed successfully.");
-    SDL_DestroyWindow(window);
-    SDL_Quit();
-
-    // Log the result of the timer
-    LOG("====== Time to Load Engine Clean Up: ", timer.ReadMSec(), "ms ======");
-
-    return true;
-}
-
-// Load config from XML file
-bool Engine::LoadJSON()
-{
-    
-
-    return true;
 }

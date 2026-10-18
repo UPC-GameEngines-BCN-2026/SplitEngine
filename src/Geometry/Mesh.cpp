@@ -40,7 +40,7 @@ void Mesh::Draw() const
 	glBindVertexArray(0);
 }
 
-void Mesh::Init() { Upload(); }
+bool Mesh::Init() { Upload(); return true; }
 
 void Mesh::Upload()
 {

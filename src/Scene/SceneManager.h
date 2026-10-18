@@ -27,7 +27,7 @@ public:
 	SceneManager() = default;
 
 	// Game loop
-	void Init() override;
+	bool Init() override;
 	void Start() override;
 	void PreUpdate(float dt) override;
 	void Update(float dt) override;

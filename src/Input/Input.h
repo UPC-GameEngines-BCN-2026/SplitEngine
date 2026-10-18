@@ -33,15 +33,8 @@ public:
     Input();
     virtual ~Input();
 
-    void Init() override;
     void Start() override;
     void PreUpdate(float dt) override;
-    void Update(float dt) override;
-    void PostUpdate(float dt) override;
-    void Render(const Matrix4x4& view, const Matrix4x4& projection) override;
-    void Enable() override;
-    void Disable() override;
-    void Destroy() override;
 
     static void RefreshSettings();
 

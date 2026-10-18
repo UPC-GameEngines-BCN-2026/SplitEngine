@@ -51,10 +51,11 @@ void GameObject::Delete(std::shared_ptr<GameObject> gameObject)
 
 #pragma region Game loop
 
-void GameObject::Init()
+bool GameObject::Init()
 {
 	for (auto& c : components) if (c.second->IsActive()) c.second->Init();
 	for (auto& o : children)   if (o.second->IsActive()) o.second->Init();
+	return true;
 }
 
 void GameObject::Start()

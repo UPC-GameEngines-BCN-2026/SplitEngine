@@ -3,9 +3,10 @@
 SceneManager::~SceneManager() {}
 
 // Game loop
-void SceneManager::Init()
+bool SceneManager::Init()
 {
 	if (activeScene) activeScene->Init();
+	return true;
 }
 
 void SceneManager::Start()
