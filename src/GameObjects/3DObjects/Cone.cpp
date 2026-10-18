@@ -10,7 +10,7 @@ Cone::Cone() {}
 
 void Cone::CreateCone(GLuint _shaderProgram, int _sectorCount, float _r, float _h, std::vector<float> _c)
 {
-    SetName("Cilynder");
+    SetName("Cone");
 
     sectorCount = _sectorCount; //sectors
     r = _r; //radius

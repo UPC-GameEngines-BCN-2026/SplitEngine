@@ -36,8 +36,30 @@ void Mesh::Draw() const
 	if (VAO == 0) return;
 
 	glBindVertexArray(VAO);
+
+	glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 	glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, 0);
-	glBindVertexArray(0);
+
+	//glBindVertexArray(0);
+}
+
+void Mesh::DrawWireframe() const
+{
+	if (VAO == 0) return;
+	glBindVertexArray(VAO);
+
+	//glLineWidth(1);
+
+	//glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
+	//glStencilMask(0x00);
+
+	glEnable(GL_POLYGON_OFFSET_LINE);
+	glPolygonOffset(-1, -1);
+
+	glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+	glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, 0);
+
+	//glBindVertexArray(0);
 }
 
 void Mesh::Init() { Upload(); }
@@ -72,6 +94,9 @@ void Mesh::Upload()
 
 	glEnableVertexAttribArray(3);
 	glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, tangent));
+
+	/*glEnableVertexAttribArray(4);
+	glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, color));*/
 
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	glBindVertexArray(0);

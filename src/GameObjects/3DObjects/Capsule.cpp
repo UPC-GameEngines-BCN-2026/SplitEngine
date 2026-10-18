@@ -28,7 +28,7 @@ void Capsule::CreateCapsule(GLuint _shaderProgram, float _h, float _r, std::vect
 
     //first vertex
     verticesList.push_back(0.0f);
-    verticesList.push_back(offset);
+    verticesList.push_back(offset+r);
     verticesList.push_back(0.0f);
     verticesList.push_back(c[0]);
     verticesList.push_back(c[1]);

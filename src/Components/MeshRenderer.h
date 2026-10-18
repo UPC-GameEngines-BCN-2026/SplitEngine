@@ -41,6 +41,7 @@ public:
 	virtual void Update(float dt) override;
 	virtual void PostUpdate(float dt) override;
 	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection) override;
+	void RenderWireframe();
 	virtual void Destroy() override;
 
 	void BindVAO();
@@ -74,4 +75,7 @@ public:
 	unsigned int NUM_INDICES = 0;
 
 	Matrix4x4 modelMatrix;
+
+	RenderUniforms& uniforms = meshUniforms;
+	bool isModel;
 };

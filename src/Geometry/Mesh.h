@@ -27,6 +27,7 @@ public:
 	virtual void Destroy() override;
 
 	void Draw() const;
+	void DrawWireframe() const;
 
 	int GetMaterialIndex() const { return materialIndex; }
 

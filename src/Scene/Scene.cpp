@@ -6,6 +6,7 @@
 #include <Geometry/Mesh.h>
 #include <PrintLog/Log.h>
 #include <Utility/MainThread.h>
+#include "Components/MeshRenderer.h"
 
 // Constructor
 Scene::Scene() : id(ID::GetID()), name("New Scene") {}
@@ -56,6 +57,11 @@ void Scene::PostUpdate(float dt)
 void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection)
 {
 	for (auto& o : gameObjects) if (o.second->IsActive()) o.second->Render(view, projection);
+	const auto& selection = SelectionManager::Get().GetSelection();
+	for (const auto& o : selection)
+	{
+		if (o->IsActive() && o->GetComponent<MeshRenderer>() != NULL)o->GetComponent<MeshRenderer>()->RenderWireframe();
+	}
 }
 
 void Scene::Enable()
