@@ -83,10 +83,13 @@ void SceneCameraController::MoveWASD(float dt)
 {
 	Vector3 dir = Vector3::zero;
 
-	if (Input::GetKey(SDL_SCANCODE_W)) dir += GetForward();
-	if (Input::GetKey(SDL_SCANCODE_S)) dir -= GetForward();
-	if (Input::GetKey(SDL_SCANCODE_D)) dir += GetRight();
-	if (Input::GetKey(SDL_SCANCODE_A)) dir -= GetRight();
+	if (Input::GetKey(SDL_SCANCODE_W))		dir += GetForward();
+	if (Input::GetKey(SDL_SCANCODE_A))		dir += GetRight();
+	if (Input::GetKey(SDL_SCANCODE_S))		dir -= GetForward();
+	if (Input::GetKey(SDL_SCANCODE_D))		dir -= GetRight();
+
+	if (Input::GetKey(SDL_SCANCODE_SPACE))	dir += GetUp();
+	if (Input::GetKey(SDL_SCANCODE_LCTRL))	dir -= GetUp();
 
 	if (dir.LengthSquared() < 0.0001f) return;
 

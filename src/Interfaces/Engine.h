@@ -21,8 +21,11 @@ class Engine
 {
 public:
 
-	// Public method to get the instance of the Singleton
-	static Engine& Get();
+	// Static method to get the instance of the Engine class, following the singleton pattern
+	static Engine& Engine::Get() {
+		static Engine instance; // Guaranteed to be destroyed and instantiated on first use
+		return instance;
+	}
 
 	// Add a module to the list
 	void AddModule(std::shared_ptr<Module> module);

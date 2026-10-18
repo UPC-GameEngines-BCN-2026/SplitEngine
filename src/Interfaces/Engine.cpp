@@ -92,12 +92,6 @@ Engine::Engine() {
     LOG("====== Time to Load Engine Constructor : ", timer.ReadMSec(), "ms ======");
 }
 
-// Static method to get the instance of the Engine class, following the singleton pattern
-Engine& Engine::Get() {
-    static Engine instance; // Guaranteed to be destroyed and instantiated on first use
-    return instance;
-}
-
 void Engine::AddModule(std::shared_ptr<Module> module) {
     module->Init();
     moduleList.push_back(module);
@@ -227,13 +221,13 @@ bool Engine::Create()
     sceneManager->GetActiveScene()->AddGameObject(cameraGO);
 
     // Creation of the fbx (temporal)
-    std::shared_ptr<Model> model = ModelImporter::Load("Assets/Meshes/Watch tower.fbx");
+    std::shared_ptr<Model> model = ModelImporter::Load("Assets/Meshes/BakerHouse.fbx");
     if (model && !model->meshes.empty())
     {
         auto& gameObject = std::make_shared<GameObject>();
-        gameObject->SetName("Tower");
+        gameObject->SetName("Baker House");
         gameObject->transform->position = { 0.0f, 0.0f, 0.0f };
-        gameObject->transform->scale = { 0.2f, 0.2f, 0.2f };
+        gameObject->transform->scale = { 1.0f, 1.0f, 1.0f };
         gameObject->AddComponent<MeshRenderer>();
 
         auto& renderer = gameObject->GetComponent<MeshRenderer>();
@@ -247,9 +241,7 @@ bool Engine::Create()
 
         for (int i = 0; i < renderer->materials.size(); ++i)
         {
-            renderer->materials[i]->Slot(TextureType::Diffuse).SetPath("Assets/Meshes/Watch_tower_Base_color.dds");
-            renderer->materials[i]->Slot(TextureType::Ambient).SetPath("Assets/Meshes/Watch_tower_Mixed_AO.png");
-            renderer->materials[i]->Slot(TextureType::Normal).SetPath("Assets/Meshes/Watch_tower_Normal.png");
+            renderer->materials[i]->Slot(TextureType::Diffuse).SetPath("Assets/Meshes/Baker_house.png");
             gameObject->AddComponent(renderer->materials[i]);
         }
         sceneManager->GetActiveScene()->AddGameObject(gameObject);
@@ -342,11 +334,6 @@ bool Engine::PreUpdate()
 
     // INPUT
     if (input->GetWindowEvent(WE_QUIT)) return false;
-
-    // Update all entites
-    /*sceneManager->GetActiveScene()->PreUpdate(Config::dt / 1000.0f);
-    sceneManager->GetActiveScene()->Update(Config::dt / 1000.0f);
-    sceneManager->GetActiveScene()->PostUpdate(Config::dt / 1000.0f);*/
 
     // Default Framebuffer
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
