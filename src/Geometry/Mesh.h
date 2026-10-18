@@ -18,7 +18,7 @@ public:
 
 	virtual void DrawInspectorFields() override;
 
-	virtual void Init() override;
+	virtual bool Init() override;
 	virtual void Start() override;
 	virtual void PreUpdate(float dt) override;
 	virtual void Update(float dt) override;

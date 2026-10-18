@@ -1,31 +1,70 @@
 #include "WindowsManagerSystem.h"
 #include "WindowRegistry.h"
+#include "Interfaces/Engine.h"
 
 #include <algorithm>
 #include <imgui.h>
 
-WindowsManagerSystem* WindowsManagerSystem::instance = new WindowsManagerSystem();
-
-WindowsManagerSystem::WindowsManagerSystem()
+bool WindowsManagerSystem::Init()
 {
+    instance = this;
+
     for (auto& factory : WindowRegistry::GetFactories())
-    {
         windows.push_back(factory());
+
+    console = static_cast<Console*>(GetWindowByName("Console"));
+    sceneWindow = static_cast<SceneWindow*>(GetWindowByName("Scene"));
+    gameWindow = static_cast<GameWindow*>(GetWindowByName("Game"));
+
+    if (!sceneWindow || !gameWindow)
+    {
+        LOG_ERROR("WindowsManagerSystem: the Scene or Game window is not registered");
+        return false;
     }
+
+    SetConsole(console);
+
+    auto& windowModule = Engine::Get().windowModule;
+    if (auto* config = GetWindowByName("Configuration"))
+    {
+        if (windowModule) config->SetWindow(windowModule->GetWindow());
+    }
+
+    return true;
 }
 
-WindowsManagerSystem::~WindowsManagerSystem()
-{
-    windows.clear();
-}
-
-void WindowsManagerSystem::DrawWindows()
+void WindowsManagerSystem::PostUpdate(float dt)
 {
     for (auto& window : windows)
     {
         if (window->showWindow)
             window->DrawWindow();
     }
+}
+
+void WindowsManagerSystem::EndFrame()
+{
+    auto scene = Engine::Get().sceneManager->GetActiveScene();
+    if (scene)
+    {
+        sceneWindow->BeginRender();
+        scene->Render(sceneWindow->GetView(), sceneWindow->GetProjection());
+        sceneWindow->EndRender();
+    }
+
+    gameWindow->Render();
+}
+
+void WindowsManagerSystem::Destroy()
+{
+    SetConsole(nullptr);
+
+    console = nullptr;
+    sceneWindow = nullptr;
+    gameWindow = nullptr;
+
+    windows.clear();
+    instance = nullptr;
 }
 
 void WindowsManagerSystem::DrawMenuCheckboxes()
@@ -80,7 +119,3 @@ WindowsManager* WindowsManagerSystem::GetWindowByName(const std::string& name)
 
     return nullptr;
 }
-
-Console* WindowsManagerSystem::GetConsole() { return static_cast<Console*>(GetWindowByName("Console")); }
-
-SceneWindow& WindowsManagerSystem::GetScene() { return static_cast<SceneWindow&>(*GetWindowByName("Scene")); }

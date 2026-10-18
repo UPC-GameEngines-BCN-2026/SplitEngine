@@ -14,7 +14,7 @@
 
 inline constexpr double PI = 3.1415926535;
 
-class GameObject : public IGameLoop, public std::enable_shared_from_this<GameObject>
+class GameObject : public Module, public std::enable_shared_from_this<GameObject>
 {
 public:
 	// Constructor
@@ -39,7 +39,7 @@ public:
 	static void Delete(std::shared_ptr<GameObject> gameObject);
 
 	// Game loop
-	virtual void Init() override;
+	virtual bool Init() override;
 	virtual void Start() override;
 	virtual void PreUpdate(float dt) override;
 	virtual void Update(float dt) override;
@@ -137,6 +137,7 @@ std::shared_ptr<T> GameObject::AddComponent(Args&&... args)
 	comp->typeId = GetTypeId<T>();
 	comp->gameObject = shared_from_this();
 	components.emplace(comp->GetId(), comp);
+
 	return comp;
 }
 
@@ -149,6 +150,7 @@ std::shared_ptr<T> GameObject::AddComponent(std::shared_ptr<T> component)
 	component->typeId = GetTypeId<T>();
 	component->gameObject = shared_from_this();
 	components.emplace(component->GetId(), component);
+
 	return component;
 }
 

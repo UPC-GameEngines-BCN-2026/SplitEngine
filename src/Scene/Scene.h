@@ -10,7 +10,7 @@
 
 class CameraComponent;
 
-class Scene : public IGameLoop
+class Scene : public Module
 {
 public:
 	Scene();
@@ -23,7 +23,7 @@ public:
 	void SetName(std::string name);
 
 	// Game loop
-	void Init() override;
+	bool Init() override;
 	void Start() override;
 	void PreUpdate(float dt) override;
 	void Update(float dt) override;

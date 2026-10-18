@@ -8,11 +8,11 @@
 #include <memory>
 #include <imgui.h>
 #include <imgui_stdlib.h>
-#include "Font/IconsFontAwesome6.h"
 
 Inspector::Inspector()
 {
     this->name = "Inspector";
+    lockLabel = SelectionManager::Get().GetLockInspector() ? ICON_FA_LOCK : ICON_FA_UNLOCK;
 }
 
 void Inspector::DrawWindow()
@@ -36,6 +36,14 @@ void Inspector::DrawWindow()
             ImGui::SameLine();
             ImGui::SetNextItemWidth(300.0f);
             ImGui::InputText("##Name", &object->name);
+
+            ImGui::SameLine(ImGui::GetContentRegionAvail().x - 15);
+
+            if (ImGui::Button(lockLabel, { 20,20 }))
+            {
+                SelectionManager::Get().ToogleLockInspector();
+                lockLabel = SelectionManager::Get().GetLockInspector() ? ICON_FA_LOCK : ICON_FA_UNLOCK;
+            }
 
             ImGui::Separator();
 

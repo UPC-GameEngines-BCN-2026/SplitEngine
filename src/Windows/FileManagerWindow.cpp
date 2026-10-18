@@ -16,6 +16,7 @@
 #include <Components/MeshRenderer.h>
 #include <Scene/SceneManager.h>
 #include <Utility/MainThread.h>
+#include <PrintLog/Log.h>
 
 FileManagerWindow::FileManagerWindow()
 {
@@ -25,7 +26,7 @@ FileManagerWindow::FileManagerWindow()
     std::error_code ec;
     fs::path currentPath = FileSystem::CurrentPath(ec);
     if (ec) error = "Could not access Assets folder: " + ec.message();
-    else if (!Navigate(currentPath.append(startDir))) Navigate(currentPath);
+    else if (!Navigate(currentPath / FileSystem::ASSETS_FOLDER_NAME)) Navigate(currentPath);
 }
 
 void FileManagerWindow::DrawWindow()
@@ -84,7 +85,7 @@ void FileManagerWindow::DrawWindow()
         {
             std::error_code ec;
             if (ec) error = "Could not access Assets folder: " + ec.message();
-            else Navigate(FileSystem::CurrentPath(ec).append(startDir));
+            else Navigate(FileSystem::CurrentPath(ec) / FileSystem::ASSETS_FOLDER_NAME);
         }
         ImGui::SetItemTooltip("Go to Assets");
 
@@ -106,6 +107,7 @@ void FileManagerWindow::DrawWindow()
 
         if (ImGui::BeginTable("##files", 3, tableFlags, ImVec2(0.0f, -footerHeight)))
         {
+            if (Input::GetMouseButtonDown(SDL_BUTTON_LEFT) && ImGui::IsWindowHovered() && !SelectionManager::Get().GetSelection().empty()) SelectionManager::Get().ClearSelection();
             ImGui::TableSetupScrollFreeze(0, 1);
             ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_DefaultSort | ImGuiTableColumnFlags_WidthStretch,
                 3.0f, static_cast<ImGuiID>(SortColumn::Name));

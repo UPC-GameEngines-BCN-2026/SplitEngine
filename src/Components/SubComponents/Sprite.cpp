@@ -1,32 +1,22 @@
 #include "Sprite.h"
+#include "TextureManager.h"
 #include <PrintLog/Log.h>
 
 bool Sprite::Load(const std::string& path, const TextureSettings& settings)
 {
-	// For a future: FileManager::GetTexture(path, settings);
-	if (!texture) texture = std::make_shared<Texture>();
-	if (!texture->Load(path, settings))
-	{
-		LOG_ERROR("Could not load texture with path: ", path);
-		texture.reset();
-		return false;
-	}
-	this->path = path;
-	return true;
+    auto texture = TextureManager::Get(path, settings);
+    if (!texture) 
+    { 
+        LOG_ERROR("Could not load texture with path: ", path);
+        return false; 
+    }
+
+    this->texture = texture;
+    this->settings = settings;
+    this->path = path; 
+
+    return true;
 }
 
-void Sprite::Destroy()
-{
-	if (texture)
-	{
-		texture->Destroy();
-		texture.reset();
-	}
-}
-
-void Sprite::SetPath(const std::string& path)
-{
-	if (this->path == path) return;
-
-	Load(path);
-}
+void Sprite::Destroy() { texture.reset(); }
+void Sprite::SetPath(const std::string& path) { if (this->path != path) Load(path, settings); }

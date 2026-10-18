@@ -6,6 +6,7 @@
 #include <Components/SubComponents/TextureManager.h>
 #include "Component/ComponentRegistry.h"
 #include <Utility/Color.h>
+#include "Widgets/AssetSelector.h"
 
 enum class TextureType
 {
@@ -46,17 +47,12 @@ struct MaterialUniforms
 class Material : public Component
 {
 public:
-	Material() { typeId = GetTypeId<Material>(); }
+	Material();
 
 	virtual void DrawInspectorFields() override;
+	void AddSelector(const char* name, TextureType slot);
 
-	virtual void Init() override;
-	virtual void Start() override;
-	virtual void PreUpdate(float dt) override;
-	virtual void Update(float dt) override;
-	virtual void PostUpdate(float dt) override;
-	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection) override;
-	virtual void Destroy() override;
+	virtual bool Init() override;
 
 	TextureSlot& Slot(TextureType type) { return textures[(int)type]; }
 
@@ -66,4 +62,10 @@ public:
 	std::string name;
 	TextureSlot textures[TextureTypeLength];
 	Color baseColor = Color::lightGray;
+
+private:
+	const std::unordered_set<fs::path> textureExtensions = { ".png", ".jpg", ".jpeg", ".dds", ".tga", ".bmp"};
+	bool drawCheckerTexture = false;
+	std::string albedoPath;
+	std::string checkerPath;
 };

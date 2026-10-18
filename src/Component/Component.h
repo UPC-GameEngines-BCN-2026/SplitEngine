@@ -4,7 +4,7 @@
 #include <string>
 #include <cstdint>
 
-#include "Interfaces/IGameLoop.h"
+#include "Interfaces/Module.h"
 
 class GameObject;
 
@@ -19,20 +19,20 @@ inline TypeId GetTypeId()
 }
 
 // Base class of all the components (and scripts)
-class Component : public IGameLoop
+class Component : public Module
 {
 public:
 	Component();
 	virtual ~Component();
 
 	// Game loop
-	virtual void Init() override = 0;
-	virtual void Start() override = 0;
-	virtual void PreUpdate(float dt) override = 0;
-	virtual void Update(float dt) override = 0;
-	virtual void PostUpdate(float dt) override = 0;
-	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection) override = 0;
-	virtual void Destroy() override = 0;
+	virtual bool Init() override { return true; }
+	virtual void Start() override {}
+	virtual void PreUpdate(float dt) override {}
+	virtual void Update(float dt) override {}
+	virtual void PostUpdate(float dt) override {}
+	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection) override {}
+	virtual void Destroy() override {}
 	//virtual std::string GetComponentTypeName() { return "Component"; } // make abstract later to force override
 	virtual void DrawInspectorFields() {} // make abstract later to force override
 

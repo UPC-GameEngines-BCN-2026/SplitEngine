@@ -22,10 +22,12 @@ bool Texture::Load(const std::string& filePath, const TextureSettings& settings)
 	if (!ilConvertImage(IL_RGBA, IL_UNSIGNED_BYTE))
 	{
 		LOG_ERROR("Could not convert texture to RGBA");
+		ilDeleteImages(1, &ImgId);
 		return false;
 	}
 
 	if (settings.flipVertical) iluFlipImage();
+	if (settings.flipHorizontal) iluMirror();
 
 	Destroy();
 
@@ -48,7 +50,6 @@ bool Texture::Load(const std::string& filePath, const TextureSettings& settings)
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, isLinear ? GL_LINEAR : GL_NEAREST);
 
 	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, ilGetData());
-	glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
 
 	if (settings.generateMipmaps) glGenerateMipmap(GL_TEXTURE_2D);
 

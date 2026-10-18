@@ -1,4 +1,4 @@
-#include "Config.h"
+#include "Utility/Time.h"
 #include "SceneWindow.h"
 #include "WindowRegistry.h"
 #include "Camera/SceneCameraContoller.h"
@@ -55,28 +55,28 @@ void SceneWindow::DrawWindow()
         viewMatrix = sceneCamera.GetViewMatrix();
         projectionMatrix = sceneCamera.GetProjectionMatrix();
 
+        CameraInput input;
+
         // Update camera only when interacting with Scene
         if (ImGui::IsWindowHovered())
         {
-            if (Input::GetMouseButton(SDL_BUTTON_RIGHT) && !isRotating) isRotating = true;
-			if (Input::GetKey(SDL_SCANCODE_LSHIFT) && isRotating && !isfreeMoving) isfreeMoving = true;
-			if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetMouseButton(SDL_BUTTON_LEFT) && !isOrbiting && !isfreeMoving) isOrbiting = true;
+            if (Input::GetMouseButton(SDL_BUTTON_RIGHT) && !isRotating && !isOrbiting) isRotating = true;
+            if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetMouseButton(SDL_BUTTON_LEFT) && !isOrbiting && !isRotating) isOrbiting = true;
+            input.wheel = Input::GetMouseWheel();
         }
-		if (isRotating && !Input::GetMouseButton(SDL_BUTTON_RIGHT)) isRotating = false;
-        if (isfreeMoving && (!Input::GetKey(SDL_SCANCODE_LSHIFT) || !isRotating)) isfreeMoving = false;
-		if (isOrbiting && (!Input::GetKey(SDL_SCANCODE_LALT) || !Input::GetMouseButton(SDL_BUTTON_LEFT) || isfreeMoving)) isOrbiting = false;
+        else input.wheel = 0.0f;
+
+        if (isRotating && !Input::GetMouseButton(SDL_BUTTON_RIGHT)) isRotating = false;
+        if (isOrbiting && (!Input::GetKey(SDL_SCANCODE_LALT) || !Input::GetMouseButton(SDL_BUTTON_LEFT))) isOrbiting = false;
         isFocus = Input::GetKeyDown(SDL_SCANCODE_F);
 
-        CameraInput input;
         input.mouseDelta = Input::GetMouseDelta();
-		input.freeMove = isfreeMoving;
         input.orbit = isOrbiting;
-		input.rotate = isRotating;
+        input.rotate = isRotating;
         input.focus = isFocus;
-        input.wheel = Input::GetMouseWheel();
         input.pan = Input::GetMouseButton(SDL_BUTTON_MIDDLE);
 
-        sceneCamera.Update(input, Config::dt / 1000.0f);
+        sceneCamera.Update(input, Time::deltaTime);
 
             //Select Object
         if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGuizmo::IsUsing()) PickingPhase();   
@@ -150,7 +150,6 @@ void SceneWindow::BeginRender()
     glEnable(GL_STENCIL_TEST);
     glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
-    
 }
 
 void SceneWindow::EndRender() 

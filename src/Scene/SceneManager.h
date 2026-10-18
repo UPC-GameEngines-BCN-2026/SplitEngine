@@ -7,10 +7,11 @@
 
 #include "Scene.h"
 #include "Utility/SelectionManager.h"
+#include "Interfaces/Module.h"
 
 #include "imgui.h"
 
-class SceneManager : public IGameLoop
+class SceneManager : public Module
 {
 public:
 	static SceneManager& Get()
@@ -23,8 +24,10 @@ public:
 	SceneManager& operator=(const SceneManager&) = delete;
 	~SceneManager();
 
+	SceneManager() = default;
+
 	// Game loop
-	void Init() override;
+	bool Init() override;
 	void Start() override;
 	void PreUpdate(float dt) override;
 	void Update(float dt) override;
@@ -50,7 +53,7 @@ public:
 	static std::shared_ptr<Scene> GetActiveScene() 				{ return Get().GetCurrentScene(); }
 
 private:
-	SceneManager() = default;
+	
 
 	void AddSceneByScene(std::shared_ptr<Scene> scene);
 	void DeleteSceneByScene(std::shared_ptr<Scene> scene);

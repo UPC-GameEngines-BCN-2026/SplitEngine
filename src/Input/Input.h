@@ -4,7 +4,9 @@
 #include <SDL3/SDL_rect.h>
 #include <vector>
 #include <functional>
+
 #include <Math/Vector2.h>
+#include "Interfaces/Module.h"
 
 #define NUM_MOUSE_BUTTONS 5
 
@@ -25,23 +27,14 @@ enum KeyState
 };
 
 
-class Input
+class Input : public Module
 {
 public:
-    static Input& Get()
-    {
-        static Input instance;
-        return instance;
-    }
-
-    Input(const Input&) = delete;
-    Input& operator=(const Input&) = delete;
-
     Input();
-    ~Input();
+    virtual ~Input();
 
-    static void Start();
-    static void Update();
+    void Start() override;
+    void PreUpdate(float dt) override;
 
     static void RefreshSettings();
 

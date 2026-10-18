@@ -51,8 +51,6 @@ void SpriteRenderer::DrawInspectorFields()
 
 SpriteRenderer::SpriteRenderer() {}
 
-void SpriteRenderer::Init() {}
-
 void SpriteRenderer::Start()
 {
 	CacheUniforms();
@@ -63,10 +61,6 @@ void SpriteRenderer::Start()
 	b = 255 * color.b;
 	a = 255 * color.a;
 }
-
-void SpriteRenderer::PreUpdate(float dt) {}
-void SpriteRenderer::Update(float dt) {}
-void SpriteRenderer::PostUpdate(float dt) {}
 
 void SpriteRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 {

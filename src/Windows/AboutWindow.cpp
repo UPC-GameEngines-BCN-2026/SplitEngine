@@ -30,7 +30,7 @@ void AboutWindow::DrawWindow()
 
         ImGui::Text("Libraries");
         ImGui::BulletText("OpenGL %s", reinterpret_cast<const char*>(glGetString(GL_VERSION)));
-        ImGui::BulletText("GLAD %d", gladLoadGL);
+        ImGui::BulletText("GLAD %d", gladLoadGL());
         ImGui::BulletText("%s", GLM_VERSION_MESSAGE);
         ImGui::BulletText("SDL3 %d", SDL_GetVersion());
         ImGui::BulletText("ImGui %s", ImGui::GetVersion());

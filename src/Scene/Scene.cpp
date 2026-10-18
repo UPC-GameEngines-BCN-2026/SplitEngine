@@ -20,9 +20,10 @@ std::string Scene::GetName() const		 { return name; }
 void Scene::SetName(std::string newName) { if (!newName.empty()) name = std::move(newName); }
 
 // Game loop
-void Scene::Init()
+bool Scene::Init()
 {
 	for (auto& o : gameObjects) if (o.second->IsActive()) o.second->Init();
+	return true;
 }
 
 void Scene::Start()

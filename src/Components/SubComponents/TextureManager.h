@@ -18,6 +18,8 @@ public:
 		return map[path] = texture;
 	}
 
+	static void Clear() { map.clear(); }
+
 private:
 	static inline std::unordered_map<std::string, std::shared_ptr<Texture>> map;
 };

@@ -32,7 +32,7 @@ bool  Input::mouseInitialized = false;
 const char* Input::jsonPath = "Data/editor_settings.json";
 bool Input::editorMode = false;
 
-Input::Input() {}
+Input::Input() : Module() {}
 Input::~Input() {}
 
 void Input::Start()
@@ -63,7 +63,7 @@ void Input::Start()
     RefreshSettings();
 }
 
-void Input::Update()
+void Input::PreUpdate(float dt)
 {
     mouseWheel = 0.0f;
     mouseMotionX = mouseMotionY = 0.0f;

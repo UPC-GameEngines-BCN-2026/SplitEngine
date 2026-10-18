@@ -27,34 +27,10 @@ void Lightning::DrawInspectorFields()
 	if (ImGui::DragInt("A", &a, 1, 0.0f, 255)) color.a = a / static_cast<float>(255);
 }
 
-void Lightning::Init()
-{
-}
-
 void Lightning::Start()
 {
 	r = 255 * color.r;
 	g = 255 * color.g;
 	b = 255 * color.b;
 	a = 255 * color.a;
-}
-
-void Lightning::PreUpdate(float dt)
-{
-}
-
-void Lightning::Update(float dt)
-{
-}
-
-void Lightning::PostUpdate(float dt)
-{
-}
-
-void Lightning::Render(const Matrix4x4& view, const Matrix4x4& projection)
-{
-}
-
-void Lightning::Destroy()
-{
 }

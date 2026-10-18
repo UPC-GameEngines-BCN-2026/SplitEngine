@@ -14,11 +14,7 @@ class SpriteRenderer : public Component
 public:
 	SpriteRenderer();
 
-	virtual void Init() override;
 	virtual void Start() override;
-	virtual void PreUpdate(float dt) override;
-	virtual void Update(float dt) override;
-	virtual void PostUpdate(float dt) override;
 	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection) override;
 	virtual void Enable() override { active = true; }
 	virtual void Disable() override { active = false; }

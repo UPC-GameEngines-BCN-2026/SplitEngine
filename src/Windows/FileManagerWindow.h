@@ -55,7 +55,7 @@ private:
     void Filter();
     void CreateImported3DModel(fs::path path);
 
-    const std::string startDir = "Assets";
+    //const std::string startDir = "Assets";
 
     fs::path current;
     fs::path selected;

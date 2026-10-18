@@ -10,8 +10,8 @@ void Mesh::DrawInspectorFields()
 {
 	ImGui::SeparatorText("Mesh");
 	ImGui::Text("Mesh name: %s", meshName.c_str());
-	ImGui::Text("Number of vertices: %d", vertices);
-	ImGui::Text("Number of indices: %d", indices);
+	ImGui::Text("Number of vertices: %d", vertices.size());
+	ImGui::Text("Number of indices: %d", indices.size());
 	ImGui::Text("Number of faces: %d", numberOfFaces);
 }
 
@@ -62,7 +62,7 @@ void Mesh::DrawWireframe() const
 	//glBindVertexArray(0);
 }
 
-void Mesh::Init() { Upload(); }
+bool Mesh::Init() { Upload(); return true; }
 
 void Mesh::Upload()
 {

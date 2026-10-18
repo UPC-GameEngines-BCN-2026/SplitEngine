@@ -1,5 +1,6 @@
 #include "ConfigurationWindow.h"
 #include "WindowRegistry.h"
+#include "Utility/Time.h"
 
 #include <glad/glad.h>
 #include <SDL3/SDL.h>
@@ -62,23 +63,23 @@ void ConfigurationWindow::drawApplicationTab()
         static bool unlockFPS = false;
         ImGui::Checkbox("Unlock FPS", &unlockFPS);
         if (unlockFPS) {
-            Config::targetFrameRate = 0;
+            Time::targetFrameRate = 0;
             ImGui::Text("Limit Framerate: None");
         }
         else {
             ImGui::Text("Limit Framerate: %d", targetFrameRate);
-            Config::targetFrameRate = targetFrameRate;
+            Time::targetFrameRate = targetFrameRate;
         }
        
-        if (Config::fps_log.size() == 0) {
+        if (Time::fps_log.size() == 0) {
             ImGui::TreePop();
             return;
         }
         char title[25];
-        sprintf_s(title, 25, "Framerate%.1f", Config::fps_log[Config::fps_log.size() - 1]);
-        ImGui::PlotHistogram("##framerate", &Config::fps_log[0], Config::fps_log.size(), 0, title, 0.0f, 100.0f, ImVec2(310, 100));
-        sprintf_s(title, 25, "Milliseconds%.1f", Config::ms_log[Config::fps_log.size() - 1]);
-        ImGui::PlotHistogram("##milliseconds", &Config::ms_log[0], Config::ms_log.size(), 0, title, 0.0f, 44.0f, ImVec2(310, 100));
+        sprintf_s(title, 25, "Framerate %.1f", Time::fps_log[Time::fps_log.size() - 1]);
+        ImGui::PlotHistogram("##framerate", &Time::fps_log[0], Time::fps_log.size(), 0, title, 0.0f, 100.0f, ImVec2(310, 100));
+        sprintf_s(title, 25, "Milliseconds %.1f", Time::ms_log[Time::fps_log.size() - 1]);
+        ImGui::PlotHistogram("##milliseconds", &Time::ms_log[0], Time::ms_log.size(), 0, title, 0.0f, 44.0f, ImVec2(310, 100));
 
         ImGui::TreePop();
     }
@@ -128,7 +129,7 @@ void ConfigurationWindow::drawWindowTab()
         }
 
         // Refresh rate
-        ImGui::Text("Refresh rate: %d", Config::currentFPS);
+        ImGui::Text("Refresh rate: %d", Time::fps);
 
         // Fullscreen
         if (ImGui::Checkbox("Fullscreen", &fullscreen))
