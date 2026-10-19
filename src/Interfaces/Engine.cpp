@@ -82,9 +82,6 @@ bool Engine::Awake()
         }
     }
 
-    LoadJSONScene();
-    LoadScene();
-
     // Log the result of the timer
     LOG("====== Time to Load Engine Awake: ", timer.ReadMSec(), "ms ======");
 
@@ -226,64 +223,23 @@ bool Engine::LoadSettings()
 
 bool Engine::SaveActiveScene()
 {
+    json j;
+    std::ofstream outFile;
+    outFile.open("Data/SceneFile.json", std::ofstream::trunc);
+
     auto& gameObjects = SceneManager::Get().GetActiveScene()->GetGameObjects();
     for (auto& g : gameObjects)
     {
-        Json::Save(sceneSaveFile, g.second->name);
+        j[g.second->name];
         Json::Save(sceneSaveFile, g.second->transform->position);
         Json::Save(sceneSaveFile, g.second->transform->rotation);
         Json::Save(sceneSaveFile, g.second->transform->scale);
     }
 
+    std::string s = j.dump();
+    outFile << s;
+    outFile.close();
+
     LOG("Scene saved without errors");
     return true;
-}
-
-bool Engine::LoadJSONScene()
-{
-    return true;
-}
-
-void Engine::LoadScene() const
-{
-    auto& scene = std::make_shared<Scene>();
-    sceneManager->AddScene(scene);
-    sceneManager->ChangeActiveScene(scene->GetId());
-
-    // Creation of the GameObject Main Camera 
-    auto& cameraGO = std::make_shared<GameObject>();
-    cameraGO->SetName("MainCamera");
-    cameraGO->transform->position = { 0.0f, 2.0f, 10.0f };
-    cameraGO->AddComponent<CameraComponent>();
-    sceneManager->GetActiveScene()->AddGameObject(cameraGO);
-
-    // Creation of the fbx (temporal)
-    std::shared_ptr<Model> model = ModelImporter::Load("Assets/Meshes/BakerHouse.fbx");
-    if (model && !model->meshes.empty())
-    {
-        auto& gameObject = std::make_shared<GameObject>();
-        gameObject->SetName("Baker House");
-        gameObject->transform->position = { 0.0f, 0.0f, 0.0f };
-        gameObject->transform->scale = { 1.0f, 1.0f, 1.0f };
-        gameObject->AddComponent<MeshRenderer>();
-
-        auto& renderer = gameObject->GetComponent<MeshRenderer>();
-        renderer->meshes = model->meshes;
-
-        for (int i = 0; i < model->meshes.size(); ++i)
-            gameObject->AddComponent(renderer->meshes[i]);
-
-        for (auto& m : model->materials)
-            renderer->materials.push_back(std::make_shared<Material>(*m));
-
-        for (int i = 0; i < renderer->materials.size(); ++i)
-        {
-            renderer->materials[i]->Slot(TextureType::Diffuse).SetPath("Assets/Meshes/Baker_house.png");
-            gameObject->AddComponent(renderer->materials[i]);
-        }
-        sceneManager->GetActiveScene()->AddGameObject(gameObject);
-    }
-
-    sceneManager->GetActiveScene()->Init();
-    sceneManager->GetActiveScene()->Start();
 }

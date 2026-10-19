@@ -19,11 +19,6 @@ public:
 		static SceneManager instance;
 		return instance;
 	}
-
-	SceneManager(const SceneManager&) = delete;
-	SceneManager& operator=(const SceneManager&) = delete;
-	~SceneManager();
-
 	SceneManager() = default;
 
 	// Game loop
@@ -53,7 +48,8 @@ public:
 	static std::shared_ptr<Scene> GetActiveScene() 				{ return Get().GetCurrentScene(); }
 
 private:
-	
+	SceneManager(const SceneManager&) = delete;
+	SceneManager& operator=(const SceneManager&) = delete;
 
 	void AddSceneByScene(std::shared_ptr<Scene> scene);
 	void DeleteSceneByScene(std::shared_ptr<Scene> scene);
@@ -67,6 +63,9 @@ private:
 	std::shared_ptr<Scene> GetCurrentScene() const;
 
 	void PickingPhase(); //clicking on the scene
+
+	bool LoadSceneJSON();
+	void LoadPredefinedScene(); // Temporal function
 
 private:
 	std::shared_ptr<Scene> activeScene;

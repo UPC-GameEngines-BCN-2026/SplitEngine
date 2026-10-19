@@ -88,9 +88,6 @@ private:
 	// To save the gameObjects of the active scene
 	bool SaveActiveScene();
 
-	// Load the scene from a JSON
-	bool LoadJSONScene();
-
 	// Temporal function until con load scene from a json
 	void LoadScene() const;
 
