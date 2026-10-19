@@ -34,7 +34,6 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 
 	glUseProgram(program);
 	glUniformMatrix4fv(uniforms.modelViewProj, 1, GL_FALSE, modelViewProj.data());
-	glUniform1f(uniforms.brightness, 0.5);
 	glUniform1f(uniforms.isOutline, 0);
 
 	if (isModel)
@@ -74,7 +73,6 @@ void MeshRenderer::RenderWireframe(const Matrix4x4& view, const Matrix4x4& proje
 
 	glUseProgram(program);
 	glUniformMatrix4fv(uniforms.modelViewProj, 1, GL_FALSE, modelViewProj.data());
-	glUniform1f(uniforms.brightness, 1);
 	glUniform1f(uniforms.isOutline, 1);
 
 	if (isModel) {
