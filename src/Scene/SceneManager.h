@@ -19,7 +19,7 @@ public:
 		static SceneManager instance;
 		return instance;
 	}
-	SceneManager() = default;
+	SceneManager();
 
 	// Game loop
 	bool Init() override;
@@ -64,10 +64,14 @@ private:
 
 	void PickingPhase(); //clicking on the scene
 
+	// To save the gameObjects of the active scene
+	bool SaveActiveScene();
 	bool LoadSceneJSON();
 	void LoadPredefinedScene(); // Temporal function
 
 private:
 	std::shared_ptr<Scene> activeScene;
 	std::unordered_map<uint64_t, std::shared_ptr<Scene>> scenes;
+
+	const char* sceneSaveFile;
 };

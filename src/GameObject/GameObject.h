@@ -11,6 +11,9 @@
 
 #include "Component/Component.h"
 #include "Components/Transform.h"
+#include <nlohmann/json.hpp>
+
+using json = nlohmann::json;
 
 inline constexpr double PI = 3.1415926535;
 
@@ -29,6 +32,9 @@ public:
 	static std::shared_ptr<GameObject> Initialize(const std::string& name = "New object", std::shared_ptr<GameObject> parent = nullptr);
 	static std::shared_ptr<GameObject> Find(const std::string& name);
 	static std::shared_ptr<GameObject> FindById(uint64_t id);
+
+	void CreateObjectsJSON(const json& oj);
+	json SaveObjectsJSON();
 
 	template<class T>
 	static std::shared_ptr<T> FindAnyObjectByType();

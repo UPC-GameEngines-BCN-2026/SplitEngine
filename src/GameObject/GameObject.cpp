@@ -10,7 +10,10 @@
 GameObject::GameObject(std::shared_ptr<GameObject> parent) : GameObject("New object", Transform(), parent) {}
 GameObject::GameObject(std::string name, std::shared_ptr<GameObject> parent) : GameObject(name, Transform(), parent) {}
 GameObject::GameObject(Transform transform, std::shared_ptr<GameObject> parent) : GameObject("New object", transform, parent) {}
-GameObject::GameObject(std::string name, Transform transform, std::shared_ptr<GameObject> parent) : id(ID::GetID()), name(std::move(name)), transform(new Transform(transform)), parent(parent) {}
+GameObject::GameObject(std::string name, Transform transform, std::shared_ptr<GameObject> parent) : id(ID::GetID()), name(std::move(name)), transform(new Transform(transform)), parent(parent) 
+{
+	ID::Reserve(id);
+}
 
 #pragma endregion
 
@@ -36,6 +39,19 @@ std::shared_ptr<GameObject> GameObject::FindById(uint64_t id)
 {
 	auto scene = SceneManager::GetActiveScene();
 	return scene ? scene->FindGameObjectById(id) : nullptr;
+}
+
+void GameObject::CreateObjectsJSON(const json& oj)
+{
+
+}
+
+json GameObject::SaveObjectsJSON()
+{
+	json j;
+	j["id"] = id;
+	j["name"] = name;
+	return json();
 }
 
 void GameObject::Delete(std::shared_ptr<GameObject> gameObject)

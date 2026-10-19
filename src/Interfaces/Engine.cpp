@@ -162,7 +162,6 @@ void Engine::EndFrame()
 
 void Engine::FinishUpdate()
 {
-    if (Input::SaveEngineKey() && !SaveActiveScene()) LOG_ERROR("Could not save the current scene");
     Time::EndFrame();
 }
 
@@ -218,32 +217,5 @@ bool Engine::LoadSettings()
     renderSettings = Json::Load<RenderSettings>(rendConfigPath);
     editorSettings = Json::Load<EditorSettings>(editConfigPath);
 
-    return true;
-}
-
-bool Engine::SaveActiveScene()
-{
-    /*json j;
-
-    auto& gameObjects = SceneManager::Get().GetActiveScene()->GetGameObjects();
-    for (auto& g : gameObjects)
-    {
-        json go;
-        go["name"] = g.second->name;
-        go["position"] = g.second->transform->position;
-        go["rotation"] = g.second->transform->rotation;
-        go["scale"] = g.second->transform->scale;
-
-        if (auto c = g.second->TryGetComponent<CameraComponent>())
-            go["components"]["CameraComponent"] = *c;
-
-        j["gameObjects"].push_back(go);
-    }
-
-    std::ofstream outFile("Data/SceneFile.json", std::ofstream::trunc);
-    if (!outFile.good()) return false;
-
-    outFile << j.dump(4);
-    LOG("Scene saved without errors");*/
     return true;
 }

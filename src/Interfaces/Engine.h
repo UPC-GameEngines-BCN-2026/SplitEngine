@@ -85,12 +85,6 @@ private:
 	// Load settings file
 	bool LoadSettings();
 
-	// To save the gameObjects of the active scene
-	bool SaveActiveScene();
-
-	// Temporal function until con load scene from a json
-	void LoadScene() const;
-
 public:
 
 	enum EngineState

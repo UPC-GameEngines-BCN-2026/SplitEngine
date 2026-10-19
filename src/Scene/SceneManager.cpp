@@ -6,8 +6,14 @@
 #include <GameObject/GameObject.h>
 #include <Utility/Json.h>
 #include <PrintLog/Log.h>
+#include <Interfaces/Engine.h>
 
 using json = nlohmann::json;
+
+SceneManager::SceneManager()
+{
+	sceneSaveFile = "Data/SceneFile.json";
+}
 
 // Game loop
 bool SceneManager::Init()
@@ -40,6 +46,7 @@ void SceneManager::PostUpdate(float dt)
 void SceneManager::Render(const Matrix4x4& view, const Matrix4x4& projection)
 {
 	if (activeScene) activeScene->Render(view, projection);
+	//if (Input::SaveEngineKey() && !SaveActiveScene()) LOG_ERROR("Could not save the current scene");
 }
 
 void SceneManager::PickingPhase() {
@@ -48,35 +55,35 @@ void SceneManager::PickingPhase() {
 	}	
 }
 
+bool SceneManager::SaveActiveScene()
+{
+	json j;
+	j["gameObjects"] = json::array();
+
+	for (auto& g : SceneManager::Get().GetActiveScene()->GetGameObjects())
+		j["gameObjects"].push_back(g.second->SaveObjectsJSON());
+
+	std::ofstream outFile(sceneSaveFile, std::ofstream::trunc);
+	if (!outFile.good()) return false;
+	outFile << j.dump(4);
+
+	LOG("Scene saved without errors");
+	return true;
+}
+
 bool SceneManager::LoadSceneJSON()
 {
-	/*const char* path = "Data/SceneFile.json";
-	if (!Json::Exists(path)) return false;
+	if (!Json::Exists(sceneSaveFile)) return false;
 
-	std::ifstream inFile(path);
+	std::ifstream inFile(sceneSaveFile);
 	json j = json::parse(inFile, nullptr, false);
 
-	for (auto& go : j["gameObjects"])
-	{
-		auto obj = std::make_shared<GameObject>(go.value("name", "GameObject"));
+	if (j.is_discarded()) return false;
 
-		obj->transform->position = go["position"].get<Vector3>();
-		obj->transform->rotation = go["rotation"].get<Vector3>();
-		obj->transform->scale = go["scale"].get<Vector3>();
+	//SceneManager::Get().GetActiveScene()->Destroy();
 
-		if (go.contains("components"))
-		{
-			const auto& comps = go["components"];
-
-			if (comps.contains("CameraComponent"))
-			{
-				auto cam = obj->AddComponent<CameraComponent>();
-				comps["CameraComponent"].get_to(*cam);
-			}
-		}
-
-		GetActiveScene()->AddGameObject(obj);
-	}*/
+	for (auto& oj : j["gameObjects"])
+		GameObject::CreateObjectsJSON(oj);
 
 	return true;
 }

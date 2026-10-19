@@ -7,7 +7,7 @@ class ID
 public:
 	static inline uint64_t GetID() { return Counter()++; }
 
-	// Call this for every id written form the json
+	// Call this for every id written from the json
 	static inline void Reserve(uint64_t loadedId)
 	{
 		if (loadedId >= Counter()) Counter() = loadedId + 1;
