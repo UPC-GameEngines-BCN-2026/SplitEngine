@@ -78,7 +78,14 @@ void SceneWindow::DrawWindow()
 
         sceneCamera.Update(input, Time::deltaTime);
 
-            //Select Object
+        if (!isOrbiting && !isRotating && !input.pan && input.wheel == 0.0f)
+        {
+            if (Input::GetKeyDown(SDL_SCANCODE_W)) gizmoType = ImGuizmo::OPERATION::TRANSLATE;
+            else if (Input::GetKeyDown(SDL_SCANCODE_E)) gizmoType = ImGuizmo::OPERATION::ROTATE;
+            else if (Input::GetKeyDown(SDL_SCANCODE_R)) gizmoType = ImGuizmo::OPERATION::SCALE;
+        }
+
+        //Select Object
         if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGuizmo::IsUsing()) PickingPhase();   
 
         // Get the current cursor position and the available content region size for the scene window

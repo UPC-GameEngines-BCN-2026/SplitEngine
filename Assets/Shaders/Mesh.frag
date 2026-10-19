@@ -11,7 +11,7 @@ uniform vec3 baseColor;
 uniform vec3 lightPosition;
 uniform vec3 lightColor;
 
-uniform float ambientStrength = 0.3f;
+uniform float ambientStrength = 1.0f;
 uniform float brightness = 1.0f;
 uniform float isOutline = 0.0f;
 

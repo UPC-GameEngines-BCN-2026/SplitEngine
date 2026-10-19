@@ -82,8 +82,14 @@ private:
 	// Call modules before each loop iteration
 	void FinishUpdate();
 
-	// Load config file
-	bool LoadJSON();
+	// Load settings file
+	bool LoadSettings();
+
+	// To save the gameObjects of the active scene
+	bool SaveActiveScene();
+
+	// Load the scene from a JSON
+	bool LoadJSONScene();
 
 	// Temporal function until con load scene from a json
 	void LoadScene() const;
@@ -113,6 +119,8 @@ public:
 
 private:
 	std::list<std::shared_ptr<Module>> moduleList;
+
+	const char* sceneSaveFile;
 
 	RenderSettings renderSettings;
 	EditorSettings editorSettings;

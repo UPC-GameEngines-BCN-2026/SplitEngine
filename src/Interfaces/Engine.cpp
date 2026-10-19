@@ -44,7 +44,7 @@ bool Engine::Create()
     Timer timer = Timer();
 
     // To load scenes, etc.
-    if (!LoadJSON()) return false;
+    if (!LoadSettings()) return false;
 
     // Window Resolution
     SCREEN_WIDTH = renderSettings.screenWidth;
@@ -82,6 +82,7 @@ bool Engine::Awake()
         }
     }
 
+    LoadJSONScene();
     LoadScene();
 
     // Log the result of the timer
@@ -164,6 +165,7 @@ void Engine::EndFrame()
 
 void Engine::FinishUpdate()
 {
+    if (Input::SaveEngineKey() && !SaveActiveScene()) LOG_ERROR("Could not save the current scene");
     Time::EndFrame();
 }
 
@@ -199,10 +201,12 @@ bool Engine::CleanUp()
 }
 
 // Load config from XML file
-bool Engine::LoadJSON()
+bool Engine::LoadSettings()
 {
     const char* rendConfigPath = "Data/render_settings.json";
     const char* editConfigPath = "Data/editor_settings.json";
+
+    sceneSaveFile = "Data/SceneFile.json";
 
     if (!Json::Exists(rendConfigPath)) {
         auto& newRenderSettings = RenderSettings();
@@ -217,6 +221,26 @@ bool Engine::LoadJSON()
     renderSettings = Json::Load<RenderSettings>(rendConfigPath);
     editorSettings = Json::Load<EditorSettings>(editConfigPath);
 
+    return true;
+}
+
+bool Engine::SaveActiveScene()
+{
+    auto& gameObjects = SceneManager::Get().GetActiveScene()->GetGameObjects();
+    for (auto& g : gameObjects)
+    {
+        Json::Save(sceneSaveFile, g.second->name);
+        Json::Save(sceneSaveFile, g.second->transform->position);
+        Json::Save(sceneSaveFile, g.second->transform->rotation);
+        Json::Save(sceneSaveFile, g.second->transform->scale);
+    }
+
+    LOG("Scene saved without errors");
+    return true;
+}
+
+bool Engine::LoadJSONScene()
+{
     return true;
 }
 

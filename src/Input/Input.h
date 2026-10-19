@@ -55,6 +55,9 @@ public:
 
     static bool GetWindowEvent(EventWindow ev);
 
+    // Direct inputs
+    static bool SaveEngineKey();
+
 private:
     static const char* jsonPath;
     static bool editorMode;
