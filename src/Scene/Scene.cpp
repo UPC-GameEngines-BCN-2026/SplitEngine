@@ -61,7 +61,7 @@ void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection)
 	const auto& selection = SelectionManager::Get().GetSelection();
 	for (const auto& o : selection)
 	{
-		if (o->IsActive() && o->GetComponent<MeshRenderer>() != NULL)o->GetComponent<MeshRenderer>()->RenderWireframe();
+		if (o->IsActive() && o->GetComponent<MeshRenderer>() != NULL)o->GetComponent<MeshRenderer>()->RenderWireframe(view, projection);
 	}
 }
 

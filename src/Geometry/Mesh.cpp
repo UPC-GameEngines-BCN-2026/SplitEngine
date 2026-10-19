@@ -40,7 +40,7 @@ void Mesh::Draw() const
 	glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 	glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, 0);
 
-	//glBindVertexArray(0);
+	glBindVertexArray(0);
 }
 
 void Mesh::DrawWireframe() const
@@ -54,12 +54,12 @@ void Mesh::DrawWireframe() const
 	//glStencilMask(0x00);
 
 	glEnable(GL_POLYGON_OFFSET_LINE);
-	glPolygonOffset(-1, -1);
+	glPolygonOffset(0,-1000);
 
 	glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 	glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, 0);
 
-	//glBindVertexArray(0);
+	glBindVertexArray(0);
 }
 
 bool Mesh::Init() { Upload(); return true; }
