@@ -50,7 +50,33 @@ void SceneManager::PickingPhase() {
 
 bool SceneManager::LoadSceneJSON()
 {
-	
+	/*const char* path = "Data/SceneFile.json";
+	if (!Json::Exists(path)) return false;
+
+	std::ifstream inFile(path);
+	json j = json::parse(inFile, nullptr, false);
+
+	for (auto& go : j["gameObjects"])
+	{
+		auto obj = std::make_shared<GameObject>(go.value("name", "GameObject"));
+
+		obj->transform->position = go["position"].get<Vector3>();
+		obj->transform->rotation = go["rotation"].get<Vector3>();
+		obj->transform->scale = go["scale"].get<Vector3>();
+
+		if (go.contains("components"))
+		{
+			const auto& comps = go["components"];
+
+			if (comps.contains("CameraComponent"))
+			{
+				auto cam = obj->AddComponent<CameraComponent>();
+				comps["CameraComponent"].get_to(*cam);
+			}
+		}
+
+		GetActiveScene()->AddGameObject(obj);
+	}*/
 
 	return true;
 }

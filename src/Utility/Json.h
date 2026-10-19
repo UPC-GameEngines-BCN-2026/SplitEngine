@@ -49,6 +49,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class TextureSlot, path, texture
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class Color, r, g, b, a);
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class Material, name, textures, baseColor);
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class Model, path, meshes, materials, node);
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class CameraComponent, n);
 // ----------------------------------------------------------------------------------------
 
 namespace nlohmann {

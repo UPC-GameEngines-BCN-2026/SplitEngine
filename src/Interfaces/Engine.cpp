@@ -223,23 +223,27 @@ bool Engine::LoadSettings()
 
 bool Engine::SaveActiveScene()
 {
-    json j;
-    std::ofstream outFile;
-    outFile.open("Data/SceneFile.json", std::ofstream::trunc);
+    /*json j;
 
     auto& gameObjects = SceneManager::Get().GetActiveScene()->GetGameObjects();
     for (auto& g : gameObjects)
     {
-        j[g.second->name];
-        Json::Save(sceneSaveFile, g.second->transform->position);
-        Json::Save(sceneSaveFile, g.second->transform->rotation);
-        Json::Save(sceneSaveFile, g.second->transform->scale);
+        json go;
+        go["name"] = g.second->name;
+        go["position"] = g.second->transform->position;
+        go["rotation"] = g.second->transform->rotation;
+        go["scale"] = g.second->transform->scale;
+
+        if (auto c = g.second->TryGetComponent<CameraComponent>())
+            go["components"]["CameraComponent"] = *c;
+
+        j["gameObjects"].push_back(go);
     }
 
-    std::string s = j.dump();
-    outFile << s;
-    outFile.close();
+    std::ofstream outFile("Data/SceneFile.json", std::ofstream::trunc);
+    if (!outFile.good()) return false;
 
-    LOG("Scene saved without errors");
+    outFile << j.dump(4);
+    LOG("Scene saved without errors");*/
     return true;
 }
