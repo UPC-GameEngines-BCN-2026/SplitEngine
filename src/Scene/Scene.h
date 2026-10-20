@@ -55,6 +55,7 @@ public:
 
 	void SetCurrentObject(uint64_t id); //set as current object the selected object from the hierarchy
 	void DeleteSelectedObject(uint64_t id);
+	void ClearSelected();
 
 private:
 	void DestroyQueue();

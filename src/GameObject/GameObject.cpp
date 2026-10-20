@@ -126,10 +126,10 @@ void GameObject::SetParent(std::shared_ptr<GameObject> newParent)
 	if (newParent && newParent->IsDescendantOf(self)) return;
 
 	auto oldParent = parent.lock();
-	if (oldParent && oldParent != newParent) oldParent->children.erase(id);
+	if (oldParent && oldParent != newParent) oldParent->RemoveChild(id);
 
 	parent = newParent;
-	if (newParent) newParent->children.emplace(id, self);
+	if (newParent) newParent->children.emplace_back(id, self);
 }
 
 std::shared_ptr<GameObject> GameObject::GetParent() const
@@ -144,26 +144,34 @@ bool GameObject::IsDescendantOf(const std::shared_ptr<GameObject>& other) const
 	return false;
 }
 
-const std::unordered_map<uint64_t, std::shared_ptr<GameObject>>& GameObject::GetChildren() const
+const std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>>& GameObject::GetChildren() const
 {
 	return children;
 }
 
-std::unordered_map<uint64_t, std::shared_ptr<GameObject>> GameObject::GetChildren(const std::unordered_set<uint64_t>& ids) const
+std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> GameObject::GetChildren(const std::unordered_set<uint64_t>& ids) const
 {
-	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> result;
+	std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> result;
 	for (auto id : ids)
 	{
-		auto it = children.find(id);
-		if (it != children.end()) result.emplace(id, it->second);
+		for (int i = 0; i < children.size(); i++) { //double loop yikes
+			if (children[i].first == id) {
+				result.emplace_back(id, children[i].second);
+				break;
+			}
+		}
 	}
 	return result;
 }
 
 std::shared_ptr<GameObject> GameObject::GetChild(uint64_t id) const
 {
-	auto it = children.find(id);
-	return it != children.end() ? it->second : nullptr;
+	for (int i = 0; i < children.size(); i++) { 
+		if (children[i].first == id) {
+			return children[i].second;
+		}
+	}
+	return nullptr;
 }
 
 void GameObject::AddChild(std::shared_ptr<GameObject> gameObject)
@@ -179,12 +187,15 @@ void GameObject::AddChildren(const std::list<std::shared_ptr<GameObject>>& gameO
 
 void GameObject::DeleteChild(uint64_t id)
 {
-	auto it = children.find(id);
-	if (it == children.end()) return;
-
-	auto child = it->second;
-	children.erase(it);
-	child->Destroy();
+	for (int i = 0; i < children.size(); i++) {
+		if (children[i].first == id) {
+			auto child = children[i].second;
+			children.erase(children.begin() + i);
+			child->parent.reset();
+			child->Destroy();
+		}
+	}
+	return;
 }
 
 void GameObject::DeleteChildren(const std::unordered_set<uint64_t>& ids)
@@ -194,20 +205,22 @@ void GameObject::DeleteChildren(const std::unordered_set<uint64_t>& ids)
 
 std::shared_ptr<GameObject> GameObject::RemoveChild(uint64_t id)
 {
-	auto it = children.find(id);
-	if (it == children.end()) return nullptr;
-
-	auto child = it->second;
-	children.erase(it);
-	child->parent.reset();
-	return child;
+	for (int i = 0; i < children.size(); i++) {
+		if (children[i].first == id) {
+			auto child = children[i].second;
+			children.erase(children.begin()+i);
+			child->parent.reset();
+			return child;
+		}
+	}
+	return nullptr;
 }
 
-std::unordered_map<uint64_t, std::shared_ptr<GameObject>> GameObject::RemoveChildren(const std::unordered_set<uint64_t>& ids)
+std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> GameObject::RemoveChildren(const std::unordered_set<uint64_t>& ids)
 {
-	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> removed;
+	std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> removed;
 	for (auto id : ids)
-		if (auto child = RemoveChild(id)) removed.emplace(id, child);
+		if (auto child = RemoveChild(id)) removed.emplace_back(id, child);
 	return removed;
 }
 
@@ -223,9 +236,11 @@ std::shared_ptr<GameObject> GameObject::FindChildByName(const std::string& child
 
 std::shared_ptr<GameObject> GameObject::FindChildById(uint64_t childId) const
 {
-	auto it = children.find(childId);
-	if (it != children.end()) return it->second;
-
+	for (int i = 0; i < children.size(); i++) {
+		if (children[i].first == childId) {
+			return children[i].second;
+		}
+	}
 	for (const auto& o : children)
 		if (auto found = o.second->FindChildById(childId)) return found;
 	return nullptr;
@@ -290,6 +305,12 @@ uint64_t GameObject::SetLayerByName(std::string name)
 	return layer;
 }
 
+void GameObject::SetSelected(bool b)
+{
+	selected = b;
+	return;
+}
+
 bool GameObject::CompareTag(std::shared_ptr<GameObject> other) const
 {
 	return tag == other->tag;
@@ -314,6 +335,7 @@ bool GameObject::IsPendingDestroy() const { return pendingDestroy; }
 bool GameObject::IsDestroyed() const { return destroyed; }
 uint64_t GameObject::GetId() const { return id; }
 std::string GameObject::GetName() const { return name; }
+bool GameObject::GetSelected() const { return selected; }
 void GameObject::SetName(std::string newName) { name = std::move(newName); }
 
 #pragma endregion

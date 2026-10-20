@@ -168,6 +168,13 @@ void Scene::DeleteSelectedObject(uint64_t id)
 	GameObject::Delete(gameObject);
 }
 
+void Scene::ClearSelected() {
+	for (const auto& o : gameObjects)
+	{
+		o.second->SetSelected(false);
+	}
+}
+
 uint64_t Scene::Find(uint64_t id) const {
 	for (int i = 0; i < gameObjects.size(); ++i)
 		if (gameObjects[i].first == id) return i;
