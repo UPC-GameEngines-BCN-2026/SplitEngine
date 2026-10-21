@@ -212,7 +212,47 @@ void Hierarchy::Create3DShapeButtons()
     }
 }
 
-void Hierarchy::SelectObjects()
+void Hierarchy::MoveObject(int pos, uint64_t id, std::shared_ptr<GameObject> gameObject) {
+    std::shared_ptr<GameObject> go = scene->FindGameObjectById(id);
+    if (gameObject!= NULL && (go->HasChild(gameObject->GetId()) || go == gameObject)) return;
+    if (go->GetParent() != NULL) { //for objects that have parents  
+        if (gameObject == NULL) {
+            go->GetParent()->RemoveChild(id);
+            SelectionManager::Get().parentObjects.insert(SelectionManager::Get().parentObjects.begin() + pos, std::make_pair(id, go));
+        }
+        else {
+            int i = gameObject->GetChildPosition(id);
+            if (go->GetParent() == gameObject && i < pos) {
+                go->GetParent()->RemoveChild(id);
+                gameObject->AddChildInPosition(go, pos-1);
+            }
+            else {
+                go->GetParent()->RemoveChild(id);
+                gameObject->AddChildInPosition(go, pos);
+            }
+        }
+    }
+    else {//for objects in the parentobjects vector in selection manager
+        if (gameObject == NULL) {
+            int i = SelectionManager::Get().GetPosition(id);
+            if (i < pos) {
+                SelectionManager::Get().DeleteGameObject(id);
+                SelectionManager::Get().parentObjects.insert(SelectionManager::Get().parentObjects.begin() + pos - 1, std::make_pair(id, go));
+            }
+            else {
+                SelectionManager::Get().DeleteGameObject(id);
+                SelectionManager::Get().parentObjects.insert(SelectionManager::Get().parentObjects.begin() + pos, std::make_pair(id, go));
+            }
+        }
+        else {
+            SelectionManager::Get().DeleteGameObject(id);
+            gameObject->AddChildInPosition(go, pos);
+        }
+    }
+}
+
+
+void Hierarchy::SelectObjects() //iterates the parentobjects vector in selection manager
 {
     gameObjects = SelectionManager::Get().parentObjects;
     uint64_t id;
@@ -221,22 +261,16 @@ void Hierarchy::SelectObjects()
     {
         //if (gameObjects[n].second->GetParent() != NULL) continue;
         id = AddSeparator();
+        if (id != -1) MoveObject(n,id,NULL);
 
-        if (id != -1) MoveObject(n,id);
         ObjectSelection(gameObjects[n].first, gameObjects[n].second);
     }
     id = AddSeparator();
-    if (id != -1) MoveObject(n, id);
+    if (id != -1) MoveObject(n, id, NULL);
 }
 
-void Hierarchy::MoveObject(int pos, uint64_t id) {
-    std::shared_ptr<GameObject> go = scene->FindGameObjectById(id);
-    if (go->GetParent() != NULL) go->GetParent()->RemoveChild(id);
-    else SelectionManager::Get().DeleteGameObject(id);
-    SelectionManager::Get().parentObjects.insert(SelectionManager::Get().parentObjects.begin() + pos, std::make_pair(id, go));
-}
 
-void Hierarchy::ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObject) {
+void Hierarchy::ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObject) { //recursively draws each of the tree nodes
     ImGuiTreeNodeFlags node_flags = base_flags;
     static bool hasChildren = false;
     if (gameObject->GetChildren().size() == 0) {
@@ -246,7 +280,7 @@ void Hierarchy::ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObj
     else hasChildren = true;
 
     if (gameObject->GetSelected()) node_flags |= ImGuiTreeNodeFlags_Selected;
-    std::string s = gameObject->GetName(); //we pass the id after "##" to dinstinguish objects with the same name through its id
+    std::string s = gameObject->GetName();
 
     bool is_open = ImGui::TreeNodeEx((void*)(intptr_t)id, node_flags, s.data(), id);
     if (ImGui::IsItemClicked()) {
@@ -268,9 +302,12 @@ void Hierarchy::ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObj
         {
             IM_ASSERT(payload->DataSize == sizeof(uint64_t));
             uint64_t payload_n = *(const uint64_t*)payload->Data;
-            SelectionManager::Get().DeleteGameObject(payload_n);
-            gameObject->AddChild(scene->FindGameObjectById(payload_n));
+            std::shared_ptr<GameObject> go = scene->FindGameObjectById(payload_n);
 
+            if (gameObject != go->GetParent() && !go->HasChild(gameObject->GetId())) {
+                SelectionManager::Get().DeleteGameObject(payload_n);
+                gameObject->AddChild(scene->FindGameObjectById(payload_n));
+            }
         }
         ImGui::EndDragDropTarget();
     }
@@ -280,14 +317,15 @@ void Hierarchy::ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObj
         int i;
         for (i = 0; i < children.size(); i++) {
             id = AddSeparator();
-            if (id != -1) MoveObject(i, id); 
+            if (id != -1) MoveObject(i, id, gameObject);   
             ObjectSelection(children[i].first, children[i].second);
        }
         id = AddSeparator();
-        if (id != -1) MoveObject(i, id);
+        if (id != -1) MoveObject(i, id, gameObject);
         ImGui::TreePop();
     }
 }
+
 
 uint64_t Hierarchy::AddSeparator() { 
     uint64_t id = -1;

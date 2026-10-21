@@ -55,6 +55,14 @@ public:
 		}*/
 	}
 
+	int GetPosition(uint64_t id) {
+		for (int i = 0; i < parentObjects.size(); i++) {
+			if (parentObjects[i].first == id) {
+				return i;
+			}
+		}
+	}
+
 	const std::vector<std::shared_ptr<GameObject>>& GetSelection() const
 	{
 		return selection;

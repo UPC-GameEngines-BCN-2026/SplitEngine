@@ -26,7 +26,7 @@ private:
     void Create3DShapeButtons();
 
     void SelectObjects();
-    void MoveObject(int pos, uint64_t id);
+    void MoveObject(int pos, uint64_t id, std::shared_ptr<GameObject> gameObject);
     void ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObject);
     uint64_t AddSeparator();
     void DeleteGameObject();
