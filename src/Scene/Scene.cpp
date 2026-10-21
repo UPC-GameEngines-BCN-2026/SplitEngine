@@ -54,7 +54,6 @@ void Scene::Update(float dt)
 void Scene::PostUpdate(float dt)
 {
 	for (auto& o : gameObjects) if (o.second->IsActive()) o.second->PostUpdate(dt);
-
 	DestroyQueue();
 }
 

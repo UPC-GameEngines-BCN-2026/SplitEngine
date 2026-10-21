@@ -49,47 +49,31 @@ std::shared_ptr<GameObject> GameObject::FindById(uint64_t id)
 
 void GameObject::CreateObjectsJSON(const json& oj)
 {
-	if (oj["name"] == "MainCamera")
+	auto& gameObject = std::make_shared<GameObject>();
+	gameObject->SetName(oj["name"]);
+	gameObject->id = oj["id"];
+	gameObject->active = oj["active"];
+	gameObject->layer = oj["layer"];
+	gameObject->tag = oj["tag"];
+	gameObject->transform->position = oj["position"];
+	gameObject->transform->rotation = oj["rotation"];
+	gameObject->transform->scale = oj["scale"];
+
+	if (oj.contains("components"))
 	{
-		auto& cameraGO = std::make_shared<GameObject>();
-		cameraGO->SetName(oj["name"]);
-		cameraGO->active = oj["active"];
-		cameraGO->layer = oj["layer"];
-		cameraGO->tag = oj["tag"];
-		cameraGO->transform->position = oj["position"];
-		cameraGO->transform->rotation = oj["rotation"];
-		cameraGO->transform->scale = oj["scale"];
-		cameraGO->AddComponent<CameraComponent>();
-		SceneManager::Get().GetActiveScene()->AddGameObject(cameraGO);
-	}
-	else
-	{
-		std::shared_ptr<Model> model = ModelImporter::Load("Assets/Meshes/BakerHouse.fbx");
-		if (model && !model->meshes.empty())
+		for (const auto& c : oj["components"])
 		{
-			auto& gameObject = std::make_shared<GameObject>();
-			gameObject->SetName("Baker House");
-			gameObject->transform->position = { 0.0f, 0.0f, 0.0f };
-			gameObject->transform->scale = { 1.0f, 1.0f, 1.0f };
-			gameObject->AddComponent<MeshRenderer>();
+			std::string type = c["type"].get<std::string>();
 
-			auto& renderer = gameObject->GetComponent<MeshRenderer>();
-			renderer->meshes = model->meshes;
-
-			for (int i = 0; i < model->meshes.size(); ++i)
-				gameObject->AddComponent(renderer->meshes[i]);
-
-			for (auto& m : model->materials)
-				renderer->materials.push_back(std::make_shared<Material>(*m));
-
-			for (int i = 0; i < renderer->materials.size(); ++i)
+			auto& component = ComponentRegistry::Get().CreateComponent(type, gameObject);
+			if (component)
 			{
-				renderer->materials[i]->Slot(TextureType::Diffuse).SetPath("Assets/Meshes/Baker_house.png");
-				gameObject->AddComponent(renderer->materials[i]);
+				component->active = c["active"];
+				component->id = c["id"];
 			}
-			SceneManager::Get().GetActiveScene()->AddGameObject(gameObject);
 		}
 	}
+	SceneManager::Get().GetActiveScene()->AddGameObject(gameObject);
 }
 
 json GameObject::SaveObjectsJSON()

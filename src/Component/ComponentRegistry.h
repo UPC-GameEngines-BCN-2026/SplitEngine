@@ -8,6 +8,8 @@
 #include "Component/Component.h"
 #include <PrintLog/Log.h>
 
+using ComponentFactory = std::function<std::shared_ptr<Component>(std::shared_ptr<GameObject>)>;
+
 class ComponentRegistry
 {
 public:
@@ -20,7 +22,9 @@ public:
     template<typename T>
     void Register(const std::string& name)
     {
-        entries[name] = [](std::shared_ptr<GameObject> go) { go->AddComponent<T>(); };
+        entries[name] = [](std::shared_ptr<GameObject> go) 
+            { return std::static_pointer_cast<Component>(go->AddComponent<T>()); };
+
         names[::GetTypeId<T>()] = name;
     }
 
@@ -32,10 +36,22 @@ public:
         return it != names.end() ? it->second : "Component";
     }
 
-    const std::map<std::string, std::function<void(std::shared_ptr<GameObject>)>>& GetEntries() const { return entries; }
+    std::shared_ptr<Component> CreateComponent(const std::string& name, std::shared_ptr<GameObject> go) const
+    {
+        auto it = entries.find(name);
+        if (it == entries.end())
+        {
+            LOG_ERROR("Component ", name , "not registered");
+            return nullptr;
+        }
+
+        return it->second(go);
+    }
+
+    const std::map<std::string, ComponentFactory>& GetEntries() const { return entries; }
 
 private:
-    std::map<std::string, std::function<void(std::shared_ptr<GameObject>)>> entries;
+    std::map<std::string, ComponentFactory> entries;
     std::unordered_map<TypeId, std::string> names;
 };
 
