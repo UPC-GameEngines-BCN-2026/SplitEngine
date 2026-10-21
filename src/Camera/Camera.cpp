@@ -56,7 +56,6 @@ void Camera::RebuildProjection() const
 {
 	if (projectionType == ProjectionType::Perspective)
 	{
-		// Matrix4x4::Perspective ya recibe grados: sin radians()
 		projectionMatrix = Matrix4x4::Perspective(fieldOfView, aspectRatio, nearPlane, farPlane);
 	}
 	else

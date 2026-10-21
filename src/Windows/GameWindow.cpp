@@ -13,7 +13,6 @@
 GameWindow::GameWindow()
 {
     this->name = "Game";
-    mainCamera = GameObject::FindAnyObjectByType<CameraComponent>();
 }
 
 void GameWindow::DrawWindow()
@@ -23,19 +22,26 @@ void GameWindow::DrawWindow()
 
     if (ImGui::Begin("Game", nullptr, flags)) 
     {
+        UpdateCamera();
+
         ImVec2 newGameWindowSize = ImGui::GetContentRegionAvail();
 
         if (newGameWindowSize.x > 0 && newGameWindowSize.y > 0 &&
             (newGameWindowSize.x != gameWindowSize.x || newGameWindowSize.y != gameWindowSize.y))
         {
             gameWindowSize = Vector2(newGameWindowSize.x, newGameWindowSize.y);
+            if (mainCamera) mainCamera->SetAspectRatio(gameWindowSize.x / gameWindowSize.y);
             shouldRefresh = true;
         }
 
         ImGui::Image(fbo.RENDER_TO_TEXTURE_ID, newGameWindowSize, ImVec2(0, 1), ImVec2(1, 0));
 
         // If there is no camera, black screen with a text
-        if (!mainCamera) ImGui::Text("No Camera in Scene");
+        if (!mainCamera)
+        {
+            ImGui::Text("No Camera in Scene");
+            LOG("No camera");
+        }
 
         glEnable(GL_DEPTH_TEST);
     }
@@ -63,6 +69,25 @@ void GameWindow::EndRender()
 {
     glDisable(GL_STENCIL_TEST);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
+}
+
+void GameWindow::UpdateCamera()
+{
+    if (!mainCamera || !mainCamera->GetGameObject())
+    {
+        mainCamera = GameObject::FindAnyObjectByType<CameraComponent>();
+        if (mainCamera) mainCamera->SetAspectRatio(gameWindowSize.x / gameWindowSize.y);
+    }
+}
+
+const Matrix4x4& GameWindow::GetView() const
+{
+    return mainCamera ? mainCamera->GetViewMatrix() : Matrix4x4::identity;
+}
+
+const Matrix4x4& GameWindow::GetProjection() const
+{
+    return mainCamera ? mainCamera->GetProjectionMatrix() : Matrix4x4::identity;
 }
 
 // Auto-registration of the GameWindow in the WindowRegistry

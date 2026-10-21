@@ -16,5 +16,4 @@ public:
 
     Matrix4x4 GetProjectionMatrix() const { return camera.GetProjectionMatrix(); }
     Matrix4x4 GetViewMatrix() const; // Gets the world matrix
-    float n;
 };

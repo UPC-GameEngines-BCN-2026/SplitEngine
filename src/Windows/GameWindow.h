@@ -18,8 +18,11 @@ public:
 	void BeginRender();
 	void EndRender();
 
-	const Matrix4x4& GetView() const { return mainCamera->GetViewMatrix(); }
-	const Matrix4x4& GetProjection() const { return mainCamera->GetProjectionMatrix();; }
+	const Matrix4x4& GetView() const;
+	const Matrix4x4& GetProjection() const;
+
+	bool HasCamera() const { return mainCamera != nullptr; }
+	void UpdateCamera();
 
 private:
 	std::shared_ptr<CameraComponent> mainCamera;
