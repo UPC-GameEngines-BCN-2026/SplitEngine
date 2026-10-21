@@ -221,6 +221,7 @@ void Hierarchy::SelectObjects()
     {
         //if (gameObjects[n].second->GetParent() != NULL) continue;
         id = AddSeparator();
+
         if (id != -1) MoveObject(n,id);
         ObjectSelection(gameObjects[n].first, gameObjects[n].second);
     }
@@ -230,7 +231,8 @@ void Hierarchy::SelectObjects()
 
 void Hierarchy::MoveObject(int pos, uint64_t id) {
     std::shared_ptr<GameObject> go = scene->FindGameObjectById(id);
-    go->GetParent()->DeleteChild(id);
+    if (go->GetParent() != NULL) go->GetParent()->RemoveChild(id);
+    else SelectionManager::Get().DeleteGameObject(id);
     SelectionManager::Get().parentObjects.insert(SelectionManager::Get().parentObjects.begin() + pos, std::make_pair(id, go));
 }
 
@@ -244,7 +246,7 @@ void Hierarchy::ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObj
     else hasChildren = true;
 
     if (gameObject->GetSelected()) node_flags |= ImGuiTreeNodeFlags_Selected;
-    std::string s = gameObject->GetName() + "##" + std::to_string(id); //we pass the id after "##" to dinstinguish objects with the same name through its id
+    std::string s = gameObject->GetName(); //we pass the id after "##" to dinstinguish objects with the same name through its id
 
     bool is_open = ImGui::TreeNodeEx((void*)(intptr_t)id, node_flags, s.data(), id);
     if (ImGui::IsItemClicked()) {
@@ -256,7 +258,7 @@ void Hierarchy::ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObj
     if (ImGui::BeginDragDropSource())
     {
         ImGui::SetDragDropPayload("MY_TREENODE_PAYLOAD_TYPE", &id, sizeof(uint64_t));
-        //ImGui::Text("dragging");
+        ImGui::Text(gameObject->GetName().data());
         isDragging = true;
         ImGui::EndDragDropSource();
     }
@@ -290,9 +292,9 @@ void Hierarchy::ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObj
 uint64_t Hierarchy::AddSeparator() { 
     uint64_t id = -1;
     //ImGui::SetNextItemAllowOverlap();
-    ImGuiTreeNodeFlags node_flags = ImGuiCol_HeaderHovered | ImGuiTreeNodeFlags_FramePadding | ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
+    ImGuiTreeNodeFlags node_flags = ImGuiTreeNodeFlags_FramePadding | ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(-5.f, -5.f));
-    if (isDragging) node_flags += ImGuiTreeNodeFlags_SpanAvailWidth; //temporal fix
+    /*if (isDragging)*/ node_flags += ImGuiTreeNodeFlags_SpanAvailWidth; //temporal fix
     ImGui::TreeNodeEx(" ", node_flags);
 
     if (ImGui::BeginDragDropTarget()) //work in progress
