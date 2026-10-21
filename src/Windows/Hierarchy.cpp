@@ -254,8 +254,8 @@ void Hierarchy::ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObj
     {
         if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("MY_TREENODE_PAYLOAD_TYPE"))
         {
-            IM_ASSERT(payload->DataSize == sizeof(int));
-            int payload_n = *(const int*)payload->Data;
+            IM_ASSERT(payload->DataSize == sizeof(uint64_t));
+            uint64_t payload_n = *(const uint64_t*)payload->Data;
             gameObject->AddChild(scene->FindGameObjectById(payload_n));
         }
         ImGui::EndDragDropTarget();
@@ -273,18 +273,19 @@ void Hierarchy::ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObj
 }
 
 void Hierarchy::AddSeparator() { 
-    ImGui::SetNextItemAllowOverlap();
+    //return;
+    //ImGui::SetNextItemAllowOverlap();
 
    
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(-5.f, -5.f));
-    ImGui::TreeNodeEx("", ImGuiTreeNodeFlags_FramePadding | ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen);
+    ImGui::TreeNodeEx(" ", ImGuiTreeNodeFlags_FramePadding | ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen);
     ImGui::PopStyleVar();
     if (ImGui::BeginDragDropTarget()) //work in progress
     {
         if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("MY_TREENODE_PAYLOAD_TYPE"))
         {
-            IM_ASSERT(payload->DataSize == sizeof(int));
-            int payload_n = *(const int*)payload->Data;
+            IM_ASSERT(payload->DataSize == sizeof(uint64_t));
+            uint64_t payload_n = *(const uint64_t*)payload->Data;
             //gameObject->AddChild(scene->FindGameObjectById(payload_n));
         }
         ImGui::EndDragDropTarget();
