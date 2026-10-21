@@ -16,10 +16,10 @@ void SceneCameraController::Update(const CameraInput& input, float deltaTime)
 	if (input.rotate)
 	{
 		LookAround(input.mouseDelta);
-		MoveWASD(deltaTime);
 	}
 	else if (input.orbit) Orbit(input.mouseDelta);
 	else if (input.pan)   Pan(input.mouseDelta);
+	MoveWASD(deltaTime);
 
 	if (!input.rotate && input.wheel != 0.0f) Zoom(input.wheel);
 

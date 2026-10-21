@@ -16,6 +16,11 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <glad/glad.h>
 
+#include "Config.h"
+
+#include "Font/IconsFontAwesome6.h"
+#include "Input/Input.h"
+
 SceneWindow::SceneWindow()
 {
 	this->name = "Scene";
@@ -23,6 +28,7 @@ SceneWindow::SceneWindow()
     mode = ImGuizmo::MODE::LOCAL;
     DropHandler::Get().AddDropHandler(name, [this](DropContext ctx) { /* load ctx.path and add game object */ });
     DropHandler::Get().AddHoverHandler(name, [this](DropContext ctx) { hovered = true; });
+    glGenVertexArrays(1, &gridVAO);
 }
 
 void SceneWindow::DrawWindow()
@@ -39,6 +45,8 @@ void SceneWindow::DrawWindow()
         }
         position = ImGui::GetWindowPos();
         size = ImGui::GetWindowSize();
+
+        SceneMenuBar();
 
         // Get the current scene size
         ImVec2 newSceneWindowSize = ImGui::GetContentRegionAvail();
@@ -135,6 +143,17 @@ void SceneWindow::DrawWindow()
     ImGui::End();
 }
 
+void SceneWindow::SceneMenuBar()
+{
+    if (ImGui::BeginMenuBar()) 
+    {
+        ImGui::MenuItem(ICON_FA_TABLE_CELLS, "Alt+G", &showGrid);
+        ImGui::SetItemTooltip("Toggle grid");
+    }
+    ImGui::EndMenuBar();
+    if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_G)) showGrid = !showGrid;
+}
+
 
 void SceneWindow::BeginRender()
 {
@@ -150,12 +169,56 @@ void SceneWindow::BeginRender()
     glEnable(GL_STENCIL_TEST);
     glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+    if (showGrid) DrawGrid();
 }
 
 void SceneWindow::EndRender() 
 {
     glDisable(GL_STENCIL_TEST);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
+}
+
+void SceneWindow::DrawGrid()
+{
+    Matrix4x4 viewProj = GetProjection() * GetView();
+
+    GLuint gridProgram = Config::gridShaderProgram;
+    Vector3 cameraPos = sceneCamera.GetPosition();
+    float camPos[3] = { cameraPos.x, cameraPos.y, cameraPos.z };
+
+    float gridColor[3] = { 0.3f, 0.3f, 0.3f };
+    float majorGridColor[3] = { 0.5f, 0.5f, 0.5f };
+    float xAxisColor[3] = { 0.9f, 0.1f, 0.1f };
+    float zAxisColor[3] = { 0.3f, 0.5f, 0.9f };
+
+    glUseProgram(gridProgram);
+
+    glUniformMatrix4fv(glGetUniformLocation(gridProgram, "ViewProj"), 1, GL_FALSE, viewProj.data());
+    glUniform3fv(glGetUniformLocation(gridProgram, "CameraPos"), 1, camPos);
+    glUniform1f(glGetUniformLocation(gridProgram, "GridSize"), 1.0f);
+    glUniform1f(glGetUniformLocation(gridProgram, "MajorGridSize"), 10.0f);
+    glUniform1f(glGetUniformLocation(gridProgram, "FadeDistance"), 200.0f);
+    glUniform3fv(glGetUniformLocation(gridProgram, "GridColor"), 1, gridColor);
+    glUniform3fv(glGetUniformLocation(gridProgram, "MajorGridColor"), 1, majorGridColor);
+    glUniform3fv(glGetUniformLocation(gridProgram, "XAxisColor"), 1, xAxisColor);
+    glUniform3fv(glGetUniformLocation(gridProgram, "ZAxisColor"), 1, zAxisColor);
+
+    glEnable(GL_DEPTH_TEST);
+    glDepthFunc(GL_LESS);
+    glDepthMask(GL_FALSE);
+
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    glDisable(GL_CULL_FACE);
+
+    glBindVertexArray(gridVAO);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+    glBindVertexArray(0);
+
+    glDepthMask(GL_TRUE);
+    glDisable(GL_BLEND);
+    glEnable(GL_CULL_FACE);
 }
 
 void SceneWindow::PickingPhase() //testing raycast

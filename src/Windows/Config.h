@@ -9,4 +9,5 @@ public:
 	inline static GLuint shaderProgram;
 	inline static GLuint spriteShaderProgram;
 	inline static GLuint meshShaderProgram;
+	inline static GLuint gridShaderProgram;
 };

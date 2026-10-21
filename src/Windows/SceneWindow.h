@@ -31,9 +31,12 @@ public:
 	SceneWindow();
 
 	void DrawWindow() override;
+	void SceneMenuBar();
 
 	void BeginRender();
 	void EndRender();
+
+	void DrawGrid();
 
 	bool IsInsideWindow(Vector2 pos) override;
 
@@ -69,4 +72,7 @@ public:
 	SceneCameraController sceneCamera;
 	int gizmoType = -1;
 	int mode = -1;
+
+	bool showGrid = true;
+	GLuint gridVAO = 0;
 };
