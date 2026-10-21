@@ -26,8 +26,9 @@ private:
     void Create3DShapeButtons();
 
     void SelectObjects();
+    void MoveObject(int pos, uint64_t id);
     void ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObject);
-    void AddSeparator();
+    uint64_t AddSeparator();
     void DeleteGameObject();
 
 private:
@@ -39,6 +40,7 @@ private:
     int currentSelected;
 
     bool hovered = false;
+    bool isDragging = false;
     bool clearSelection = true;
     ImGuiTreeNodeFlags base_flags;
     std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> gameObjects;

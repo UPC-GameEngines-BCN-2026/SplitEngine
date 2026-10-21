@@ -86,9 +86,9 @@ void Scene::Destroy()
 void Scene::AddGameObject(std::shared_ptr<GameObject> gameObject)
 {
 	if (!gameObject) return;
-	gameObjects.push_back(std::make_pair(gameObject->GetId(), gameObject));
-	Selected s = { gameObject->GetId(), gameObject->name.data(), false };
-	SelectionManager::Get().objectIDs.push_back(s);
+	gameObjects.emplace(gameObject->GetId(), gameObject);
+
+	SelectionManager::Get().parentObjects.push_back(std::make_pair(gameObject->GetId(), gameObject));
 
 	gameObjectsToInitialize.push_back(gameObject);
 }
@@ -101,11 +101,11 @@ void Scene::DeleteGameObject(std::shared_ptr<GameObject> gameObject)
 
 void Scene::DeleteGameObject(uint64_t id)
 {
-	uint64_t i = Find(id);
-	if (i == -1) return;
+	auto it = gameObjects.find(id);
+	if (it == gameObjects.end()) return;
 
-	auto gameObject = gameObjects[i].second;	// Copy the shared_ptr to keep it alive until Destroy() is called
-	gameObjects.erase(gameObjects.begin() + i);
+	auto gameObject = it->second;	// Copy the shared_ptr to keep it alive until Destroy() is called
+	gameObjects.erase(it);
 	gameObject->Destroy();
 }
 
@@ -133,8 +133,8 @@ void Scene::DestroyQueue()
 // Search
 std::shared_ptr<GameObject> Scene::FindGameObjectById(uint64_t id) const
 {
-	uint64_t i = Find(id);
-	if (i != -1) return gameObjects[i].second;
+	auto it = gameObjects.find(id);
+	if (it != gameObjects.end()) return it->second;
 
 	for (const auto& o : gameObjects)
 		if (auto found = o.second->FindChildById(id)) return found;
@@ -151,7 +151,7 @@ std::shared_ptr<GameObject> Scene::Find(const std::string& name) const
 	return nullptr;
 }
 
-const std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>>& Scene::GetGameObjects() const
+const std::unordered_map<uint64_t, std::shared_ptr<GameObject>>& Scene::GetGameObjects() const
 {
 	return gameObjects;
 }
@@ -163,7 +163,7 @@ void Scene::DeleteSelectedObject(uint64_t id)
 
 	SelectionManager::Get().DeleteGameObject(gameObject->GetId());
 
-	DeleteGameObject(id);
+	gameObjects.erase(id);
 
 	GameObject::Delete(gameObject);
 }
@@ -173,10 +173,4 @@ void Scene::ClearSelected() {
 	{
 		o.second->SetSelected(false);
 	}
-}
-
-uint64_t Scene::Find(uint64_t id) const {
-	for (int i = 0; i < gameObjects.size(); ++i)
-		if (gameObjects[i].first == id) return i;
-	return -1;	
 }

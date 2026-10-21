@@ -25,9 +25,9 @@ public:
 		if (lockInspector) return;
 
 		if (std::find(selection.begin(), selection.end(), go) == selection.end()) selection.push_back(go);
-		for (int i = 0; i < objectIDs.size(); ++i) {
+		/*for (int i = 0; i < objectIDs.size(); ++i) {
 			if (objectIDs[i].id == go->GetId()) objectIDs[i].selected = true;
-		}
+		}*/
 	}
 
 	void Deselect(std::shared_ptr<GameObject> go)
@@ -38,9 +38,10 @@ public:
 
 	void DeleteGameObject(uint64_t id)
 	{
-		for (size_t i = 0; i < objectIDs.size(); ++i)
-			if (objectIDs[i].id == id)
-				objectIDs.erase(objectIDs.begin() + i);
+		for (size_t i = 0; i < parentObjects.size(); i++) {
+			if (parentObjects[i].first == id)
+				parentObjects.erase(parentObjects.begin() + i);
+		}
 	}
 
 	void ClearSelection()
@@ -48,10 +49,10 @@ public:
 		if (lockInspector) return;
 
 		selection.clear();
-		for (int i = 0; i < objectIDs.size();++i) 
+		/*for (int i = 0; i < objectIDs.size();++i) 
 		{
 			objectIDs[i].selected = false;
-		}
+		}*/
 	}
 
 	const std::vector<std::shared_ptr<GameObject>>& GetSelection() const
@@ -67,5 +68,5 @@ private:
 	bool lockInspector = false;
 
 public:
-	std::vector<Selected> objectIDs; //vector with struct id and name and selection bool of game objects (to use in hierarchy)
+	std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> parentObjects; //vector with struct id and name and selection bool of game objects (to use in hierarchy)
 };
