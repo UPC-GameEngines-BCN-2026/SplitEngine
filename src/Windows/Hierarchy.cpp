@@ -25,6 +25,7 @@ Hierarchy::Hierarchy()
     this->name = "Hierarchy";
     DropHandler::Get().AddDropHandler(name, [this](DropContext ctx) { /* load ctx.path and add game object */ });
     DropHandler::Get().AddHoverHandler(name, [this](DropContext ctx) { hovered = true; });
+    base_flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick | ImGuiTreeNodeFlags_SpanAvailWidth;
 }
 
 void Hierarchy::SetScene(std::shared_ptr<Scene> scene)
@@ -54,7 +55,10 @@ void Hierarchy::DrawWindow()
     position = ImGui::GetWindowPos();
     size = ImGui::GetWindowSize();
 
-    if (ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::IsKeyDown(ImGuiKey::ImGuiKey_LeftCtrl)) SelectionManager::Get().ClearSelection();
+    if (ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::IsKeyDown(ImGuiKey::ImGuiKey_LeftCtrl)) {
+        SelectionManager::Get().ClearSelection();
+        scene->ClearSelected ();
+    }
     if (ImGui::IsWindowHovered() && Input::GetMouseButtonDown(SDL_BUTTON_RIGHT)) ImGui::OpenPopup("my_toggle_popup");
 
     if (ImGui::BeginPopup("my_toggle_popup"))
@@ -130,7 +134,9 @@ void Hierarchy::Create2DShapeButtons()
         shape2D->Start();
         scene->AddGameObject(shape2D);
         SelectionManager::Get().ClearSelection();
-        SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
+        scene->ClearSelected();
+        SelectionManager::Get().Select(shape2D);
+        shape2D->SetSelected(true);
         ImGui::CloseCurrentPopup();
     }
 }
@@ -143,7 +149,9 @@ void Hierarchy::Create3DShapeButtons()
         cube->Start();
         scene->AddGameObject(cube);
         SelectionManager::Get().ClearSelection();
-        SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
+        scene->ClearSelected();
+        SelectionManager::Get().Select(cube);
+        cube->SetSelected(true);
         ImGui::CloseCurrentPopup();
         //if (sceneWindow != NULL)sceneWindow->currentObject = scene->FindGameObjectById(scene->objectIDs[selected].first);
     }
@@ -153,7 +161,9 @@ void Hierarchy::Create3DShapeButtons()
         sphere->Start();
         scene->AddGameObject(sphere);
         SelectionManager::Get().ClearSelection();
-        SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
+        scene->ClearSelected();
+        SelectionManager::Get().Select(sphere);
+        sphere->SetSelected(true);
         ImGui::CloseCurrentPopup();
     }
     if (ImGui::Button("Plane")) {
@@ -162,7 +172,9 @@ void Hierarchy::Create3DShapeButtons()
         plane->Start();
         scene->AddGameObject(plane);
         SelectionManager::Get().ClearSelection();
-        SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
+        scene->ClearSelected();
+        SelectionManager::Get().Select(plane);
+        plane->SetSelected(true);
         ImGui::CloseCurrentPopup();
     }
     if (ImGui::Button("Capsule")) {
@@ -171,7 +183,9 @@ void Hierarchy::Create3DShapeButtons()
         capsule->Start();
         scene->AddGameObject(capsule);
         SelectionManager::Get().ClearSelection();
-        SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
+        scene->ClearSelected();
+        SelectionManager::Get().Select(capsule);
+        capsule->SetSelected(true);
         ImGui::CloseCurrentPopup();
     }
     if (ImGui::Button("Cilynder")) {
@@ -180,7 +194,9 @@ void Hierarchy::Create3DShapeButtons()
         cilynder->Start();
         scene->AddGameObject(cilynder);
         SelectionManager::Get().ClearSelection();
-        SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
+        scene->ClearSelected();
+        SelectionManager::Get().Select(cilynder);
+        cilynder->SetSelected(true);
         ImGui::CloseCurrentPopup();
     }
     if (ImGui::Button("Cone")) {
@@ -189,33 +205,95 @@ void Hierarchy::Create3DShapeButtons()
         cone->Start();
         scene->AddGameObject(cone);
         SelectionManager::Get().ClearSelection();
-        SelectionManager::Get().Select(scene->FindGameObjectById(SelectionManager::Get().objectIDs.back().id));
+        scene->ClearSelected();
+        SelectionManager::Get().Select(cone);
+        cone->SetSelected(true);
         ImGui::CloseCurrentPopup();
     }
 }
 
 void Hierarchy::SelectObjects()
 {
-    for (int n = 0; n < SelectionManager::Get().objectIDs.size(); n++)
+    std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> gameObjects = scene->GetGameObjects();
+
+    for (int n = 0; n < gameObjects.size(); n++)
     {
-        Selected selected = SelectionManager::Get().objectIDs[n];
-        std::string s = selected.name + "##" + std::to_string(selected.id); //we pass the id after "##" to dinstinguish objects with the same name through its id
-        if (ImGui::Selectable(s.data(), selected.selected)) {
-            if (SelectionManager::Get().GetLockInspector()) continue;
-            SelectionManager::Get().objectIDs[n].selected = true;
-            SelectionManager::Get().Select(scene->FindGameObjectById(selected.id));
-        }
-        if (ImGui::IsItemActive() && !ImGui::IsItemHovered())
-        {
-            int n_next = n + (ImGui::GetMouseDragDelta(0).y < 0.0f ? -1 : 1);
-            if (n_next >= 0 && n_next < SelectionManager::Get().objectIDs.size())
-            {
-                SelectionManager::Get().objectIDs[n] = SelectionManager::Get().objectIDs[n_next];
-                SelectionManager::Get().objectIDs[n_next] = selected;
-                ImGui::ResetMouseDragDelta();
-            }
-        }
+        if (gameObjects[n].second->GetParent() != NULL) continue;
+        AddSeparator();
+        ObjectSelection(gameObjects[n].first, gameObjects[n].second);
     }
+    AddSeparator();
+}
+
+void Hierarchy::ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObject) {
+    ImGuiTreeNodeFlags node_flags = base_flags;
+    static bool hasChildren = false;
+    if (gameObject->GetChildren().size() == 0) {
+        node_flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen; // ImGuiTreeNodeFlags_Bullet
+        hasChildren = false;
+    }
+    else hasChildren = true;
+
+    if (gameObject->GetSelected()) node_flags |= ImGuiTreeNodeFlags_Selected;
+    std::string s = gameObject->GetName() + "##" + std::to_string(id); //we pass the id after "##" to dinstinguish objects with the same name through its id
+
+    bool is_open = ImGui::TreeNodeEx((void*)(intptr_t)id, node_flags, s.data(), id);
+    if (ImGui::IsItemClicked()) {
+        if (SelectionManager::Get().GetLockInspector()) return;
+        gameObject->SetSelected(true);
+        SelectionManager::Get().Select(scene->FindGameObjectById(id));
+    }
+
+    if (ImGui::BeginDragDropSource())
+    {
+        ImGui::SetDragDropPayload("MY_TREENODE_PAYLOAD_TYPE", &id, sizeof(uint64_t));
+        //ImGui::Text("dragging");
+        ImGui::EndDragDropSource();
+    }
+    if (ImGui::BeginDragDropTarget())
+    {
+        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("MY_TREENODE_PAYLOAD_TYPE"))
+        {
+            IM_ASSERT(payload->DataSize == sizeof(int));
+            int payload_n = *(const int*)payload->Data;
+            gameObject->AddChild(scene->FindGameObjectById(payload_n));
+        }
+        ImGui::EndDragDropTarget();
+    }
+    if (is_open && hasChildren)
+    {
+        std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> children = gameObject->GetChildren();
+        for (int i = 0; i < children.size(); i++) {
+            AddSeparator();
+            ObjectSelection(children[i].first, children[i].second);
+       }
+        AddSeparator();
+        ImGui::TreePop();
+    }
+}
+
+void Hierarchy::AddSeparator() { 
+    ImGui::SetNextItemAllowOverlap();
+
+   
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(-5.f, -5.f));
+    ImGui::TreeNodeEx("", ImGuiTreeNodeFlags_FramePadding | ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen);
+    ImGui::PopStyleVar();
+    if (ImGui::BeginDragDropTarget()) //work in progress
+    {
+        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("MY_TREENODE_PAYLOAD_TYPE"))
+        {
+            IM_ASSERT(payload->DataSize == sizeof(int));
+            int payload_n = *(const int*)payload->Data;
+            //gameObject->AddChild(scene->FindGameObjectById(payload_n));
+        }
+        ImGui::EndDragDropTarget();
+    }
+
+    ImGui::SameLine();
+
+    ImGui::Separator();
+
 }
 
 void Hierarchy::DeleteGameObject()

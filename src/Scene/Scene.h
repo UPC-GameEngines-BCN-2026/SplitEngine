@@ -51,18 +51,21 @@ public:
 	template<class T>
 	std::vector<std::shared_ptr<T>> FindAnyObjectsByType() const;
 
-	const std::unordered_map<uint64_t, std::shared_ptr<GameObject>>& GetGameObjects() const;
+	const std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>>& GetGameObjects() const;
 
 	void SetCurrentObject(uint64_t id); //set as current object the selected object from the hierarchy
 	void DeleteSelectedObject(uint64_t id);
+	void ClearSelected();
 
 private:
 	void DestroyQueue();
 
+	uint64_t Find(uint64_t id) const;
+
 private:
 	uint64_t id = 0;
 	std::string name = "";
-	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> gameObjects; //map of game objects
+	std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> gameObjects; //map of game objects
 	std::vector<std::shared_ptr<GameObject>> gameObjectsToInitialize;
 	std::vector<std::shared_ptr<GameObject>> destroyQueue;
 };

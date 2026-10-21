@@ -60,8 +60,8 @@ public:
 	std::shared_ptr<GameObject> GetParent() const;
 	bool IsDescendantOf(const std::shared_ptr<GameObject>& other) const;
 
-	const std::unordered_map<uint64_t, std::shared_ptr<GameObject>>& GetChildren() const;
-	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> GetChildren(const std::unordered_set<uint64_t>& ids) const;
+	const std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>>& GetChildren() const;
+	std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> GetChildren(const std::unordered_set<uint64_t>& ids) const;
 	std::shared_ptr<GameObject> GetChild(uint64_t id) const;
 
 	void AddChild(std::shared_ptr<GameObject> gameObject);
@@ -72,7 +72,7 @@ public:
 	void DeleteChild(uint64_t id);
 	void DeleteChildren(const std::unordered_set<uint64_t>& ids);
 	std::shared_ptr<GameObject> RemoveChild(uint64_t id);
-	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> RemoveChildren(const std::unordered_set<uint64_t>& ids);
+	std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> RemoveChildren(const std::unordered_set<uint64_t>& ids);
 
 	std::shared_ptr<GameObject> FindChildByName(const std::string& name) const;
 	std::shared_ptr<GameObject> FindChildById(uint64_t id) const;
@@ -105,6 +105,8 @@ public:
 	uint64_t SetTagByName(std::string name);
 	uint64_t SetLayerByName(std::string name);
 
+	void SetSelected(bool b);
+
 	bool CompareTag(std::shared_ptr<GameObject> other) const;
 	bool CanCollide(std::shared_ptr<GameObject> other) const;
 
@@ -114,9 +116,12 @@ public:
 	bool IsDestroyed() const;
 	uint64_t GetId() const;
 	std::string GetName() const;
+	bool GameObject::GetSelected() const;
+
 	void SetName(std::string name);
 
 	std::string name;
+	bool selected = false;
 	Transform* transform;
 	bool active = true;
 
@@ -126,7 +131,7 @@ public:
 private:
 	uint64_t id;
 	std::weak_ptr<GameObject> parent;
-	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> children;
+	std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> children;
 	std::unordered_map<uint64_t, std::shared_ptr<Component>> components;
 
 	bool pendingDestroy = false;

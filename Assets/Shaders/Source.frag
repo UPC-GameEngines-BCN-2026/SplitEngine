@@ -8,5 +8,5 @@ out vec4 FragColor;
 
 void main()
 {
-   FragColor = vec4(vertexColor * brightness * ambientStrength, 1.0f) + vec4(isOutline, isOutline, isOutline, isOutline);
+   FragColor = isOutline == 0.0f ? vec4(vertexColor * brightness * ambientStrength , 1.0f) : vec4(vec3(0.3f,0.7f,1.0f)* brightness,1.0f);  
 };

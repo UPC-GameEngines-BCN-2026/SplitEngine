@@ -61,7 +61,7 @@ void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection)
 	const auto& selection = SelectionManager::Get().GetSelection();
 	for (const auto& o : selection)
 	{
-		if (o->IsActive() && o->GetComponent<MeshRenderer>() != NULL)o->GetComponent<MeshRenderer>()->RenderWireframe();
+		if (o->IsActive() && o->GetComponent<MeshRenderer>() != NULL)o->GetComponent<MeshRenderer>()->RenderWireframe(view, projection);
 	}
 }
 
@@ -86,7 +86,7 @@ void Scene::Destroy()
 void Scene::AddGameObject(std::shared_ptr<GameObject> gameObject)
 {
 	if (!gameObject) return;
-	gameObjects.emplace(gameObject->GetId(), gameObject);
+	gameObjects.push_back(std::make_pair(gameObject->GetId(), gameObject));
 	Selected s = { gameObject->GetId(), gameObject->name.data(), false };
 	SelectionManager::Get().objectIDs.push_back(s);
 
@@ -101,11 +101,11 @@ void Scene::DeleteGameObject(std::shared_ptr<GameObject> gameObject)
 
 void Scene::DeleteGameObject(uint64_t id)
 {
-	auto it = gameObjects.find(id);
-	if (it == gameObjects.end()) return;
+	uint64_t i = Find(id);
+	if (i == -1) return;
 
-	auto gameObject = it->second;	// Copy the shared_ptr to keep it alive until Destroy() is called
-	gameObjects.erase(it);
+	auto gameObject = gameObjects[i].second;	// Copy the shared_ptr to keep it alive until Destroy() is called
+	gameObjects.erase(gameObjects.begin() + i);
 	gameObject->Destroy();
 }
 
@@ -133,8 +133,8 @@ void Scene::DestroyQueue()
 // Search
 std::shared_ptr<GameObject> Scene::FindGameObjectById(uint64_t id) const
 {
-	auto it = gameObjects.find(id);
-	if (it != gameObjects.end()) return it->second;
+	uint64_t i = Find(id);
+	if (i != -1) return gameObjects[i].second;
 
 	for (const auto& o : gameObjects)
 		if (auto found = o.second->FindChildById(id)) return found;
@@ -151,7 +151,7 @@ std::shared_ptr<GameObject> Scene::Find(const std::string& name) const
 	return nullptr;
 }
 
-const std::unordered_map<uint64_t, std::shared_ptr<GameObject>>& Scene::GetGameObjects() const
+const std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>>& Scene::GetGameObjects() const
 {
 	return gameObjects;
 }
@@ -163,7 +163,20 @@ void Scene::DeleteSelectedObject(uint64_t id)
 
 	SelectionManager::Get().DeleteGameObject(gameObject->GetId());
 
-	gameObjects.erase(id);
+	DeleteGameObject(id);
 
 	GameObject::Delete(gameObject);
+}
+
+void Scene::ClearSelected() {
+	for (const auto& o : gameObjects)
+	{
+		o.second->SetSelected(false);
+	}
+}
+
+uint64_t Scene::Find(uint64_t id) const {
+	for (int i = 0; i < gameObjects.size(); ++i)
+		if (gameObjects[i].first == id) return i;
+	return -1;	
 }

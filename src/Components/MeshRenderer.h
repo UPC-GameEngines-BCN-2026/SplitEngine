@@ -36,7 +36,7 @@ public:
 	virtual void DrawInspectorFields() override;
 
 	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection) override;
-	void RenderWireframe();
+	void RenderWireframe(const Matrix4x4& view, const Matrix4x4& projection);
 	virtual void Destroy() override;
 
 	void BindVAO();
