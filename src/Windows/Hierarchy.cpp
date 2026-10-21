@@ -277,7 +277,7 @@ void Hierarchy::AddSeparator() {
 
    
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(-5.f, -5.f));
-    ImGui::TreeNodeEx("", ImGuiTreeNodeFlags_FramePadding | ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen);
+    ImGui::TreeNodeEx(" ", ImGuiTreeNodeFlags_FramePadding | ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen);
     ImGui::PopStyleVar();
     if (ImGui::BeginDragDropTarget()) //work in progress
     {

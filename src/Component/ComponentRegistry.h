@@ -6,6 +6,7 @@
 #include <functional>
 #include "GameObject/GameObject.h"
 #include "Component/Component.h"
+#include <PrintLog/Log.h>
 
 class ComponentRegistry
 {

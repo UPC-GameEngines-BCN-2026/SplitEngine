@@ -41,12 +41,12 @@ void SceneManager::Update(float dt)
 void SceneManager::PostUpdate(float dt)
 {
 	if (activeScene) activeScene->PostUpdate(dt);
+	if (Input::SaveEngineKey() && !SaveActiveScene()) LOG_ERROR("Could not save the current scene");
 }
 
 void SceneManager::Render(const Matrix4x4& view, const Matrix4x4& projection)
 {
 	if (activeScene) activeScene->Render(view, projection);
-	//if (Input::SaveEngineKey() && !SaveActiveScene()) LOG_ERROR("Could not save the current scene");
 }
 
 void SceneManager::PickingPhase() {
@@ -58,14 +58,17 @@ void SceneManager::PickingPhase() {
 bool SceneManager::SaveActiveScene()
 {
 	json j;
-	j["gameObjects"] = json::array();
+	j["scene"];
+	j["scene"]["name"] = SceneManager::GetActiveScene()->GetName();
+	j["scene"]["id"] = SceneManager::GetActiveScene()->GetId();
 
+	j["scene"]["gameObjects"] = json::array();
 	for (auto& g : SceneManager::Get().GetActiveScene()->GetGameObjects())
-		j["gameObjects"].push_back(g.second->SaveObjectsJSON());
+		j["scene"]["gameObjects"].push_back(g.second->SaveObjectsJSON());
 
 	std::ofstream outFile(sceneSaveFile, std::ofstream::trunc);
 	if (!outFile.good()) return false;
-	outFile << j.dump(4);
+	outFile << j.dump(3);
 
 	LOG("Scene saved without errors");
 	return true;
@@ -80,10 +83,15 @@ bool SceneManager::LoadSceneJSON()
 
 	if (j.is_discarded()) return false;
 
-	//SceneManager::Get().GetActiveScene()->Destroy();
+	SceneManager::Get().GetActiveScene()->Destroy();
 
-	for (auto& oj : j["gameObjects"])
+	auto& scene = std::make_shared<Scene>(j["scene"]["name"], j["scene"]["id"]);
+	SceneManager::Get().AddScene(scene);
+	SceneManager::Get().ChangeCurrentScene(scene->GetId());
+
+	for (auto& oj : j["scene"]["gameObjects"])
 		GameObject::CreateObjectsJSON(oj);
+	activeScene = SceneManager::Get().GetActiveScene();
 
 	return true;
 }

@@ -10,7 +10,10 @@
 
 // Constructor
 Scene::Scene() : id(ID::GetID()), name("New Scene") {}
-Scene::Scene(std::string name) : id(ID::GetID()), name(std::move(name)) {}
+Scene::Scene(std::string name, int id) : name(std::move(name)) 
+{
+	if (id == -1) id = ID::GetID();
+}
 
 Scene::~Scene() {}
 

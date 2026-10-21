@@ -33,7 +33,7 @@ public:
 	static std::shared_ptr<GameObject> Find(const std::string& name);
 	static std::shared_ptr<GameObject> FindById(uint64_t id);
 
-	void CreateObjectsJSON(const json& oj);
+	static void CreateObjectsJSON(const json& oj);
 	json SaveObjectsJSON();
 
 	template<class T>

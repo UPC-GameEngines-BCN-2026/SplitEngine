@@ -1,45 +1,81 @@
 {
-    "gameObjects": [
-        {
-            "components": {
-                "CameraComponent": {
-                    "n": 0.0
-                }
-            },
+   "scene": {
+      "gameObjects": [
+         {
+            "active": true,
+            "components": [
+               {
+                  "active": true,
+                  "id": 4,
+                  "type": "Camera"
+               }
+            ],
+            "id": 3,
+            "layer": 0,
             "name": "MainCamera",
             "position": {
-                "x": 0.0,
-                "y": 2.0,
-                "z": 10.0
+               "x": 0.0,
+               "y": 2.0,
+               "z": 10.0
             },
             "rotation": {
-                "x": 0.0,
-                "y": 0.0,
-                "z": 0.0
+               "x": 0.0,
+               "y": 0.0,
+               "z": 0.0
             },
             "scale": {
-                "x": 1.0,
-                "y": 1.0,
-                "z": 1.0
-            }
-        },
-        {
+               "x": 1.0,
+               "y": 1.0,
+               "z": 1.0
+            },
+            "tag": 0
+         },
+         {
+            "active": true,
+            "components": [
+               {
+                  "active": true,
+                  "id": 10,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "id": 5,
+                  "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "id": 6,
+                  "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "id": 7,
+                  "type": "Material"
+               }
+            ],
+            "id": 9,
+            "layer": 0,
             "name": "Baker House",
             "position": {
-                "x": 0.0,
-                "y": 0.0,
-                "z": 0.0
+               "x": 0.0,
+               "y": 0.0,
+               "z": 0.0
             },
             "rotation": {
-                "x": 0.0,
-                "y": 0.0,
-                "z": 0.0
+               "x": 0.0,
+               "y": 0.0,
+               "z": 0.0
             },
             "scale": {
-                "x": 1.0,
-                "y": 1.0,
-                "z": 1.0
-            }
-        }
-    ]
+               "x": 1.0,
+               "y": 1.0,
+               "z": 1.0
+            },
+            "tag": 0
+         }
+      ],
+      "id": 1,
+      "name": "Prueba"
+   }
 }

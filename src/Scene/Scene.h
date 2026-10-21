@@ -14,7 +14,7 @@ class Scene : public Module
 {
 public:
 	Scene();
-	Scene(std::string name);
+	Scene(std::string name, int id = -1);
 	~Scene();
 
 	// Identity

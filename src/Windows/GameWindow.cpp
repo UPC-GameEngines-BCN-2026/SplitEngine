@@ -1,19 +1,19 @@
 #include "GameWindow.h"
 #include "WindowRegistry.h"
+#include <Components/CameraComponent.h>
+#include <Scene/SceneManager.h>
 
 //#include <GameObjects/GameObjectManager.h>
 
 #include <glad/glad.h>
 #include <SDL3/SDL.h>
-#include <Components/CameraComponent.h>
-#include "ImGuizmo.h"
 
-// Temporal until having a class accessible throw the windows
-//extern std::shared_ptr<GameObjectManager> gameObjectManager;
+#include "ImGuizmo.h"
 
 GameWindow::GameWindow()
 {
     this->name = "Game";
+    mainCamera = GameObject::FindAnyObjectByType<CameraComponent>();
 }
 
 void GameWindow::DrawWindow()
@@ -28,29 +28,22 @@ void GameWindow::DrawWindow()
         if (newGameWindowSize.x > 0 && newGameWindowSize.y > 0 &&
             (newGameWindowSize.x != gameWindowSize.x || newGameWindowSize.y != gameWindowSize.y))
         {
-            gameWindowSize = newGameWindowSize;
+            gameWindowSize = Vector2(newGameWindowSize.x, newGameWindowSize.y);
             shouldRefresh = true;
         }
 
-        if (fbo.RENDER_TO_TEXTURE_ID != 0)
-        {
-            ImGui::Image(fbo.RENDER_TO_TEXTURE_ID, gameWindowSize, ImVec2(0, 1), ImVec2(1, 0));
-        }
+        ImGui::Image(fbo.RENDER_TO_TEXTURE_ID, newGameWindowSize, ImVec2(0, 1), ImVec2(1, 0));
 
         // If there is no camera, black screen with a text
-        if (!hasCamera)
-        {
-            ImGui::Text("No Camera in Scene");
-        }
+        if (!mainCamera) ImGui::Text("No Camera in Scene");
 
-        ImGui::End();
-        return;
+        glEnable(GL_DEPTH_TEST);
     }
 
     ImGui::End();
 }
 
-void GameWindow::Render()
+void GameWindow::BeginRender()
 {
     if (fbo.FBO_ID == 0 || shouldRefresh)
     {
@@ -58,21 +51,17 @@ void GameWindow::Render()
         shouldRefresh = false;
     }
 
-    std::shared_ptr<CameraComponent> camera = scene ? scene->FindAnyObjectByType<CameraComponent>() : nullptr;
-    hasCamera = (camera != nullptr);
-
     glBindFramebuffer(GL_FRAMEBUFFER, fbo.FBO_ID);
     glViewport(0, 0, (int)gameWindowSize.x, (int)gameWindowSize.y);
     glEnable(GL_DEPTH_TEST);
-    glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
+    glEnable(GL_STENCIL_TEST);
+    glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+}
 
-    if (camera)
-    {
-        camera->SetAspectRatio(gameWindowSize.x / gameWindowSize.y);
-        scene->Render(camera->GetViewMatrix(), camera->GetProjectionMatrix());
-    }
-
+void GameWindow::EndRender()
+{
+    glDisable(GL_STENCIL_TEST);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 

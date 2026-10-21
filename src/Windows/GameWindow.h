@@ -6,6 +6,7 @@
 #include <SDL3/SDL.h>
 #include <FrameBufferObject.h>
 #include <Scene/Scene.h>
+#include <Components/CameraComponent.h>
 
 class GameWindow : public WindowsManager
 {
@@ -14,12 +15,16 @@ public:
 
 	void DrawWindow() override;
 
-	void Render();
+	void BeginRender();
+	void EndRender();
+
+	const Matrix4x4& GetView() const { return mainCamera->GetViewMatrix(); }
+	const Matrix4x4& GetProjection() const { return mainCamera->GetProjectionMatrix();; }
 
 private:
-	ImVec2 gameWindowSize = { 1920,1080 };
-	bool shouldRefresh = true;
-	bool hasCamera = false;
+	std::shared_ptr<CameraComponent> mainCamera;
 	FrameBufferObject fbo;
-	std::shared_ptr<Scene> scene;
+
+	Vector2 gameWindowSize = { 1920, 1080 };
+	bool shouldRefresh = false;
 };

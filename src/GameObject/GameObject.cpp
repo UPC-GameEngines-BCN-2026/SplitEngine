@@ -4,6 +4,12 @@
 #include "Scene/SceneManager.h"
 #include <Utility/TagManager.h>
 #include <Utility/LayerManager.h>
+#include <Component/ComponentRegistry.h>
+#include <Utility/Json.h>
+
+#include <Geometry/ModelImporter.h>
+#include <Components/MeshRenderer.h>
+#include <Components/CameraComponent.h>
 
 #pragma region Constructor
 
@@ -43,7 +49,47 @@ std::shared_ptr<GameObject> GameObject::FindById(uint64_t id)
 
 void GameObject::CreateObjectsJSON(const json& oj)
 {
+	if (oj["name"] == "MainCamera")
+	{
+		auto& cameraGO = std::make_shared<GameObject>();
+		cameraGO->SetName(oj["name"]);
+		cameraGO->active = oj["active"];
+		cameraGO->layer = oj["layer"];
+		cameraGO->tag = oj["tag"];
+		cameraGO->transform->position = oj["position"];
+		cameraGO->transform->rotation = oj["rotation"];
+		cameraGO->transform->scale = oj["scale"];
+		cameraGO->AddComponent<CameraComponent>();
+		SceneManager::Get().GetActiveScene()->AddGameObject(cameraGO);
+	}
+	else
+	{
+		std::shared_ptr<Model> model = ModelImporter::Load("Assets/Meshes/BakerHouse.fbx");
+		if (model && !model->meshes.empty())
+		{
+			auto& gameObject = std::make_shared<GameObject>();
+			gameObject->SetName("Baker House");
+			gameObject->transform->position = { 0.0f, 0.0f, 0.0f };
+			gameObject->transform->scale = { 1.0f, 1.0f, 1.0f };
+			gameObject->AddComponent<MeshRenderer>();
 
+			auto& renderer = gameObject->GetComponent<MeshRenderer>();
+			renderer->meshes = model->meshes;
+
+			for (int i = 0; i < model->meshes.size(); ++i)
+				gameObject->AddComponent(renderer->meshes[i]);
+
+			for (auto& m : model->materials)
+				renderer->materials.push_back(std::make_shared<Material>(*m));
+
+			for (int i = 0; i < renderer->materials.size(); ++i)
+			{
+				renderer->materials[i]->Slot(TextureType::Diffuse).SetPath("Assets/Meshes/Baker_house.png");
+				gameObject->AddComponent(renderer->materials[i]);
+			}
+			SceneManager::Get().GetActiveScene()->AddGameObject(gameObject);
+		}
+	}
 }
 
 json GameObject::SaveObjectsJSON()
@@ -51,7 +97,23 @@ json GameObject::SaveObjectsJSON()
 	json j;
 	j["id"] = id;
 	j["name"] = name;
-	return json();
+	j["active"] = active;
+	j["tag"] = tag;
+	j["layer"] = layer;
+	j["position"] = transform->position;
+	j["rotation"] = transform->rotation;
+	j["scale"] = transform->scale;
+
+	for (auto& c : components)
+	{
+		j["components"].push_back({ 
+			{ "type", ComponentRegistry::Get().GetName(c.second.get()) },
+			{ "active", c.second->active },
+			{ "id", c.second->id }
+		});
+	}
+
+	return j;
 }
 
 void GameObject::Delete(std::shared_ptr<GameObject> gameObject)
