@@ -65,8 +65,8 @@ void GameObject::CreateObjectsJSON(const json& oj)
 			auto& component = ComponentRegistry::Get().CreateComponent(type, gameObject);
 			if (component)
 			{
-				component->active = c["active"];
-				component->id = c["id"];
+				if (c.contains("active")) component->active = c["active"];
+				if (c.contains("id")) component->id = c["id"];
 			}
 		}
 	}
@@ -85,13 +85,15 @@ json GameObject::SaveObjectsJSON()
 	j["rotation"] = transform->rotation;
 	j["scale"] = transform->scale;
 
+	auto& registry = ComponentRegistry::Get();
 	for (auto& c : components)
 	{
+		const auto& serializer = registry.GetSerializerByTypeId(c.second->typeId);
 		j["components"].push_back({ 
-			{ "type", ComponentRegistry::Get().GetName(c.second.get()) },
+			{ "type",	registry.GetName(c.second.get()) },
 			{ "active", c.second->active },
-			{ "id", c.second->id },
-			{ "data", ComponentRegistry::Get().GetSerializerByName(name)->save(*c.second) }
+			{ "id",		c.second->id },
+			{ "data",	serializer->save(*c.second) }
 		});
 	}
 

@@ -48,6 +48,7 @@ public:
 
                     gameObject.AddComponent<T>(component);
                 };
+            serializers[::GetTypeId<T>()] = std::move(serializer);
         }
     }
 

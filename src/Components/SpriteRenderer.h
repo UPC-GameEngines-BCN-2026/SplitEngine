@@ -74,11 +74,15 @@ private:
 
 inline void to_json(json& j, const SpriteRenderer& spriteRenderer)
 {
-	j = json{ {"texturePath", spriteRenderer.sprite.texture->path}, {"color", spriteRenderer.color} };
+	j = json
+	{
+		{"texturePath", spriteRenderer.sprite.texture->path}, 
+		{"color", spriteRenderer.color}
+	};
 }
 
 inline void from_json(const json& j, SpriteRenderer& spriteRenderer)
 {
-	spriteRenderer.sprite.texture->Load(j["texturePath"]);
+	spriteRenderer.sprite.Load(j["texturePath"]);
 	spriteRenderer.color = j["color"];
 }
