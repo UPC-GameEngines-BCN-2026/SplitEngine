@@ -13,6 +13,12 @@ using ComponentFactory = std::function<std::shared_ptr<Component>(std::shared_pt
 class ComponentRegistry
 {
 public:
+    struct ComponentSerializer
+    {
+        std::function<json(const Component&)> save;
+        std::function<void(GameObject&, const json&)> load;
+    };
+
     static ComponentRegistry& Get()
     {
         static ComponentRegistry instance;
@@ -26,6 +32,23 @@ public:
             { return std::static_pointer_cast<Component>(go->AddComponent<T>()); };
 
         names[::GetTypeId<T>()] = name;
+        types[name] = ::GetTypeId<T>();
+
+        if constexpr (true)
+        {
+            ComponentSerializer serializer;
+            serializer.save = [](const Component& component) { return json(static_cast<const T&>(component)); };
+            serializer.load = [](GameObject& gameObject, const json& j)
+                {
+                    auto component = std::make_shared<T>();
+                    if (j.contains("data")) j["data"].get_to(*component);
+
+                    component->SetID(j["id"]);
+                    component->active = j["active"];
+
+                    gameObject.AddComponent<T>(component);
+                };
+        }
     }
 
     std::string GetName(const Component* component) const
@@ -53,6 +76,8 @@ public:
 private:
     std::map<std::string, ComponentFactory> entries;
     std::unordered_map<TypeId, std::string> names;
+    std::unordered_map<std::string, TypeId> types;
+    std::unordered_map<TypeId, ComponentSerializer> serializers;
 };
 
 template<typename T>

@@ -44,6 +44,14 @@ private:
 	int indexCount = 0;
 	int materialIndex = 0;
 	int numberOfFaces;
-
-	NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(Mesh, vertices, indices, VAO, VBO, EBO, indexCount, materialIndex);
 };
+
+inline void from_json(json& j, const Mesh& mesh)
+{
+	j = json{ {"active", mesh.active} };
+}
+
+inline void to_json(const json& j, Mesh& mesh)
+{
+	mesh.active = j["active"];
+}

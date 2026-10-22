@@ -4,8 +4,8 @@
 #include "Utility/Color.h"
 #include "SubComponents/Sprite.h"
 #include "Math/Vector2.h"
-
 #include <Math/Vector4.h>
+#include <Utility/Json.h>
 
 enum class Space { World, Screen };
 
@@ -71,3 +71,14 @@ private:
 	int b = 0;
 	int a = 0;
 };
+
+inline void from_json(json& j, const SpriteRenderer& spriteRenderer)
+{
+	j = json{ {"texturePath", spriteRenderer.sprite.texture->path}, {"color", spriteRenderer.color} };
+}
+
+inline void to_json(const json& j, SpriteRenderer& spriteRenderer)
+{
+	spriteRenderer.sprite.texture->Load(j["texturePath"]);
+	spriteRenderer.color = j["color"];
+}

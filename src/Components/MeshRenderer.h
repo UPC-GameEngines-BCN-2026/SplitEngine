@@ -7,6 +7,7 @@
 #include <SDL3/SDL.h>
 #include <vector>
 #include <Geometry/Material.h>
+#include <Utility/Json.h>
 
 struct RenderUniforms
 {
@@ -74,3 +75,13 @@ public:
 	RenderUniforms& uniforms = meshUniforms;
 	bool isModel;
 };
+
+inline void from_json(json& j, const MeshRenderer& meshRenderer)
+{
+	j = json{ {"isModel", meshRenderer.isModel} };
+}
+
+inline void to_json(const json& j, MeshRenderer& meshRenderer)
+{
+	meshRenderer.isModel = j["isModel"];
+}

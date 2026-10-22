@@ -7,6 +7,7 @@
 #include "Component/ComponentRegistry.h"
 #include <Utility/Color.h>
 #include "Widgets/AssetSelector.h"
+#include <Utility/Json.h>
 
 enum class TextureType
 {
@@ -69,3 +70,13 @@ private:
 	std::string albedoPath;
 	std::string checkerPath;
 };
+
+inline void from_json(json& j, const Material& material)
+{
+	j = json{ {"name", material.name} };
+}
+
+inline void to_json(const json& j, Material& camera)
+{
+	camera.name = j["name"];
+}

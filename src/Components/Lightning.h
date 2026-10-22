@@ -2,6 +2,7 @@
 
 #include "Component/Component.h"
 #include <Utility/Color.h>
+#include <Utility/Json.h>
 
 enum class LightningType
 {
@@ -32,3 +33,13 @@ private:
 	int b = 0;
 	int a = 0;
 };
+
+inline void from_json(json& j, const Lightning& lightning)
+{
+	j = json{ {"color", lightning.color} };
+}
+
+inline void to_json(const json& j, Lightning& lightning)
+{
+	lightning.color = j["color"];
+}
