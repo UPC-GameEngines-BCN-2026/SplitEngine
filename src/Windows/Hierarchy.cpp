@@ -237,7 +237,8 @@ void Hierarchy::MoveObject(int pos, uint64_t id, std::shared_ptr<GameObject> gam
             int i = SelectionManager::Get().GetPosition(id);
             if (i < pos) {
                 SelectionManager::Get().DeleteGameObject(id);
-                SelectionManager::Get().parentObjects.insert(SelectionManager::Get().parentObjects.begin() + pos - 1, std::make_pair(id, go));
+                if (pos - 1 == SelectionManager::Get().parentObjects.size())SelectionManager::Get().parentObjects.push_back(std::make_pair(id, go)); 
+                else SelectionManager::Get().parentObjects.insert(SelectionManager::Get().parentObjects.begin() + pos - 1, std::make_pair(id, go));
             }
             else {
                 SelectionManager::Get().DeleteGameObject(id);
@@ -266,7 +267,8 @@ void Hierarchy::SelectObjects() //iterates the parentobjects vector in selection
         ObjectSelection(gameObjects[n].first, gameObjects[n].second);
     }
     id = AddSeparator();
-    if (id != -1) MoveObject(n, id, NULL);
+    if (id != -1) 
+        MoveObject(n, id, NULL);
 }
 
 
@@ -330,12 +332,16 @@ void Hierarchy::ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObj
 uint64_t Hierarchy::AddSeparator() { 
     uint64_t id = -1;
     //ImGui::SetNextItemAllowOverlap();
-    ImGuiTreeNodeFlags node_flags = ImGuiTreeNodeFlags_FramePadding | ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
+    ImGuiTreeNodeFlags node_flags = ImGuiTreeNodeFlags_FramePadding | ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_SpanAvailWidth;
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(-5.f, -5.f));
-    /*if (isDragging)*/ node_flags += ImGuiTreeNodeFlags_SpanAvailWidth; //temporal fix
-    ImGui::TreeNodeEx(" ", node_flags);
 
-    if (ImGui::BeginDragDropTarget()) //work in progress
+        ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ImVec4(0, 0, 0, 0));
+        ImGui::PushStyleColor(ImGuiCol_HeaderActive, ImVec4(0, 0, 0, 0));
+        ImGui::TreeNodeEx(" ", node_flags);
+        ImGui::PopStyleColor();
+        ImGui::PopStyleColor();
+ 
+    if (ImGui::BeginDragDropTarget()) 
     {
         if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("MY_TREENODE_PAYLOAD_TYPE"))
         {

@@ -76,5 +76,5 @@ private:
 	bool lockInspector = false;
 
 public:
-	std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> parentObjects; //vector with struct id and name and selection bool of game objects (to use in hierarchy)
+	std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> parentObjects; //vector of the objects that are at the root (to use in hierarchy)
 };
