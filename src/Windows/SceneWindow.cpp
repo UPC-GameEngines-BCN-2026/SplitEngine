@@ -152,14 +152,24 @@ void SceneWindow::SceneMenuBar()
 
         ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
         
-        if (ImGui::MenuItem(ICON_FA_SQUARE_FULL, "Alt+T", &textured)) SetDrawMode(DrawMode::TEXTURED);
+        if (ImGui::MenuItem(ICON_FA_SQUARE, "Alt+T", &textured)) SetDrawMode(DrawMode::TEXTURED);
         ImGui::SetItemTooltip("Show textured [Alt+T]");
-        if (ImGui::MenuItem(ICON_FA_CLONE, "Alt+R", &texturedWireframe)) SetDrawMode(DrawMode::TEXTURED_WIREFRAME);
+        if (ImGui::MenuItem(ICON_FA_CUBE, "Alt+R", &texturedWireframe)) SetDrawMode(DrawMode::TEXTURED_WIREFRAME);
         ImGui::SetItemTooltip("Show textured + wireframe [Alt+R]");
-        if (ImGui::MenuItem(ICON_FA_SQUARE, "Alt+W", &wireframe)) SetDrawMode(DrawMode::WIREFRAME);
+        if (ImGui::MenuItem(ICON_FA_VECTOR_SQUARE, "Alt+W", &wireframe)) SetDrawMode(DrawMode::WIREFRAME);
         ImGui::SetItemTooltip("Show wireframe [Alt+W]");
         if (ImGui::MenuItem(ICON_FA_CHESS_BOARD, "Alt+C", &checkers)) SetDrawMode(DrawMode::CHECKERS);
         ImGui::SetItemTooltip("Show checkers [Alt+C]");
+        
+        ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
+
+        ImGui::MenuItem(ICON_FA_LIGHTBULB, "Alt+L", &showLight);
+        ImGui::SetItemTooltip("Toggle lightning [Alt+L]");
+
+        ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
+
+        if (ImGui::MenuItem(ICON_FA_VIDEO, "Alt+P")) ToggleProjectionType();
+        ImGui::SetItemTooltip("Toggle perspective/orthographic projection [Alt+P]");
     }
     ImGui::EndMenuBar();
     if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_G)) showGrid = !showGrid;
@@ -167,6 +177,8 @@ void SceneWindow::SceneMenuBar()
     if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_R)) SetDrawMode(DrawMode::TEXTURED_WIREFRAME);
     if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_W)) SetDrawMode(DrawMode::WIREFRAME);
     if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_C)) SetDrawMode(DrawMode::CHECKERS);
+    if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_L)) showLight = !showLight;
+    if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_P)) ToggleProjectionType();
 }
 
 
@@ -285,6 +297,14 @@ void SceneWindow::SetDrawMode(DrawMode drawMode) {
         break;
     }
     scene->SetDrawMode(drawMode);
+}
+
+void SceneWindow::ToggleProjectionType()
+{
+    Camera::ProjectionType projType = sceneCamera.GetCamera().GetProjectionType();
+    if (projType == Camera::ProjectionType::Orthographic) projType = Camera::ProjectionType::Perspective;
+    else if (projType == Camera::ProjectionType::Perspective) projType = Camera::ProjectionType::Orthographic;
+    sceneCamera.GetCamera().SetProjectionType(projType);
 }
 
 bool SceneWindow::IsInsideWindow(Vector2 pos)

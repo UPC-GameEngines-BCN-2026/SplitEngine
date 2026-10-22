@@ -48,6 +48,7 @@ private:
 	void PickingPhase();
 
 	void SetDrawMode(DrawMode drawMode);
+	void ToggleProjectionType();
 
 	//void CreateFBO(int width, int height);
 
@@ -75,6 +76,8 @@ private:
 	bool texturedWireframe = false;
 	bool wireframe = false;
 	bool checkers = false;
+
+	bool showLight = true;
 
 public:
 	SceneCameraController sceneCamera;
