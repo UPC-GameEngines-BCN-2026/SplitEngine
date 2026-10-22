@@ -34,6 +34,7 @@ public:
         names[::GetTypeId<T>()] = name;
         types[name] = ::GetTypeId<T>();
 
+        // Change true for something that makes sure that from_json and to_json are created in the component
         if constexpr (true)
         {
             ComponentSerializer serializer;
@@ -41,7 +42,7 @@ public:
             serializer.load = [](GameObject& gameObject, const json& j)
                 {
                     auto component = std::make_shared<T>();
-                    if (j.contains("data")) j["data"].get_to(*component);
+                    if (j.contains("data")) j["data"].get_to(*component); 
 
                     component->SetID(j["id"]);
                     component->active = j["active"];

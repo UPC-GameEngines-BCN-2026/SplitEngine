@@ -56,18 +56,17 @@ void GameObject::CreateObjectsJSON(const json& oj)
 	gameObject->layer = oj["layer"];
 	gameObject->tag = oj["tag"];
 
+	auto& registry = ComponentRegistry::Get();
 	if (oj.contains("components"))
 	{
 		for (const auto& c : oj["components"])
 		{
+			const auto& serializer = registry.GetSerializerByName(c.value("type", ""));
+
 			std::string type = c["type"].get<std::string>();
 
 			auto& component = ComponentRegistry::Get().CreateComponent(type, gameObject);
-			if (component)
-			{
-				if (c.contains("active")) component->active = c["active"];
-				if (c.contains("id")) component->id = c["id"];
-			}
+			if (component) serializer->load(*gameObject, c);
 		}
 	}
 	SceneManager::Get().GetActiveScene()->AddGameObject(gameObject);
@@ -88,12 +87,13 @@ json GameObject::SaveObjectsJSON()
 	auto& registry = ComponentRegistry::Get();
 	for (auto& c : components)
 	{
+		// To get the component
 		const auto& serializer = registry.GetSerializerByTypeId(c.second->typeId);
 		j["components"].push_back({ 
-			{ "type",	registry.GetName(c.second.get()) },
-			{ "active", c.second->active },
-			{ "id",		c.second->id },
-			{ "data",	serializer->save(*c.second) }
+			{ "type",	registry.GetName(c.second.get()) }, // Type of component
+			{ "active", c.second->active },					// Active
+			{ "id",		c.second->id },						// ID
+			{ "data",	serializer->save(*c.second) }		// Save the component values (data)
 		});
 	}
 

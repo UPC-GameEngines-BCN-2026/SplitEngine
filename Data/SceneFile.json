@@ -9,7 +9,7 @@
                   "data": {
                      "projectionType": 0
                   },
-                  "id": 13,
+                  "id": 4,
                   "type": "Camera"
                }
             ],
@@ -18,8 +18,8 @@
             "name": "MainCamera",
             "position": {
                "x": 0.0,
-               "y": 0.0,
-               "z": 0.0
+               "y": 2.0,
+               "z": 10.0
             },
             "rotation": {
                "x": 0.0,
@@ -39,9 +39,9 @@
                {
                   "active": true,
                   "data": {
-                     "isModel": false
+                     "isModel": true
                   },
-                  "id": 16,
+                  "id": 10,
                   "type": "MeshRenderer"
                },
                {
@@ -49,7 +49,7 @@
                   "data": {
                      "active": true
                   },
-                  "id": 17,
+                  "id": 5,
                   "type": "Mesh"
                },
                {
@@ -57,15 +57,15 @@
                   "data": {
                      "active": true
                   },
-                  "id": 18,
+                  "id": 6,
                   "type": "Mesh"
                },
                {
                   "active": true,
                   "data": {
-                     "name": ""
+                     "name": "Baker_house"
                   },
-                  "id": 19,
+                  "id": 7,
                   "type": "Material"
                }
             ],
@@ -73,7 +73,7 @@
             "layer": 0,
             "name": "Baker House",
             "position": {
-               "x": 5.0,
+               "x": 0.0,
                "y": 0.0,
                "z": 0.0
             },
@@ -103,15 +103,15 @@
                      },
                      "texturePath": "Assets/Sprites/Square.png"
                   },
-                  "id": 22,
+                  "id": 14,
                   "type": "Sprite Renderer"
                }
             ],
-            "id": 21,
+            "id": 13,
             "layer": 0,
             "name": "Square",
             "position": {
-               "x": 0.0,
+               "x": 3.1181387901306152,
                "y": 0.0,
                "z": 0.0
             },
@@ -121,62 +121,14 @@
                "z": 0.0
             },
             "scale": {
-               "x": 1.0,
-               "y": 1.0,
-               "z": 1.0
-            },
-            "tag": 0
-         },
-         {
-            "active": true,
-            "components": [
-               {
-                  "active": true,
-                  "data": {
-                     "isModel": true
-                  },
-                  "id": 29,
-                  "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "active": true
-                  },
-                  "id": 25,
-                  "type": "Mesh"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "name": "Watch tower"
-                  },
-                  "id": 26,
-                  "type": "Material"
-               }
-            ],
-            "id": 28,
-            "layer": 0,
-            "name": "Watch tower",
-            "position": {
-               "x": 0.0,
-               "y": 0.0,
-               "z": 0.0
-            },
-            "rotation": {
-               "x": 0.0,
-               "y": 0.0,
-               "z": 0.0
-            },
-            "scale": {
-               "x": 1.0,
+               "x": 0.9999999403953552,
                "y": 1.0,
                "z": 1.0
             },
             "tag": 0
          }
       ],
-      "id": 0,
+      "id": 1,
       "name": "New Scene"
    }
 }
