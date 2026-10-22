@@ -34,12 +34,12 @@ private:
 	int a = 0;
 };
 
-inline void from_json(json& j, const Lightning& lightning)
+inline void to_json(json& j, const Lightning& lightning)
 {
 	j = json{ {"color", lightning.color} };
 }
 
-inline void to_json(const json& j, Lightning& lightning)
+inline void from_json(const json& j, Lightning& lightning)
 {
 	lightning.color = j["color"];
 }

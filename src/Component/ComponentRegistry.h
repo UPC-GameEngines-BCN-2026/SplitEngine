@@ -71,6 +71,18 @@ public:
         return it->second(go);
     }
 
+    const ComponentSerializer* GetSerializerByTypeId(const TypeId id) const
+    {
+        auto it = serializers.find(id);
+        return it != serializers.end() ? &it->second : nullptr;
+    }
+
+    const ComponentSerializer* GetSerializerByName(const std::string& name) const
+    {
+        auto it = types.find(name);
+        return it != types.end() ? GetSerializerByTypeId(it->second) : nullptr;
+    }
+
     const std::map<std::string, ComponentFactory>& GetEntries() const { return entries; }
 
 private:

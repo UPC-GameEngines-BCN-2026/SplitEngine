@@ -39,12 +39,12 @@ public:
 	Vector3 scale		= { 1.0f,1.0f,1.0f };
 };
 
-inline void from_json(json& j, const Transform& transform)
+inline void to_json(json& j, const Transform& transform)
 {
 	j = json{ {"position", transform.position}, {"rotation", transform.rotation}, {"scale", transform.scale} };
 }
 
-inline void to_json(const json& j, Transform& transform)
+inline void from_json(const json& j, Transform& transform)
 {
 	transform.position = j["position"];
 	transform.rotation = j["rotation"];

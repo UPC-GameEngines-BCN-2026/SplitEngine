@@ -71,12 +71,12 @@ private:
 	std::string checkerPath;
 };
 
-inline void from_json(json& j, const Material& material)
+inline void to_json(json& j, const Material& material)
 {
 	j = json{ {"name", material.name} };
 }
 
-inline void to_json(const json& j, Material& camera)
+inline void from_json(const json& j, Material& camera)
 {
 	camera.name = j["name"];
 }

@@ -76,12 +76,12 @@ public:
 	bool isModel;
 };
 
-inline void from_json(json& j, const MeshRenderer& meshRenderer)
+inline void to_json(json& j, const MeshRenderer& meshRenderer)
 {
 	j = json{ {"isModel", meshRenderer.isModel} };
 }
 
-inline void to_json(const json& j, MeshRenderer& meshRenderer)
+inline void from_json(const json& j, MeshRenderer& meshRenderer)
 {
 	meshRenderer.isModel = j["isModel"];
 }

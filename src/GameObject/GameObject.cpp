@@ -55,9 +55,6 @@ void GameObject::CreateObjectsJSON(const json& oj)
 	gameObject->active = oj["active"];
 	gameObject->layer = oj["layer"];
 	gameObject->tag = oj["tag"];
-	gameObject->transform->position = oj["position"];
-	gameObject->transform->rotation = oj["rotation"];
-	gameObject->transform->scale = oj["scale"];
 
 	if (oj.contains("components"))
 	{
@@ -93,7 +90,8 @@ json GameObject::SaveObjectsJSON()
 		j["components"].push_back({ 
 			{ "type", ComponentRegistry::Get().GetName(c.second.get()) },
 			{ "active", c.second->active },
-			{ "id", c.second->id }
+			{ "id", c.second->id },
+			{ "data", ComponentRegistry::Get().GetSerializerByName(name)->save(*c.second) }
 		});
 	}
 

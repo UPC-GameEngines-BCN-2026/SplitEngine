@@ -46,12 +46,12 @@ private:
 	int numberOfFaces;
 };
 
-inline void from_json(json& j, const Mesh& mesh)
+inline void to_json(json& j, const Mesh& mesh)
 {
 	j = json{ {"active", mesh.active} };
 }
 
-inline void to_json(const json& j, Mesh& mesh)
+inline void from_json(const json& j, Mesh& mesh)
 {
 	mesh.active = j["active"];
 }

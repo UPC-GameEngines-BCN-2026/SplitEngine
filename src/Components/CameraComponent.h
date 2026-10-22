@@ -19,12 +19,12 @@ public:
     Matrix4x4 GetViewMatrix() const; // Gets the world matrix
 };
 
-inline void from_json(json& j, const CameraComponent& camera)
+inline void to_json(json& j, const CameraComponent& camera)
 {
     j = json{ {"projectionType", camera.camera.GetProjectionType()} };
 }
 
-inline void to_json(const json& j, CameraComponent& camera)
+inline void from_json(const json& j, CameraComponent& camera)
 {
     camera.camera.SetProjectionType(j["projectionType"]);
 }
