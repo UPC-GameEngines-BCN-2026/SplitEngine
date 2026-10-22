@@ -4,6 +4,7 @@
 #include "Camera/SceneCameraContoller.h"
 #include "GameObject/GameObject.h"
 #include "Utility/SelectionManager.h"
+#include "Scene/SceneManager.h"
 
 #include "glad/glad.h"
 #include "imgui.h"
@@ -46,6 +47,8 @@ public:
 private:
 	void PickingPhase();
 
+	void SetDrawMode(DrawMode drawMode);
+
 	//void CreateFBO(int width, int height);
 
 	FrameBufferObject fbo;
@@ -67,6 +70,11 @@ private:
 
 	ImVec2 position;
 	ImVec2 size;
+
+	bool textured = true;
+	bool texturedWireframe = false;
+	bool wireframe = false;
+	bool checkers = false;
 
 public:
 	SceneCameraController sceneCamera;

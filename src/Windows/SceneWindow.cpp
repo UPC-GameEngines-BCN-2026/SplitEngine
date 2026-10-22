@@ -148,10 +148,25 @@ void SceneWindow::SceneMenuBar()
     if (ImGui::BeginMenuBar()) 
     {
         ImGui::MenuItem(ICON_FA_TABLE_CELLS, "Alt+G", &showGrid);
-        ImGui::SetItemTooltip("Toggle grid");
+        ImGui::SetItemTooltip("Toggle grid [Alt+G]");
+
+        ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
+        
+        if (ImGui::MenuItem(ICON_FA_SQUARE_FULL, "Alt+T", &textured)) SetDrawMode(DrawMode::TEXTURED);
+        ImGui::SetItemTooltip("Show textured [Alt+T]");
+        if (ImGui::MenuItem(ICON_FA_CLONE, "Alt+R", &texturedWireframe)) SetDrawMode(DrawMode::TEXTURED_WIREFRAME);
+        ImGui::SetItemTooltip("Show textured + wireframe [Alt+R]");
+        if (ImGui::MenuItem(ICON_FA_SQUARE, "Alt+W", &wireframe)) SetDrawMode(DrawMode::WIREFRAME);
+        ImGui::SetItemTooltip("Show wireframe [Alt+W]");
+        if (ImGui::MenuItem(ICON_FA_CHESS_BOARD, "Alt+C", &checkers)) SetDrawMode(DrawMode::CHECKERS);
+        ImGui::SetItemTooltip("Show checkers [Alt+C]");
     }
     ImGui::EndMenuBar();
     if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_G)) showGrid = !showGrid;
+    if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_T)) SetDrawMode(DrawMode::TEXTURED);
+    if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_R)) SetDrawMode(DrawMode::TEXTURED_WIREFRAME);
+    if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_W)) SetDrawMode(DrawMode::WIREFRAME);
+    if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_C)) SetDrawMode(DrawMode::CHECKERS);
 }
 
 
@@ -237,6 +252,39 @@ void SceneWindow::PickingPhase() //testing raycast
     Vector4 rayWor4 = viewMatrix.Inverse().MultiplyVector4(rayEye);
     Vector3 rayWor = Vector3(rayWor4.x, rayWor4.y, rayWor4.z);
     rayWor = rayWor.normalized();   
+}
+
+void SceneWindow::SetDrawMode(DrawMode drawMode) {
+    auto& scene = SceneManager::Get().GetActiveScene();
+    switch (drawMode)
+    {
+    case TEXTURED:
+    default:
+        textured = true;
+        texturedWireframe = false;
+        wireframe = false;
+        checkers = false;
+        break;
+    case TEXTURED_WIREFRAME:
+        textured = false;
+        texturedWireframe = true;
+        wireframe = false;
+        checkers = false;
+        break;
+    case WIREFRAME:
+        textured = false;
+        texturedWireframe = false;
+        wireframe = true;
+        checkers = false;
+        break;
+    case CHECKERS:
+        textured = false;
+        texturedWireframe = false;
+        wireframe = false;
+        checkers = true;
+        break;
+    }
+    scene->SetDrawMode(drawMode);
 }
 
 bool SceneWindow::IsInsideWindow(Vector2 pos)

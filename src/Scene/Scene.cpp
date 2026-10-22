@@ -57,7 +57,25 @@ void Scene::PostUpdate(float dt)
 
 void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection)
 {
-	for (auto& o : gameObjects) if (o.second->IsActive()) o.second->Render(view, projection);
+	for (auto& o : gameObjects)
+	{
+		if (o.second->IsActive())
+		{
+			switch (drawMode)
+			{
+			case CHECKERS:
+			case TEXTURED:
+			default:
+				o.second->Render(view, projection);
+				break;
+			case TEXTURED_WIREFRAME:
+			case WIREFRAME:
+				o.second->Render(view, projection);
+				if (o.second->GetComponent<MeshRenderer>() != NULL) o.second->GetComponent<MeshRenderer>()->RenderWireframe();
+				break;
+			}
+		}
+	}
 	const auto& selection = SelectionManager::Get().GetSelection();
 	for (const auto& o : selection)
 	{
@@ -166,4 +184,30 @@ void Scene::DeleteSelectedObject(uint64_t id)
 	gameObjects.erase(id);
 
 	GameObject::Delete(gameObject);
+}
+
+void Scene::SetDrawMode(DrawMode drawMode)
+{
+	bool wasWireframe = this->drawMode == DrawMode::WIREFRAME;
+	bool wasCheckers = this->drawMode == DrawMode::CHECKERS;
+	this->drawMode = drawMode;
+	bool isWireframe = this->drawMode == DrawMode::WIREFRAME;
+	bool isCheckers = this->drawMode == DrawMode::CHECKERS;
+
+	if (wasCheckers || isCheckers) {
+		for (auto& o : gameObjects) {
+			if (o.second->GetComponent<MeshRenderer>() != NULL) {
+				auto& materials = o.second->GetComponent<MeshRenderer>()->materials;
+				for (auto& material : materials) material->ToggleCheckersTexture(isCheckers);
+			}
+		}
+	}
+	if (!isCheckers && (wasWireframe || isWireframe)) {
+		for (auto& o : gameObjects) {
+			if (o.second->GetComponent<MeshRenderer>() != NULL) {
+				auto& materials = o.second->GetComponent<MeshRenderer>()->materials;
+				for (auto& material : materials) material->ToggleTransparentTexture(isWireframe);
+			}
+		}
+	}
 }

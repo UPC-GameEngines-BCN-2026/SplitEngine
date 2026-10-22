@@ -10,6 +10,13 @@
 
 class CameraComponent;
 
+enum DrawMode {
+	TEXTURED,
+	TEXTURED_WIREFRAME,
+	WIREFRAME,
+	CHECKERS
+};
+
 class Scene : public Module
 {
 public:
@@ -56,6 +63,8 @@ public:
 	void SetCurrentObject(uint64_t id); //set as current object the selected object from the hierarchy
 	void DeleteSelectedObject(uint64_t id);
 
+	void SetDrawMode(DrawMode drawMode);
+
 private:
 	void DestroyQueue();
 
@@ -65,6 +74,7 @@ private:
 	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> gameObjects; //map of game objects
 	std::vector<std::shared_ptr<GameObject>> gameObjectsToInitialize;
 	std::vector<std::shared_ptr<GameObject>> destroyQueue;
+	DrawMode drawMode;
 };
 
 template<class T>

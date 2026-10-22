@@ -58,6 +58,9 @@ public:
 
 	void Bind(const MaterialUniforms& uniforms) const;
 
+	void ToggleCheckersTexture(bool active);
+	void ToggleTransparentTexture(bool empty);
+
 public:
 	std::string name;
 	TextureSlot textures[TextureTypeLength];
@@ -68,4 +71,5 @@ private:
 	bool drawCheckerTexture = false;
 	std::string albedoPath;
 	std::string checkerPath;
+	std::string transparentPath;
 };

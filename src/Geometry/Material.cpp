@@ -8,6 +8,7 @@ Material::Material()
 {
 	typeId = GetTypeId<Material>();
 	checkerPath = "Assets/Meshes/Checker.png";
+	transparentPath = "Assets/Meshes/transparent.png";
 }
 
 void Material::DrawInspectorFields()
@@ -69,7 +70,7 @@ void Material::DrawInspectorFields()
 
 	if (ImGui::Checkbox("Activate Checkers Texture", &drawCheckerTexture))
 	{
-		textures[0].SetPath(drawCheckerTexture ? checkerPath : albedoPath);
+		ToggleCheckersTexture(drawCheckerTexture);
 	}
 }
 
@@ -162,4 +163,14 @@ void Material::Bind(const MaterialUniforms& uniforms) const
 	}
 
 	glUniform3f(uniforms.baseColor, baseColor.r, baseColor.g, baseColor.b);
+}
+
+void Material::ToggleCheckersTexture(bool checkers)
+{
+	textures[0].SetPath(checkers ? checkerPath : albedoPath);
+}
+
+void Material::ToggleTransparentTexture(bool transparent)
+{
+	textures[0].SetPath(transparent ? transparentPath : albedoPath); // transparency not implemented, just shows black texture
 }
