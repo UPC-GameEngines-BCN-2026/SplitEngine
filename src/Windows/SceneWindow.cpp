@@ -85,8 +85,8 @@ void SceneWindow::DrawWindow()
             else if (Input::GetKeyDown(SDL_SCANCODE_R)) gizmoType = ImGuizmo::OPERATION::SCALE;
         }
 
-        //Select Object
-        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGuizmo::IsUsing()) PickingPhase();   
+        // Select Object
+        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGuizmo::IsUsing()); //PickingPhase();   
 
         // Get the current cursor position and the available content region size for the scene window
         ImVec2 cursorScreenPos = ImGui::GetCursorScreenPos();

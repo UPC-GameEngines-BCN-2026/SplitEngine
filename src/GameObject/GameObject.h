@@ -57,14 +57,17 @@ public:
 
 	// Hierarchy
 	void SetParent(std::shared_ptr<GameObject> newParent);
+	void SetParentInPosition(std::shared_ptr<GameObject> newParent,int i);
 	std::shared_ptr<GameObject> GetParent() const;
 	bool IsDescendantOf(const std::shared_ptr<GameObject>& other) const;
 
 	const std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>>& GetChildren() const;
 	std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> GetChildren(const std::unordered_set<uint64_t>& ids) const;
 	std::shared_ptr<GameObject> GetChild(uint64_t id) const;
+	int GetChildPosition(uint64_t id) const;
 
 	void AddChild(std::shared_ptr<GameObject> gameObject);
+	void AddChildInPosition(std::shared_ptr<GameObject> gameObject, int i);
 	void AddChildren(const std::list<std::shared_ptr<GameObject>>& gameObjects);
 
 	// Delete destroys the child
@@ -72,10 +75,12 @@ public:
 	void DeleteChild(uint64_t id);
 	void DeleteChildren(const std::unordered_set<uint64_t>& ids);
 	std::shared_ptr<GameObject> RemoveChild(uint64_t id);
+	std::shared_ptr<GameObject> RemoveChildInPosition(int i);
 	std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> RemoveChildren(const std::unordered_set<uint64_t>& ids);
 
 	std::shared_ptr<GameObject> FindChildByName(const std::string& name) const;
 	std::shared_ptr<GameObject> FindChildById(uint64_t id) const;
+	bool GameObject::HasChild(uint64_t childId) const;
 
 	// Components
 	const std::unordered_map<uint64_t, std::shared_ptr<Component>>& GetComponents() const;
