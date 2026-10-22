@@ -45,10 +45,10 @@ public:
 	std::shared_ptr<GameObject> GetGameObject() const { return gameObject.lock(); }
 
 	// State and identity
-	void SetID(float id)   { this->id = id; ID::Reserve(id); }
-	bool IsActive() const  { return active; }
-	uint64_t GetId() const { return id; }
-	TypeId GetType() const { return typeId; }
+	void SetID(uint64_t id) { this->id = id; ID::Reserve(id); }
+	bool IsActive() const   { return active; }
+	uint64_t GetId() const  { return id; }
+	TypeId GetType() const  { return typeId; }
 
 	bool active = true;
 

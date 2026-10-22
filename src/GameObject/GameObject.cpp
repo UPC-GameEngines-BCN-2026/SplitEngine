@@ -49,12 +49,14 @@ std::shared_ptr<GameObject> GameObject::FindById(uint64_t id)
 
 void GameObject::CreateObjectsJSON(const json& oj)
 {
-	auto& gameObject = std::make_shared<GameObject>();
+	auto gameObject = std::make_shared<GameObject>();
 	gameObject->SetName(oj["name"]);
 	gameObject->id = oj["id"];
 	gameObject->active = oj["active"];
 	gameObject->layer = oj["layer"];
 	gameObject->tag = oj["tag"];
+
+	if (oj.contains("transform")) oj["transform"].get_to(*gameObject->transform);
 
 	auto& registry = ComponentRegistry::Get();
 	if (oj.contains("components"))
@@ -62,11 +64,8 @@ void GameObject::CreateObjectsJSON(const json& oj)
 		for (const auto& c : oj["components"])
 		{
 			const auto& serializer = registry.GetSerializerByName(c.value("type", ""));
-
-			std::string type = c["type"].get<std::string>();
-
-			auto& component = ComponentRegistry::Get().CreateComponent(type, gameObject);
-			if (component) serializer->load(*gameObject, c);
+			if (!serializer) { LOG_ERROR("Unknown component in scene file"); continue; }
+			serializer->load(*gameObject, c);
 		}
 	}
 	SceneManager::Get().GetActiveScene()->AddGameObject(gameObject);
@@ -257,7 +256,7 @@ int GameObject::GetChildPosition(uint64_t id) const
 			return i;
 		}
 	}
-	return NULL;
+	return -1;
 }
 
 void GameObject::AddChild(std::shared_ptr<GameObject> gameObject)

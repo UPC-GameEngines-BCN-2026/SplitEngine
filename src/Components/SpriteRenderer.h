@@ -25,7 +25,7 @@ public:
 	void CacheUniforms();
 
 public:
-	Space space = Space::Screen;
+	Space space = Space::World;
 
 	Sprite sprite;
 	Vector4 uvRect{ 0,0,1,1 }; // For an Sprite Sheet

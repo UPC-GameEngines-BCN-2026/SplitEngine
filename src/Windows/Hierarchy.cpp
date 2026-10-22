@@ -131,12 +131,13 @@ void Hierarchy::Create2DShapeButtons()
     {
         std::shared_ptr<Shape2D> shape2D = std::make_shared<Shape2D>();
         shape2D->CreateShape2D(object);
-        shape2D->Start();
         scene->AddGameObject(shape2D);
+
         SelectionManager::Get().ClearSelection();
         scene->ClearSelected();
         SelectionManager::Get().Select(shape2D);
         shape2D->SetSelected(true);
+
         ImGui::CloseCurrentPopup();
     }
 }

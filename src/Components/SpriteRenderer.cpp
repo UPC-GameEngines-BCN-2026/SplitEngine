@@ -1,5 +1,6 @@
 #include "SpriteRenderer.h"
 #include <PrintLog/Log.h>
+#include <Windows/Config.h>
 
 #include <glad/glad.h>
 
@@ -53,6 +54,8 @@ SpriteRenderer::SpriteRenderer() {}
 
 void SpriteRenderer::Start()
 {
+	if (shaderProgram == 0) shaderProgram = Config::spriteShaderProgram;
+
 	CacheUniforms();
 	BindVAO();
 
@@ -127,6 +130,8 @@ void SpriteRenderer::Destroy()
 
 void SpriteRenderer::BindVAO()
 {
+	if (VAO != 0) return;
+
 	glGenVertexArrays(1, &VAO);
 	glGenBuffers(1, &VBO);
 	glGenBuffers(1, &EBO);
