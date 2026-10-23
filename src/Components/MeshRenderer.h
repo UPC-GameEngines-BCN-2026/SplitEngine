@@ -78,10 +78,16 @@ public:
 
 inline void to_json(json& j, const MeshRenderer& meshRenderer)
 {
-	j = json{ {"isModel", meshRenderer.isModel} };
+	j["materials"] = json::array();
+
+	for (auto& material : meshRenderer.materials)
+		j["materials"].push_back(material);
 }
 
 inline void from_json(const json& j, MeshRenderer& meshRenderer)
 {
-	meshRenderer.isModel = j["isModel"];
+	for (auto& mj : j["materials"])
+	{
+		// Add materials components?
+	}
 }

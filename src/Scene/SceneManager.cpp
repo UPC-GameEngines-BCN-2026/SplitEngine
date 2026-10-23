@@ -76,7 +76,7 @@ bool SceneManager::SaveActiveScene()
 
 bool SceneManager::LoadSceneJSON()
 {
-	if (!Json::Exists(sceneSaveFile)) return false;
+	/*if (!Json::Exists(sceneSaveFile)) return false;
 
 	std::ifstream inFile(sceneSaveFile);
 	json j = json::parse(inFile, nullptr, false);
@@ -91,7 +91,7 @@ bool SceneManager::LoadSceneJSON()
 
 	for (auto& oj : j["scene"]["gameObjects"])
 		GameObject::CreateObjectsJSON(oj);
-	activeScene = SceneManager::Get().GetActiveScene();
+	activeScene = SceneManager::Get().GetActiveScene();*/
 
 	return true;
 }

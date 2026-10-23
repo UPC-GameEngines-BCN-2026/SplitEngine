@@ -79,9 +79,10 @@ json GameObject::SaveObjectsJSON()
 	j["active"] = active;
 	j["tag"] = tag;
 	j["layer"] = layer;
-	j["position"] = transform->position;
-	j["rotation"] = transform->rotation;
-	j["scale"] = transform->scale;
+
+	j["transform"]["position"] = transform->position;
+	j["transform"]["rotation"] = transform->rotation;
+	j["transform"]["scale"] = transform->scale;
 
 	auto& registry = ComponentRegistry::Get();
 	for (auto& c : components)

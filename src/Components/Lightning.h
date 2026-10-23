@@ -36,10 +36,19 @@ private:
 
 inline void to_json(json& j, const Lightning& lightning)
 {
-	j = json{ {"color", lightning.color} };
+	j = json
+	{
+		{"lightningType", lightning.lightningType},
+		{"color", lightning.color},
+		{"intensity", lightning.intensity},
+		{"range", lightning.range}
+	};
 }
 
 inline void from_json(const json& j, Lightning& lightning)
 {
+	lightning.lightningType = j["lightningType"];
 	lightning.color = j["color"];
+	lightning.intensity = j["intensity"];
+	lightning.range = j["range"];
 }

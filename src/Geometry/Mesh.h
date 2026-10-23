@@ -48,10 +48,10 @@ private:
 
 inline void to_json(json& j, const Mesh& mesh)
 {
-	j = json{ {"active", mesh.active} };
+
 }
 
 inline void from_json(const json& j, Mesh& mesh)
 {
-	mesh.active = j["active"];
+
 }

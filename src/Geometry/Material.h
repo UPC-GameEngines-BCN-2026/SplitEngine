@@ -73,7 +73,18 @@ private:
 
 inline void to_json(json& j, const Material& material)
 {
-	j = json{ {"name", material.name} };
+	j = json
+	{ 
+		{"name", material.name},
+		{"baseColor", material.baseColor}
+	};
+
+	json mj = json::object();
+	for (int i = 0; i < TextureTypeLength; ++i)
+		if (!material.textures[i].path.empty())
+			mj[std::to_string(i)] = material.textures->path;
+
+	j["textures"] = mj;
 }
 
 inline void from_json(const json& j, Material& camera)

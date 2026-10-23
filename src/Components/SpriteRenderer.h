@@ -33,9 +33,6 @@ public:
 	Color color = Color::white;
 	int sortingOrder = 0;
 
-	bool flipH = false;
-	bool flipV = false;
-
 	GLuint shaderProgram = 0;
 
 private:
@@ -76,13 +73,32 @@ inline void to_json(json& j, const SpriteRenderer& spriteRenderer)
 {
 	j = json
 	{
-		{"texturePath", spriteRenderer.sprite.texture->path}, 
-		{"color", spriteRenderer.color}
+		{"space", spriteRenderer.space},
+		{"texturePath", spriteRenderer.sprite.texture->path},
+		{"uvRect", spriteRenderer.uvRect},
+		{"color", spriteRenderer.color},
+		{"sortingOrder", spriteRenderer.sortingOrder},
+
+		{"filter", spriteRenderer.sprite.settings.Filter},
+		{"wrap", spriteRenderer.sprite.settings.Wrap},
+		{"generateMipmaps", spriteRenderer.sprite.settings.generateMipmaps},
+		{"flipHorizontal", spriteRenderer.sprite.settings.flipHorizontal},
+		{"flipVertical", spriteRenderer.sprite.settings.flipVertical}
 	};
 }
 
 inline void from_json(const json& j, SpriteRenderer& spriteRenderer)
 {
-	spriteRenderer.sprite.Load(j["texturePath"]);
+	TextureSettings settings;
+	settings.Filter = j["filter"];
+	settings.Wrap = j["wrap"];
+	settings.generateMipmaps = j["generateMipmaps"];
+	settings.flipHorizontal = j["flipHorizontal"];
+	settings.flipVertical = j["flipVertical"];
+
+	spriteRenderer.sprite.Load(j["texturePath"], settings);
 	spriteRenderer.color = j["color"];
+	spriteRenderer.space = j["space"];
+	spriteRenderer.uvRect = j["uvRect"];
+	spriteRenderer.sortingOrder = j["sortingOrder"];
 }

@@ -7,6 +7,11 @@
                {
                   "active": true,
                   "data": {
+                     "aspectRatio": 1.9937173128128052,
+                     "farPlane": 1000.0,
+                     "fieldOfView": 60.0,
+                     "nearPlane": 0.10000000149011612,
+                     "orthographicSize": 5.0,
                      "projectionType": 0
                   },
                   "id": 4,
@@ -16,22 +21,24 @@
             "id": 3,
             "layer": 0,
             "name": "MainCamera",
-            "position": {
-               "x": 0.0,
-               "y": 2.0,
-               "z": 10.0
-            },
-            "rotation": {
-               "x": 0.0,
-               "y": 0.0,
-               "z": 0.0
-            },
-            "scale": {
-               "x": 1.0,
-               "y": 1.0,
-               "z": 1.0
-            },
-            "tag": 0
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 2.0,
+                  "z": 10.0
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
          },
          {
             "active": true,
@@ -39,31 +46,49 @@
                {
                   "active": true,
                   "data": {
-                     "isModel": true
+                     "materials": [
+                        {
+                           "baseColor": {
+                              "a": 1.0,
+                              "b": 0.47040000557899475,
+                              "g": 0.47040000557899475,
+                              "r": 0.47040000557899475
+                           },
+                           "name": "Baker_house",
+                           "textures": {
+                              "0": "Assets/Meshes/Baker_house.png"
+                           }
+                        }
+                     ]
                   },
                   "id": 10,
                   "type": "MeshRenderer"
                },
                {
                   "active": true,
-                  "data": {
-                     "active": true
-                  },
+                  "data": null,
                   "id": 5,
                   "type": "Mesh"
                },
                {
                   "active": true,
-                  "data": {
-                     "active": true
-                  },
+                  "data": null,
                   "id": 6,
                   "type": "Mesh"
                },
                {
                   "active": true,
                   "data": {
-                     "name": "Baker_house"
+                     "baseColor": {
+                        "a": 1.0,
+                        "b": 0.47040000557899475,
+                        "g": 0.47040000557899475,
+                        "r": 0.47040000557899475
+                     },
+                     "name": "Baker_house",
+                     "textures": {
+                        "0": "Assets/Meshes/Baker_house.png"
+                     }
                   },
                   "id": 7,
                   "type": "Material"
@@ -72,22 +97,24 @@
             "id": 9,
             "layer": 0,
             "name": "Baker House",
-            "position": {
-               "x": 0.0,
-               "y": 0.0,
-               "z": 0.0
-            },
-            "rotation": {
-               "x": 0.0,
-               "y": 0.0,
-               "z": 0.0
-            },
-            "scale": {
-               "x": 1.0,
-               "y": 1.0,
-               "z": 1.0
-            },
-            "tag": 0
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
          }
       ],
       "id": 1,

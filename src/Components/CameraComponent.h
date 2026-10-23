@@ -21,10 +21,22 @@ public:
 
 inline void to_json(json& j, const CameraComponent& camera)
 {
-    j = json{ {"projectionType", camera.camera.GetProjectionType()} };
+    j = json
+    {
+        {"projectionType", camera.camera.GetProjectionType()},
+        {"fieldOfView", camera.camera.GetFieldOfView()},
+        {"nearPlane", camera.camera.GetNearPlane()},
+        {"farPlane", camera.camera.GetFarPlane()},
+        {"orthographicSize", camera.camera.GetOrthographicSize()},
+        {"aspectRatio", camera.camera.GetAspectRatio()},
+    };
 }
 
 inline void from_json(const json& j, CameraComponent& camera)
 {
     camera.camera.SetProjectionType(j["projectionType"]);
+    camera.camera.SetFieldOfView(j["fieldOfView"]);
+    camera.camera.SetClipPlanes(j["nearPlane"], j["farPlane"]);
+    camera.camera.SetOrthographicSize(j["orthographicSize"]);
+    camera.camera.SetAspectRatio(j["aspectRatio"]);
 }
