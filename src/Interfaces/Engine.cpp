@@ -77,7 +77,7 @@ bool Engine::Awake()
     for (const auto& module : moduleList) {
         if (!module->Init())
         {
-            LOG("An init module failed");
+            LOG_ERROR("An init module failed");
             return false;
         }
     }
