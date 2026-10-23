@@ -208,19 +208,19 @@ void SceneWindow::EndRender()
 void SceneWindow::DrawGrid()
 {
     Matrix4x4 viewProj = GetProjection() * GetView();
+    Matrix4x4 invViewProj = viewProj.Inverse();
 
     GLuint gridProgram = Config::gridShaderProgram;
     Vector3 cameraPos = sceneCamera.GetPosition();
     float camPos[3] = { cameraPos.x, cameraPos.y, cameraPos.z };
-
-    float gridColor[3] = { 0.3f, 0.3f, 0.3f };
+    float gridColor[3] = { 0.4f, 0.4f, 0.4f };
     float majorGridColor[3] = { 0.5f, 0.5f, 0.5f };
     float xAxisColor[3] = { 0.9f, 0.1f, 0.1f };
     float zAxisColor[3] = { 0.3f, 0.5f, 0.9f };
 
     glUseProgram(gridProgram);
 
-    glUniformMatrix4fv(glGetUniformLocation(gridProgram, "ViewProj"), 1, GL_FALSE, viewProj.data());
+    glUniformMatrix4fv(glGetUniformLocation(gridProgram, "InvViewProj"), 1, GL_FALSE, invViewProj.data());
     glUniform3fv(glGetUniformLocation(gridProgram, "CameraPos"), 1, camPos);
     glUniform1f(glGetUniformLocation(gridProgram, "GridSize"), 1.0f);
     glUniform1f(glGetUniformLocation(gridProgram, "MajorGridSize"), 10.0f);

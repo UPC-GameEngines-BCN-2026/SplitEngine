@@ -1,7 +1,10 @@
 
-#version 330 core
+#version 460 core
 
-uniform mat4 ViewProj;
+in vec2 uv;
+out vec4 FragColor;
+
+uniform mat4 InvViewProj;
 uniform vec3 CameraPos;
 
 uniform float GridSize;
@@ -13,7 +16,48 @@ uniform vec3 MajorGridColor;
 uniform vec3 XAxisColor;
 uniform vec3 ZAxisColor;
 
+float getLineIntensity(vec2 worldPosition, float gridSpacing)
+{
+    vec2 lineDistance = abs(fract(worldPosition / gridSpacing - 0.5) - 0.5);
+    vec2 lineWidth = max(fwidth(worldPosition / gridSpacing), vec2(0.00001));
+    vec2 lineIntensity = 1.0 - smoothstep(lineWidth * 0.5, lineWidth * 1.5, lineDistance);
+    return max(lineIntensity.x, lineIntensity.y);
+}
+
 void main()
 {
+    // Calculate world position with a ray
+    vec2 normalizedCoords = uv * 2.0 - 1.0;
     
+    vec4 nearClipPosition = InvViewProj * vec4(normalizedCoords, -1.0, 1.0);
+    vec4 farClipPosition  = InvViewProj * vec4(normalizedCoords,  1.0, 1.0);
+
+    vec3 nearWorldPosition = nearClipPosition.xyz / nearClipPosition.w;
+    vec3 farWorldPosition  = farClipPosition.xyz / farClipPosition.w;
+
+    vec3 rayDirection = farWorldPosition - nearWorldPosition;
+    if (abs(rayDirection.y) < 0.00001) discard;
+
+    float intersectionDistance = -nearWorldPosition.y / rayDirection.y;
+    if (intersectionDistance < 0.0) discard;
+
+    vec3 worldPosition = nearWorldPosition + intersectionDistance * rayDirection;
+
+    // Fade based on distance from the camera
+    float cameraDistance = length(worldPosition - CameraPos);
+    if (cameraDistance >= FadeDistance) discard;
+
+    // Calculate grid lines color
+    float minorLineIntensity = getLineIntensity(worldPosition.xz, GridSize);
+    float majorLineIntensity = getLineIntensity(worldPosition.xz, MajorGridSize);
+    vec3 gridLineColor = mix(GridColor, MajorGridColor, majorLineIntensity * 0.8);
+
+    // Calculate transparency
+    float distanceFade = 1.0 - smoothstep(FadeDistance * 0.5, FadeDistance, cameraDistance);
+    float gridAlpha = max(minorLineIntensity * 0.3, majorLineIntensity * 0.7) * distanceFade;
+    if (gridAlpha < 0.001) discard;
+
+    // TODO: Highlight X and Z world axis with XAxisColor and ZAxisColor
+
+    FragColor = vec4(gridLineColor, gridAlpha);
 }
