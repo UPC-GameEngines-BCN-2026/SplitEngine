@@ -47,18 +47,7 @@
                   "active": true,
                   "data": {
                      "materials": [
-                        {
-                           "baseColor": {
-                              "a": 1.0,
-                              "b": 0.47040000557899475,
-                              "g": 0.47040000557899475,
-                              "r": 0.47040000557899475
-                           },
-                           "name": "Baker_house",
-                           "textures": {
-                              "0": "Assets/Meshes/Baker_house.png"
-                           }
-                        }
+                        7
                      ]
                   },
                   "id": 10,

@@ -87,7 +87,7 @@ inline void to_json(json& j, const Material& material)
 	j["textures"] = mj;
 }
 
-inline void from_json(const json& j, Material& camera)
+inline void from_json(const json& j, Material& material)
 {
-	camera.name = j["name"];
+	material.name = j["name"];
 }
