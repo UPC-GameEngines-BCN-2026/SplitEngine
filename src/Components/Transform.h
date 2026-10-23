@@ -13,6 +13,9 @@ public:
 
 	void DrawInspectorFields() override;
 
+	bool CanBeRemoved() const override { return false; }
+	bool CanBeDisabled() const override { return false; }
+
 	Matrix4x4 GetLocalMatrix() const;	// Matrix relative to the parent
 	Matrix4x4 GetWorldMatrix() const;	// Matrix in world space
 

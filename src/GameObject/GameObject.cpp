@@ -142,6 +142,15 @@ void GameObject::PostUpdate(float dt)
 {
 	for (auto& c : components) if (c.second->IsActive()) c.second->PostUpdate(dt);
 	for (auto& o : children)   if (o.second->IsActive()) o.second->PostUpdate(dt);
+	if (!componentsToDestroy.empty())
+	{
+		for (auto& c : componentsToDestroy)
+		{
+			components.erase(c->GetId());
+			c->Destroy();
+		}
+		componentsToDestroy.clear();
+	}
 }
 
 void GameObject::Render(const Matrix4x4& view, const Matrix4x4& projection)
@@ -169,8 +178,11 @@ void GameObject::Destroy()
 	if (destroyed) return;
 	destroyed = true;
 
+	for (auto& c : componentsToDestroy) c->Destroy();
 	for (auto& c : components) c.second->Destroy();
 	for (auto& o : children)   o.second->Destroy();
+
+	componentsToDestroy.clear();
 	components.clear();
 	children.clear();
 	parent.reset();
@@ -383,9 +395,7 @@ void GameObject::DeleteComponent(uint64_t id)
 	auto it = components.find(id);
 	if (it == components.end()) return;
 
-	auto comp = it->second;
-	components.erase(it);
-	comp->Destroy();
+	componentsToDestroy.push_back(it->second);
 }
 
 std::string GameObject::GetTagName() const

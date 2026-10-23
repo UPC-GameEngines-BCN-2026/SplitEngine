@@ -138,6 +138,7 @@ private:
 	std::weak_ptr<GameObject> parent;
 	std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> children;
 	std::unordered_map<uint64_t, std::shared_ptr<Component>> components;
+	std::vector<std::shared_ptr<Component>> componentsToDestroy;
 
 	bool pendingDestroy = false;
 	bool destroyed = false;
