@@ -6,6 +6,7 @@ REGISTER_COMPONENT(Material);
 
 Material::Material()
 {
+	name = "New Material",
 	typeId = GetTypeId<Material>();
 	checkerPath = "Assets/Meshes/Checker.png";
 }

@@ -8,6 +8,7 @@
 #include <vector>
 #include <Geometry/Material.h>
 #include <Utility/Json.h>
+#include <Interfaces/MaterialManager.h>
 
 struct RenderUniforms
 {
@@ -88,6 +89,6 @@ inline void from_json(const json& j, MeshRenderer& meshRenderer)
 {
 	for (auto& mj : j["materials"])
 	{
-		// Add materials components?
+		meshRenderer.materials.push_back(MaterialManager::Get().LoadMaterials(mj["id"]));
 	}
 }

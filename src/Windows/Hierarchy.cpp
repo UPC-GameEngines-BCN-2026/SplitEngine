@@ -85,12 +85,11 @@ void Hierarchy::DrawWindow()
             ImGui::EndMenu();
         }
 
-        if (ImGui::BeginMenu("Create Material"))
+        // Change this to the Assets Manager 
+        if (ImGui::Button("Create Material"))
         {
-            /*std::shared_ptr<Material> material = std::make_shared<Material>();
-            material->name = "Material";*/
-
-            ImGui::EndMenu();
+            MaterialManager::Get().CreateMaterial("Assets/Sprites/NewMaterial.mat");
+            ImGui::CloseCurrentPopup();
         }
 
         if (ImGui::Button("Delete") && isSelecting)

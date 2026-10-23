@@ -51,13 +51,12 @@ public:
 	Material();
 
 	virtual void DrawInspectorFields() override;
-	void AddSelector(const char* name, TextureType slot);
-
 	virtual bool Init() override;
 
-	TextureSlot& Slot(TextureType type) { return textures[(int)type]; }
-
+	void AddSelector(const char* name, TextureType slot);
 	void Bind(const MaterialUniforms& uniforms) const;
+
+	TextureSlot& Slot(TextureType type) { return textures[(int)type]; }
 
 public:
 	std::string name;
