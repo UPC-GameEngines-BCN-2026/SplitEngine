@@ -54,7 +54,7 @@ void main()
 
     // Calculate transparency
     float distanceFade = 1.0 - smoothstep(FadeDistance * 0.5, FadeDistance, cameraDistance);
-    float gridAlpha = max(minorLineIntensity * 0.3, majorLineIntensity * 0.7) * distanceFade;
+    float gridAlpha = max(minorLineIntensity * 0.3, majorLineIntensity * 0.4) * distanceFade;
     if (gridAlpha < 0.001) discard;
 
     // TODO: Highlight X and Z world axis with XAxisColor and ZAxisColor
