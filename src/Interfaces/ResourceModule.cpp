@@ -1,32 +1,24 @@
-#include <il.h>
-#include <ilu.h>
 #include "ResourceModule.h"
-#include <Windows/Config.h>
-#include <Utility/ShaderUtils.h>
-#include <Utility/MainThread.h>
-#include <Components/SubComponents/TextureManager.h>
+#include <PrintLog/Log.h>
+
+ResourceModule::ResourceModule()
+{
+    shaderManager = AddResourceModule<ShaderManager>();
+    materialManager = AddResourceModule<MaterialManager>();
+}
 
 bool ResourceModule::Init()
 {
-    ilInit();
-    iluInit();
-
-    Config::shaderProgram = LoadShaderProgram("Assets/Shaders/Source.vert", "Assets/Shaders/Source.frag");
-    Config::spriteShaderProgram = LoadShaderProgram("Assets/Shaders/Sprite.vert", "Assets/Shaders/Sprite.frag");
-    Config::meshShaderProgram = LoadShaderProgram("Assets/Shaders/Mesh.vert", "Assets/Shaders/Mesh.frag");
-    Config::gridShaderProgram = LoadShaderProgram("Assets/Shaders/Grid.vert", "Assets/Shaders/Grid.frag");
-
+    for (const auto& resource : resourcesList)
+        resource->Init();
     return true;
 }
 
 void ResourceModule::Destroy()
 {
-    // Clears all the tasks
-    MainThread::ClearTasks();
-    TextureManager::Clear();
+    for (auto it = resourcesList.rbegin(); it != resourcesList.rend(); ++it)
+        (*it)->Destroy();
 
-    glDeleteProgram(Config::shaderProgram);
-    glDeleteProgram(Config::spriteShaderProgram);
-    glDeleteProgram(Config::meshShaderProgram);
-    glDeleteProgram(Config::gridShaderProgram);
+    shaderManager.reset();
+    resourcesList.clear();
 }

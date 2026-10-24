@@ -29,7 +29,7 @@ file(GLOB_RECURSE SOURCES "${CMAKE_SOURCE_DIR}/src/*.cpp")
 file(GLOB_RECURSE HEADERS "${CMAKE_SOURCE_DIR}/src/*.h")
 
 # Add source to this project's executable.
-add_executable (${PROJECT_NAME} ${SOURCES} ${HEADERS})
+add_executable (${PROJECT_NAME} ${SOURCES} ${HEADERS} "src/Interfaces/MaterialManager.h" "src/Interfaces/MaterialManager.cpp")
 
 # Include directories
 target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/src)

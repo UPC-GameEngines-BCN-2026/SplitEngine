@@ -21,7 +21,7 @@ class Scene : public Module
 {
 public:
 	Scene();
-	Scene(std::string name);
+	Scene(std::string name, int id = -1);
 	~Scene();
 
 	// Identity
@@ -58,10 +58,11 @@ public:
 	template<class T>
 	std::vector<std::shared_ptr<T>> FindAnyObjectsByType() const;
 
-	const std::unordered_map<uint64_t, std::shared_ptr<GameObject>>& GetGameObjects() const;
+	const std::unordered_map<uint64_t, std::shared_ptr<GameObject>>& Scene::GetGameObjects() const;
 
 	void SetCurrentObject(uint64_t id); //set as current object the selected object from the hierarchy
 	void DeleteSelectedObject(uint64_t id);
+	void ClearSelected();
 
 	void SetDrawMode(DrawMode drawMode);
 

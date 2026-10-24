@@ -50,9 +50,11 @@ void WindowsManagerSystem::EndFrame()
         sceneWindow->BeginRender();
         scene->Render(sceneWindow->GetView(), sceneWindow->GetProjection());
         sceneWindow->EndRender();
-    }
 
-    gameWindow->Render();
+        gameWindow->BeginRender();
+        if (gameWindow->HasCamera()) scene->Render(gameWindow->GetView(), gameWindow->GetProjection());
+        gameWindow->EndRender();
+    }
 }
 
 void WindowsManagerSystem::Destroy()

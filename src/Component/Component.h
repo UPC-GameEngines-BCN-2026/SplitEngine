@@ -5,6 +5,7 @@
 #include <cstdint>
 
 #include "Interfaces/Module.h"
+#include <Utility/ID.h>
 
 class GameObject;
 
@@ -22,8 +23,8 @@ inline TypeId GetTypeId()
 class Component : public Module
 {
 public:
-	Component();
-	virtual ~Component();
+	Component() { id = ID::GetID(); ID::Reserve(id); }
+	virtual ~Component() = default;
 
 	// Game loop
 	virtual bool Init() override { return true; }
@@ -36,6 +37,9 @@ public:
 	//virtual std::string GetComponentTypeName() { return "Component"; } // make abstract later to force override
 	virtual void DrawInspectorFields() {} // make abstract later to force override
 
+	virtual bool CanBeRemoved() const { return true; }
+	virtual bool CanBeDisabled() const { return true; }
+
 	virtual void Enable() override { active = true; }
 	virtual void Disable() override { active = false; }
 
@@ -44,9 +48,10 @@ public:
 	std::shared_ptr<GameObject> GetGameObject() const { return gameObject.lock(); }
 
 	// State and identity
-	bool IsActive() const  { return active; }
-	uint64_t GetId() const { return id; }
-	TypeId GetType() const { return typeId; }
+	void SetID(uint64_t id) { this->id = id; ID::Reserve(id); }
+	bool IsActive() const   { return active; }
+	uint64_t GetId() const  { return id; }
+	TypeId GetType() const  { return typeId; }
 
 	bool active = true;
 

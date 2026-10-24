@@ -7,6 +7,7 @@
 #include "Component/ComponentRegistry.h"
 #include <Utility/Color.h>
 #include "Widgets/AssetSelector.h"
+#include <Utility/Json.h>
 
 enum class TextureType
 {
@@ -50,16 +51,15 @@ public:
 	Material();
 
 	virtual void DrawInspectorFields() override;
-	void AddSelector(const char* name, TextureType slot);
-
 	virtual bool Init() override;
 
-	TextureSlot& Slot(TextureType type) { return textures[(int)type]; }
-
+	void AddSelector(const char* name, TextureType slot);
 	void Bind(const MaterialUniforms& uniforms) const;
 
 	void ToggleCheckersTexture(bool active);
 	void ToggleTransparentTexture(bool empty);
+
+	TextureSlot& Slot(TextureType type) { return textures[(int)type]; }
 
 public:
 	std::string name;
@@ -73,3 +73,24 @@ private:
 	std::string checkerPath;
 	std::string transparentPath;
 };
+
+inline void to_json(json& j, const Material& material)
+{
+	j = json
+	{ 
+		{"name", material.name},
+		{"baseColor", material.baseColor}
+	};
+
+	json mj = json::object();
+	for (int i = 0; i < TextureTypeLength; ++i)
+		if (!material.textures[i].path.empty())
+			mj[std::to_string(i)] = material.textures->path;
+
+	j["textures"] = mj;
+}
+
+inline void from_json(const json& j, Material& material)
+{
+	material.name = j["name"];
+}

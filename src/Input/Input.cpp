@@ -182,3 +182,6 @@ bool Input::GetMouseButtonUp(Uint8 button)   { return mouseButtons[button] == KE
 bool Input::GetMouseButtonDown(Uint8 button) { return mouseButtons[button] == KEY_DOWN; }
 bool Input::GetMouseButton(Uint8 button)     { return mouseButtons[button] == KEY_DOWN || mouseButtons[button] == KEY_REPEAT; }
 float Input::GetMouseWheel() { return mouseWheel; }
+
+// Direct inputs
+bool Input::SaveEngineKey() { return GetKey(SDL_SCANCODE_LCTRL) && GetKeyDown(SDL_SCANCODE_S); }

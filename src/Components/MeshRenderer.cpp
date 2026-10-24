@@ -34,7 +34,6 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 
 	glUseProgram(program);
 	glUniformMatrix4fv(uniforms.modelViewProj, 1, GL_FALSE, modelViewProj.data());
-	glUniform1f(uniforms.brightness, 0.5);
 	glUniform1f(uniforms.isOutline, 0);
 
 	if (isModel)
@@ -55,12 +54,25 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 		glBindVertexArray(VAO);
 		glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 		glDrawElements(GL_TRIANGLES, NUM_INDICES, GL_UNSIGNED_INT, 0);
+
+		glBindVertexArray(0);
 	}
 }
 
-void MeshRenderer::RenderWireframe() {
+void MeshRenderer::RenderWireframe(const Matrix4x4& view, const Matrix4x4& projection) {
+	if (!verticesList.empty()) BindVAO();
+	isModel = !meshes.empty();
+	const GLuint program = isModel ? meshProgram : shaderProgram;
+
+	if (program == 0 || (!isModel && VAO == 0)) return;
+
+	uniforms = isModel ? meshUniforms : primitiveUniforms;
+	if (!uniforms.cached) uniforms.CacheUniforms(program);
+
+	modelViewProj = projection * view * GetGameObject()->transform->GetWorldMatrix();
+
+	glUseProgram(program);
 	glUniformMatrix4fv(uniforms.modelViewProj, 1, GL_FALSE, modelViewProj.data());
-	glUniform1f(uniforms.brightness, 1);
 	glUniform1f(uniforms.isOutline, 1);
 
 	if (isModel) {
@@ -79,10 +91,12 @@ void MeshRenderer::RenderWireframe() {
 		//glStencilMask(0x00);
 
 		glEnable(GL_POLYGON_OFFSET_LINE);
-		glPolygonOffset(-1, -1);
+		glPolygonOffset(0, -1000);
 
 		glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 		glDrawElements(GL_TRIANGLES, NUM_INDICES, GL_UNSIGNED_INT, 0);
+
+		glBindVertexArray(0);
 	}
 }
 

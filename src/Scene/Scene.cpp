@@ -10,7 +10,10 @@
 
 // Constructor
 Scene::Scene() : id(ID::GetID()), name("New Scene") {}
-Scene::Scene(std::string name) : id(ID::GetID()), name(std::move(name)) {}
+Scene::Scene(std::string name, int id) : name(std::move(name)) 
+{
+	this->id = id == -1 ? ID::GetID() : id;
+}
 
 Scene::~Scene() {}
 
@@ -23,6 +26,7 @@ void Scene::SetName(std::string newName) { if (!newName.empty()) name = std::mov
 bool Scene::Init()
 {
 	for (auto& o : gameObjects) if (o.second->IsActive()) o.second->Init();
+	gameObjectsToInitialize.clear();
 	return true;
 }
 
@@ -51,7 +55,6 @@ void Scene::Update(float dt)
 void Scene::PostUpdate(float dt)
 {
 	for (auto& o : gameObjects) if (o.second->IsActive()) o.second->PostUpdate(dt);
-
 	DestroyQueue();
 }
 
@@ -79,7 +82,7 @@ void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection)
 	const auto& selection = SelectionManager::Get().GetSelection();
 	for (const auto& o : selection)
 	{
-		if (o->IsActive() && o->GetComponent<MeshRenderer>() != NULL)o->GetComponent<MeshRenderer>()->RenderWireframe();
+		if (o->IsActive() && o->GetComponent<MeshRenderer>() != nullptr)o->GetComponent<MeshRenderer>()->RenderWireframe(view, projection);
 	}
 }
 
@@ -95,7 +98,11 @@ void Scene::Disable()
 
 void Scene::Destroy()
 {
-	for (auto& o : gameObjects) o.second->Destroy();
+	for (auto& o : gameObjects)
+	{
+		SelectionManager::Get().DeleteGameObject(o.second->GetId());
+		o.second->Destroy();
+	}
 	gameObjects.clear();
 	destroyQueue.clear();
 }
@@ -105,8 +112,8 @@ void Scene::AddGameObject(std::shared_ptr<GameObject> gameObject)
 {
 	if (!gameObject) return;
 	gameObjects.emplace(gameObject->GetId(), gameObject);
-	Selected s = { gameObject->GetId(), gameObject->name.data(), false };
-	SelectionManager::Get().objectIDs.push_back(s);
+
+	SelectionManager::Get().parentObjects.push_back(std::make_pair(gameObject->GetId(), gameObject));
 
 	gameObjectsToInitialize.push_back(gameObject);
 }
@@ -125,6 +132,7 @@ void Scene::DeleteGameObject(uint64_t id)
 	auto gameObject = it->second;	// Copy the shared_ptr to keep it alive until Destroy() is called
 	gameObjects.erase(it);
 	gameObject->Destroy();
+	GameObject::Delete(gameObject);
 }
 
 void Scene::QueueDestroy(std::shared_ptr<GameObject> gameObject)
@@ -209,5 +217,12 @@ void Scene::SetDrawMode(DrawMode drawMode)
 				for (auto& material : materials) material->ToggleTransparentTexture(isWireframe);
 			}
 		}
+	}
+}
+
+void Scene::ClearSelected() {
+	for (const auto& o : gameObjects)
+	{
+		o.second->SetSelected(false);
 	}
 }

@@ -7,6 +7,8 @@
 #include <SDL3/SDL.h>
 #include <vector>
 #include <Geometry/Material.h>
+#include <Utility/Json.h>
+#include <Interfaces/MaterialManager.h>
 
 struct RenderUniforms
 {
@@ -36,7 +38,7 @@ public:
 	virtual void DrawInspectorFields() override;
 
 	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection) override;
-	void RenderWireframe();
+	void RenderWireframe(const Matrix4x4& view, const Matrix4x4& projection);
 	virtual void Destroy() override;
 
 	void BindVAO();
@@ -74,3 +76,19 @@ public:
 	RenderUniforms& uniforms = meshUniforms;
 	bool isModel;
 };
+
+inline void to_json(json& j, const MeshRenderer& meshRenderer)
+{
+	j["materials"] = json::array();
+
+	for (auto& material : meshRenderer.materials)
+		j["materials"].push_back(material->GetId());
+}
+
+inline void from_json(const json& j, MeshRenderer& meshRenderer)
+{
+	for (auto& mj : j["materials"])
+	{
+		meshRenderer.materials.push_back(MaterialManager::Get().LoadMaterials(mj["id"]));
+	}
+}

@@ -136,7 +136,7 @@ void Inspector::DrawGameObject(std::shared_ptr<GameObject> object)
     ImGui::SeparatorText("Components");
 
     DrawComponent(object->transform, false);
-    for (auto& component : object->GetComponents()) DrawComponent(component.second.get());
+    for (auto& component : object->GetComponents()) DrawComponent(component.second.get(), component.second->CanBeDisabled());
 
     ImGui::Spacing();
     ImGui::Separator();
@@ -179,6 +179,18 @@ void Inspector::DrawComponent(Component* component, bool canBeDisabled)
         | ImGuiTreeNodeFlags_SpanAvailWidth
         | ImGuiTreeNodeFlags_AllowItemOverlap
     );
+
+    if (ImGui::BeginPopupContextItem("righclick_popup"))
+    {
+        ImGui::BeginDisabled(!component->CanBeRemoved());
+        if (ImGui::MenuItem("Delete"))
+        {
+            component->GetGameObject()->DeleteComponent(component->GetId());
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndDisabled();
+        ImGui::EndPopup();
+    }
 
 	ImGui::SameLine();
     if (canBeDisabled) ImGui::Checkbox("##Active", &component->active);

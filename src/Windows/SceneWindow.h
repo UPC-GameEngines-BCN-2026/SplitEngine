@@ -52,6 +52,7 @@ private:
 
 	//void CreateFBO(int width, int height);
 
+private:
 	FrameBufferObject fbo;
 
 	Matrix4x4 viewMatrix		= Matrix4x4::identity;

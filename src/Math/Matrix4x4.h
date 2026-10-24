@@ -35,4 +35,7 @@ public:
 
     float* data() { return &m[0][0]; }
     const float* data() const { return &m[0][0]; }
+
+    // Output stream operator
+    friend std::ostream& operator<<(std::ostream& os, const Matrix4x4& vec);
 };

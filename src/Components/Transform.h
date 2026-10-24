@@ -4,6 +4,7 @@
 #include <Math/Matrix4x4.h>
 
 #include "Component/Component.h"
+#include <Utility/Json.h>
 
 class Transform : public Component
 {
@@ -11,6 +12,9 @@ public:
 	Transform() { typeId = GetTypeId<Transform>(); }
 
 	void DrawInspectorFields() override;
+
+	bool CanBeRemoved() const override { return false; }
+	bool CanBeDisabled() const override { return false; }
 
 	Matrix4x4 GetLocalMatrix() const;	// Matrix relative to the parent
 	Matrix4x4 GetWorldMatrix() const;	// Matrix in world space
@@ -37,3 +41,15 @@ public:
 	Vector3 rotation	= { 0.0f,0.0f,0.0f };
 	Vector3 scale		= { 1.0f,1.0f,1.0f };
 };
+
+inline void to_json(json& j, const Transform& transform)
+{
+	j = json{ {"position", transform.position}, {"rotation", transform.rotation}, {"scale", transform.scale} };
+}
+
+inline void from_json(const json& j, Transform& transform)
+{
+	transform.position = j["position"];
+	transform.rotation = j["rotation"];
+	transform.scale = j["scale"];
+}

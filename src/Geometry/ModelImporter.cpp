@@ -76,7 +76,6 @@ std::shared_ptr<Material> ModelImporter::ProcessMaterial(const aiScene* scene, c
 {
 	std::shared_ptr<Material> mat = std::make_shared<Material>();
 
-	// ¿¿For the inspector?? IDK how it will exactly be done
 	mat->name = material->GetName().C_Str();
 
 	// Sets which assimp fills each slot

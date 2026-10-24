@@ -34,19 +34,19 @@
 
 */
 // -------------------------------- Serialization registry --------------------------------
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class Config, targetFrameRate);
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class Time, targetFrameRate);
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class RenderSettings, screenWidth, screenHeight);
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class EditorSettings, editorMode);
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class Matrix4x4, m);
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class ModelNode, name, transform, meshIndices, children);
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class Vector2, x, y);
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class Vector3, x, y, z);
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class Vector4, x, y, z, w);
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class Vertex, position, normal, uv, tangent);
 //NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class Mesh, vertices, indices, VAO, VBO, EBO, indexCount, materialIndex); on Mesh class as it needs private members
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class Texture, id, path, width, height);
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class TextureSlot, path, texture);
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class Color, r, g, b, a);
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class Material, name, textures, baseColor);
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class Model, path, meshes, materials, node);
 // ----------------------------------------------------------------------------------------
 
