@@ -14,6 +14,7 @@ void ShaderManager::Init()
     Config::shaderProgram = LoadShaderProgram("Assets/Shaders/Source.vert", "Assets/Shaders/Source.frag");
     Config::spriteShaderProgram = LoadShaderProgram("Assets/Shaders/Sprite.vert", "Assets/Shaders/Sprite.frag");
     Config::meshShaderProgram = LoadShaderProgram("Assets/Shaders/Mesh.vert", "Assets/Shaders/Mesh.frag");
+    Config::gridShaderProgram = LoadShaderProgram("Assets/Shaders/Grid.vert", "Assets/Shaders/Grid.frag");
 }
 
 void ShaderManager::Destroy()
@@ -25,4 +26,5 @@ void ShaderManager::Destroy()
     glDeleteProgram(Config::shaderProgram);
     glDeleteProgram(Config::spriteShaderProgram);
     glDeleteProgram(Config::meshShaderProgram);
+    glDeleteProgram(Config::gridShaderProgram);
 }

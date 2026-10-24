@@ -74,7 +74,7 @@ void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection)
 			case TEXTURED_WIREFRAME:
 			case WIREFRAME:
 				o.second->Render(view, projection);
-				if (o.second->GetComponent<MeshRenderer>() != NULL) o.second->GetComponent<MeshRenderer>()->RenderWireframe();
+				if (o.second->GetComponent<MeshRenderer>() != NULL) o.second->GetComponent<MeshRenderer>()->RenderWireframe(view, projection);
 				break;
 			}
 		}
