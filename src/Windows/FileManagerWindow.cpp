@@ -960,10 +960,6 @@ void FileManagerWindow::CreateImported3DModel(fs::path path)
 
         for (int i = 0; i < renderer->materials.size(); ++i)
         {
-            // Hardcoded until drag & drop of the textures is done
-            renderer->materials[i]->Slot(TextureType::Diffuse).SetPath("Assets/Meshes/Watch_tower_Base_color.dds");
-            renderer->materials[i]->Slot(TextureType::Ambient).SetPath("Assets/Meshes/Watch_tower_Mixed_AO.png");
-            renderer->materials[i]->Slot(TextureType::Normal).SetPath("Assets/Meshes/Watch_tower_Normal.png");
             gameObject->AddComponent(renderer->materials[i]);
         }
         SceneManager::GetActiveScene()->AddGameObject(gameObject);

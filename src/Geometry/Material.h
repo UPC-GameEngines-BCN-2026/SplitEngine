@@ -61,7 +61,7 @@ public:
 public:
 	std::string name;
 	TextureSlot textures[TextureTypeLength];
-	Color baseColor = Color::lightGray;
+	Color baseColor = Color::white;
 
 private:
 	const std::unordered_set<fs::path> textureExtensions = { ".png", ".jpg", ".jpeg", ".dds", ".tga", ".bmp"};

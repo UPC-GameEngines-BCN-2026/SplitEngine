@@ -4,18 +4,26 @@ using json = nlohmann::json;
 
 MaterialManager::MaterialManager()
 {
-	defaultMaterial = nullptr;
+
 }
 
 void MaterialManager::Init()
 {
+	defaultMaterial = std::make_shared<Material>();
+	defaultMaterial->name = "DefaultMaterial";
+	defaultMaterial->Init();
 	FindMaterials();
 }
 
 void MaterialManager::Destroy()
 {
 	materialCache.clear();
-	if (defaultMaterial) defaultMaterial->Destroy();
+	materialPaths.clear();
+	if (defaultMaterial)
+	{
+		defaultMaterial->Destroy();
+		defaultMaterial.reset();
+	}
 }
 
 void MaterialManager::CreateMaterial(const fs::path path)
@@ -35,7 +43,31 @@ void MaterialManager::SaveMaterial(const Material& material, const fs::path path
 
 void MaterialManager::FindMaterials()
 {
+	materialPaths.clear();
 
+	if (!fs::exists("Assets")) 
+	{ 
+		LOG_ERROR("No assets folder founded"); 
+		return; 
+	}
+
+	for (auto& assetsFolder : fs::recursive_directory_iterator("Assets"))
+	{
+		if (!assetsFolder.is_regular_file() || assetsFolder.path().extension() != ".mat") continue;
+
+		std::ifstream file(assetsFolder.path());
+		json j = json::parse(file, nullptr, false);
+		if (j.is_discarded() || !j.contains("id")) continue;
+		
+		uint64_t id = j["id"];
+		if (materialPaths.count(id))
+		{
+			LOG_WARNING("Already exists a material with id: ", j["id"]);
+			continue;
+		}
+
+		materialPaths[j["id"]] = assetsFolder.path();
+	}
 }
 
 std::shared_ptr<Material> MaterialManager::LoadMaterials(uint64_t id)

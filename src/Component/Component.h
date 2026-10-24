@@ -6,6 +6,7 @@
 
 #include "Interfaces/Module.h"
 #include <Utility/ID.h>
+#include <PrintLog/Log.h>
 
 class GameObject;
 
