@@ -3,6 +3,7 @@
 
 #include "Engine/GameObject/GameObject.h"
 #include <Editor/Font/IconsFontAwesome6.h>
+#include <Engine/Utility/IAsset.h>
 
 class Inspector : public WindowsManager
 {
@@ -11,6 +12,7 @@ public:
 
     void DrawWindow() override;
 
+    void DrawAsset(std::shared_ptr<IAsset> asset);
     void DrawGameObject(std::shared_ptr<GameObject> object);
     void DrawComponent(Component* component, bool canBeDisabled = true);
 
