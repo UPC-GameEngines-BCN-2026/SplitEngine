@@ -164,6 +164,27 @@ void FileManagerWindow::DrawWindow()
                                 SelectionManager::Get().SelectAsset(AssetRegistry::Get().Load(e.path));
                         }
                     }
+
+                    if (ImGui::BeginDragDropSource())
+                    {
+                        const std::string src = FileSystem::ToUtf8(e.path);
+                        ImGui::SetDragDropPayload("ASSET_PATH", src.c_str(), src.size() + 1);
+                        ImGui::TextUnformatted(label.c_str());
+                        ImGui::EndDragDropSource();
+                    }
+
+                    if (e.isDir && ImGui::BeginDragDropTarget())
+                    {
+                        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_PATH"))
+                        {
+                            fs::path src = FileSystem::FromUtf8(static_cast<const char*>(payload->Data));
+                            fs::path dst = e.path / src.filename();
+
+                            // Move if is not the same folder
+                        }
+                        ImGui::EndDragDropTarget();
+                    }
+
                     ImGui::OpenPopupOnItemClick("##TableItemPopup", ImGuiPopupFlags_MouseButtonRight);
                     auto ctxRes = ShowContextMenu(e.path, e.isDir);
                     switch (ctxRes)
