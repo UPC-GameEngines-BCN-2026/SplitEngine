@@ -1,0 +1,90 @@
+#pragma once
+
+#include "WindowsManager.h"
+#include "Engine/Camera/SceneCameraContoller.h"
+#include "Engine/GameObject/GameObject.h"
+#include "Engine/Utility/SelectionManager.h"
+#include "Engine/Scene/SceneManager.h"
+
+#include "glad/glad.h"
+#include "imgui.h"
+#include <glm/glm.hpp>
+#include <SDL3/SDL.h>
+#include <FrameBufferObject.h>
+#include "Engine/Math/Matrix4x4.h"
+#include "Engine/Math/Vector3.h"
+#include "Engine/Math/Vector4.h"
+
+enum OPERATION {
+	TRANSLATE,
+	ROTATE,
+	SCALE,
+};
+
+enum MODE {
+	LOCAL,
+	WORLD,
+};
+
+class SceneWindow : public WindowsManager
+{
+public:
+	SceneWindow();
+
+	void DrawWindow() override;
+	void SceneMenuBar();
+
+	void BeginRender();
+	void EndRender();
+
+	void DrawGrid();
+
+	bool IsInsideWindow(Vector2 pos) override;
+
+	const Matrix4x4& GetView() const { return viewMatrix; }
+	const Matrix4x4& GetProjection() const { return projectionMatrix; }
+
+private:
+	void PickingPhase();
+
+	void SetDrawMode(DrawMode drawMode);
+	void ToggleProjectionType();
+
+	//void CreateFBO(int width, int height);
+
+private:
+	FrameBufferObject fbo;
+
+	Matrix4x4 viewMatrix		= Matrix4x4::identity;
+	Matrix4x4 projectionMatrix	= Matrix4x4::identity;
+	Matrix4x4 modelMatrix		= Matrix4x4::identity;
+
+	Vector2 sceneWindowSize = { 1920, 1080 };
+	bool shouldRefresh = false;
+	bool isOrbiting = false;
+	bool isRotating = false;
+	bool isfreeMoving = false;
+	bool isFocus = false;
+
+	Vector3 rot;
+
+	bool hovered = false;
+
+	ImVec2 position;
+	ImVec2 size;
+
+	bool textured = true;
+	bool texturedWireframe = false;
+	bool wireframe = false;
+	bool checkers = false;
+
+	bool showLight = true;
+
+public:
+	SceneCameraController sceneCamera;
+	int gizmoType = -1;
+	int mode = -1;
+
+	bool showGrid = true;
+	GLuint gridVAO = 0;
+};
