@@ -16,7 +16,6 @@ void ShaderManager::Init()
     Config::meshShaderProgram = LoadShaderProgram("Assets/Shaders/Mesh.vert", "Assets/Shaders/Mesh.frag");
     Config::normalsShaderProgram = LoadShaderProgram("Assets/Shaders/Normals.vert", "Assets/Shaders/Normals.frag", "Assets/Shaders/Normals.geom");
     Config::gridShaderProgram = LoadShaderProgram("Assets/Shaders/Grid.vert", "Assets/Shaders/Grid.frag");
-        return true;
 }
 
 void ShaderManager::Destroy()
