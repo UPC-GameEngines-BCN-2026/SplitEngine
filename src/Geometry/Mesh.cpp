@@ -49,7 +49,7 @@ void Mesh::DrawNormals() const {
 
 	glBindVertexArray(VAO);
 
-	glDrawElements(GL_POINTS, indexCount, GL_UNSIGNED_INT, 0);
+	glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, 0);
 
 	glBindVertexArray(0);
 }
