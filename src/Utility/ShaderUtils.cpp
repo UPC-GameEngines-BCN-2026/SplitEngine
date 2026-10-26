@@ -42,6 +42,7 @@ GLuint LoadShaderProgram(const std::string& vertexPath, const std::string& fragm
 	{
 		glDeleteShader(vs);
 		glDeleteShader(fs);
+
 		return 0;
 	}
 
@@ -52,6 +53,43 @@ GLuint LoadShaderProgram(const std::string& vertexPath, const std::string& fragm
 
 	glDeleteShader(vs);
 	glDeleteShader(fs);
+
+	GLint compiles = 0;
+	glGetProgramiv(program, GL_LINK_STATUS, &compiles);
+	if (!compiles)
+	{
+		char infoLog[1024];
+		glGetProgramInfoLog(program, sizeof(infoLog), nullptr, infoLog);
+		LOG_ERROR("Shader link error: ", infoLog);
+		glDeleteProgram(program);
+		return 0;
+	}
+	return program;
+}
+
+GLuint LoadShaderProgram(const std::string& vertexPath, const std::string& fragmentPath, const std::string& geometryPath)
+{
+	GLuint vs = CompileShader(GL_VERTEX_SHADER, vertexPath);
+	GLuint fs = CompileShader(GL_FRAGMENT_SHADER, fragmentPath);
+	GLuint gs = CompileShader(GL_GEOMETRY_SHADER, geometryPath);
+	if (vs == 0 || fs == 0)
+	{
+		glDeleteShader(vs);
+		glDeleteShader(fs);
+		glDeleteShader(gs);
+
+		return 0;
+	}
+
+	GLuint program = glCreateProgram();
+	glAttachShader(program, vs);
+	glAttachShader(program, fs);
+	glAttachShader(program, gs);
+	glLinkProgram(program);
+
+	glDeleteShader(vs);
+	glDeleteShader(fs);
+	glDeleteShader(gs);
 
 	GLint compiles = 0;
 	glGetProgramiv(program, GL_LINK_STATUS, &compiles);

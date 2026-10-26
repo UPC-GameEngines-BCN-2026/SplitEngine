@@ -13,6 +13,7 @@ MeshRenderer::MeshRenderer()
 
 	shaderProgram = Config::shaderProgram;
 	meshProgram = Config::meshShaderProgram;
+	normalsProgram = Config::normalsShaderProgram;
 }
 
 void MeshRenderer::DrawInspectorFields()
@@ -48,6 +49,7 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 			material.Bind(uniforms.material);
 			mesh->Draw();
 		}
+		RenderNormals(view, projection);
 	}
 	else
 	{
@@ -60,7 +62,6 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 }
 
 void MeshRenderer::RenderWireframe(const Matrix4x4& view, const Matrix4x4& projection) {
-	if (!verticesList.empty()) BindVAO();
 	isModel = !meshes.empty();
 	const GLuint program = isModel ? meshProgram : shaderProgram;
 
@@ -97,6 +98,32 @@ void MeshRenderer::RenderWireframe(const Matrix4x4& view, const Matrix4x4& proje
 		glDrawElements(GL_TRIANGLES, NUM_INDICES, GL_UNSIGNED_INT, 0);
 
 		glBindVertexArray(0);
+	}
+}
+
+void MeshRenderer::RenderNormals(const Matrix4x4& view, const Matrix4x4& projection) {
+	isModel = !meshes.empty();
+
+	if (normalsProgram == 0 || (!isModel && VAO == 0)) return;
+
+	nUniforms = normalUniforms;
+	if (!nUniforms.cached) nUniforms.CacheUniforms(normalsProgram);
+
+	modelViewProj = projection * view * GetGameObject()->transform->GetWorldMatrix();
+
+	glUseProgram(normalsProgram);
+	glUniformMatrix4fv(nUniforms.modelViewProj, 1, GL_FALSE, modelViewProj.data());
+
+	if (isModel) {
+		
+		for (const std::shared_ptr<Mesh>& mesh : meshes)
+		{
+			if (!mesh->drawNormals) continue;
+			mesh->DrawNormals();
+		}
+	}
+	else {
+		
 	}
 }
 
