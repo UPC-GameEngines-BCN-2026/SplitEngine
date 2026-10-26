@@ -180,7 +180,7 @@ void FileManagerWindow::DrawWindow()
                             fs::path src = FileSystem::FromUtf8(static_cast<const char*>(payload->Data));
                             fs::path dst = e.path / src.filename();
 
-                            // Move if is not the same folder
+                            if (src != dst) toMove.emplace(src, dst);
                         }
                         ImGui::EndDragDropTarget();
                     }
@@ -330,6 +330,8 @@ void FileManagerWindow::DrawWindow()
         toDelete.clear();
         Reload();
     }
+
+    MoveFiles();
 }
 
 bool FileManagerWindow::IsInsideWindow(Vector2 pos)
@@ -978,6 +980,17 @@ void FileManagerWindow::Filter()
 {
     filter.text = filterBuf;
     visible = FileSystem::Filter(entries, filter);
+}
+
+void FileManagerWindow::MoveFiles()
+{
+    if (!toMove.empty());
+
+    for (auto& [src, dst] : toMove)
+        CopyOrCutFile(src, dst, true);
+
+    toMove.clear();
+    Reload();
 }
 
 void FileManagerWindow::CreateImported3DModel(fs::path path)

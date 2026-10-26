@@ -60,6 +60,7 @@ void Hierarchy::DrawWindow()
         scene->ClearSelected ();
     }
     if (ImGui::IsMouseReleased(ImGuiMouseButton_Left)) isDragging = false;
+
     if (ImGui::IsWindowHovered() && Input::GetMouseButtonDown(SDL_BUTTON_RIGHT)) ImGui::OpenPopup("my_toggle_popup");
 
     if (ImGui::BeginPopup("my_toggle_popup"))
@@ -95,6 +96,25 @@ void Hierarchy::DrawWindow()
     }
 
     ImGui::PushItemFlag(ImGuiItemFlags_AllowDuplicateId, true);
+
+    auto& selection = SelectionManager::Get().GetSelection();
+    if (IsInsideWindow(Input::GetMouseScreenPos()))
+    {
+        if (ImGui::BeginDragDropTarget())
+        {
+            if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_PATH"))
+            {
+                if (!selection.empty())
+                {
+                    for (auto& s : selection)
+                    {
+                        LOG((char*)payload->Data);
+                    }
+                }
+            }
+            ImGui::EndDragDropTarget();
+        }
+    }
 
     if (Input::GetKey(SDL_SCANCODE_DELETE)) DeleteGameObject();
        
