@@ -1,0 +1,215 @@
+#include "Inspector.h"
+#include "WindowRegistry.h"
+#include "WindowsManagerSystem.h"
+#include "Engine/Component/ComponentRegistry.h"
+#include "Engine/Utility/SelectionManager.h"
+#include "Engine/Utility/TagManager.h"
+#include "Engine/Utility/LayerManager.h"
+#include <memory>
+#include <imgui.h>
+#include <imgui_stdlib.h>
+
+Inspector::Inspector()
+{
+    this->name = "Inspector";
+    lockLabel = SelectionManager::Get().GetLockInspector() ? ICON_FA_LOCK : ICON_FA_UNLOCK;
+}
+
+void Inspector::DrawWindow()
+{
+    if (!showWindow) return;
+    if (ImGui::Begin("Inspector"))
+    {
+        auto& selection = SelectionManager::Get().GetSelection();
+        
+        if (selection.empty()) {
+            ImGui::Text("No object selected");
+            ImGui::End();
+            return;
+        }
+
+        if (selection.size() == 1) {
+			auto& object = selection.front();
+
+            ImGui::Checkbox("##Active", &object->active);
+
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(300.0f);
+            ImGui::InputText("##Name", &object->name);
+
+            ImGui::SameLine(ImGui::GetContentRegionAvail().x - 15);
+
+            if (ImGui::Button(lockLabel, { 20,20 }))
+            {
+                SelectionManager::Get().ToogleLockInspector();
+                lockLabel = SelectionManager::Get().GetLockInspector() ? ICON_FA_LOCK : ICON_FA_UNLOCK;
+            }
+
+            ImGui::Separator();
+
+			DrawGameObject(object);
+            ImGui::End();
+			return;
+        }
+
+        ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_DefaultOpen;
+
+        for (auto& object : selection)
+        {
+            if (!object) continue;
+
+            if (flags == 0)
+            {
+                ImGui::Separator();
+                ImGui::Spacing();
+            }
+
+            ImGui::PushID(object.get());
+
+            ImGui::BeginChild(
+                "ObjectFrame",
+                ImVec2(0, 0),
+                ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY
+            );
+
+            bool treeNodeOpen = ImGui::TreeNodeEx("##GameObjectHeader", 
+                flags 
+                | ImGuiTreeNodeFlags_Framed 
+                | ImGuiTreeNodeFlags_SpanAvailWidth 
+                | ImGuiTreeNodeFlags_AllowItemOverlap
+            );
+
+            ImGui::SameLine();
+            ImGui::Checkbox("##Active", &object->active);
+
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(300.0f);
+            ImGui::InputText("##Name", &object->name);
+
+            if (treeNodeOpen)
+            {
+                DrawGameObject(object);
+                ImGui::TreePop();
+            }
+
+			ImGui::EndChild();
+
+            ImGui::Spacing();
+
+            ImGui::PopID();
+
+            flags = ImGuiTreeNodeFlags_None;
+        }
+    }
+
+    ImGui::End();
+}
+
+void Inspector::DrawGameObject(std::shared_ptr<GameObject> object)
+{
+    const auto& tagMap = TagManager::Get().GetTags();
+
+    std::vector<const char*> tags;
+    tags.reserve(tagMap.size());
+
+    for (const auto& [id, name] : tagMap) tags.push_back(name.c_str());
+
+    ImGui::Combo("Tag", &object->tag, tags.data(), (int)tags.size());
+
+    ImGui::SameLine();
+    if (ImGui::Button(ICON_FA_GEAR "##Tags")) WindowsManagerSystem::Get()->GetWindowByName("Tags")->showWindow = true;
+
+    //ImGui::SameLine();
+    
+    const auto& layerMap = LayerManager::Get().GetLayers();
+
+    std::vector<const char*> layers;
+    layers.reserve(layerMap.size());
+
+    for (const auto& [id, name] : layerMap) layers.push_back(name.c_str());
+
+    ImGui::Combo("Layer", &object->layer, layers.data(), (int)layers.size());
+
+    ImGui::SameLine();
+	if (ImGui::Button(ICON_FA_GEAR "##Layers")) WindowsManagerSystem::Get()->GetWindowByName("Layers")->showWindow = true;
+
+    ImGui::SeparatorText("Components");
+
+    DrawComponent(object->transform, false);
+    for (auto& component : object->GetComponents()) DrawComponent(component.second.get(), component.second->CanBeDisabled());
+
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::Spacing();
+
+    if (ImGui::Button("Add component...")) ImGui::OpenPopup("component_popup");
+    if (ImGui::BeginPopup("component_popup"))
+    {
+        static ImGuiTextFilter filter;
+        if (ImGui::IsWindowAppearing())
+        {
+            ImGui::SetKeyboardFocusHere();
+            filter.Clear();
+        }
+        ImGui::SetNextItemShortcut(ImGuiMod_Ctrl | ImGuiKey_F);
+        filter.Draw("##Filter", -FLT_MIN);
+
+        for (const auto& [name, addFn] : ComponentRegistry::Get().GetEntries())
+            if (filter.PassFilter(name.c_str()))
+                if (ImGui::MenuItem(name.c_str()))
+                    addFn(object);
+
+        ImGui::EndPopup();
+    }
+}
+
+void Inspector::DrawComponent(Component* component, bool canBeDisabled)
+{
+    ImGui::PushID(component);
+
+    ImGui::BeginChild(
+        "ComponentFrame",
+        ImVec2(0, 0),
+        ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY
+    );
+
+    bool compOpen = ImGui::TreeNodeEx("##ComponentHeader",
+        ImGuiTreeNodeFlags_DefaultOpen
+        | ImGuiTreeNodeFlags_Framed
+        | ImGuiTreeNodeFlags_SpanAvailWidth
+        | ImGuiTreeNodeFlags_AllowItemOverlap
+    );
+
+    if (ImGui::BeginPopupContextItem("righclick_popup"))
+    {
+        ImGui::BeginDisabled(!component->CanBeRemoved());
+        if (ImGui::MenuItem("Delete"))
+        {
+            component->GetGameObject()->DeleteComponent(component->GetId());
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndDisabled();
+        ImGui::EndPopup();
+    }
+
+	ImGui::SameLine();
+    if (canBeDisabled) ImGui::Checkbox("##Active", &component->active);
+
+    ImGui::SameLine();
+	ImGui::Text(ComponentRegistry::Get().GetName(component).c_str());
+
+    if (compOpen) {
+        component->DrawInspectorFields();
+		ImGui::TreePop();
+    }
+
+    ImGui::EndChild();
+
+    ImGui::PopID();
+}
+
+// Auto-registration of the Hierarchy in the WindowRegistry
+namespace
+{
+    bool registered = WindowRegistry::Register([]() -> std::unique_ptr<WindowsManager> { return std::make_unique<Inspector>(); });
+}

@@ -1,0 +1,24 @@
+#include "ResourceModule.h"
+#include <Engine/PrintLog/Log.h>
+
+ResourceModule::ResourceModule()
+{
+    shaderManager = AddResourceModule<ShaderManager>();
+    materialManager = AddResourceModule<MaterialManager>();
+}
+
+bool ResourceModule::Init()
+{
+    for (const auto& resource : resourcesList)
+        resource->Init();
+    return true;
+}
+
+void ResourceModule::Destroy()
+{
+    for (auto it = resourcesList.rbegin(); it != resourcesList.rend(); ++it)
+        (*it)->Destroy();
+
+    shaderManager.reset();
+    resourcesList.clear();
+}
