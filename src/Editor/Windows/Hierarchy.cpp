@@ -50,16 +50,18 @@ void Hierarchy::DrawWindow()
     position = ImGui::GetWindowPos();
     size = ImGui::GetWindowSize();
 
-    if (ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::IsKeyDown(ImGuiKey::ImGuiKey_LeftCtrl)) {
+    if (ImGui::IsWindowHovered() && (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::IsKeyDown(ImGuiKey::ImGuiKey_LeftCtrl)) || (ImGui::IsMouseClicked(ImGuiMouseButton_Right) && !isItemHoveredAndSelected)) {
         SelectionManager::Get().ClearSelection();
         scene->ClearSelected ();
     }
     if (ImGui::IsMouseReleased(ImGuiMouseButton_Left)) isDragging = false;
+
     if (ImGui::IsWindowHovered() && Input::GetMouseButtonDown(SDL_BUTTON_RIGHT)) ImGui::OpenPopup("my_toggle_popup");
 
     if (ImGui::BeginPopup("my_toggle_popup"))
     {
         bool isSelecting = !SelectionManager::Get().GetSelection().empty();
+
         if (ImGui::Button("Empty GameObject"))
         {
             std::shared_ptr<GameObject> emptyGameObject = std::make_shared<GameObject>();
@@ -87,14 +89,15 @@ void Hierarchy::DrawWindow()
             ImGui::CloseCurrentPopup();
         }
 
-        if (ImGui::Button("Delete") && isSelecting)
-        {
+        if (isSelecting && ImGui::Button("Delete")) {
             DeleteGameObject();
-            ImGui::CloseCurrentPopup();
+            ImGui::CloseCurrentPopup(); 
         }
 
         ImGui::EndPopup();
     }
+
+    isItemHoveredAndSelected = false;
 
     ImGui::PushItemFlag(ImGuiItemFlags_AllowDuplicateId, true);
 
@@ -232,11 +235,13 @@ void Hierarchy::ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObj
     std::string s = gameObject->GetName();
 
     bool is_open = ImGui::TreeNodeEx((void*)(intptr_t)id, node_flags, s.data(), id);
-    if (ImGui::IsItemClicked()) {
+    if (ImGui::IsItemClicked(0)|| ImGui::IsItemClicked(1)) {
         if (SelectionManager::Get().GetLockInspector()) return;
         gameObject->SetSelected(true);
         SelectionManager::Get().Select(scene->FindGameObjectById(id));
     }
+
+    if (ImGui::IsItemHovered() && gameObject->GetSelected()) isItemHoveredAndSelected = true;
 
     if (ImGui::BeginDragDropSource())
     {
