@@ -1,12 +1,16 @@
 #version 460 core
 
 layout (triangles) in;
-layout (line_strip, max_vertices = 2) out;
+layout (line_strip, max_vertices = 8) out;
 
 uniform mat4 modelViewProj; // Model View Projection Matrix
 
 uniform float length = 0.5;
-uniform vec3 color = vec3(1.0, 0.0, 1.0);
+uniform bool isVertex = false;
+uniform bool isTriangle = false;
+
+vec3 colorVertex = vec3(1.0, 0.0, 1.0);
+vec3 colorTriangle = vec3(1.0, 1.0, 0.0);
 
 in vec3 vertex_normal[];
 
@@ -14,19 +18,49 @@ out vec3 vertex_color;
 
 void main()
 {
-    vec3 normal = vertex_normal[0] + vertex_normal[1] + vertex_normal[2];
-    normal = normal / 3;
+    vec4 v0 = gl_in[0].gl_Position;
+    vec4 v1 = gl_in[1].gl_Position;
+    vec4 v2 = gl_in[2].gl_Position;
+    vec4 n0 = v0 + vec4(vertex_normal[0] * length, 0.0);
+    vec4 n1 = v1 + vec4(vertex_normal[1] * length, 0.0);
+    vec4 n2 = v2 + vec4(vertex_normal[2] * length, 0.0);
 
-    vertex_color = color;
+    if (isVertex)
+    {
+        vertex_color = colorVertex;
 
-    vec4 v0 = gl_in[0].gl_Position + gl_in[1].gl_Position + gl_in[2].gl_Position;
-    v0 = v0 / 3;
-    gl_Position = modelViewProj * v0;
-    EmitVertex();
+        gl_Position = modelViewProj * v0;
+        EmitVertex();
 
-    vec4 v1 = v0 + vec4(normal * length, 0.0);
-    gl_Position = modelViewProj * v1;
-    EmitVertex();
+        gl_Position = modelViewProj * n0;
+        EmitVertex();
+        EndPrimitive();
 
-    EndPrimitive();
+        gl_Position = modelViewProj * v1;
+        EmitVertex();
+
+        gl_Position = modelViewProj * n1;
+        EmitVertex();
+        EndPrimitive();
+
+        gl_Position = modelViewProj * v2;
+        EmitVertex();
+
+        gl_Position = modelViewProj * n2;
+        EmitVertex();
+        EndPrimitive();
+    }
+
+    if (isTriangle)
+    {
+        vertex_color = colorTriangle;
+
+        gl_Position = modelViewProj * ((v0+v1+v2)/3);
+        EmitVertex();
+        
+        gl_Position = modelViewProj * ((n0+n1+n2)/3);
+        EmitVertex();
+        EndPrimitive();
+    }
+
 }

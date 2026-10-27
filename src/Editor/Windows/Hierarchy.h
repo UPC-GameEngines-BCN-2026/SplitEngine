@@ -42,6 +42,7 @@ private:
     bool hovered = false;
     bool isDragging = false;
     bool clearSelection = true;
+    bool isItemHoveredAndSelected = false;
     ImGuiTreeNodeFlags base_flags;
     std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> gameObjects;
 

@@ -26,7 +26,8 @@ public:
 
 	int GetMaterialIndex() const { return materialIndex; }
 
-	bool drawNormals = false;
+	bool drawNormalsVertices = false;
+	bool drawNormalsTriangles = false;
 
 private:
 	void Upload();
