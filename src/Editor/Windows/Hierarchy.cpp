@@ -87,7 +87,7 @@ void Hierarchy::DrawWindow()
         {
             MaterialManager::Get().CreateMaterial("Assets/Sprites/NewMaterial.mat");
             ImGui::CloseCurrentPopup();
-        }
+        } 
 
         if (isSelecting && ImGui::Button("Delete")) {
             DeleteGameObject();

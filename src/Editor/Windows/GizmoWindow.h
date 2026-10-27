@@ -13,9 +13,18 @@ public:
 	void DrawWindow() override;
 
 private:
+	void SetOperation(OPERATION operation);
+	void SetMode(MODE mode);
 
 private:
 	SDL_Window* window = nullptr;
 
 	SceneWindow* sceneWindow;
+
+	bool isTranslate = true;
+	bool isRotate = false;
+	bool isScale = false;
+
+	bool isLocal = true;
+	bool isWorld = false;
 };
