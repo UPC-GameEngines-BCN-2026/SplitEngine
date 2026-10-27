@@ -45,7 +45,8 @@ public:
 	const Matrix4x4& GetProjection() const { return projectionMatrix; }
 
 private:
-	void PickingPhase();
+	void PickingPhase(); //testing
+	void UpdateTransform(std::shared_ptr<GameObject> obj);
 
 	void SetDrawMode(DrawMode drawMode);
 	void ToggleProjectionType();
@@ -58,6 +59,8 @@ private:
 	Matrix4x4 viewMatrix		= Matrix4x4::identity;
 	Matrix4x4 projectionMatrix	= Matrix4x4::identity;
 	Matrix4x4 modelMatrix		= Matrix4x4::identity;
+
+	Matrix4x4 delta = Matrix4x4::identity;
 
 	Vector2 sceneWindowSize = { 1920, 1080 };
 	bool shouldRefresh = false;
