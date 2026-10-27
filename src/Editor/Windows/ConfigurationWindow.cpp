@@ -1,6 +1,8 @@
 #include "ConfigurationWindow.h"
 #include "WindowRegistry.h"
 #include "Engine/Utility/Time.h"
+#include "Engine/Interfaces/Engine.h"
+#include <Engine/PrintLog/Log.h>
 
 #include <glad/glad.h>
 #include <SDL3/SDL.h>
@@ -91,16 +93,14 @@ void ConfigurationWindow::drawWindowTab()
     if (ImGui::TreeNodeEx("Window", ImGuiTreeNodeFlags_Framed))
     {
         // Active
-        ImGui::Checkbox("Active", &windowActive); // No s� que se supone que debe de hacer el active pero bueno
+        ImGui::Checkbox("Active", &windowActive);
 
         // Icon
         ImGui::Text("Icon");
         ImGui::SameLine();
 
 		// Creates a dropdown menu
-		const char* icons[] = { "*default*", "Ns 1", "Ns 2"}; // Creo que esto es para cambiar el icono de la ventana, 
-        // para distinguir entre varias instancias de la aplicaci�n, as� que hasta que no lo tenga claro lo dejo as�
-        // (esto es lo que he encontrado en internet al menos)
+		const char* icons[] = { "*default*", "Ns 1", "Ns 2"}; // Not sure which is the final purpouse but this is what I've found
         if (ImGui::Combo("##Icon", &selectedIcon, icons, IM_ARRAYSIZE(icons)))
         {
             if (window && selectedIcon > 0)
@@ -117,16 +117,20 @@ void ConfigurationWindow::drawWindowTab()
         // Brightness
         ImGui::SliderFloat("Brightness", &brightness, 0.0f, 1.0f, "%.3f");
 
-        // Width
-        if (ImGui::SliderInt("Width", &width, 320, 3840))
+        if (width != lastWidth || height != lastHeight)
         {
-            SDL_SetWindowSize(window, width, height);
+            size[0] = lastWidth = width;
+            size[1] = lastHeight = height;
         }
 
-        // Height
-        if (ImGui::SliderInt("Height", &height, 240, 2160))
+        ImGui::InputInt2("Size", size);
+        ImGui::SameLine();
+
+        if (ImGui::Button("Apply"))
         {
-            SDL_SetWindowSize(window, width, height);
+            size[0] = std::clamp(size[0], 320, 3840);
+            size[1] = std::clamp(size[1], 240, 2160);
+            Engine::Get().windowModule->SetSize(size[0], size[1]);
         }
 
         // Refresh rate
@@ -149,6 +153,12 @@ void ConfigurationWindow::drawWindowTab()
         if (ImGui::Checkbox("Borderless", &borderless))
         {
             SDL_SetWindowBordered(window, !borderless);
+        }
+
+        // Borderless
+        if (ImGui::Button("Maximize"))
+        {
+            SDL_MaximizeWindow(window);
         }
 
         ImGui::TreePop();
@@ -228,7 +238,7 @@ static CpuInfo getPdhCpuInfo() {
 
     info.cpuUsagePercentage = cachedCpuUsage;
 
-    // RAM usage is cheap, fine to query every frame (or also throttle if you want)
+    // RAM usage is cheap, fine to query every frame
     MEMORYSTATUSEX statex;
     statex.dwLength = sizeof(statex);
     GlobalMemoryStatusEx(&statex);

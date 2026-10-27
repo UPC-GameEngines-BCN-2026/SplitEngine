@@ -44,7 +44,8 @@ void Mesh::Draw() const
 	glBindVertexArray(0);
 }
 
-void Mesh::DrawNormals() const {
+void Mesh::DrawNormals() const 
+{
 	if (!drawNormals) return;
 
 	glBindVertexArray(VAO);
@@ -116,10 +117,3 @@ void Mesh::Upload()
 	glBindVertexArray(0);
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 }
-
-void Mesh::Start() {}
-void Mesh::PreUpdate(float dt) {}
-void Mesh::Update(float dt) {}
-void Mesh::PostUpdate(float dt) {}
-void Mesh::Render(const Matrix4x4& view, const Matrix4x4& projection) {}
-void Mesh::Destroy() {}

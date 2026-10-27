@@ -1,5 +1,5 @@
 #include "MaterialManager.h"
-#include <Engine/Geometry/Material.h>
+#include <Engine/Components/Material.h>
 #include <Engine/Utility/AssetRegistry.h>
 
 MaterialManager::MaterialManager()

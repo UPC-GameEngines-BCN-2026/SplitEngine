@@ -92,6 +92,25 @@ void WindowModule::Destroy()
     SDL_Quit();
 }
 
+void WindowModule::SetSize(int w, int h)
+{
+    if (SDL_GetWindowFlags(window) && (SDL_WINDOW_MAXIMIZED || SDL_WINDOW_FULLSCREEN))
+    {
+        SDL_SetWindowFullscreen(window, false);
+        SDL_RestoreWindow(window);
+    }
+
+    SDL_SetWindowSize(window, w, h);
+    SDL_SyncWindow(window);
+    ResizeWindow();
+}
+
+void WindowModule::ResizeWindow()
+{
+    SDL_GetWindowSizeInPixels(window, &width, &height);
+    glViewport(0, 0, width, height);
+}
+
 void WindowModule::LoadIcon()
 {
     const char* iconPath = "Assets/Sprites/EngineIcon.bmp";

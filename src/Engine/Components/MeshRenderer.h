@@ -6,7 +6,7 @@
 #include <glad/glad.h>
 #include <SDL3/SDL.h>
 #include <vector>
-#include <Engine/Geometry/Material.h>
+#include <Engine/Components/Material.h>
 #include <Engine/Utility/Json.h>
 #include <Engine/Interfaces/MaterialManager.h>
 
