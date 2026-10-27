@@ -27,9 +27,12 @@ public:
 	virtual void Destroy() override;
 
 	void Draw() const;
+	void DrawNormals() const;
 	void DrawWireframe() const;
 
 	int GetMaterialIndex() const { return materialIndex; }
+
+	bool drawNormals = false;
 
 private:
 	void Upload();

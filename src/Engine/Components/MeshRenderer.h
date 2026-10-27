@@ -39,6 +39,7 @@ public:
 
 	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection) override;
 	void RenderWireframe(const Matrix4x4& view, const Matrix4x4& projection);
+	void RenderNormals(const Matrix4x4& view, const Matrix4x4& projection);
 	virtual void Destroy() override;
 
 	void BindVAO();
@@ -49,6 +50,7 @@ public:
 
 	RenderUniforms primitiveUniforms;
 	RenderUniforms meshUniforms;
+	RenderUniforms normalUniforms;
 
 	GLint textureLocation = -1;
 	GLint hasTextureLocation = -1;
@@ -66,6 +68,7 @@ public:
 	Matrix4x4 modelViewProj = Matrix4x4::identity;
 	GLuint shaderProgram = 0;
 	GLuint meshProgram = 0;
+	GLuint normalsProgram = 0;
 
 	std::vector<GLfloat> verticesList;
 	std::vector<GLint> indicesList;
@@ -74,6 +77,7 @@ public:
 	Matrix4x4 modelMatrix;
 
 	RenderUniforms& uniforms = meshUniforms;
+	RenderUniforms& nUniforms = normalUniforms;
 	bool isModel;
 };
 
