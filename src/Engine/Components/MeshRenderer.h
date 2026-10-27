@@ -17,6 +17,10 @@ struct RenderUniforms
 	GLint brightness = -1;
 	GLint ambientStrength = -1;
 	MaterialUniforms material;
+
+	bool isTriangle = false;
+	bool isVertex = false;
+
 	bool cached = false;
 
 	void CacheUniforms(GLuint program)
@@ -25,6 +29,8 @@ struct RenderUniforms
 		isOutline = glGetUniformLocation(program, "isOutline");
 		brightness = glGetUniformLocation(program, "brightness");
 		ambientStrength = glGetUniformLocation(program, "ambientStrength");
+		isTriangle = glGetUniformLocation(program, "isTriangle");
+		isVertex = glGetUniformLocation(program, "isVertex");
 		material.CacheUniforms(program);
 		cached = true;
 	}

@@ -113,13 +113,21 @@ void MeshRenderer::RenderNormals(const Matrix4x4& view, const Matrix4x4& project
 
 	glUseProgram(normalsProgram);
 	glUniformMatrix4fv(nUniforms.modelViewProj, 1, GL_FALSE, modelViewProj.data());
-
+	bool drawNormals = false;
 	if (isModel) {
-		
 		for (const std::shared_ptr<Mesh>& mesh : meshes)
 		{
-			if (!mesh->drawNormals) continue;
-			mesh->DrawNormals();
+			if (mesh->drawNormalsVertices) {
+				drawNormals = true;
+				glUniform1f(nUniforms.isVertex, true);
+			}
+			else glUniform1f(nUniforms.isVertex, false);
+			if (mesh->drawNormalsTriangles){
+				drawNormals = true;
+				glUniform1f(nUniforms.isTriangle, true);
+			}
+			else glUniform1f(nUniforms.isTriangle, false);
+			if (drawNormals) mesh->DrawNormals();
 		}
 	}
 	else {
