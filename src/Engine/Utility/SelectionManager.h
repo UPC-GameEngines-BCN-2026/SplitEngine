@@ -3,7 +3,7 @@
 #include <unordered_map>
 #include <memory>
 
-#include "Engine/GameObject/GameObject.h"
+#include "GameObject/GameObject.h"
 #include "IAsset.h"
 
 enum class SelectionType

@@ -3,7 +3,7 @@
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 #include <SDL3/SDL.h>
-#include "Engine/GameObject/GameObject.h"
+#include "GameObject/GameObject.h"
 
 class Plane : public GameObject
 {

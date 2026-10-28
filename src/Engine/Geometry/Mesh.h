@@ -2,8 +2,8 @@
 #include <vector>
 #include "Vertex.h"
 #include <glad/glad.h>
-#include "Engine/Utility/Json.h"
-#include "Engine/Component/Component.h"
+#include "Utility/Json.h"
+#include "Component/Component.h"
 
 class Mesh : public Component
 {

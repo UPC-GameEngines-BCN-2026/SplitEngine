@@ -1,7 +1,7 @@
 #include "Camera.h"
-#include "Engine/PrintLog/Log.h"
+#include "PrintLog/Log.h"
 
-#include <Engine/Math/Mathf.h>
+#include <Math/Mathf.h>
 
 void Camera::SetProjectionType(ProjectionType type)
 {

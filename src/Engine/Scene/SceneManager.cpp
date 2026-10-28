@@ -1,12 +1,12 @@
 #include "SceneManager.h"
-#include <Engine/Geometry/ModelImporter.h>
-#include <Engine/Geometry/Mesh.h>
-#include "Engine/Components/CameraComponent.h"
-#include <Engine/Components/MeshRenderer.h>
-#include <Engine/GameObject/GameObject.h>
-#include <Engine/Utility/Json.h>
-#include <Engine/PrintLog/Log.h>
-#include <Engine/Interfaces/Engine.h>
+#include <Geometry/ModelImporter.h>
+#include <Geometry/Mesh.h>
+#include "Components/CameraComponent.h"
+#include <Components/MeshRenderer.h>
+#include <GameObject/GameObject.h>
+#include <Utility/Json.h>
+#include <PrintLog/Log.h>
+#include <Interfaces/Engine.h>
 
 using json = nlohmann::json;
 

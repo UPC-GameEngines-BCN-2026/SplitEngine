@@ -1,11 +1,11 @@
 #pragma once
 
-#include "Engine/Component/Component.h"
-#include "Engine/Utility/Color.h"
+#include "Component/Component.h"
+#include "Utility/Color.h"
 #include "SubComponents/Sprite.h"
-#include "Engine/Math/Vector2.h"
-#include <Engine/Math/Vector4.h>
-#include <Engine/Utility/Json.h>
+#include "Math/Vector2.h"
+#include <Math/Vector4.h>
+#include <Utility/Json.h>
 
 enum class Space { World, Screen };
 

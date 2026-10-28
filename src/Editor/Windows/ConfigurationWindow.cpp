@@ -1,8 +1,8 @@
 #include "ConfigurationWindow.h"
 #include "WindowRegistry.h"
-#include "Engine/Utility/Time.h"
-#include "Engine/Interfaces/Engine.h"
-#include <Engine/PrintLog/Log.h>
+#include "Utility/Time.h"
+#include "Interfaces/Engine.h"
+#include <PrintLog/Log.h>
 
 #include <glad/glad.h>
 #include <SDL3/SDL.h>

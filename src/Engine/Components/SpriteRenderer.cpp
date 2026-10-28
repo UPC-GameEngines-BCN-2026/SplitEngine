@@ -1,10 +1,10 @@
 #include "SpriteRenderer.h"
-#include <Engine/PrintLog/Log.h>
-#include <Editor/Windows/Config.h>
+#include <PrintLog/Log.h>
+/*Engine should not include Editor classes*/ #include <../Editor/Windows/Config.h>
 
 #include <glad/glad.h>
 
-#include "Engine/Component/ComponentRegistry.h"
+#include "Component/ComponentRegistry.h"
 #include <imgui.h>
 
 REGISTER_COMPONENT_WITH_NAME(SpriteRenderer, Sprite Renderer);

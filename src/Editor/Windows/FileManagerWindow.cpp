@@ -5,19 +5,19 @@
 #include <SDL3/SDL_version.h>
 #include <glm/glm.hpp>
 #include "WindowRegistry.h"
-#include "Engine/Input/DropHandler.h"
-#include "Engine/Input/Input.h"
-#include <Editor/Font/IconsFontAwesome6.h>
-#include "Engine/Geometry/ModelImporter.h"
-#include "Engine/Utility/Json.h"
+#include "Input/DropHandler.h"
+#include "Input/Input.h"
+#include <Font/IconsFontAwesome6.h>
+#include "Geometry/ModelImporter.h"
+#include "Utility/Json.h"
 #include <thread>
-#include "Engine/Utility/ImportableFormat.h"
-#include "Engine/Components/SubComponents/Texture.h"
-#include <Engine/Components/MeshRenderer.h>
-#include <Engine/Scene/SceneManager.h>
-#include <Engine/Utility/MainThread.h>
-#include <Engine/PrintLog/Log.h>
-#include <Engine/Utility/AssetRegistry.h>
+#include "Utility/ImportableFormat.h"
+#include "Components/SubComponents/Texture.h"
+#include <Components/MeshRenderer.h>
+#include <Scene/SceneManager.h>
+#include <Utility/MainThread.h>
+#include <PrintLog/Log.h>
+#include <Utility/AssetRegistry.h>
 
 FileManagerWindow::FileManagerWindow()
 {

@@ -6,7 +6,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "Engine/GameObject/GameObject.h"
+#include "GameObject/GameObject.h"
 
 class CameraComponent;
 

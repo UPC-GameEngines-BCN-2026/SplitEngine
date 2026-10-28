@@ -1,5 +1,5 @@
 #include "WindowModule.h"
-#include <Engine/PrintLog/Log.h>
+#include <PrintLog/Log.h>
 #include <glad/glad.h>
 
 WindowModule::WindowModule(int width, int height, bool editorMode)

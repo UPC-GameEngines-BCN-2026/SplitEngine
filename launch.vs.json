@@ -5,8 +5,8 @@
     {
       "type": "default",
       "project": "CMakeLists.txt",
-      "projectTarget": "GameEngineTemplate.exe",
-      "name": "GameEngineTemplate.exe",
+      "projectTarget": "Editor.exe (src\\Editor\\Editor.exe)",
+      "name": "Editor.exe (src\\Editor\\Editor.exe)",
       "currentDir": "${workspaceRoot}"
     }
   ]

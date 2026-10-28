@@ -1,7 +1,7 @@
 ﻿#pragma region New Main
 
-#include <Engine/Interfaces/Engine.h>
-#include <Engine/PrintLog/Log.h>
+#include <Interfaces/Engine.h>
+#include <PrintLog/Log.h>
 
 int main(int argc, char* argv[])
 {

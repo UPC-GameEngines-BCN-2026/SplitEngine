@@ -1,8 +1,8 @@
 #include "Mesh.h"
-#include <Engine/PrintLog/Log.h>
+#include <PrintLog/Log.h>
 #include <imgui.h>
-#include "Engine/Component/ComponentRegistry.h"
-#include <Engine/Input/Input.h>
+#include "Component/ComponentRegistry.h"
+#include <Input/Input.h>
 
 REGISTER_COMPONENT(Mesh);
 
@@ -69,9 +69,6 @@ void Mesh::DrawWireframe() const
 
 	glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 	glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, 0);
-
-	glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-	glDisable(GL_POLYGON_OFFSET_LINE);
 
 	glBindVertexArray(0);
 }

@@ -4,7 +4,7 @@
 #include <memory>
 #include "IAsset.h"
 #include <unordered_map>
-#include <Engine/Utility/FileSystem.h>
+#include <Utility/FileSystem.h>
 
 class AssetRegistry
 {

@@ -1,7 +1,7 @@
 #include "GameWindow.h"
 #include "WindowRegistry.h"
-#include <Engine/Components/CameraComponent.h>
-#include <Engine/Scene/SceneManager.h>
+#include <Components/CameraComponent.h>
+#include <Scene/SceneManager.h>
 
 //#include <GameObjects/GameObjectManager.h>
 

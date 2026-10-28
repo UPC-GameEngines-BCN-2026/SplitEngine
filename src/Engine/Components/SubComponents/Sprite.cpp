@@ -1,6 +1,6 @@
 #include "Sprite.h"
 #include "TextureManager.h"
-#include <Engine/PrintLog/Log.h>
+#include <PrintLog/Log.h>
 
 bool Sprite::Load(const std::string& path, const TextureSettings& settings)
 {

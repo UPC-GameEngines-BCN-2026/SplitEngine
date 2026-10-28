@@ -4,9 +4,9 @@
 #include <map>
 #include <unordered_map>
 #include <functional>
-#include "Engine/GameObject/GameObject.h"
-#include "Engine/Component/Component.h"
-#include <Engine/PrintLog/Log.h>
+#include "GameObject/GameObject.h"
+#include "Component/Component.h"
+#include <PrintLog/Log.h>
 
 using ComponentFactory = std::function<std::shared_ptr<Component>(std::shared_ptr<GameObject>)>;
 

@@ -1,7 +1,7 @@
 #pragma once
 #include "WindowsManager.h"
-#include "Engine/Utility/CollisionMatrix.h"
-#include "Engine/Utility/LayerManager.h"
+#include "Utility/CollisionMatrix.h"
+#include "Utility/LayerManager.h"
 
 class CollisionMatrixWindow : public WindowsManager
 {

@@ -1,19 +1,19 @@
 #pragma once
 
 #include "WindowsManager.h"
-#include "Engine/Camera/SceneCameraContoller.h"
-#include "Engine/GameObject/GameObject.h"
-#include "Engine/Utility/SelectionManager.h"
-#include "Engine/Scene/SceneManager.h"
+#include "Camera/SceneCameraContoller.h"
+#include "GameObject/GameObject.h"
+#include "Utility/SelectionManager.h"
+#include "Scene/SceneManager.h"
 
 #include "glad/glad.h"
 #include "imgui.h"
 #include <glm/glm.hpp>
 #include <SDL3/SDL.h>
-#include <FrameBufferObject.h>
-#include "Engine/Math/Matrix4x4.h"
-#include "Engine/Math/Vector3.h"
-#include "Engine/Math/Vector4.h"
+#include "FrameBufferObject.h"
+#include "Math/Matrix4x4.h"
+#include "Math/Vector3.h"
+#include "Math/Vector4.h"
 
 enum OPERATION {
 	TRANSLATE,

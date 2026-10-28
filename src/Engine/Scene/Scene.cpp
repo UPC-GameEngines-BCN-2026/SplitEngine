@@ -1,12 +1,12 @@
 #include "Scene.h"
 
-#include "Engine/Utility/ID.h"
-#include "Engine/Components/CameraComponent.h"
-#include "Engine/Utility/SelectionManager.h"
-#include <Engine/Geometry/Mesh.h>
-#include <Engine/PrintLog/Log.h>
-#include <Engine/Utility/MainThread.h>
-#include "Engine/Components/MeshRenderer.h"
+#include "Utility/ID.h"
+#include "Components/CameraComponent.h"
+#include "Utility/SelectionManager.h"
+#include <Geometry/Mesh.h>
+#include <PrintLog/Log.h>
+#include <Utility/MainThread.h>
+#include "Components/MeshRenderer.h"
 
 // Constructor
 Scene::Scene() : id(ID::GetID()), name("New Scene") {}

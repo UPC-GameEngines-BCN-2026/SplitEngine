@@ -1,14 +1,14 @@
 #pragma once
-#include "Engine/Component/Component.h"
-#include "Engine/Math/Matrix4x4.h"
-#include "Engine/Geometry/Mesh.h"
+#include "Component/Component.h"
+#include "Math/Matrix4x4.h"
+#include "Geometry/Mesh.h"
 #include "SubComponents/Texture.h"
 #include <glad/glad.h>
 #include <SDL3/SDL.h>
 #include <vector>
-#include <Engine/Components/Material.h>
-#include <Engine/Utility/Json.h>
-#include <Engine/Interfaces/MaterialManager.h>
+#include <Components/Material.h>
+#include <Utility/Json.h>
+#include <Interfaces/MaterialManager.h>
 
 struct RenderUniforms
 {

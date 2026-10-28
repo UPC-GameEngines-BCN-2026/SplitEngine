@@ -5,8 +5,8 @@
 #include "imgui.h"
 #include <SDL3/SDL.h>
 #include <FrameBufferObject.h>
-#include <Engine/Scene/Scene.h>
-#include <Engine/Components/CameraComponent.h>
+#include <Scene/Scene.h>
+#include <Components/CameraComponent.h>
 
 class GameWindow : public WindowsManager
 {

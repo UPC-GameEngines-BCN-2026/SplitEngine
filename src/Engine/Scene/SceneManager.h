@@ -6,8 +6,8 @@
 #include <unordered_map>
 
 #include "Scene.h"
-#include "Engine/Utility/SelectionManager.h"
-#include "Engine/Interfaces/Module.h"
+#include "Utility/SelectionManager.h"
+#include "Interfaces/Module.h"
 
 #include "imgui.h"
 

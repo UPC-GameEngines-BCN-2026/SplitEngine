@@ -1,5 +1,5 @@
 #include "Material.h"
-#include "Engine/Component/ComponentRegistry.h"
+#include "Component/ComponentRegistry.h"
 #include <imgui.h>
 
 REGISTER_COMPONENT(Material);

@@ -6,7 +6,7 @@
 #include "HardwareInfo.h"
 #include "config.h"
 #include <vector>
-#include "Engine/Input/InputInfo.h"
+#include "Input/InputInfo.h"
 #include <SDL3/SDL.h>
 
 class ConfigurationWindow : public WindowsManager
