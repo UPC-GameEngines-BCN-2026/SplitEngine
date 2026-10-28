@@ -7,18 +7,18 @@
                {
                   "active": true,
                   "data": {
-                     "aspectRatio": 1.9937173128128052,
+                     "aspectRatio": 2.0320169925689697,
                      "farPlane": 1000.0,
                      "fieldOfView": 60.0,
                      "nearPlane": 0.10000000149011612,
                      "orthographicSize": 5.0,
                      "projectionType": 0
                   },
-                  "id": 4,
+                  "id": 5,
                   "type": "Camera"
                }
             ],
-            "id": 3,
+            "id": 4,
             "layer": 0,
             "name": "MainCamera",
             "tag": 0,
@@ -47,17 +47,29 @@
                   "active": true,
                   "data": {
                      "materials": [
-                        7
+                        14
                      ]
                   },
-                  "id": 10,
+                  "id": 11,
                   "type": "MeshRenderer"
                },
                {
                   "active": true,
-                  "data": null,
-                  "id": 5,
-                  "type": "Mesh"
+                  "data": {
+                     "baseColor": {
+                        "a": 1.0,
+                        "b": 1.0,
+                        "g": 1.0,
+                        "r": 1.0
+                     },
+                     "id": 14,
+                     "name": "NewMaterial",
+                     "textures": {
+                        "0": "Assets/Meshes/Checker.png"
+                     }
+                  },
+                  "id": 14,
+                  "type": "Material"
                },
                {
                   "active": true,
@@ -67,23 +79,12 @@
                },
                {
                   "active": true,
-                  "data": {
-                     "baseColor": {
-                        "a": 1.0,
-                        "b": 0.47040000557899475,
-                        "g": 0.47040000557899475,
-                        "r": 0.47040000557899475
-                     },
-                     "name": "Baker_house",
-                     "textures": {
-                        "0": "Assets/Meshes/Baker_house.png"
-                     }
-                  },
+                  "data": null,
                   "id": 7,
-                  "type": "Material"
+                  "type": "Mesh"
                }
             ],
-            "id": 9,
+            "id": 10,
             "layer": 0,
             "name": "Baker House",
             "tag": 0,
@@ -106,7 +107,7 @@
             }
          }
       ],
-      "id": 1,
+      "id": 2,
       "name": "New Scene"
    }
 }

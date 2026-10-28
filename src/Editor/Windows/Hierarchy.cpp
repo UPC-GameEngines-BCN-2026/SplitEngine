@@ -105,11 +105,11 @@ void Hierarchy::DrawWindow()
                 {
                     for (auto& s : selection)
                     {
-                        // renderer->materials has no texture, need to look at this
+                        // Delete current material if there is one
                         auto& renderer = s->GetComponent<MeshRenderer>();
                         auto& material = MaterialManager::Get().LoadMaterialFromPath((char*)payload->Data);
-                        renderer->materials.push_back(std::make_shared<Material>(*material));
-                        s->AddComponent<Material>();
+                        renderer->materials.push_back(material);
+                        s->AddComponent<Material>(material);
                     }
                 }
             }

@@ -23,7 +23,10 @@ std::shared_ptr<Model> ModelImporter::Load(const std::string& meshPath)
 		model->meshes.push_back(ProcessMesh(scene->mMeshes[i]));
 
 	for (unsigned int i = 0; i < scene->mNumMaterials; ++i)
-		model->materials.push_back(ProcessMaterial(scene, scene->mMaterials[i], dir));
+	{
+		auto& m = ProcessMaterial(scene, scene->mMaterials[i], dir);
+		if (m) model->materials.push_back(m);
+	}
 
 	model->node = ProcessNode(scene->mRootNode);
 
@@ -89,6 +92,7 @@ std::shared_ptr<Material> ModelImporter::ProcessMaterial(const aiScene* scene, c
 		{ TextureType::Emissive,	aiTextureType_EMISSIVE },
 	};
 
+	int entries = 0;
 	for (const auto& entry : map)
 	{
 		TextureSlot& slot = mat->Slot(entry.type);
@@ -131,7 +135,10 @@ std::shared_ptr<Material> ModelImporter::ProcessMaterial(const aiScene* scene, c
 
 		// Set the path to load the texture immediately
 		slot.SetPath(path.string());
+		entries++;
 	}
+
+	if (entries == 0) return nullptr;
 
 	aiColor3D color(1.0f, 1.0f, 1.0f);
 	if (material->Get(AI_MATKEY_COLOR_DIFFUSE, color) == AI_SUCCESS)

@@ -76,7 +76,8 @@ bool SceneManager::SaveActiveScene()
 
 bool SceneManager::LoadSceneJSON()
 {
-	/*if (!Json::Exists(sceneSaveFile)) return false;
+	return true; //Temporal until load scene from json works fine with the newest way to create & load materials
+	if (!Json::Exists(sceneSaveFile)) return false;
 
 	std::ifstream inFile(sceneSaveFile);
 	json j = json::parse(inFile, nullptr, false);
@@ -91,7 +92,7 @@ bool SceneManager::LoadSceneJSON()
 
 	for (auto& oj : j["scene"]["gameObjects"])
 		GameObject::CreateObjectsJSON(oj);
-	activeScene = SceneManager::Get().GetActiveScene();*/
+	activeScene = SceneManager::Get().GetActiveScene();
 
 	return true;
 }
@@ -109,7 +110,7 @@ void SceneManager::LoadPredefinedScene()
 	cameraGO->AddComponent<CameraComponent>();
 	SceneManager::Get().GetActiveScene()->AddGameObject(cameraGO);
 
-	// Creation of the fbx (temporal)
+	// Creation of the fbx (temporal - hardcoded)
 	std::shared_ptr<Model> model = ModelImporter::Load("Assets/Meshes/BakerHouse.fbx");
 	if (model && !model->meshes.empty())
 	{
@@ -125,13 +126,17 @@ void SceneManager::LoadPredefinedScene()
 		for (int i = 0; i < model->meshes.size(); ++i)
 			gameObject->AddComponent(renderer->meshes[i]);
 
-		for (auto& m : model->materials)
-			renderer->materials.push_back(std::make_shared<Material>(*m));
+		if (model->materials.empty()) 
+			renderer->materials.push_back(std::make_shared<Material>());
+
+		else 
+			for (auto& m : model->materials)
+				renderer->materials.push_back(m);
 
 		for (int i = 0; i < renderer->materials.size(); ++i)
 		{
-			/*renderer->materials[i]->Slot(TextureType::Diffuse).SetPath("Assets/Meshes/Baker_house.png");
-			gameObject->AddComponent(renderer->materials[i]);*/
+			renderer->materials[i]->Slot(TextureType::Diffuse).SetPath("Assets/Meshes/Baker_house.png");
+			gameObject->AddComponent(renderer->materials[i]);
 		}
 		SceneManager::Get().GetActiveScene()->AddGameObject(gameObject);
 	}
