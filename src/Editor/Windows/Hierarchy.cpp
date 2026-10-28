@@ -105,7 +105,11 @@ void Hierarchy::DrawWindow()
                 {
                     for (auto& s : selection)
                     {
-                        LOG((char*)payload->Data);
+                        // renderer->materials has no texture, need to look at this
+                        auto& renderer = s->GetComponent<MeshRenderer>();
+                        auto& material = MaterialManager::Get().LoadMaterialFromPath((char*)payload->Data);
+                        renderer->materials.push_back(std::make_shared<Material>(*material));
+                        s->AddComponent<Material>();
                     }
                 }
             }

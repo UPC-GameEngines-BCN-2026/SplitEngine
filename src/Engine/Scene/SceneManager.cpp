@@ -130,8 +130,8 @@ void SceneManager::LoadPredefinedScene()
 
 		for (int i = 0; i < renderer->materials.size(); ++i)
 		{
-			renderer->materials[i]->Slot(TextureType::Diffuse).SetPath("Assets/Meshes/Baker_house.png");
-			gameObject->AddComponent(renderer->materials[i]);
+			/*renderer->materials[i]->Slot(TextureType::Diffuse).SetPath("Assets/Meshes/Baker_house.png");
+			gameObject->AddComponent(renderer->materials[i]);*/
 		}
 		SceneManager::Get().GetActiveScene()->AddGameObject(gameObject);
 	}
