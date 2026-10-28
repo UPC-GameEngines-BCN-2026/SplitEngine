@@ -101,6 +101,8 @@ public:
 	template<class T>
 	std::shared_ptr<T> AddComponent(std::shared_ptr<T> component);
 
+	void AddComponents();
+
 	void DeleteComponents(const std::unordered_set<uint64_t>& ids);
 	void DeleteComponent(uint64_t id);
 
@@ -125,6 +127,11 @@ public:
 
 	void SetName(std::string name);
 
+private:
+	void UpdatePendingComponents();
+	void RegisterComponent(const std::shared_ptr<Component>& component);
+
+public:
 	std::string name;
 	bool selected = false;
 	Transform* transform;
@@ -138,7 +145,10 @@ private:
 	std::weak_ptr<GameObject> parent;
 	std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> children;
 	std::unordered_map<uint64_t, std::shared_ptr<Component>> components;
+	std::vector<std::shared_ptr<Component>> componentsToAdd;
 	std::vector<std::shared_ptr<Component>> componentsToDestroy;
+
+	int iterationDepth = 0;
 
 	bool pendingDestroy = false;
 	bool destroyed = false;
@@ -152,9 +162,7 @@ std::shared_ptr<T> GameObject::AddComponent(Args&&... args)
 
 	auto comp = std::make_shared<T>(std::forward<Args>(args)...);
 	comp->typeId = GetTypeId<T>();
-	comp->gameObject = shared_from_this();
-	components.emplace(comp->GetId(), comp);
-
+	RegisterComponent(comp);
 	return comp;
 }
 
@@ -165,9 +173,7 @@ std::shared_ptr<T> GameObject::AddComponent(std::shared_ptr<T> component)
 	if (!component) return nullptr;
 
 	component->typeId = GetTypeId<T>();
-	component->gameObject = shared_from_this();
-	components.emplace(component->GetId(), component);
-
+	RegisterComponent(component);
 	return component;
 }
 

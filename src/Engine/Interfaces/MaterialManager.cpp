@@ -88,7 +88,7 @@ std::shared_ptr<Material> MaterialManager::LoadMaterial(uint64_t id)
 		if (auto material = it->second.lock()) return material;
 
 	auto path = materialPaths.find(id);
-	if (path == materialPaths.end()) return defaultMaterial;
+	if (path == materialPaths.end() || path->second.extension() != ".mat") return defaultMaterial;
 
 	std::ifstream file(path->second);
 	json j = json::parse(file, nullptr, false);

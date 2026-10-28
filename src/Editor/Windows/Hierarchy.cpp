@@ -105,10 +105,20 @@ void Hierarchy::DrawWindow()
                 {
                     for (auto& s : selection)
                     {
-                        // Delete current material if there is one
-                        auto& renderer = s->GetComponent<MeshRenderer>();
+                        /*auto& renderer = s->GetComponent<MeshRenderer>();
                         auto& material = MaterialManager::Get().LoadMaterialFromPath((char*)payload->Data);
-                        renderer->materials.push_back(material);
+                        renderer->materials.push_back(material);*/
+
+                        // Delete current material if there is one
+                        auto* prevMaterial = s->TryGetComponent<Material>();
+                        auto material = MaterialManager::Get().LoadMaterialFromPath((char*)payload->Data);
+
+                        if (!material) return;
+                        if (prevMaterial && prevMaterial->GetId() == material->GetId()) return;
+
+                        if (prevMaterial) s->DeleteComponent(prevMaterial->GetId());
+                        if (auto renderer = s->GetComponent<MeshRenderer>()) renderer->materials.push_back(material);
+
                         s->AddComponent<Material>(material);
                     }
                 }
