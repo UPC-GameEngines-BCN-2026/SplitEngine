@@ -18,8 +18,8 @@ struct RenderUniforms
 	GLint ambientStrength = -1;
 	MaterialUniforms material;
 
-	bool isTriangle = false;
-	bool isVertex = false;
+	GLint isTriangle = -1;
+	GLint isVertex = -1;
 
 	bool cached = false;
 

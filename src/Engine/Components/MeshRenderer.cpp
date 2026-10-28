@@ -119,14 +119,14 @@ void MeshRenderer::RenderNormals(const Matrix4x4& view, const Matrix4x4& project
 		{
 			if (mesh->drawNormalsVertices) {
 				drawNormals = true;
-				glUniform1f(nUniforms.isVertex, true);
+				glUniform1f(nUniforms.isVertex, 1);
 			}
-			else glUniform1f(nUniforms.isVertex, false);
+			else glUniform1f(nUniforms.isVertex, 0);
 			if (mesh->drawNormalsTriangles){
 				drawNormals = true;
-				glUniform1f(nUniforms.isTriangle, true);
+				glUniform1f(nUniforms.isTriangle, 1);
 			}
-			else glUniform1f(nUniforms.isTriangle, false);
+			else glUniform1f(nUniforms.isTriangle, 0);
 			if (drawNormals) mesh->DrawNormals();
 		}
 	}
