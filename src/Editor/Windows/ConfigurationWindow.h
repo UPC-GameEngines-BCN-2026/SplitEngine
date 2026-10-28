@@ -40,6 +40,10 @@ private:
 	int width = 1280;
 	int height = 1024;
 
+	int size[2] = { 0, 0 };
+	int lastWidth = 0;
+	int lastHeight = 0;
+
 	int refreshRate = 0;
 
 	bool fullscreen = false;

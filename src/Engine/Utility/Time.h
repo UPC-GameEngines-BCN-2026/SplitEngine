@@ -11,7 +11,7 @@ public:
 	static void EndFrame();
 
 public:
-	static inline float deltaTime = 0.0;
+	static inline float deltaTime = 0.0f;
 	static inline float unscaledDeltaTime = 0.0f;
 	static inline float timeScale = 1.0f;
 	static inline float time = 0.0f;

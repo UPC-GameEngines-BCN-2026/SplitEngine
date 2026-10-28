@@ -9,7 +9,7 @@
 #include "Vertex.h"
 #include "Model.h"
 #include "Mesh.h"
-#include "Material.h"
+#include <Engine/Components/Material.h>
 #include <filesystem>
 
 class ModelImporter

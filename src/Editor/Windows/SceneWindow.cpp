@@ -131,23 +131,30 @@ void SceneWindow::DrawWindow()
 
             if (ImGuizmo::IsUsing())
             {
-                const Matrix4x4 delta = gizmoMat * before.Inverse();
+                delta = gizmoMat * before.Inverse();
 
                 for (const auto& obj : selection)
                 {
-                    Vector3 position, scale;
-                    Quaternion rotation;
-                    (delta * obj->transform->GetLocalMatrix()).Decompose(position, rotation, scale);
-
-                    obj->transform->position = position;
-                    obj->transform->scale = scale;
-                    obj->transform->SetRotation(rotation);
+                    UpdateTransform(obj);
+                   
                 }
             }
         }
         glEnable(GL_DEPTH_TEST);
     }
     ImGui::End();
+}
+
+void SceneWindow::UpdateTransform(std::shared_ptr<GameObject> obj) {
+    Vector3 position, scale;
+    Quaternion rotation;
+    (delta * obj->transform->GetLocalMatrix()).Decompose(position, rotation, scale);
+
+    obj->transform->position = position;
+    obj->transform->scale = scale;
+    obj->transform->SetRotation(rotation);
+
+    for (const auto& child : obj->GetChildren()) UpdateTransform(child.second);
 }
 
 void SceneWindow::SceneMenuBar()

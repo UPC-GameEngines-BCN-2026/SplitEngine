@@ -3,6 +3,7 @@
 #include "Engine/Utility/FileSystem.h"
 #include <string>
 #include <vector>
+#include <unordered_map>
 
 enum ContextMenuResult {
     OPEN,
@@ -53,6 +54,8 @@ private:
     void Reload();
     void Sort();
     void Filter();
+    void MoveFiles();
+
     void CreateImported3DModel(fs::path path);
 
     //const std::string startDir = "Assets";
@@ -64,6 +67,7 @@ private:
     std::string error;
 
     std::vector<fs::path> toDelete;
+    std::unordered_map<fs::path, fs::path> toMove; // source, destination
 
     CopyData copyData;
     FilterOptions filter;

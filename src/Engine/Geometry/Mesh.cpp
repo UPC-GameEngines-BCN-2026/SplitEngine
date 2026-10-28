@@ -13,6 +13,8 @@ void Mesh::DrawInspectorFields()
 	ImGui::Text("Number of vertices: %d", vertices.size());
 	ImGui::Text("Number of indices: %d", indices.size());
 	ImGui::Text("Number of faces: %d", numberOfFaces);
+	ImGui::Checkbox("Draw normals from vertices", &drawNormalsVertices);
+	ImGui::Checkbox("Draw normals from triangles", &drawNormalsTriangles);
 }
 
 Mesh::Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex, int numberOfFaces, std::string name)
@@ -38,6 +40,15 @@ void Mesh::Draw() const
 	glBindVertexArray(VAO);
 
 	glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+	glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, 0);
+
+	glBindVertexArray(0);
+}
+
+void Mesh::DrawNormals() const 
+{
+	glBindVertexArray(VAO);
+
 	glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, 0);
 
 	glBindVertexArray(0);
@@ -105,10 +116,3 @@ void Mesh::Upload()
 	glBindVertexArray(0);
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 }
-
-void Mesh::Start() {}
-void Mesh::PreUpdate(float dt) {}
-void Mesh::Update(float dt) {}
-void Mesh::PostUpdate(float dt) {}
-void Mesh::Render(const Matrix4x4& view, const Matrix4x4& projection) {}
-void Mesh::Destroy() {}

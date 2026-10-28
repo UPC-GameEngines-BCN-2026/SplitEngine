@@ -19,17 +19,15 @@ public:
 	virtual void DrawInspectorFields() override;
 
 	virtual bool Init() override;
-	virtual void Start() override;
-	virtual void PreUpdate(float dt) override;
-	virtual void Update(float dt) override;
-	virtual void PostUpdate(float dt) override;
-	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection) override;
-	virtual void Destroy() override;
 
 	void Draw() const;
+	void DrawNormals() const;
 	void DrawWireframe() const;
 
 	int GetMaterialIndex() const { return materialIndex; }
+
+	bool drawNormalsVertices = false;
+	bool drawNormalsTriangles = false;
 
 private:
 	void Upload();

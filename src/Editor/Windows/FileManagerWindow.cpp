@@ -17,6 +17,7 @@
 #include <Engine/Scene/SceneManager.h>
 #include <Engine/Utility/MainThread.h>
 #include <Engine/PrintLog/Log.h>
+#include <Engine/Utility/AssetRegistry.h>
 
 FileManagerWindow::FileManagerWindow()
 {
@@ -107,7 +108,9 @@ void FileManagerWindow::DrawWindow()
 
         if (ImGui::BeginTable("##files", 3, tableFlags, ImVec2(0.0f, -footerHeight)))
         {
-            if (Input::GetMouseButtonDown(SDL_BUTTON_LEFT) && ImGui::IsWindowHovered() && !SelectionManager::Get().GetSelection().empty()) SelectionManager::Get().ClearSelection();
+            if (Input::GetMouseButtonDown(SDL_BUTTON_LEFT) && ImGui::IsWindowHovered() && SelectionManager::Get().GetSelectionType() != SelectionType::None) 
+                SelectionManager::Get().ClearSelection();
+
             ImGui::TableSetupScrollFreeze(0, 1);
             ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_DefaultSort | ImGuiTableColumnFlags_WidthStretch,
                 3.0f, static_cast<ImGuiID>(SortColumn::Name));
@@ -151,11 +154,37 @@ void FileManagerWindow::DrawWindow()
                             else
                             {
                                 selected = e.path;
-                                open = true;
+                                if (!AssetRegistry::Get().CanShowInInspector(e.path)) open = true; // Opens the file only if cannot be shown in inspector
                             }
                         }
-                        else if (!e.isDir) selected = e.path;
+                        else if (!e.isDir)
+                        {
+                            selected = e.path;
+                            if (AssetRegistry::Get().CanShowInInspector(e.path))
+                                SelectionManager::Get().SelectAsset(AssetRegistry::Get().Load(e.path));
+                        }
                     }
+
+                    if (ImGui::BeginDragDropSource())
+                    {
+                        const std::string src = FileSystem::ToUtf8(e.path);
+                        ImGui::SetDragDropPayload("ASSET_PATH", src.c_str(), src.size() + 1);
+                        ImGui::TextUnformatted(label.c_str());
+                        ImGui::EndDragDropSource();
+                    }
+
+                    if (e.isDir && ImGui::BeginDragDropTarget())
+                    {
+                        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_PATH"))
+                        {
+                            fs::path src = FileSystem::FromUtf8(static_cast<const char*>(payload->Data));
+                            fs::path dst = e.path / src.filename();
+
+                            if (src != dst) toMove.emplace(src, dst);
+                        }
+                        ImGui::EndDragDropTarget();
+                    }
+
                     ImGui::OpenPopupOnItemClick("##TableItemPopup", ImGuiPopupFlags_MouseButtonRight);
                     auto ctxRes = ShowContextMenu(e.path, e.isDir);
                     switch (ctxRes)
@@ -281,9 +310,15 @@ void FileManagerWindow::DrawWindow()
         std::vector<std::error_code> errors;
         for (const auto& f : toDelete)
         {
+            if (auto& asset = SelectionManager::Get().GetAssetSelection())
+            {
+                std::error_code ec;
+                if (fs::equivalent(asset->GetPath(), f, ec)) SelectionManager::Get().ClearSelection();
+            }
             ec = FileSystem::Delete(f);
             if (ec) errors.push_back(ec);
         }
+        MaterialManager::Get().FindMaterials();
         if (!errors.empty()) 
         {
             std::string err = "Error deleting the file: ";
@@ -295,6 +330,8 @@ void FileManagerWindow::DrawWindow()
         toDelete.clear();
         Reload();
     }
+
+    MoveFiles();
 }
 
 bool FileManagerWindow::IsInsideWindow(Vector2 pos)
@@ -462,6 +499,16 @@ ContextMenuResult FileManagerWindow::ShowContextMenu(fs::path path, bool isDir, 
                 std::error_code ec;
                 ec = FileSystem::CreateDir(current / "New folder");
                 if (ec) error = "Could not create folder: " + ec.message();
+                Reload();
+                ImGui::CloseCurrentPopup();
+            }
+
+            if (ImGui::MenuItem(ICON_FA_PALETTE "Create material"))
+            {
+                fs::path file =  current / "NewMaterial.mat";
+                auto material = MaterialManager::Get().CreateMaterial(file);
+                selected = file;
+                SelectionManager::Get().SelectAsset(material);
                 Reload();
                 ImGui::CloseCurrentPopup();
             }
@@ -935,6 +982,17 @@ void FileManagerWindow::Filter()
     visible = FileSystem::Filter(entries, filter);
 }
 
+void FileManagerWindow::MoveFiles()
+{
+    if (!toMove.empty());
+
+    for (auto& [src, dst] : toMove)
+        CopyOrCutFile(src, dst, true);
+
+    toMove.clear();
+    Reload();
+}
+
 void FileManagerWindow::CreateImported3DModel(fs::path path)
 {
     auto model = ModelImporter::Get().Load(path.string());
@@ -960,10 +1018,6 @@ void FileManagerWindow::CreateImported3DModel(fs::path path)
 
         for (int i = 0; i < renderer->materials.size(); ++i)
         {
-            // Hardcoded until drag & drop of the textures is done
-            renderer->materials[i]->Slot(TextureType::Diffuse).SetPath("Assets/Meshes/Watch_tower_Base_color.dds");
-            renderer->materials[i]->Slot(TextureType::Ambient).SetPath("Assets/Meshes/Watch_tower_Mixed_AO.png");
-            renderer->materials[i]->Slot(TextureType::Normal).SetPath("Assets/Meshes/Watch_tower_Normal.png");
             gameObject->AddComponent(renderer->materials[i]);
         }
         SceneManager::GetActiveScene()->AddGameObject(gameObject);
