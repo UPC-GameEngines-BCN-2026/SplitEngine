@@ -105,6 +105,7 @@ void Hierarchy::DrawWindow()
                 {
                     for (auto& s : selection)
                     {
+                        // Hardcoded (temporal)
                         /*auto& renderer = s->GetComponent<MeshRenderer>();
                         auto& material = MaterialManager::Get().LoadMaterialFromPath((char*)payload->Data);
                         renderer->materials.push_back(material);*/
@@ -128,7 +129,7 @@ void Hierarchy::DrawWindow()
     }
 
     if (Input::GetKey(SDL_SCANCODE_DELETE)) DeleteGameObject();
-       
+
     SelectObjects();
 
     ImGui::PopItemFlag();

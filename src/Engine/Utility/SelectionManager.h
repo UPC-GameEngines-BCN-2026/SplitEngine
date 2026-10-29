@@ -5,6 +5,7 @@
 
 #include "Engine/GameObject/GameObject.h"
 #include "IAsset.h"
+#include <Engine/PrintLog/Log.h>
 
 enum class SelectionType
 {
@@ -82,7 +83,6 @@ public:
 		selection.clear();
 		ClearAssetSelection();
 		type = SelectionType::None;
-
 		/*for (int i = 0; i < objectIDs.size();++i) 
 		{
 			objectIDs[i].selected = false;

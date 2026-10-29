@@ -19,7 +19,7 @@ SceneManager::SceneManager()
 bool SceneManager::Init()
 {
 	LoadPredefinedScene();
-	if (LoadSceneJSON()) activeScene->Init();
+	if (LoadSceneJSON(sceneSaveFile)) activeScene->Init();
 	return true;
 }
 
@@ -41,7 +41,7 @@ void SceneManager::Update(float dt)
 void SceneManager::PostUpdate(float dt)
 {
 	if (activeScene) activeScene->PostUpdate(dt);
-	if (Input::SaveEngineKey() && !SaveActiveScene()) LOG_ERROR("Could not save the current scene");
+	if (Input::SaveEngineKey() && !SaveActiveScene(sceneSaveFile)) LOG_ERROR("Could not save the current scene");
 }
 
 void SceneManager::Render(const Matrix4x4& view, const Matrix4x4& projection)
@@ -55,18 +55,18 @@ void SceneManager::PickingPhase() {
 	}	
 }
 
-bool SceneManager::SaveActiveScene()
+bool SceneManager::SaveActiveScene(const char* sceneFile)
 {
 	json j;
 	j["scene"];
-	j["scene"]["name"] = SceneManager::GetActiveScene()->GetName();
-	j["scene"]["id"] = SceneManager::GetActiveScene()->GetId();
+	j["scene"]["name"] = Get().GetActiveScene()->GetName();
+	j["scene"]["id"] = Get().GetActiveScene()->GetId();
 
 	j["scene"]["gameObjects"] = json::array();
-	for (auto& g : SceneManager::Get().GetActiveScene()->GetGameObjects())
+	for (auto& g : Get().GetActiveScene()->GetGameObjects())
 		j["scene"]["gameObjects"].push_back(g.second->SaveObjectsJSON());
 
-	std::ofstream outFile(sceneSaveFile, std::ofstream::trunc);
+	std::ofstream outFile(sceneFile, std::ofstream::trunc);
 	if (!outFile.good()) return false;
 	outFile << j.dump(3);
 
@@ -74,25 +74,25 @@ bool SceneManager::SaveActiveScene()
 	return true;
 }
 
-bool SceneManager::LoadSceneJSON()
+bool SceneManager::LoadSceneJSON(const char* sceneFile)
 {
 	return true; //Temporal until load scene from json works fine with the newest way to create & load materials
-	if (!Json::Exists(sceneSaveFile)) return false;
+	if (!Json::Exists(sceneFile)) return false;
 
-	std::ifstream inFile(sceneSaveFile);
+	std::ifstream inFile(sceneFile);
 	json j = json::parse(inFile, nullptr, false);
 
 	if (j.is_discarded()) return false;
 
-	SceneManager::Get().GetActiveScene()->Destroy();
+	Get().GetActiveScene()->Destroy();
 
 	auto& scene = std::make_shared<Scene>(j["scene"]["name"], j["scene"]["id"]);
-	SceneManager::Get().AddScene(scene);
-	SceneManager::Get().ChangeCurrentScene(scene->GetId());
+	Get().AddScene(scene);
+	Get().ChangeCurrentScene(scene->GetId());
 
 	for (auto& oj : j["scene"]["gameObjects"])
 		GameObject::CreateObjectsJSON(oj);
-	activeScene = SceneManager::Get().GetActiveScene();
+	activeScene = Get().GetActiveScene();
 
 	return true;
 }
@@ -100,15 +100,15 @@ bool SceneManager::LoadSceneJSON()
 void SceneManager::LoadPredefinedScene()
 {
 	auto& scene = std::make_shared<Scene>();
-	SceneManager::Get().AddScene(scene);
-	SceneManager::Get().ChangeCurrentScene(scene->GetId());
+	Get().AddScene(scene);
+	Get().ChangeCurrentScene(scene->GetId());
 
 	// Creation of the GameObject Main Camera 
 	auto& cameraGO = std::make_shared<GameObject>();
 	cameraGO->SetName("MainCamera");
 	cameraGO->transform->position = { 0.0f, 2.0f, 10.0f };
 	cameraGO->AddComponent<CameraComponent>();
-	SceneManager::Get().GetActiveScene()->AddGameObject(cameraGO);
+	Get().GetActiveScene()->AddGameObject(cameraGO);
 
 	// Creation of the fbx (temporal - hardcoded)
 	std::shared_ptr<Model> model = ModelImporter::Load("Assets/Meshes/BakerHouse.fbx");
@@ -138,9 +138,9 @@ void SceneManager::LoadPredefinedScene()
 			renderer->materials[i]->Slot(TextureType::Diffuse).SetPath("Assets/Meshes/Baker_house.png");
 			gameObject->AddComponent(renderer->materials[i]);
 		}
-		SceneManager::Get().GetActiveScene()->AddGameObject(gameObject);
+		Get().GetActiveScene()->AddGameObject(gameObject);
 	}
-	activeScene = SceneManager::Get().GetActiveScene();
+	activeScene = Get().GetActiveScene();
 }
 
 void SceneManager::Enable()
@@ -158,6 +158,15 @@ void SceneManager::Destroy()
 	for (auto& s : scenes) s.second->Destroy();
 	scenes.clear();
 	activeScene.reset();
+}
+
+void SceneManager::ChangeActiveScene(fs::path path)
+{
+	// Make start from Assets folder and not from C:\ etc.
+	auto scene = std::make_shared<Scene>();
+	Get().AddScene(scene);
+	Get().ChangeActiveScene(scene);
+	Get().LoadSceneJSON(path.stem().string().c_str());
 }
 
 // Scenes management
@@ -215,6 +224,7 @@ void SceneManager::ChangeCurrentScene(std::shared_ptr<Scene> scene)
 
 void SceneManager::ChangeCurrentScene(uint64_t sceneID)
 {
+	SelectionManager::Get().ClearSelection();
 	// Destroy the game objects of the current active scene before changing to the new scene (in-game)
 	auto it = scenes.find(sceneID);
 	if (it == scenes.end()) return;

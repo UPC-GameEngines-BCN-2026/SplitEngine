@@ -298,17 +298,19 @@ std::time_t FileSystem::ToTimeT(fs::file_time_type ft)
     return system_clock::to_time_t(timePoint);
 }
 
-std::string FileSystem::UniqueName(fs::path folderPath, std::string name)
+fs::path FileSystem::UniqueName(fs::path folderPath, std::string fileName)
 {
-    std::string n = name;
-    int extenstionNum = 0;
+    fs::path path = folderPath / fileName;
+    if (!fs::exists(path)) return path.string();
 
-    for (auto& file : fs::directory_iterator(folderPath))
+    fs::path name = path.stem();
+    fs::path extension = path.extension();
+
+    int i = 0;
+    do
     {
-        if (file.path().filename().string() == name)
-        {
-            n = ++extenstionNum + ")";
-        }
-    }
-    return folderPath.string() + name;
+        path = folderPath / (name.string() + "(" + std::to_string(++i) + ")" + extension.string());
+    } while (fs::exists(path));
+
+    return path;
 }

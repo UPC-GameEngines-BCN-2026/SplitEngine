@@ -151,6 +151,10 @@ void FileManagerWindow::DrawWindow()
                         if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
                         {
                             if (e.isDir) pendingDir = e.path;
+                            else if (e.path.extension() == ".scene")
+                            {
+                                SceneManager::Get().ChangeActiveScene(e.path);
+                            }
                             else
                             {
                                 selected = e.path;
@@ -1000,10 +1004,10 @@ void FileManagerWindow::CreateFolder()
 
 void FileManagerWindow::CreateScene()
 {
-    fs::path sceneFile = FileSystem::UniqueName(current, "NewScene.json").c_str();
+    fs::path sceneFile = FileSystem::UniqueName(current, "NewScene.scene");
 
-    std::filesystem::create_directories(sceneFile);
     std::ofstream file(sceneFile);
+    file.close();
 
     Reload();
     ImGui::CloseCurrentPopup();
@@ -1011,10 +1015,12 @@ void FileManagerWindow::CreateScene()
 
 void FileManagerWindow::CreateMaterial()
 {
-    fs::path file = current / "NewMaterial.mat";
-    auto material = MaterialManager::Get().CreateMaterial(file);
-    selected = file;
+    fs::path materialFile = FileSystem::UniqueName(current, "NewMaterial.mat");
+
+    auto material = MaterialManager::Get().CreateMaterial(materialFile);
+    selected = materialFile;
     SelectionManager::Get().SelectAsset(material);
+
     Reload();
     ImGui::CloseCurrentPopup();
 }

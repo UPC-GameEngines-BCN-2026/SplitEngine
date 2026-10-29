@@ -29,7 +29,7 @@ void Inspector::DrawWindow()
         }
 
         auto& selection = selectionManager.GetSelection();
-        
+
         if (selection.empty()) {
             ImGui::Text("No object selected");
             ImGui::End();

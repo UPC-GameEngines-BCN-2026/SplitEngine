@@ -90,7 +90,7 @@ public:
 
     static std::time_t ToTimeT(fs::file_time_type ft);
 
-    static std::string UniqueName(fs::path folderPath, std::string name);
+    static fs::path UniqueName(fs::path folderPath, std::string fileName);
 
     static const fs::path ASSETS_FOLDER_NAME;
 
