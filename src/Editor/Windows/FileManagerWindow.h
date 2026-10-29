@@ -56,6 +56,9 @@ private:
     void Filter();
     void MoveFiles();
 
+    void CreateFolder();
+    void CreateScene();
+    void CreateMaterial();
     void CreateImported3DModel(fs::path path);
 
     //const std::string startDir = "Assets";

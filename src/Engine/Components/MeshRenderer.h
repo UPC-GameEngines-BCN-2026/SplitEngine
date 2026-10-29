@@ -92,13 +92,13 @@ inline void to_json(json& j, const MeshRenderer& meshRenderer)
 	j["materials"] = json::array();
 
 	for (auto& material : meshRenderer.materials)
-		j["materials"].push_back(material->GetId());
+		if (material) j["materials"].push_back(material->GetId());
 }
 
 inline void from_json(const json& j, MeshRenderer& meshRenderer)
 {
 	for (auto& mj : j["materials"])
 	{
-		meshRenderer.materials.push_back(MaterialManager::Get().LoadMaterial(mj["id"]));
+		meshRenderer.materials.push_back(MaterialManager::Get().LoadMaterial(mj.get<uint64_t>()));
 	}
 }

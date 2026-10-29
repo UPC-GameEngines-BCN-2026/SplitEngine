@@ -496,21 +496,17 @@ ContextMenuResult FileManagerWindow::ShowContextMenu(fs::path path, bool isDir, 
         {
             if (ImGui::MenuItem(ICON_FA_FOLDER_PLUS "Create folder"))
             {
-                std::error_code ec;
-                ec = FileSystem::CreateDir(current / "New folder");
-                if (ec) error = "Could not create folder: " + ec.message();
-                Reload();
-                ImGui::CloseCurrentPopup();
+                CreateFolder();
+            }
+
+            if (ImGui::MenuItem(ICON_FA_CLAPPERBOARD "Create Scene"))
+            {
+                CreateScene();
             }
 
             if (ImGui::MenuItem(ICON_FA_PALETTE "Create material"))
             {
-                fs::path file =  current / "NewMaterial.mat";
-                auto material = MaterialManager::Get().CreateMaterial(file);
-                selected = file;
-                SelectionManager::Get().SelectAsset(material);
-                Reload();
-                ImGui::CloseCurrentPopup();
+                CreateMaterial();
             }
         }
         else
@@ -991,6 +987,36 @@ void FileManagerWindow::MoveFiles()
 
     toMove.clear();
     Reload();
+}
+
+void FileManagerWindow::CreateFolder()
+{
+    std::error_code ec;
+    ec = FileSystem::CreateDir(current / "New folder");
+    if (ec) error = "Could not create folder: " + ec.message();
+    Reload();
+    ImGui::CloseCurrentPopup();
+}
+
+void FileManagerWindow::CreateScene()
+{
+    fs::path sceneFile = FileSystem::UniqueName(current, "NewScene.json").c_str();
+
+    std::filesystem::create_directories(sceneFile);
+    std::ofstream file(sceneFile);
+
+    Reload();
+    ImGui::CloseCurrentPopup();
+}
+
+void FileManagerWindow::CreateMaterial()
+{
+    fs::path file = current / "NewMaterial.mat";
+    auto material = MaterialManager::Get().CreateMaterial(file);
+    selected = file;
+    SelectionManager::Get().SelectAsset(material);
+    Reload();
+    ImGui::CloseCurrentPopup();
 }
 
 void FileManagerWindow::CreateImported3DModel(fs::path path)
