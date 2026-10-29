@@ -34,7 +34,7 @@ add_subdirectory(src/Editor)
 #file(GLOB_RECURSE SOURCES "${CMAKE_SOURCE_DIR}/SplitEngine.cpp")
 
 # Add source to this project's executable.
-add_executable (SplitEngine "SplitEngine.cpp")
+#add_executable (SplitEngine "SplitEngine.cpp")
 
 # Include directories
 #target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/src)

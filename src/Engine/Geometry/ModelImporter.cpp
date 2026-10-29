@@ -18,7 +18,7 @@ const std::string& ModelImporter::SerializeModel(const std::string& path, const 
 		lmesh.material = SerializeMaterial(material);
 		lmodel.meshes.push_back(lmesh);
 	}
-	Json::Save(newPath.c_str(), lmodel);
+	//Json::Save(newPath.c_str(), lmodel);
 	return newPath;
 }
 

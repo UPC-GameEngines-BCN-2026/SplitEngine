@@ -13,3 +13,12 @@ add_custom_command(TARGET Editor POST_BUILD COMMAND ${CMAKE_COMMAND}
 	$<TARGET_FILE:Engine>
 	$<TARGET_FILE_DIR:Editor>
 )
+
+# Shortcut in the build root, starting in the build root (where Assets/Data/fonts are)
+if (WIN32)
+    add_custom_command(TARGET Editor POST_BUILD
+        COMMAND powershell -NoProfile -ExecutionPolicy Bypass -Command
+            "$s=(New-Object -ComObject WScript.Shell).CreateShortcut('${CMAKE_BINARY_DIR}/SplitEngine.lnk'); $s.TargetPath='$<TARGET_FILE:Editor>'; $s.WorkingDirectory='${CMAKE_BINARY_DIR}'; $s.Save()"
+        VERBATIM
+    )
+endif()
