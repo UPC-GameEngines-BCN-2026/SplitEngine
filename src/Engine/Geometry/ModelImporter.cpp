@@ -5,59 +5,6 @@ Assimp::Importer importer;
 
 ModelImporter::~ModelImporter() {}
 
-const std::string& ModelImporter::SerializeModel(const std::string& path, const std::string& newPath) {
-	std::shared_ptr<Model> model = Load(path);
-	lModel lmodel;
-	for (int i = 0; i < model->meshes.size(); i++) {
-		std::shared_ptr<Mesh> mesh = model->meshes[i];
-		std::shared_ptr<Material> material;
-		if (i < model->materials.size()) material = model->materials[i];
-		else material = model->materials[model->materials.size()-1];
-		lMesh lmesh;
-		lmesh.mesh = SerializeMesh(mesh);
-		lmesh.material = SerializeMaterial(material);
-		lmodel.meshes.push_back(lmesh);
-	}
-	Json::Save(newPath.c_str(), lmodel);
-	return newPath;
-}
-
-std::shared_ptr<Model> ModelImporter::DeserializeModel(const std::string& path) {
-	std::shared_ptr<Model> model = std::make_shared<Model>();
-	
-	return model;
-}
-
-const std::string& ModelImporter::SerializeMaterial(std::shared_ptr<Material> material) {
-	return "";
-}
-
-std::shared_ptr<Material> ModelImporter::DeserializeMaterial(const std::string& path) {
-	std::shared_ptr<Material> material = std::make_shared<Material>();
-
-	return material;
-}
-
-const std::string& ModelImporter::SerializeMesh(std::shared_ptr<Mesh> mesh) {
-	return "";
-}
-
-std::shared_ptr<Mesh> ModelImporter::DeserializeMesh(const std::string& path) {
-	std::shared_ptr<Mesh> mesh = std::make_shared<Mesh>();
-
-	return mesh;
-}
-
-const std::string& ModelImporter::SerializeTexture(std::shared_ptr<Texture> texture) {
-	return "";
-}
-
-std::shared_ptr<Texture> ModelImporter::DeserializeTexture(const std::string& path) {
-	std::shared_ptr<Texture> texture = std::make_shared<Texture>();
-
-	return texture;
-}
-
 std::shared_ptr<Model> ModelImporter::Load(const std::string& meshPath)
 {
 	const aiScene* scene = importer.ReadFile(meshPath, aiProcess_Triangulate | aiProcess_FlipUVs | aiProcess_CalcTangentSpace);
