@@ -162,7 +162,6 @@ void SceneManager::Destroy()
 
 void SceneManager::ChangeActiveScene(fs::path path)
 {
-	// Make start from Assets folder and not from C:\ etc.
 	auto scene = std::make_shared<Scene>();
 	Get().AddScene(scene);
 	Get().ChangeActiveScene(scene);
