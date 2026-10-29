@@ -94,7 +94,7 @@ void SceneWindow::DrawWindow()
         }
 
         // Select Object
-        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGuizmo::IsUsing()); //PickingPhase();   
+        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGuizmo::IsUsing()) PickingPhase();   
 
         // Get the current cursor position and the available content region size for the scene window
         ImVec2 cursorScreenPos = ImGui::GetCursorScreenPos();
@@ -262,9 +262,25 @@ void SceneWindow::DrawGrid()
     glEnable(GL_CULL_FACE);
 }
 
-void SceneWindow::PickingPhase() //testing raycast
+void SceneWindow::PickingPhase() //testing 
 {
-    float x = (2.0f * ImGui::GetMousePos().x) / sceneWindowSize.x - 1.0f;
+    glFlush();
+    glFinish();
+
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+
+    unsigned char data[4];
+    glReadPixels(1024 / 2, 768 / 2, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, data);
+
+    int pickedID =
+        data[0] +
+        data[1] * 256 +
+        data[2] * 256 * 256;
+
+    //look for ids in scene == pickedID
+
+
+       /* float x = (2.0f * ImGui::GetMousePos().x) / sceneWindowSize.x - 1.0f;
     float y = 1.0f - (2.0f * ImGui::GetMousePos().y) / sceneWindowSize.y;
     float z = 1.0f;
     Vector3 rayNds = Vector3(x, y, z);
@@ -277,7 +293,7 @@ void SceneWindow::PickingPhase() //testing raycast
 
     Vector4 rayWor4 = viewMatrix.Inverse().MultiplyVector4(rayEye);
     Vector3 rayWor = Vector3(rayWor4.x, rayWor4.y, rayWor4.z);
-    rayWor = rayWor.normalized();   
+    rayWor = rayWor.normalized();   */
 }
 
 void SceneWindow::SetDrawMode(DrawMode drawMode) {

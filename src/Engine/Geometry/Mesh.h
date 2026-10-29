@@ -27,6 +27,7 @@ public:
 	virtual void Destroy() override;
 
 	void Draw() const;
+	void DrawColor() const;
 	void DrawNormals() const;
 	void DrawWireframe() const;
 
@@ -34,6 +35,7 @@ public:
 
 	bool drawNormalsVertices = false;
 	bool drawNormalsTriangles = false;
+	Vector3 pickingColor;
 
 private:
 	void Upload();
@@ -43,6 +45,7 @@ private:
 	std::vector<uint32_t> indices;
 
 	GLuint VAO = 0, VBO = 0, EBO = 0;
+	GLuint VAOc = 0, VBOc = 0, EBOc = 0; //color buffer
 
 	std::string meshName;
 	int indexCount = 0;

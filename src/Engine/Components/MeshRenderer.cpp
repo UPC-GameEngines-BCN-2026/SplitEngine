@@ -14,6 +14,7 @@ MeshRenderer::MeshRenderer()
 	shaderProgram = Config::shaderProgram;
 	meshProgram = Config::meshShaderProgram;
 	normalsProgram = Config::normalsShaderProgram;
+	colorProgram = Config::colorShaderProgram;
 }
 
 void MeshRenderer::DrawInspectorFields()
@@ -32,6 +33,8 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 	if (!uniforms.cached) uniforms.CacheUniforms(program);
 
 	modelViewProj = projection * view * GetGameObject()->transform->GetWorldMatrix();
+
+	RenderColor();
 
 	glUseProgram(program);
 	glUniformMatrix4fv(uniforms.modelViewProj, 1, GL_FALSE, modelViewProj.data());
@@ -58,6 +61,20 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 		glDrawElements(GL_TRIANGLES, NUM_INDICES, GL_UNSIGNED_INT, 0);
 
 		glBindVertexArray(0);
+	}
+
+}
+
+void MeshRenderer::RenderColor() {
+	glUseProgram(colorProgram);
+	cUniforms = colorUniforms;
+	if (!cUniforms.cached) cUniforms.CacheUniforms(colorProgram);
+	glUniformMatrix4fv(cUniforms.modelViewProj, 1, GL_FALSE, modelViewProj.data());
+	for (const std::shared_ptr<Mesh>& mesh : meshes)
+	{
+		Vector3 pickingColor = mesh->pickingColor;
+		glUniform3f(cUniforms.pickingColor, pickingColor.x, pickingColor.y, pickingColor.z);
+		mesh->DrawColor();
 	}
 }
 

@@ -45,6 +45,18 @@ void Mesh::Draw() const
 	glBindVertexArray(0);
 }
 
+void Mesh::DrawColor() const
+{
+	if (VAOc == 0) return;
+
+	glBindVertexArray(VAOc);
+
+	glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+	glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, 0);
+
+	glBindVertexArray(0);
+}
+
 void Mesh::DrawNormals() const {
 	glBindVertexArray(VAO);
 
@@ -108,8 +120,36 @@ void Mesh::Upload()
 	glEnableVertexAttribArray(3);
 	glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, tangent));
 
-	/*glEnableVertexAttribArray(4);
-	glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, color));*/
+	glBindBuffer(GL_ARRAY_BUFFER, 0);
+	glBindVertexArray(0);
+	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+
+
+	uint64_t id = GetGameObject()->GetId();
+	int r = (id & 0x000000FF) >> 0;
+	int g = (id & 0x0000FF00) >> 8;
+	int b = (id & 0x00FF0000) >> 16;
+	pickingColor = Vector3(r / 255.f, g / 255.f, b / 255.f);
+
+
+	glGenVertexArrays(1, &VAOc);
+	glGenBuffers(1, &VBOc);
+	glGenBuffers(1, &EBOc);
+
+	// Bind VAO and VBO
+	glBindVertexArray(VAOc);
+
+	// Link GL_ARRAY_BUFFER to vertices data
+	glBindBuffer(GL_ARRAY_BUFFER, VBOc);
+	glBufferData(GL_ARRAY_BUFFER, sizeof(Vertex) * vertices.size(), vertices.data(), GL_STATIC_DRAW);
+
+	// Link GL_ELEMENT_ARRAY_BUFFER to indices data
+	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBOc);
+	glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(uint32_t) * indices.size(), indices.data(), GL_STATIC_DRAW);
+
+	glEnableVertexAttribArray(0);
+	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, position));
+
 
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	glBindVertexArray(0);

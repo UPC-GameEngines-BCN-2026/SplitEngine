@@ -21,6 +21,8 @@ struct RenderUniforms
 	GLint isTriangle = -1;
 	GLint isVertex = -1;
 
+	GLint pickingColor = -1;
+
 	bool cached = false;
 
 	void CacheUniforms(GLuint program)
@@ -31,6 +33,7 @@ struct RenderUniforms
 		ambientStrength = glGetUniformLocation(program, "ambientStrength");
 		isTriangle = glGetUniformLocation(program, "isTriangle");
 		isVertex = glGetUniformLocation(program, "isVertex");
+		pickingColor = glGetUniformLocation(program, "pickingColor");
 		material.CacheUniforms(program);
 		cached = true;
 	}
@@ -44,6 +47,7 @@ public:
 	virtual void DrawInspectorFields() override;
 
 	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection) override;
+	void RenderColor();
 	void RenderWireframe(const Matrix4x4& view, const Matrix4x4& projection);
 	void RenderNormals(const Matrix4x4& view, const Matrix4x4& projection);
 	virtual void Destroy() override;
@@ -57,6 +61,7 @@ public:
 	RenderUniforms primitiveUniforms;
 	RenderUniforms meshUniforms;
 	RenderUniforms normalUniforms;
+	RenderUniforms colorUniforms;
 
 	GLint textureLocation = -1;
 	GLint hasTextureLocation = -1;
@@ -75,6 +80,7 @@ public:
 	GLuint shaderProgram = 0;
 	GLuint meshProgram = 0;
 	GLuint normalsProgram = 0;
+	GLuint colorProgram = 0;
 
 	std::vector<GLfloat> verticesList;
 	std::vector<GLint> indicesList;
@@ -84,6 +90,7 @@ public:
 
 	RenderUniforms& uniforms = meshUniforms;
 	RenderUniforms& nUniforms = normalUniforms;
+	RenderUniforms& cUniforms = colorUniforms;
 	bool isModel;
 };
 
