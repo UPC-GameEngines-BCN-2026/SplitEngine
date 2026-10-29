@@ -1007,6 +1007,13 @@ void FileManagerWindow::CreateScene()
     fs::path sceneFile = FileSystem::UniqueName(current, "NewScene.scene");
 
     std::ofstream file(sceneFile);
+
+    json j;
+    j["scene"];
+    j["scene"]["name"] = "NewScene";
+    j["scene"]["id"] = ID::GetID();
+    file << j.dump(3);
+
     file.close();
 
     Reload();

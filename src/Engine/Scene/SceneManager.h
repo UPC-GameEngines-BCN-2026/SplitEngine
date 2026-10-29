@@ -67,7 +67,7 @@ private:
 
 	// To save the gameObjects of the active scene
 	bool SaveActiveScene(const char* sceneFile);
-	bool LoadSceneJSON(const char* sceneFile);
+	bool LoadSceneJSON(const char* sceneFile, bool first);
 	void LoadPredefinedScene(); // Temporal function
 
 private:

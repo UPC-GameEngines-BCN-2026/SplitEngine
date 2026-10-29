@@ -19,7 +19,7 @@ SceneManager::SceneManager()
 bool SceneManager::Init()
 {
 	LoadPredefinedScene();
-	if (LoadSceneJSON(sceneSaveFile)) activeScene->Init();
+	if (LoadSceneJSON(sceneSaveFile, true)) activeScene->Init();
 	return true;
 }
 
@@ -57,6 +57,11 @@ void SceneManager::PickingPhase() {
 
 bool SceneManager::SaveActiveScene(const char* sceneFile)
 {
+	LOG(sceneFile);
+	LOG(Get().activeScene->scenePath);
+	if (Get().activeScene && Get().activeScene->scenePath != "")
+		sceneFile = Get().activeScene->scenePath;
+
 	json j;
 	j["scene"];
 	j["scene"]["name"] = Get().GetActiveScene()->GetName();
@@ -74,9 +79,11 @@ bool SceneManager::SaveActiveScene(const char* sceneFile)
 	return true;
 }
 
-bool SceneManager::LoadSceneJSON(const char* sceneFile)
+bool SceneManager::LoadSceneJSON(const char* sceneFile, bool first)
 {
-	return true; //Temporal until load scene from json works fine with the newest way to create & load materials
+	if (first) return true;
+
+	//Temporal until load scene from json works fine with the newest way to create & load materials
 	if (!Json::Exists(sceneFile)) return false;
 
 	std::ifstream inFile(sceneFile);
@@ -87,11 +94,14 @@ bool SceneManager::LoadSceneJSON(const char* sceneFile)
 	Get().GetActiveScene()->Destroy();
 
 	auto& scene = std::make_shared<Scene>(j["scene"]["name"], j["scene"]["id"]);
+	scene->scenePath = sceneFile;
+
 	Get().AddScene(scene);
 	Get().ChangeCurrentScene(scene->GetId());
 
 	for (auto& oj : j["scene"]["gameObjects"])
 		GameObject::CreateObjectsJSON(oj);
+
 	activeScene = Get().GetActiveScene();
 
 	return true;
@@ -104,11 +114,11 @@ void SceneManager::LoadPredefinedScene()
 	Get().ChangeCurrentScene(scene->GetId());
 
 	// Creation of the GameObject Main Camera 
-	auto& cameraGO = std::make_shared<GameObject>();
+	/*auto& cameraGO = std::make_shared<GameObject>();
 	cameraGO->SetName("MainCamera");
 	cameraGO->transform->position = { 0.0f, 2.0f, 10.0f };
 	cameraGO->AddComponent<CameraComponent>();
-	Get().GetActiveScene()->AddGameObject(cameraGO);
+	Get().GetActiveScene()->AddGameObject(cameraGO);*/
 
 	// Creation of the fbx (temporal - hardcoded)
 	std::shared_ptr<Model> model = ModelImporter::Load("Assets/Meshes/BakerHouse.fbx");
@@ -162,10 +172,7 @@ void SceneManager::Destroy()
 
 void SceneManager::ChangeActiveScene(fs::path path)
 {
-	auto scene = std::make_shared<Scene>();
-	Get().AddScene(scene);
-	Get().ChangeActiveScene(scene);
-	Get().LoadSceneJSON(path.stem().string().c_str());
+	Get().LoadSceneJSON(path.string().c_str(), false);
 }
 
 // Scenes management

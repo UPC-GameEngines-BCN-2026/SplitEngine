@@ -42,6 +42,8 @@ void Hierarchy::DrawWindow()
         return;
     }
 
+    ImGui::Text(scene->GetName().c_str());
+
     if (hovered) {
         ImGui::SetWindowFocus();
         hovered = false;
