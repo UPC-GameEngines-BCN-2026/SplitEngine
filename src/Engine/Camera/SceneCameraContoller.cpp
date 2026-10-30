@@ -1,10 +1,10 @@
 #include "SceneCameraContoller.h"
-#include "Engine/PrintLog/Log.h"
+#include "PrintLog/Log.h"
 
 #include <imgui.h>
-#include <Engine/Math/Vector3.h>
-#include <Engine/Math/Mathf.h>
-#include <Engine/Input/Input.h>
+#include <Math/Vector3.h>
+#include <Math/Mathf.h>
+#include <Input/Input.h>
 
 SceneCameraController::SceneCameraController()
 {

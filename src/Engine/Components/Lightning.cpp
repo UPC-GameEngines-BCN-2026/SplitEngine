@@ -1,6 +1,6 @@
 #include "Lightning.h"
 #include <imgui.h>
-#include "Engine/Component/ComponentRegistry.h"
+#include "Component/ComponentRegistry.h"
 
 REGISTER_COMPONENT(Lightning);
 

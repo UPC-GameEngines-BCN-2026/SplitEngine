@@ -1,9 +1,9 @@
 #include "MeshRenderer.h"
-#include "Engine/GameObject/GameObject.h"
+#include "GameObject/GameObject.h"
 #include <glm/gtc/type_ptr.hpp>
-#include "Engine/Component/ComponentRegistry.h"
-#include "Editor/Windows/Config.h"
-#include <Engine/PrintLog/Log.h>
+#include "Component/ComponentRegistry.h"
+/*Engine should not include Editor classes*/ #include "../Editor/Windows/Config.h"
+#include <PrintLog/Log.h>
 
 REGISTER_COMPONENT(MeshRenderer);
 
@@ -99,6 +99,9 @@ void MeshRenderer::RenderWireframe(const Matrix4x4& view, const Matrix4x4& proje
 
 		glBindVertexArray(0);
 	}
+
+	glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+	glDisable(GL_POLYGON_OFFSET_LINE);
 }
 
 void MeshRenderer::RenderNormals(const Matrix4x4& view, const Matrix4x4& projection) {

@@ -4,16 +4,16 @@
 #include <algorithm>
 
 #include "Config.h"
-#include "Editor/Windows/GameWindow.h"
-#include "Editor/Windows/SceneWindow.h"
-#include "Editor/Windows/WindowsManagerSystem.h"
-#include "Engine/Utility/SelectionManager.h"
+/*Engine should not include Editor classes*/ #include "Windows/GameWindow.h"
+/*Engine should not include Editor classes*/ #include "Windows/SceneWindow.h"
+/*Engine should not include Editor classes*/ #include "Windows/WindowsManagerSystem.h"
+#include "Utility/SelectionManager.h"
 
-#include <Engine/Scene/SceneManager.h>
-#include "Engine/Input/DropHandler.h"
-#include <Engine/GameObjects/2DObjects/Shape2D.h>
-#include <Engine/GameObjects/3DObjects/Shape3D.h>
-#include <Engine/Input/Input.h>
+#include <Scene/SceneManager.h>
+#include "Input/DropHandler.h"
+#include <GameObjects/2DObjects/Shape2D.h>
+#include <GameObjects/3DObjects/Shape3D.h>
+#include <Input/Input.h>
 
 Hierarchy::Hierarchy() 
 {

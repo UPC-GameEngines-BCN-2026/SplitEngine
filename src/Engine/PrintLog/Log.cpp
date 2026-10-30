@@ -1,5 +1,5 @@
 #include "Log.h"
-#include "Editor/Windows/Console.h"
+/*Engine should not include Editor classes*/ #include "../Editor/Windows/Console.h"
 
 #include <iostream>
 #include <string>

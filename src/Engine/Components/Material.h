@@ -2,14 +2,14 @@
 #include <memory>
 #include <array>
 #include <string>
-#include <Engine/Components/SubComponents/Texture.h>
-#include <Engine/Components/SubComponents/TextureManager.h>
-#include "Engine/Component/ComponentRegistry.h"
-#include <Engine/Utility/Color.h>
-#include "Editor/Widgets/AssetSelector.h"
-#include <Engine/Utility/Json.h>
-#include <Engine/Utility/IAsset.h>
-#include <Engine/Interfaces/MaterialManager.h>
+#include <Components/SubComponents/Texture.h>
+#include <Components/SubComponents/TextureManager.h>
+#include "Component/ComponentRegistry.h"
+#include <Utility/Color.h>
+/*Engine should not include Editor classes*/ #include "../Editor/Widgets/AssetSelector.h"
+#include <Utility/Json.h>
+#include <Utility/IAsset.h>
+#include <Interfaces/MaterialManager.h>
 
 enum class TextureType
 {

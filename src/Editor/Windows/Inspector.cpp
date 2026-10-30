@@ -1,10 +1,10 @@
 #include "Inspector.h"
 #include "WindowRegistry.h"
 #include "WindowsManagerSystem.h"
-#include "Engine/Component/ComponentRegistry.h"
-#include "Engine/Utility/SelectionManager.h"
-#include "Engine/Utility/TagManager.h"
-#include "Engine/Utility/LayerManager.h"
+#include "Component/ComponentRegistry.h"
+#include "Utility/SelectionManager.h"
+#include "Utility/TagManager.h"
+#include "Utility/LayerManager.h"
 #include <memory>
 #include <imgui.h>
 #include <imgui_stdlib.h>

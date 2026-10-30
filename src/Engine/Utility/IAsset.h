@@ -1,6 +1,6 @@
 #pragma once
 #include <filesystem>
-#include <Engine/Utility/FileSystem.h>
+#include <Utility/FileSystem.h>
 
 // Asset interface, every asset that can be seen in the inspector needs
 // to inherit from this

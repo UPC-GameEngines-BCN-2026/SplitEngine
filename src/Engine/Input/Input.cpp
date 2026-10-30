@@ -1,11 +1,11 @@
 ﻿#include "Input.h"
-#include "Engine/PrintLog/Log.h"
-#include "Editor/Windows/Config.h"
+#include "PrintLog/Log.h"
+/*Engine should not include Editor classes*/ #include "../Editor/Windows/Config.h"
 
 #include <algorithm>
 #include <imgui_impl_sdl3.h>
-#include <Engine/Utility/Json.h>
-#include <Engine/Utility/EditorSettings.h>
+#include <Utility/Json.h>
+#include <Utility/EditorSettings.h>
 #include "DropHandler.h"
 
 #define MAX_KEYS 300

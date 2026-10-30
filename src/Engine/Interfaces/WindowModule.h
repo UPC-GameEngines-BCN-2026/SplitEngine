@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Engine/Interfaces/Module.h>
+#include <Interfaces/Module.h>
 #include <SDL3/SDL.h>
 
 // Loads SDL, creates the window & loads opengl

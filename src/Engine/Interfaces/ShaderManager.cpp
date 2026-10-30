@@ -1,10 +1,10 @@
 #include "ShaderManager.h"
 #include <il.h>
 #include <ilu.h>
-#include <Engine/Utility/ShaderUtils.h>
-#include <Editor/Windows/Config.h>
-#include <Engine/Utility/MainThread.h>
-#include <Engine/Components/SubComponents/TextureManager.h>
+#include <Utility/ShaderUtils.h>
+/*Engine should not include Editor classes*/ #include <../Editor/Windows/Config.h>
+#include <Utility/MainThread.h>
+#include <Components/SubComponents/TextureManager.h>
 
 void ShaderManager::Init()
 {

@@ -2,7 +2,7 @@
 #include <IL/il.h>
 #include <IL/ilu.h>
 #include <IL/ilut.h>
-#include <Engine/PrintLog/Log.h>
+#include <PrintLog/Log.h>
 
 bool Texture::Load(const std::string& filePath, const TextureSettings& settings)
 {

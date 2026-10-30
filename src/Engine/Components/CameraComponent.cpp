@@ -1,6 +1,6 @@
 ﻿#include "CameraComponent.h"
-#include "Engine/GameObject/GameObject.h"
-#include "Engine/Component/ComponentRegistry.h"
+#include "GameObject/GameObject.h"
+#include "Component/ComponentRegistry.h"
 #include <imgui.h>
 
 REGISTER_COMPONENT_WITH_NAME(CameraComponent, Camera);

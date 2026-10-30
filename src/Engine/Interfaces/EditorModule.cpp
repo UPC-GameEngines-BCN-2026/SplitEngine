@@ -1,7 +1,7 @@
 #include "EditorModule.h"
 #include "Engine.h"
 
-#include <Engine/PrintLog/Log.h>
+#include <PrintLog/Log.h>
 
 // ImGui
 #include "imgui.h"
@@ -11,7 +11,7 @@
 
 #include "ImGuizmo.h"
 
-#include <Editor/Font/FontLoader.h>
+/*Engine should not include Editor classes*/ #include <../Editor/Font/FontLoader.h>
 #include <implot.h>
 
 bool EditorModule::Init()

@@ -1,25 +1,25 @@
-#include "Engine/Utility/Time.h"
+#include "Utility/Time.h"
 #include "SceneWindow.h"
 #include "WindowRegistry.h"
-#include "Engine/Camera/SceneCameraContoller.h"
-#include "Engine/PrintLog/Log.h"
-#include "Engine/Utility/SelectionManager.h"
-#include "Engine/Input/Input.h"
+#include "Camera/SceneCameraContoller.h"
+#include "PrintLog/Log.h"
+#include "Utility/SelectionManager.h"
+#include "Input/Input.h"
 
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_opengl3.h"
 #include "imgui_internal.h"
 #include "ImGuizmo.h"
-#include "Engine/Input/DropHandler.h"
+#include "Input/DropHandler.h"
 
 #include <glm/gtc/type_ptr.hpp>
 #include <glad/glad.h>
 
 #include "Config.h"
 
-#include "Editor/Font/IconsFontAwesome6.h"
-#include "Engine/Input/Input.h"
+/*Engine should not include Editor classes*/ #include "Font/IconsFontAwesome6.h"
+#include "Input/Input.h"
 
 SceneWindow::SceneWindow()
 {

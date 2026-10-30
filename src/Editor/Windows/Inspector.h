@@ -1,9 +1,9 @@
 #pragma once
 #include "WindowsManager.h"
 
-#include "Engine/GameObject/GameObject.h"
-#include <Editor/Font/IconsFontAwesome6.h>
-#include <Engine/Utility/IAsset.h>
+#include "GameObject/GameObject.h"
+#include <Font/IconsFontAwesome6.h>
+#include <Utility/IAsset.h>
 
 class Inspector : public WindowsManager
 {

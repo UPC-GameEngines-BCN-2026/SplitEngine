@@ -9,8 +9,8 @@
 #include <unordered_set>
 #include <optional>
 
-#include "Engine/Component/Component.h"
-#include "Engine/Components/Transform.h"
+#include "Component/Component.h"
+#include "Components/Transform.h"
 #include <nlohmann/json.hpp>
 
 using json = nlohmann::json;

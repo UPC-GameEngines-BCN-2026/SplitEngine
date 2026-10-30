@@ -1,15 +1,15 @@
 #include "GameObject.h"
 
-#include "Engine/Utility/ID.h"
-#include "Engine/Scene/SceneManager.h"
-#include <Engine/Utility/TagManager.h>
-#include <Engine/Utility/LayerManager.h>
-#include <Engine/Component/ComponentRegistry.h>
-#include <Engine/Utility/Json.h>
+#include "Utility/ID.h"
+#include "Scene/SceneManager.h"
+#include <Utility/TagManager.h>
+#include <Utility/LayerManager.h>
+#include <Component/ComponentRegistry.h>
+#include <Utility/Json.h>
 
-#include <Engine/Geometry/ModelImporter.h>
-#include <Engine/Components/MeshRenderer.h>
-#include <Engine/Components/CameraComponent.h>
+#include <Geometry/ModelImporter.h>
+#include <Components/MeshRenderer.h>
+#include <Components/CameraComponent.h>
 
 #pragma region Constructor
 
