@@ -10,10 +10,7 @@
 
 using json = nlohmann::json;
 
-SceneManager::SceneManager()
-{
-	sceneSaveFile = "Data/SceneFile.json";
-}
+SceneManager::SceneManager() {}
 
 // Game loop
 bool SceneManager::Init()
@@ -41,7 +38,7 @@ void SceneManager::Update(float dt)
 void SceneManager::PostUpdate(float dt)
 {
 	if (activeScene) activeScene->PostUpdate(dt);
-	if (Input::SaveEngineKey() && !SaveActiveScene(sceneSaveFile)) LOG_ERROR("Could not save the current scene");
+	if (Input::SaveEngineKey() && !SaveActiveScene()) LOG_ERROR("Could not save the current scene");
 }
 
 void SceneManager::Render(const Matrix4x4& view, const Matrix4x4& projection)
@@ -55,12 +52,9 @@ void SceneManager::PickingPhase() {
 	}	
 }
 
-bool SceneManager::SaveActiveScene(const char* sceneFile)
+bool SceneManager::SaveActiveScene()
 {
-	LOG(sceneFile);
-	LOG(Get().activeScene->scenePath);
-	if (Get().activeScene && Get().activeScene->scenePath != "")
-		sceneFile = Get().activeScene->scenePath;
+	auto& sceneFile = Get().activeScene->scenePath;
 
 	json j;
 	j["scene"];
@@ -81,9 +75,9 @@ bool SceneManager::SaveActiveScene(const char* sceneFile)
 
 bool SceneManager::LoadSceneJSON(const char* sceneFile, bool first)
 {
+	// Temporal
 	if (first) return true;
 
-	//Temporal until load scene from json works fine with the newest way to create & load materials
 	if (!Json::Exists(sceneFile)) return false;
 
 	std::ifstream inFile(sceneFile);

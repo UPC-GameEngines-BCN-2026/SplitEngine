@@ -25,6 +25,8 @@ void Scene::SetName(std::string newName) { if (!newName.empty()) name = std::mov
 // Game loop
 bool Scene::Init()
 {
+	scenePath = "Data/SceneFile.json";
+
 	for (auto& o : gameObjects) if (o.second->IsActive()) o.second->Init();
 	gameObjectsToInitialize.clear();
 	return true;
