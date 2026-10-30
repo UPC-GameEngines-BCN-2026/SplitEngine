@@ -1,1 +1,69 @@
 # Split Engine
+
+**Split Engine** is a game engine with an ImGui-based editor for creating 3D games and scenarios.
+
+- **Repository:** [GitHub link](https://github.com/UPC-GameEngines-BCN-2026/SplitEngine)
+- **Version:** 0.1
+
+## Controls
+
+| Action | Control |
+|---|---|
+| Move camera | `W` / `A` / `S` / `D` |
+| Move camera faster | Hold `Shift` |
+| Look around | Hold Right Mouse Button + move mouse |
+| Pan | Hold Middle Mouse Button + move mouse |
+| Zoom | Mouse wheel |
+| Orbit | `Alt` + Left Mouse Button |
+| Focus on geometry | `F` |
+| Move tool | `W` |
+| Rotate tool | `E` |
+| Scale tool | `R` |
+| Show textures | `Alt` + `T` |
+| Show textures + wireframe | `Alt` + `R` |
+| Show wireframe | `Alt` + `W` |
+| Show checker textures | `Alt` + `C` |
+| Toggle grid | `Alt` + `G` |
+| Toggle lights (not implemented) | `Alt` + `L` |
+| Toggle projection mode | `Alt` + `P` |
+
+## Editor features
+
+- **Scene window:** View the loaded geometry and materials and apply transformations to game objects.
+- **Console window:** View loading and initialization, warning and error logs.
+- **Configuration window:** View FPS, system information, input information, and memory usage.
+- **Hierarchy window:** View the scene's game object hierarchy, add or delete game objects, reorder and add children by dragging.
+- **Inspector window:** Inpect and change component information, add, remove, enable or disable components for selected game objects.
+- **Primitive shapes**: Use the hierarchy to add 2D and 3D primitive shapes and empty game objects.
+- **Menu bar:** Use the top menu bar to exit, to toggle all available windows, and to get help and documentation.
+- **Dragging and dropping:** Drag and drop and fbx files and images to load them as models and textures.
+- **Model debug tools**: Use the mesh inspector to display face and vertex normals. Use the material inspector to apply a checkers texture.
+
+## Additional Features
+
+Features added beyond the assignment requirements:
+
+- **Wireframe:** Draws wireframe of the geometry of meshes. Used to highlight the model of the selected game objects.
+- **Gizmo window:** Change the current transformation tool with the Gizmo window.
+- **Dragging objects:** Drag objects on the hierarchy to reorder them, and to parent or unparent them.
+- **Scene visualization settings:** Change the visualization setting of the whole scene from an upper button bar on the window.
+- **Selection manager:** Select multiple objects, selection is shared between Hierarchy, Inspector and Scene.
+- **File manager/Asset manager:** Manage files and assets from a file manager. Open, add, delete, rename, copy and paste files. Import fbx files to engine format. Drag and drop any file to copy it into the current folder.
+- **Asset selector:** UI control to select assets for properties in the inspector.
+- **Tag manager:** Configure tags for the game object, and assign them on the scene through the inspector.
+- **Layer manager:** Configure layers for the game object, and assign them on the scene through the inspector.
+- **Collision matrix** Configure collisions between the configured layers. (No physical effect yet)
+- **Scene grid:** The scene displays an infinite grid on the XZ plain, with minor cells (1 unit size) and major cells (10 units size).
+
+## Team
+
+| Member | GitHub |
+|---|---|
+| Daniel Martinez | [@06DaniM](https://github.com/06DaniM) |
+| Oscar Jimenez | [@OscarJimenez25](https://github.com/OscarJimenez25) |
+| Joel Marin | [@JoelMarin-upc](https://github.com/JoelMarin-upc) |
+
+## Notes
+
+- [Additional comments for the teacher]
+- [Known bugs and limitations]
