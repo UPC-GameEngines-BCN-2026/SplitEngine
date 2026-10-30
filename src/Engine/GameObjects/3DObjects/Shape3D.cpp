@@ -273,10 +273,9 @@ void Shape3D::CreateCapsule(float _h, float _r, std::vector<float> _c)
         ++k2;
     }
 
-    for (int i = 1; i < stackCount - 1; ++i)
+    for (int i = 1; i < stackCount; ++i)
     {
         k1 = 1 + (sectorCount * (i - 1));     // beginning of current stack
-        if (stackCount / 2 < i) k1 += sectorCount;
         k2 = k1 + sectorCount;                // beginning of next stack
 
         k1Initial = k1;
@@ -305,32 +304,6 @@ void Shape3D::CreateCapsule(float _h, float _r, std::vector<float> _c)
 
             ++k1;
             ++k2;
-        }
-        if (i == stackCount / 2) {
-            for (int j = 0; j < sectorCount; ++j)
-            {
-                indicesList.push_back(k1);
-                if (k1 == (k2Initial - 1)) last = true;
-                if (last) {
-                    indicesList.push_back(k2Initial);
-                    indicesList.push_back(k1Initial);
-                }
-                else {
-                    indicesList.push_back(k2 + 1);
-                    indicesList.push_back(k1 + 1);
-                }
-
-                indicesList.push_back(k1);
-                indicesList.push_back(k2);
-                if (last) {
-                    indicesList.push_back(k2Initial);
-                    last = false;
-                }
-                else indicesList.push_back(k2 + 1);
-
-                ++k1;
-                ++k2;
-            }
         }
     }
     for (int i = 0; i < sectorCount; ++i) {
