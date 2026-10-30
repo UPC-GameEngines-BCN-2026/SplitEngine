@@ -8,6 +8,7 @@
 
 #include "glad/glad.h"
 #include "imgui.h"
+#include "ImGuizmo.h"
 #include <glm/glm.hpp>
 #include <SDL3/SDL.h>
 #include <FrameBufferObject.h>
@@ -44,12 +45,16 @@ public:
 	const Matrix4x4& GetView() const { return viewMatrix; }
 	const Matrix4x4& GetProjection() const { return projectionMatrix; }
 
+	void SetOperation(ImGuizmo::OPERATION _operation);
+	void SetMode(ImGuizmo::MODE _mode);
+
 private:
 	void PickingPhase(); //testing
 	void UpdateTransform(std::shared_ptr<GameObject> obj);
 
 	void SetDrawMode(DrawMode drawMode);
 	void ToggleProjectionType();
+
 
 	//void CreateFBO(int width, int height);
 
@@ -82,6 +87,8 @@ private:
 	bool checkers = false;
 
 	bool showLight = true;
+
+	CameraInput input;
 
 public:
 	SceneCameraController sceneCamera;

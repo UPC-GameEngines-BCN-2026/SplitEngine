@@ -19,7 +19,6 @@
 #include "Config.h"
 
 #include "Editor/Font/IconsFontAwesome6.h"
-#include "Engine/Input/Input.h"
 
 SceneWindow::SceneWindow()
 {
@@ -63,8 +62,6 @@ void SceneWindow::DrawWindow()
         viewMatrix = sceneCamera.GetViewMatrix();
         projectionMatrix = sceneCamera.GetProjectionMatrix();
 
-        CameraInput input;
-
         // Update camera only when interacting with Scene
         if (ImGui::IsWindowHovered())
         {
@@ -85,13 +82,6 @@ void SceneWindow::DrawWindow()
         input.pan = Input::GetMouseButton(SDL_BUTTON_MIDDLE);
 
         sceneCamera.Update(input, Time::deltaTime);
-
-        if (!isOrbiting && !isRotating && !input.pan && input.wheel == 0.0f)
-        {
-            if (Input::GetKeyDown(SDL_SCANCODE_W)) gizmoType = ImGuizmo::OPERATION::TRANSLATE;
-            else if (Input::GetKeyDown(SDL_SCANCODE_E)) gizmoType = ImGuizmo::OPERATION::ROTATE;
-            else if (Input::GetKeyDown(SDL_SCANCODE_R)) gizmoType = ImGuizmo::OPERATION::SCALE;
-        }
 
         // Select Object
         if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGuizmo::IsUsing()) PickingPhase();   
@@ -327,6 +317,16 @@ void SceneWindow::SetDrawMode(DrawMode drawMode) {
         break;
     }
     scene->SetDrawMode(drawMode);
+}
+
+void SceneWindow::SetOperation(ImGuizmo::OPERATION _operation) {
+    if (isOrbiting || isRotating || input.pan || !input.wheel == 0.0f) return;
+    gizmoType = _operation;
+}
+
+void SceneWindow::SetMode(ImGuizmo::MODE _mode) {
+    if (isOrbiting || isRotating || input.pan || !input.wheel == 0.0f) return;
+    mode = _mode;
 }
 
 void SceneWindow::ToggleProjectionType()

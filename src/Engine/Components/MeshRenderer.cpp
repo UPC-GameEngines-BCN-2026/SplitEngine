@@ -34,7 +34,7 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 
 	modelViewProj = projection * view * GetGameObject()->transform->GetWorldMatrix();
 
-	RenderColor();
+	//RenderColor(); For the picking in scene, not working yet
 
 	glUseProgram(program);
 	glUniformMatrix4fv(uniforms.modelViewProj, 1, GL_FALSE, modelViewProj.data());
