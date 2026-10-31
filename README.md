@@ -10,6 +10,8 @@
 | Action | Control |
 |---|---|
 | Move camera | `W` / `A` / `S` / `D` |
+| Move camera up | `Space` |
+| Move camera down | `Shift` + `Alt`  |
 | Move camera faster | Hold `Shift` |
 | Look around | Hold Right Mouse Button + move mouse |
 | Pan | Hold Middle Mouse Button + move mouse |
