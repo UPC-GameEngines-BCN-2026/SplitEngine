@@ -33,7 +33,7 @@
 - **Console window:** View loading and initialization, warning and error logs.
 - **Configuration window:** View FPS, system information, input information, and memory usage.
 - **Hierarchy window:** View the scene's game object hierarchy, add or delete game objects, reorder and add children by dragging.
-- **Inspector window:** Inpect and change component information, add, remove, enable or disable components for selected game objects.
+- **Inspector window:** Inspect and change component information, add, remove, enable or disable components for selected game objects.
 - **Primitive shapes**: Use the hierarchy to add 2D and 3D primitive shapes and empty game objects.
 - **Menu bar:** Use the top menu bar to exit, to toggle all available windows, and to get help and documentation.
 - **Dragging and dropping:** Drag and drop and fbx files and images to load them as models and textures.
@@ -44,7 +44,8 @@
 Features added beyond the assignment requirements:
 
 - **Wireframe:** Draws wireframe of the geometry of meshes. Used to highlight the model of the selected game objects.
-- **Gizmo window:** Change the current transformation tool with the Gizmo window.
+-- **Gizmo:** Be able to modify the selected object/s transform (translation, rotation and scale) and that of its children.
+- **Gizmo window:** Change the current transformation tool with the Gizmo window and the transformation mode (local, world).
 - **Dragging objects:** Drag objects on the hierarchy to reorder them, and to parent or unparent them.
 - **Scene visualization settings:** Change the visualization setting of the whole scene from an upper button bar on the window.
 - **Selection manager:** Select multiple objects, selection is shared between Hierarchy, Inspector and Scene.
