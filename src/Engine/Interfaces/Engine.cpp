@@ -6,32 +6,32 @@
 
 #include <imgui_impl_opengl3.h>
 
-#include "Engine/Input/Input.h"
-#include "Engine/Utility/ShaderUtils.h"
+#include "Input/Input.h"
+#include "Utility/ShaderUtils.h"
 
-#include "Engine/PrintLog/Log.h"
-#include "Editor/Windows/ConfigurationWindow.h"
-#include "Editor/Windows/Console.h"
-#include <Editor/Windows/AboutWindow.h>
-#include "Editor/Windows/Config.h"
+#include "PrintLog/Log.h"
+/*Engine should not include Editor classes*/ #include "../Editor/Windows/ConfigurationWindow.h"
+/*Engine should not include Editor classes*/ #include "../Editor/Windows/Console.h"
+/*Engine should not include Editor classes*/ #include <../Editor/Windows/AboutWindow.h>
+/*Engine should not include Editor classes*/ #include "../Editor/Windows/Config.h"
 
-#include "Engine/Math/Vector2.h"
-#include "Engine/Math/Vector3.h"
+#include "Math/Vector2.h"
+#include "Math/Vector3.h"
 
-#include "Engine/Geometry/ModelImporter.h"
+#include "Geometry/ModelImporter.h"
 
-#include "Engine/Components/CameraComponent.h"
-#include "Engine/Camera/SceneCameraContoller.h"
-#include "Engine/Utility/Json.h"
+#include "Components/CameraComponent.h"
+#include "Camera/SceneCameraContoller.h"
+#include "Utility/Json.h"
 
-#include <Engine/Components/SpriteRenderer.h>
+#include <Components/SpriteRenderer.h>
 
-#include "Editor/Font/FontLoader.h"
-#include <Engine/Components/MeshRenderer.h>
-#include <Engine/Utility/MainThread.h>
+/*Engine should not include Editor classes*/ #include "../Editor/Font/FontLoader.h"
+#include <Components/MeshRenderer.h>
+#include <Utility/MainThread.h>
 
-#include <Engine/Utility/Time.h>
-#include <Engine/Utility/Timer.h>
+#include <Utility/Time.h>
+#include <Utility/Timer.h>
 
 // Constructor
 Engine::Engine() 

@@ -9,7 +9,7 @@
 
 #include <imgui.h>
 
-#include "Engine/Utility/FileSystem.h"
+#include "Utility/FileSystem.h"
 
 enum AssetSelectorAction {
 	ASSET_SELECTED,

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Engine/Interfaces/Module.h>
+#include <Interfaces/Module.h>
 #include <SDL3/SDL.h>
 
 // Loads SDL, creates the window & loads opengl
@@ -16,6 +16,10 @@ public:
 
     SDL_Window* GetWindow() const { return window; }
     SDL_GLContext GetContext() const { return glContext; }
+    
+    void SetSize(int w, int h);
+    void ResizeWindow();
+
     int GetWidth() const { return width; }
     int GetHeight() const { return height; }
 

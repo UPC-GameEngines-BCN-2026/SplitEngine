@@ -1,10 +1,10 @@
 ﻿#pragma once
 
-#include "Engine/Component/Component.h"
-#include "Engine/Camera/Camera.h"
-#include <Engine/Utility/Json.h>
+#include "Component/Component.h"
+#include "Camera/Camera.h"
+#include <Utility/Json.h>
 
-#include "Engine/Math/Matrix4x4.h"
+#include "Math/Matrix4x4.h"
 
 class CameraComponent : public Component
 {

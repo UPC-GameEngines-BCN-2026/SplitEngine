@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Engine/Component/Component.h"
-#include <Engine/Utility/Color.h>
-#include <Engine/Utility/Json.h>
+#include "Component/Component.h"
+#include <Utility/Color.h>
+#include <Utility/Json.h>
 
 enum class LightningType
 {

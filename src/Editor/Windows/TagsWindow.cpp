@@ -4,8 +4,8 @@
 #include <algorithm>
 #include <string>
 #include "WindowRegistry.h"
-#include "Engine/Utility/TagManager.h"
-#include "Editor/Font/IconsFontAwesome6.h"
+#include "Utility/TagManager.h"
+/*Engine should not include Editor classes*/ #include "Font/IconsFontAwesome6.h"
 
 TagsWindow::TagsWindow()
 {

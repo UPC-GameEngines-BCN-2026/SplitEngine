@@ -6,7 +6,7 @@
 #include "HardwareInfo.h"
 #include "config.h"
 #include <vector>
-#include "Engine/Input/InputInfo.h"
+#include "Input/InputInfo.h"
 #include <SDL3/SDL.h>
 
 class ConfigurationWindow : public WindowsManager
@@ -39,6 +39,10 @@ private:
 
 	int width = 1280;
 	int height = 1024;
+
+	int size[2] = { 0, 0 };
+	int lastWidth = 0;
+	int lastHeight = 0;
 
 	int refreshRate = 0;
 

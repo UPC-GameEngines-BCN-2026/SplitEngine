@@ -6,7 +6,8 @@
 #include <unordered_map>
 #include <vector>
 
-#include "Engine/GameObject/GameObject.h"
+#include "Engine/Utility/FileSystem.h"
+#include "GameObject/GameObject.h"
 
 class CameraComponent;
 
@@ -68,6 +69,9 @@ public:
 
 private:
 	void DestroyQueue();
+
+public:
+	const char* scenePath = "";
 
 private:
 	uint64_t id = 0;

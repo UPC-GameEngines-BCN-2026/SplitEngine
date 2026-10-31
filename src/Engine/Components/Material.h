@@ -2,12 +2,14 @@
 #include <memory>
 #include <array>
 #include <string>
-#include <Engine/Components/SubComponents/Texture.h>
-#include <Engine/Components/SubComponents/TextureManager.h>
-#include "Engine/Component/ComponentRegistry.h"
-#include <Engine/Utility/Color.h>
-#include "Editor/Widgets/AssetSelector.h"
-#include <Engine/Utility/Json.h>
+#include <Components/SubComponents/Texture.h>
+#include <Components/SubComponents/TextureManager.h>
+#include "Component/ComponentRegistry.h"
+#include <Utility/Color.h>
+/*Engine should not include Editor classes*/ #include "../Editor/Widgets/AssetSelector.h"
+#include <Utility/Json.h>
+#include <Utility/IAsset.h>
+#include <Interfaces/MaterialManager.h>
 
 enum class TextureType
 {
@@ -45,13 +47,16 @@ struct MaterialUniforms
 	void CacheUniforms(GLuint program);
 };
 
-class Material : public Component
+class Material : public Component, public IAsset
 {
 public:
 	Material();
 
-	virtual void DrawInspectorFields() override;
-	virtual bool Init() override;
+	void DrawInspectorFields() override;
+	bool Init() override;
+
+	void DrawInspector() override { DrawInspectorFields(); }
+	void Save() override { MaterialManager::Get().SaveMaterial(*this, assetPath); }
 
 	void AddSelector(const char* name, TextureType slot);
 	void Bind(const MaterialUniforms& uniforms) const;
@@ -64,7 +69,7 @@ public:
 public:
 	std::string name;
 	TextureSlot textures[TextureTypeLength];
-	Color baseColor = Color::lightGray;
+	Color baseColor = Color::white;
 
 private:
 	const std::unordered_set<fs::path> textureExtensions = { ".png", ".jpg", ".jpeg", ".dds", ".tga", ".bmp"};
@@ -78,6 +83,7 @@ inline void to_json(json& j, const Material& material)
 {
 	j = json
 	{ 
+		{"id", material.GetId()},
 		{"name", material.name},
 		{"baseColor", material.baseColor}
 	};
@@ -92,5 +98,11 @@ inline void to_json(json& j, const Material& material)
 
 inline void from_json(const json& j, Material& material)
 {
+	material.SetID(j["id"]);
 	material.name = j["name"];
+	material.baseColor = j["baseColor"];
+
+	if (j.contains("textures"))
+		for (auto& [i, path] : j["textures"].items())
+			material.textures[std::stoi(i)].SetPath(path);
 }

@@ -1,7 +1,7 @@
 #include "Shape2D.h"
-#include "Engine/GameObject/GameObject.h"
-#include <Engine/Components/SpriteRenderer.h>
-#include <Editor/Windows/Config.h>
+#include "GameObject/GameObject.h"
+#include <Components/SpriteRenderer.h>
+/*Engine should not include Editor classes*/ #include <../Editor/Windows/Config.h>
 
 void Shape2D::CreateShape2D(const std::string& fileName)
 {

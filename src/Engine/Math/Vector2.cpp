@@ -1,6 +1,6 @@
 #include "Vector2.h"
 #include "Mathf.h"
-#include <Engine/PrintLog/Log.h>
+#include <PrintLog/Log.h>
 
 // Constructors
 Vector2::Vector2() : x(0), y(0) {}

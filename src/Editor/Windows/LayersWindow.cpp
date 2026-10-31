@@ -4,8 +4,8 @@
 #include <algorithm>
 #include <string>
 #include "WindowRegistry.h"
-#include "Engine/Utility/LayerManager.h"
-#include "Editor/Font/IconsFontAwesome6.h"
+#include "Utility/LayerManager.h"
+/*Engine should not include Editor classes*/ #include "Font/IconsFontAwesome6.h"
 
 LayersWindow::LayersWindow()
 {

@@ -6,8 +6,8 @@
 #include <unordered_map>
 
 #include "Scene.h"
-#include "Engine/Utility/SelectionManager.h"
-#include "Engine/Interfaces/Module.h"
+#include "Utility/SelectionManager.h"
+#include "Interfaces/Module.h"
 
 #include "imgui.h"
 
@@ -43,6 +43,7 @@ public:
 	static const std::unordered_map<uint64_t, std::shared_ptr<Scene>>& GetScenes() 	{ return Get().GetAllScenes(); }
 
 	// Active Scene
+	static void ChangeActiveScene(fs::path path);
 	static void ChangeActiveScene(std::shared_ptr<Scene> scene) { Get().ChangeCurrentScene(scene); }
 	static void ChangeActiveScene(uint64_t sceneID) 			{ Get().ChangeCurrentScene(sceneID); }
 	static std::shared_ptr<Scene> GetActiveScene() 				{ return Get().GetCurrentScene(); }
@@ -66,7 +67,7 @@ private:
 
 	// To save the gameObjects of the active scene
 	bool SaveActiveScene();
-	bool LoadSceneJSON();
+	bool LoadSceneJSON(const char* sceneFile, bool first);
 	void LoadPredefinedScene(); // Temporal function
 
 private:

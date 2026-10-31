@@ -7,8 +7,8 @@
 #include <algorithm>
 #include <utility>
 
-#include "Engine/Utility/ID.h"
-#include "Engine/Utility/CollisionMatrix.h"
+#include "Utility/ID.h"
+#include "Utility/CollisionMatrix.h"
 
 class LayerManager
 {

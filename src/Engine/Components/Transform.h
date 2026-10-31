@@ -1,10 +1,10 @@
 #pragma once
-#include <Engine/Math/Vector3.h>
-#include <Engine/Math/Quaternion.h>
-#include <Engine/Math/Matrix4x4.h>
+#include <Math/Vector3.h>
+#include <Math/Quaternion.h>
+#include <Math/Matrix4x4.h>
 
-#include "Engine/Component/Component.h"
-#include <Engine/Utility/Json.h>
+#include "Component/Component.h"
+#include <Utility/Json.h>
 
 class Transform : public Component
 {

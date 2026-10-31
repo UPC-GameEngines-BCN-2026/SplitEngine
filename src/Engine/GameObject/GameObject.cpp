@@ -1,15 +1,15 @@
 #include "GameObject.h"
 
-#include "Engine/Utility/ID.h"
-#include "Engine/Scene/SceneManager.h"
-#include <Engine/Utility/TagManager.h>
-#include <Engine/Utility/LayerManager.h>
-#include <Engine/Component/ComponentRegistry.h>
-#include <Engine/Utility/Json.h>
+#include "Utility/ID.h"
+#include "Scene/SceneManager.h"
+#include <Utility/TagManager.h>
+#include <Utility/LayerManager.h>
+#include <Component/ComponentRegistry.h>
+#include <Utility/Json.h>
 
-#include <Engine/Geometry/ModelImporter.h>
-#include <Engine/Components/MeshRenderer.h>
-#include <Engine/Components/CameraComponent.h>
+#include <Geometry/ModelImporter.h>
+#include <Components/MeshRenderer.h>
+#include <Components/CameraComponent.h>
 
 #pragma region Constructor
 
@@ -134,23 +134,21 @@ void GameObject::PreUpdate(float dt)
 
 void GameObject::Update(float dt)
 {
+	++iterationDepth;
 	for (auto& c : components) if (c.second->IsActive()) c.second->Update(dt);
 	for (auto& o : children)   if (o.second->IsActive()) o.second->Update(dt);
+	--iterationDepth;
 }
 
 void GameObject::PostUpdate(float dt)
 {
+	++iterationDepth;
 	for (auto& c : components) if (c.second->IsActive()) c.second->PostUpdate(dt);
 	for (auto& o : children)   if (o.second->IsActive()) o.second->PostUpdate(dt);
-	if (!componentsToDestroy.empty())
-	{
-		for (auto& c : componentsToDestroy)
-		{
-			components.erase(c->GetId());
-			c->Destroy();
-		}
-		componentsToDestroy.clear();
-	}
+	--iterationDepth;
+
+	if (!componentsToDestroy.empty() || !componentsToAdd.empty())
+		UpdatePendingComponents();
 }
 
 void GameObject::Render(const Matrix4x4& view, const Matrix4x4& projection)
@@ -438,6 +436,14 @@ bool GameObject::CanCollide(std::shared_ptr<GameObject> other) const
 	return LayerManager::Get().GetCollisionMatrix().CanCollide(layer, other->layer);
 }
 
+void GameObject::AddComponents()
+{
+	auto it = components.find(id);
+	if (it == components.end()) return;
+
+	componentsToAdd.push_back(it->second);
+}
+
 void GameObject::DeleteComponents(const std::unordered_set<uint64_t>& ids)
 {
 	for (auto id : ids) DeleteComponent(id);
@@ -447,12 +453,34 @@ void GameObject::DeleteComponents(const std::unordered_set<uint64_t>& ids)
 
 #pragma region State and identity
 
-bool GameObject::IsActive() const { return active; }
-bool GameObject::IsPendingDestroy() const { return pendingDestroy; }
-bool GameObject::IsDestroyed() const { return destroyed; }
-uint64_t GameObject::GetId() const { return id; }
-std::string GameObject::GetName() const { return name; }
-bool GameObject::GetSelected() const { return selected; }
-void GameObject::SetName(std::string newName) { name = std::move(newName); }
+bool GameObject::IsActive() const				{ return active; }
+bool GameObject::IsPendingDestroy() const		{ return pendingDestroy; }
+bool GameObject::IsDestroyed() const			{ return destroyed; }
+uint64_t GameObject::GetId() const				{ return id; }
+std::string GameObject::GetName() const			{ return name; }
+bool GameObject::GetSelected() const			{ return selected; }
+void GameObject::SetName(std::string newName)	{ name = std::move(newName); }
 
 #pragma endregion
+
+void GameObject::UpdatePendingComponents()
+{
+	for (auto& c : componentsToDestroy)
+	{
+		components.erase(c->GetId());
+		c->Destroy();
+	}
+	componentsToDestroy.clear();
+
+	for (auto& c : componentsToAdd) components.emplace(c->GetId(), c);
+	for (auto& c : componentsToAdd) if (c->IsActive()) { c->Init(); c->Start(); }
+	componentsToAdd.clear();
+}
+
+void GameObject::RegisterComponent(const std::shared_ptr<Component>& component)
+{
+	component->gameObject = shared_from_this();
+
+	if (iterationDepth > 0) componentsToAdd.push_back(component);
+	else					components.emplace(component->GetId(), component);
+}

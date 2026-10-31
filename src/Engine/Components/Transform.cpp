@@ -1,8 +1,8 @@
 #include "Transform.h"
-#include <Engine/Math/Quaternion.h>
-#include <Engine/Math/Matrix4x4.h>
+#include <Math/Quaternion.h>
+#include <Math/Matrix4x4.h>
 #include <imgui.h>
-#include "Engine/Component/ComponentRegistry.h"
+#include "Component/ComponentRegistry.h"
 
 REGISTER_COMPONENT(Transform);
 

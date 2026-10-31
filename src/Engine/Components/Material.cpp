@@ -1,12 +1,12 @@
 #include "Material.h"
-#include "Engine/Component/ComponentRegistry.h"
+#include "Component/ComponentRegistry.h"
 #include <imgui.h>
 
 REGISTER_COMPONENT(Material);
 
 Material::Material()
 {
-	name = "New Material",
+	name = "NewMaterial",
 	typeId = GetTypeId<Material>();
 	checkerPath = "Assets/Meshes/Checker.png";
 	transparentPath = "Assets/Meshes/transparent.png";

@@ -3,7 +3,10 @@
 #include "ResourceManager.h"
 #include <cstdint>
 #include <unordered_map>
-#include <Engine/Geometry/Material.h>
+
+#include <Utility/FileSystem.h>
+
+class Material;
 
 // The materials will be stores as .mat
 class MaterialManager : public ResourceManager
@@ -19,12 +22,13 @@ public:
 	void Init() override;
 	void Destroy() override;
 
-	void CreateMaterial(const fs::path path);
+	std::shared_ptr<Material> CreateMaterial(const fs::path path);
 	void SaveMaterial(const Material& material, const fs::path path);
 
 	// To find the materials in the project folder (Assets)
 	void FindMaterials();
-	std::shared_ptr<Material> LoadMaterials(uint64_t id);
+	std::shared_ptr<Material> LoadMaterial(uint64_t id);
+	std::shared_ptr<Material> LoadMaterialFromPath(const fs::path& path);
 
 private:
 	std::unordered_map<uint64_t, std::filesystem::path> materialPaths;

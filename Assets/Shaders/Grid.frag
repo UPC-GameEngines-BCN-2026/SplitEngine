@@ -18,8 +18,9 @@ uniform vec3 ZAxisColor;
 
 float getLineIntensity(vec2 worldPosition, float gridSpacing)
 {
-    vec2 lineDistance = abs(fract(worldPosition / gridSpacing - 0.5) - 0.5);
-    vec2 lineWidth = max(fwidth(worldPosition / gridSpacing), vec2(0.00001));
+    vec2 gridCoord = worldPosition / gridSpacing;
+    vec2 lineDistance = abs(fract(gridCoord));
+    vec2 lineWidth = max(fwidth(gridCoord), vec2(0.00001));
     vec2 lineIntensity = 1.0 - smoothstep(lineWidth * 0.5, lineWidth * 1.5, lineDistance);
     return max(lineIntensity.x, lineIntensity.y);
 }
@@ -53,8 +54,8 @@ void main()
     vec3 gridLineColor = mix(GridColor, MajorGridColor, majorLineIntensity * 0.8);
 
     // Calculate transparency
-    float distanceFade = 1.0 - smoothstep(FadeDistance * 0.5, FadeDistance, cameraDistance);
-    float gridAlpha = max(minorLineIntensity * 0.3, majorLineIntensity * 0.4) * distanceFade;
+    float distanceFade = 1.0 - smoothstep(FadeDistance * 0.1, FadeDistance, cameraDistance);
+    float gridAlpha = max(minorLineIntensity * 0.4, majorLineIntensity * 0.6) * distanceFade;
     if (gridAlpha < 0.001) discard;
 
     // TODO: Highlight X and Z world axis with XAxisColor and ZAxisColor

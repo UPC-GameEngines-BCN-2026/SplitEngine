@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD 17)          # request C++17
 set(CMAKE_CXX_STANDARD_REQUIRED ON) # require it
 set(CMAKE_CXX_EXTENSIONS OFF)       # optional: disable compiler-specific extensions
 
-project (GameEngineTemplate)
+project (SplitEngine)
 
 option(ENGINE_DISABLE_RTTI "Disable RTTI" ON)
 option(ENGINE_DISABLE_EXCEPTIONS "Disable C++ exceptions" ON)
@@ -24,47 +24,36 @@ find_package(imguizmo CONFIG REQUIRED)
 find_package(implot CONFIG REQUIRED)
 find_package(assimp CONFIG REQUIRED)
 
+add_subdirectory(src/Engine)
+add_subdirectory(src/Editor)
+
 # Find all source & header files
-file(GLOB_RECURSE SOURCES "${CMAKE_SOURCE_DIR}/src/*.cpp")
-file(GLOB_RECURSE HEADERS "${CMAKE_SOURCE_DIR}/src/*.h")
+#file(GLOB_RECURSE SOURCES "${CMAKE_SOURCE_DIR}/src/*.cpp")
+#file(GLOB_RECURSE HEADERS "${CMAKE_SOURCE_DIR}/src/*.h")
+
+#file(GLOB_RECURSE SOURCES "${CMAKE_SOURCE_DIR}/SplitEngine.cpp")
 
 # Add source to this project's executable.
-add_executable (${PROJECT_NAME} ${SOURCES} ${HEADERS})
+#add_executable (SplitEngine "SplitEngine.cpp")
 
 # Include directories
-target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/src)
+#target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/src)
 
 if (MSVC)
     if (ENGINE_DISABLE_RTTI)
-        target_compile_options(${PROJECT_NAME} PRIVATE /GR-)
+        add_compile_options(/GR-)
     endif()
 
     if (ENGINE_DISABLE_EXCEPTIONS)
-        target_compile_options(${PROJECT_NAME} PRIVATE /EHs-c-)
+        add_compile_options(/EHs-c-)
     endif()
 endif()
-
-target_link_libraries(${PROJECT_NAME} PRIVATE glm::glm)
-target_link_libraries(${PROJECT_NAME} PRIVATE SDL3::SDL3)
-target_link_libraries(${PROJECT_NAME} PRIVATE ${IL_LIBRARIES} ${ILU_LIBRARY} ${ILUT_LIBRARY})
-
-target_link_libraries(${PROJECT_NAME} PRIVATE ${OPENGL_LIBRARIES})
-target_include_directories(${PROJECT_NAME} PRIVATE ${OPENGL_INCLUDE_DIR})
-
-target_link_libraries(${PROJECT_NAME} PRIVATE glad::glad)
-target_link_libraries(${PROJECT_NAME} PRIVATE imgui::imgui)
-target_link_libraries(${PROJECT_NAME} PRIVATE imguizmo::imguizmo)
-target_link_libraries(${PROJECT_NAME} PRIVATE implot::implot)
-target_link_libraries(${PROJECT_NAME} PRIVATE assimp::assimp)
-
-target_link_libraries(${PROJECT_NAME} PRIVATE ${IL_LIBRARIES} ${ILU_LIBRARIES} ${ILUT_LIBRARIES})
-target_include_directories(${PROJECT_NAME} PRIVATE ${IL_INCLUDE_DIR})
-
-include_directories(${IL_INCLUDE_DIR})
 
 # For generating the release, we need to copy assets folder to build folder
 file(COPY ${CMAKE_SOURCE_DIR}/Data DESTINATION ${CMAKE_BINARY_DIR})
 file(COPY ${CMAKE_SOURCE_DIR}/Assets DESTINATION ${CMAKE_BINARY_DIR})
+file(COPY ${CMAKE_SOURCE_DIR}/fonts DESTINATION ${CMAKE_BINARY_DIR})
+file(COPY ${CMAKE_SOURCE_DIR}/imgui.ini DESTINATION ${CMAKE_BINARY_DIR})
 
 # Setting custom working directory within root's 'launch.vs.json and copying within .vs folder
 configure_file(

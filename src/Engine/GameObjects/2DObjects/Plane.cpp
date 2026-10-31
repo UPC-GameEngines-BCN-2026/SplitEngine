@@ -4,7 +4,7 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
-#include "Engine/Components/MeshRenderer.h"
+#include "Components/MeshRenderer.h"
 
 Plane::Plane() {}
 

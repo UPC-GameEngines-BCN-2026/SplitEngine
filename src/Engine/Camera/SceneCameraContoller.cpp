@@ -1,10 +1,10 @@
 #include "SceneCameraContoller.h"
-#include "Engine/PrintLog/Log.h"
+#include "PrintLog/Log.h"
 
 #include <imgui.h>
-#include <Engine/Math/Vector3.h>
-#include <Engine/Math/Mathf.h>
-#include <Engine/Input/Input.h>
+#include <Math/Vector3.h>
+#include <Math/Mathf.h>
+#include <Input/Input.h>
 
 SceneCameraController::SceneCameraController()
 {
@@ -18,10 +18,10 @@ void SceneCameraController::Update(const CameraInput& input, float deltaTime)
 	if (input.rotate)
 	{
 		LookAround(input.mouseDelta);
+		MoveWASD(deltaTime);
 	}
 	else if (input.orbit) Orbit(input.mouseDelta);
 	else if (input.pan)   Pan(input.mouseDelta);
-	MoveWASD(deltaTime);
 
 	if (!input.rotate && input.wheel != 0.0f) Zoom(input.wheel);
 
@@ -91,7 +91,8 @@ void SceneCameraController::MoveWASD(float dt)
 	if (Input::GetKey(SDL_SCANCODE_D))		dir -= GetRight();
 
 	if (Input::GetKey(SDL_SCANCODE_SPACE))	dir += GetUp();
-	if (Input::GetKey(SDL_SCANCODE_LCTRL))	dir -= GetUp();
+	if (Input::GetKey(SDL_SCANCODE_LALT) && 
+		Input::GetKey(SDL_SCANCODE_LSHIFT))	dir -= GetUp();
 
 	if (dir.LengthSquared() < 0.0001f) return;
 

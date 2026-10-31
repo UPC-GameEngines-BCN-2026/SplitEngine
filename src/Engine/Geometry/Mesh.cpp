@@ -1,8 +1,8 @@
 #include "Mesh.h"
-#include <Engine/PrintLog/Log.h>
+#include <PrintLog/Log.h>
 #include <imgui.h>
-#include "Engine/Component/ComponentRegistry.h"
-#include <Engine/Input/Input.h>
+#include "Component/ComponentRegistry.h"
+#include <Input/Input.h>
 
 REGISTER_COMPONENT(Mesh);
 
@@ -58,6 +58,7 @@ void Mesh::DrawColor() const
 }
 
 void Mesh::DrawNormals() const {
+
 	glBindVertexArray(VAO);
 
 	glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, 0);
@@ -80,9 +81,6 @@ void Mesh::DrawWireframe() const
 
 	glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 	glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, 0);
-
-	glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-	glDisable(GL_POLYGON_OFFSET_LINE);
 
 	glBindVertexArray(0);
 }
@@ -155,10 +153,3 @@ void Mesh::Upload()
 	glBindVertexArray(0);
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 }
-
-void Mesh::Start() {}
-void Mesh::PreUpdate(float dt) {}
-void Mesh::Update(float dt) {}
-void Mesh::PostUpdate(float dt) {}
-void Mesh::Render(const Matrix4x4& view, const Matrix4x4& projection) {}
-void Mesh::Destroy() {}

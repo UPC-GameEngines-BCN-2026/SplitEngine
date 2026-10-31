@@ -1,10 +1,10 @@
 #include "Inspector.h"
 #include "WindowRegistry.h"
 #include "WindowsManagerSystem.h"
-#include "Engine/Component/ComponentRegistry.h"
-#include "Engine/Utility/SelectionManager.h"
-#include "Engine/Utility/TagManager.h"
-#include "Engine/Utility/LayerManager.h"
+#include "Component/ComponentRegistry.h"
+#include "Utility/SelectionManager.h"
+#include "Utility/TagManager.h"
+#include "Utility/LayerManager.h"
 #include <memory>
 #include <imgui.h>
 #include <imgui_stdlib.h>
@@ -20,8 +20,16 @@ void Inspector::DrawWindow()
     if (!showWindow) return;
     if (ImGui::Begin("Inspector"))
     {
-        auto& selection = SelectionManager::Get().GetSelection();
-        
+        auto& selectionManager = SelectionManager::Get();
+        if (selectionManager.GetSelectionType() == SelectionType::Asset)
+        {
+            DrawAsset(selectionManager.GetAssetSelection());
+            ImGui::End();
+            return;
+        }
+
+        auto& selection = selectionManager.GetSelection();
+
         if (selection.empty()) {
             ImGui::Text("No object selected");
             ImGui::End();
@@ -103,6 +111,18 @@ void Inspector::DrawWindow()
     }
 
     ImGui::End();
+}
+
+void Inspector::DrawAsset(std::shared_ptr<IAsset> asset)
+{
+    if (!asset) return;
+    
+    ImGui::Text(asset->GetPath().filename().string().c_str());
+    ImGui::Separator();
+
+    asset->DrawInspector();
+
+    if (ImGui::Button("Apply")) asset->Save();
 }
 
 void Inspector::DrawGameObject(std::shared_ptr<GameObject> object)

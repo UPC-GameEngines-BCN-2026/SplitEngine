@@ -8,6 +8,7 @@
 #include <shellapi.h>
 #include <iostream>
 #include <fstream>
+#include <Engine/PrintLog/Log.h>
 
 const fs::path FileSystem::ASSETS_FOLDER_NAME = "Assets";
 
@@ -295,4 +296,21 @@ std::time_t FileSystem::ToTimeT(fs::file_time_type ft)
     auto& time = ft - fs::file_time_type::clock::now() + system_clock::now();
     auto timePoint = time_point_cast<system_clock::duration>(time);
     return system_clock::to_time_t(timePoint);
+}
+
+fs::path FileSystem::UniqueName(fs::path folderPath, std::string fileName)
+{
+    fs::path path = folderPath / fileName;
+    if (!fs::exists(path)) return path.string();
+
+    fs::path name = path.stem();
+    fs::path extension = path.extension();
+
+    int i = 0;
+    do
+    {
+        path = folderPath / (name.string() + "(" + std::to_string(++i) + ")" + extension.string());
+    } while (fs::exists(path));
+
+    return path;
 }

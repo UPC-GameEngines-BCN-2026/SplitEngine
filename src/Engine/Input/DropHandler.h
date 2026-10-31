@@ -3,7 +3,7 @@
 #include <SDL3/SDL.h>
 #include <functional>
 #include <unordered_map>
-#include "Editor/Windows/WindowsManagerSystem.h"
+/*Engine should not include Editor classes*/ #include "../Editor/Windows/WindowsManagerSystem.h"
 #include "DropContext.h"
 
 class DropHandler {

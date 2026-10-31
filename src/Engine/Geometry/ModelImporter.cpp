@@ -1,9 +1,62 @@
 #include "ModelImporter.h"
-#include <Engine/PrintLog/Log.h>
+#include <PrintLog/Log.h>
 
 Assimp::Importer importer;
 
 ModelImporter::~ModelImporter() {}
+
+const std::string& ModelImporter::SerializeModel(const std::string& path, const std::string& newPath) {
+	std::shared_ptr<Model> model = Load(path);
+	lModel lmodel;
+	for (int i = 0; i < model->meshes.size(); i++) {
+		std::shared_ptr<Mesh> mesh = model->meshes[i];
+		std::shared_ptr<Material> material;
+		if (i < model->materials.size()) material = model->materials[i];
+		else material = model->materials[model->materials.size()-1];
+		lMesh lmesh;
+		lmesh.mesh = SerializeMesh(mesh);
+		lmesh.material = SerializeMaterial(material);
+		lmodel.meshes.push_back(lmesh);
+	}
+	//Json::Save(newPath.c_str(), lmodel);
+	return newPath;
+}
+
+std::shared_ptr<Model> ModelImporter::DeserializeModel(const std::string& path) {
+	std::shared_ptr<Model> model = std::make_shared<Model>();
+	
+	return model;
+}
+
+const std::string& ModelImporter::SerializeMaterial(std::shared_ptr<Material> material) {
+	return "";
+}
+
+std::shared_ptr<Material> ModelImporter::DeserializeMaterial(const std::string& path) {
+	std::shared_ptr<Material> material = std::make_shared<Material>();
+
+	return material;
+}
+
+const std::string& ModelImporter::SerializeMesh(std::shared_ptr<Mesh> mesh) {
+	return "";
+}
+
+std::shared_ptr<Mesh> ModelImporter::DeserializeMesh(const std::string& path) {
+	std::shared_ptr<Mesh> mesh = std::make_shared<Mesh>();
+
+	return mesh;
+}
+
+const std::string& ModelImporter::SerializeTexture(std::shared_ptr<Texture> texture) {
+	return "";
+}
+
+std::shared_ptr<Texture> ModelImporter::DeserializeTexture(const std::string& path) {
+	std::shared_ptr<Texture> texture = std::make_shared<Texture>();
+
+	return texture;
+}
 
 std::shared_ptr<Model> ModelImporter::Load(const std::string& meshPath)
 {
@@ -23,7 +76,10 @@ std::shared_ptr<Model> ModelImporter::Load(const std::string& meshPath)
 		model->meshes.push_back(ProcessMesh(scene->mMeshes[i]));
 
 	for (unsigned int i = 0; i < scene->mNumMaterials; ++i)
-		model->materials.push_back(ProcessMaterial(scene, scene->mMaterials[i], dir));
+	{
+		auto& m = ProcessMaterial(scene, scene->mMaterials[i], dir);
+		if (m) model->materials.push_back(m);
+	}
 
 	model->node = ProcessNode(scene->mRootNode);
 
@@ -89,6 +145,7 @@ std::shared_ptr<Material> ModelImporter::ProcessMaterial(const aiScene* scene, c
 		{ TextureType::Emissive,	aiTextureType_EMISSIVE },
 	};
 
+	int entries = 1; // Change to 0
 	for (const auto& entry : map)
 	{
 		TextureSlot& slot = mat->Slot(entry.type);
@@ -131,7 +188,10 @@ std::shared_ptr<Material> ModelImporter::ProcessMaterial(const aiScene* scene, c
 
 		// Set the path to load the texture immediately
 		slot.SetPath(path.string());
+		entries++;
 	}
+
+	if (entries == 0) return nullptr;
 
 	aiColor3D color(1.0f, 1.0f, 1.0f);
 	if (material->Get(AI_MATKEY_COLOR_DIFFUSE, color) == AI_SUCCESS)

@@ -3,11 +3,11 @@
 #include <iostream>
 #include <vector>
 #include "imgui.h"
-#include "Engine/PrintLog/LogEntry.h"
+#include "PrintLog/LogEntry.h"
 #include "WindowsManager.h"
-#include "Editor/Windows/SceneWindow.h"
-#include "Engine/Utility/SelectionManager.h"
-#include "Engine/Scene/Scene.h"
+/*Engine should not include Editor classes*/ #include "Windows/SceneWindow.h"
+#include "Utility/SelectionManager.h"
+#include "Scene/Scene.h"
 
 // He creado la ventana de la jerarqu�a porque me daba tock que no estuviera xd
 class Hierarchy : public WindowsManager 

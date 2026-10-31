@@ -3,18 +3,18 @@
 #include <memory>
 #include <list>
 
-#include <Engine/Interfaces/Module.h>
-#include <Engine/Input/Input.h>
+#include <Interfaces/Module.h>
+#include <Input/Input.h>
 
-#include <Engine/Utility/SelectionManager.h>
-#include <Engine/Utility/RenderSettings.h>
-#include <Engine/Utility/EditorSettings.h>
+#include <Utility/SelectionManager.h>
+#include <Utility/RenderSettings.h>
+#include <Utility/EditorSettings.h>
 
-#include <Editor/Windows/WindowsManagerSystem.h>
-#include <Editor/Windows/SceneWindow.h>
-#include <Editor/Windows/GameWindow.h>
+/*Engine should not include Editor classes*/ #include <../Editor/Windows/WindowsManagerSystem.h>
+/*Engine should not include Editor classes*/ #include <../Editor/Windows/SceneWindow.h>
+/*Engine should not include Editor classes*/ #include <../Editor/Windows/GameWindow.h>
 
-#include <Engine/Scene/SceneManager.h>
+#include <Scene/SceneManager.h>
 #include "WindowModule.h"
 #include "ResourceModule.h"
 #include "EditorModule.h"

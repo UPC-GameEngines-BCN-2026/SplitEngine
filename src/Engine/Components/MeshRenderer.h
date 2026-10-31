@@ -1,14 +1,14 @@
 #pragma once
-#include "Engine/Component/Component.h"
-#include "Engine/Math/Matrix4x4.h"
-#include "Engine/Geometry/Mesh.h"
+#include "Component/Component.h"
+#include "Math/Matrix4x4.h"
+#include "Geometry/Mesh.h"
 #include "SubComponents/Texture.h"
 #include <glad/glad.h>
 #include <SDL3/SDL.h>
 #include <vector>
-#include <Engine/Geometry/Material.h>
-#include <Engine/Utility/Json.h>
-#include <Engine/Interfaces/MaterialManager.h>
+#include <Components/Material.h>
+#include <Utility/Json.h>
+#include <Interfaces/MaterialManager.h>
 
 struct RenderUniforms
 {
@@ -99,13 +99,13 @@ inline void to_json(json& j, const MeshRenderer& meshRenderer)
 	j["materials"] = json::array();
 
 	for (auto& material : meshRenderer.materials)
-		j["materials"].push_back(material->GetId());
+		if (material) j["materials"].push_back(material->GetId());
 }
 
 inline void from_json(const json& j, MeshRenderer& meshRenderer)
 {
 	for (auto& mj : j["materials"])
 	{
-		meshRenderer.materials.push_back(MaterialManager::Get().LoadMaterials(mj["id"]));
+		meshRenderer.materials.push_back(MaterialManager::Get().LoadMaterial(mj.get<uint64_t>()));
 	}
 }

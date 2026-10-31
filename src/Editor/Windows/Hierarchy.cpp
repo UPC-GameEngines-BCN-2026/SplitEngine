@@ -4,16 +4,16 @@
 #include <algorithm>
 
 #include "Config.h"
-#include "Editor/Windows/GameWindow.h"
-#include "Editor/Windows/SceneWindow.h"
-#include "Editor/Windows/WindowsManagerSystem.h"
-#include "Engine/Utility/SelectionManager.h"
+/*Engine should not include Editor classes*/ #include "Windows/GameWindow.h"
+/*Engine should not include Editor classes*/ #include "Windows/SceneWindow.h"
+/*Engine should not include Editor classes*/ #include "Windows/WindowsManagerSystem.h"
+#include "Utility/SelectionManager.h"
 
-#include <Engine/Scene/SceneManager.h>
-#include "Engine/Input/DropHandler.h"
-#include <Engine/GameObjects/2DObjects/Shape2D.h>
-#include <Engine/GameObjects/3DObjects/Shape3D.h>
-#include <Engine/Input/Input.h>
+#include <Scene/SceneManager.h>
+#include "Input/DropHandler.h"
+#include <GameObjects/2DObjects/Shape2D.h>
+#include <GameObjects/3DObjects/Shape3D.h>
+#include <Input/Input.h>
 
 Hierarchy::Hierarchy() 
 {
@@ -41,6 +41,8 @@ void Hierarchy::DrawWindow()
         ImGui::End();
         return;
     }
+
+    ImGui::Text(scene->GetName().c_str());
 
     if (hovered) {
         ImGui::SetWindowFocus();
@@ -82,13 +84,6 @@ void Hierarchy::DrawWindow()
             ImGui::EndMenu();
         }
 
-        // Change this to the Assets Manager 
-        if (ImGui::Button("Create Material"))
-        {
-            MaterialManager::Get().CreateMaterial("Assets/Sprites/NewMaterial.mat");
-            ImGui::CloseCurrentPopup();
-        } 
-
         if (isSelecting && ImGui::Button("Delete")) {
             DeleteGameObject();
             ImGui::CloseCurrentPopup(); 
@@ -101,8 +96,42 @@ void Hierarchy::DrawWindow()
 
     ImGui::PushItemFlag(ImGuiItemFlags_AllowDuplicateId, true);
 
+    auto& selection = SelectionManager::Get().GetSelection();
+    if (IsInsideWindow(Input::GetMouseScreenPos()))
+    {
+        if (ImGui::BeginDragDropTarget())
+        {
+            if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_PATH"))
+            {
+                if (!selection.empty())
+                {
+                    for (auto& s : selection)
+                    {
+                        // Hardcoded (temporal)
+                        /*auto& renderer = s->GetComponent<MeshRenderer>();
+                        auto& material = MaterialManager::Get().LoadMaterialFromPath((char*)payload->Data);
+                        renderer->materials.push_back(material);*/
+
+                        // Delete current material if there is one
+                        auto* prevMaterial = s->TryGetComponent<Material>();
+                        auto material = MaterialManager::Get().LoadMaterialFromPath((char*)payload->Data);
+
+                        if (!material) return;
+                        if (prevMaterial && prevMaterial->GetId() == material->GetId()) return;
+
+                        if (prevMaterial) s->DeleteComponent(prevMaterial->GetId());
+                        if (auto renderer = s->GetComponent<MeshRenderer>()) renderer->materials.push_back(material);
+
+                        s->AddComponent<Material>(material);
+                    }
+                }
+            }
+            ImGui::EndDragDropTarget();
+        }
+    }
+
     if (Input::GetKey(SDL_SCANCODE_DELETE)) DeleteGameObject();
-       
+
     SelectObjects();
 
     ImGui::PopItemFlag();
