@@ -5,6 +5,8 @@
 - **Repository:** [GitHub link](https://github.com/UPC-GameEngines-BCN-2026/SplitEngine)
 - **Version:** 0.1
 
+<img width="1366" height="727" alt="imagen" src="https://github.com/user-attachments/assets/e859aa2c-eaba-458b-819c-5efe63a6fcd8" />
+
 ## Controls
 
 | Action | Control |
@@ -65,8 +67,3 @@ Features added beyond the assignment requirements:
 | Daniel Martinez | [@06DaniM](https://github.com/06DaniM) |
 | Oscar Jimenez | [@OscarJimenez25](https://github.com/OscarJimenez25) |
 | Joel Marin | [@JoelMarin-upc](https://github.com/JoelMarin-upc) |
-
-## Notes
-
-- [Additional comments for the teacher]
-- [Known bugs and limitations]
