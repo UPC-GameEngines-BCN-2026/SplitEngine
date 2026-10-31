@@ -48,7 +48,7 @@
 Features added beyond the assignment requirements:
 
 - **Wireframe:** Draws wireframe of the geometry of meshes. Used to highlight the model of the selected game objects.
--- **Gizmo:** Be able to modify the selected object/s transform (translation, rotation and scale) and that of its children.
+- **Gizmo:** Be able to modify the selected object/s transform (translation, rotation and scale) and that of its children.
 - **Gizmo window:** Change the current transformation tool with the Gizmo window and the transformation mode (local, world).
 - **Dragging objects:** Drag objects on the hierarchy to reorder them, and to parent or unparent them.
 - **Scene visualization settings:** Change the visualization setting of the whole scene from an upper button bar on the window.
