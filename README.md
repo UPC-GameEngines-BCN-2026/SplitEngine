@@ -40,7 +40,7 @@
 - **Inspector window:** Inspect and change component information, add, remove, enable or disable components for selected game objects.
 - **Primitive shapes**: Use the hierarchy to add 2D and 3D primitive shapes and empty game objects.
 - **Menu bar:** Use the top menu bar to exit, to toggle all available windows, and to get help and documentation.
-- **Dragging and dropping:** Drag and drop and fbx files and images to load them as models and textures.
+- **Dragging and dropping:** Drag and drop fbx files and images to the Assets Manager to load them as models and textures.
 - **Model debug tools**: Use the mesh inspector to display face and vertex normals. Use the material inspector to apply a checkers texture.
 
 ## Additional Features
