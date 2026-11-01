@@ -141,7 +141,7 @@ void EditorModule::DrawMainMenuBar()
         {
             if (ImGui::MenuItem("Github Documentation"))
             {
-                SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/tree/main/docs");
+                SDL_OpenURL("https://github.com/UPC-GameEngines-BCN-2026/SplitEngine/blob/main/README.md");
             }
             if (ImGui::MenuItem("Report a Bug"))
             {
