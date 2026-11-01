@@ -3,7 +3,7 @@
 **Split Engine** is a game engine with an ImGui-based editor for creating 3D games and scenarios.
 
 - **Repository:** [GitHub link](https://github.com/UPC-GameEngines-BCN-2026/SplitEngine)
-- **Version:** 0.1
+- **Version:** 0.1-alpha
 
 <img width="1366" height="727" alt="imagen" src="https://github.com/user-attachments/assets/e859aa2c-eaba-458b-819c-5efe63a6fcd8" />
 
