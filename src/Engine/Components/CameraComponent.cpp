@@ -37,5 +37,5 @@ void CameraComponent::DrawInspectorFields()
 
 Matrix4x4 CameraComponent::GetViewMatrix() const
 {
-    return Camera::ViewFromTransform(GetGameObject()->transform->GetWorldMatrix());
+    return camera.ViewFromTransform(GetGameObject()->transform->GetWorldMatrix());
 }

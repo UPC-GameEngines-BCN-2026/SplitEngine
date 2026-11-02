@@ -31,7 +31,7 @@ Matrix4x4 Transform::GetLocalMatrix() const
 Matrix4x4 Transform::GetWorldMatrix() const
 {
     Matrix4x4 local = GetLocalMatrix();
-    return parent ? parent->GetWorldMatrix() * local : local;
+    return /*parent ? parent->GetWorldMatrix() * local :*/ local;
 }
 
 Vector3 Transform::GetWorldPosition() const

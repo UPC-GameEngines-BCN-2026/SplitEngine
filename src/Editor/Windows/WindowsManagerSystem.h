@@ -32,7 +32,7 @@ public:
 
     Console* GetConsole()   { return console; }
     SceneWindow& GetScene() { return *sceneWindow; }
-    GameWindow* GetGame()   { return gameWindow; }
+    GameWindow& GetGame()   { return *gameWindow; }
 
 private:
     std::vector<std::unique_ptr<WindowsManager>> windows;

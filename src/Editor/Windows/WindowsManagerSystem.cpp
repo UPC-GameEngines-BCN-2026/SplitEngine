@@ -52,8 +52,13 @@ void WindowsManagerSystem::EndFrame()
         sceneWindow->EndRender();
 
         gameWindow->BeginRender();
-        if (gameWindow->HasCamera()) scene->Render(gameWindow->GetView(), gameWindow->GetProjection());
+        if (gameWindow->HasCamera()) scene->Render(gameWindow->GetView(), sceneWindow->GetProjection());
         gameWindow->EndRender();
+
+        LOG(sceneWindow->GetProjection());
+
+        LOG(gameWindow->GetView());
+        LOG(gameWindow->GetProjection());
     }
 }
 

@@ -1,5 +1,6 @@
 #include "Matrix4x4.h"
 #include "Mathf.h"
+#include <PrintLog/Log.h>
 
 Matrix4x4::Matrix4x4()
 {
@@ -8,7 +9,10 @@ Matrix4x4::Matrix4x4()
             m[c][r] = (c == r) ? 1.0f : 0.0f;
 }
 
-const Matrix4x4 Matrix4x4::identity;
+const Matrix4x4 Matrix4x4::identity =
+{
+    
+};
 
 Matrix4x4 Matrix4x4::LookAt(const Vector3& eye, const Vector3& center, const Vector3& up)
 {
@@ -87,7 +91,6 @@ Matrix4x4 Matrix4x4::Rotate(const Quaternion& q)
     return r;
 }
 
-// Translate * Rotate * Scale, built directly (no 3 multiplications)
 Matrix4x4 Matrix4x4::TRS(const Vector3& position, const Quaternion& rotation, const Vector3& scale)
 {
     Matrix4x4 r = Rotate(rotation);

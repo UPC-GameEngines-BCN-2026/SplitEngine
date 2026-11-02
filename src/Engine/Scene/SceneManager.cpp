@@ -108,11 +108,11 @@ void SceneManager::LoadPredefinedScene()
 	Get().ChangeCurrentScene(scene->GetId());
 
 	// Creation of the GameObject Main Camera 
-	/*auto& cameraGO = std::make_shared<GameObject>();
+	auto& cameraGO = std::make_shared<GameObject>();
 	cameraGO->SetName("MainCamera");
-	cameraGO->transform->position = { 0.0f, 2.0f, 10.0f };
+	cameraGO->transform->position = { 0.0f, 0.0f, 0.0f };
 	cameraGO->AddComponent<CameraComponent>();
-	Get().GetActiveScene()->AddGameObject(cameraGO);*/
+	Get().GetActiveScene()->AddGameObject(cameraGO);
 
 	// Creation of the fbx (temporal - hardcoded)
 	std::shared_ptr<Model> model = ModelImporter::Load("Assets/Meshes/BakerHouse.fbx");

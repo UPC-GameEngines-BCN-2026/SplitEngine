@@ -9,6 +9,7 @@
 #include <SDL3/SDL.h>
 
 #include "ImGuizmo.h"
+#include <Input/Input.h>
 
 GameWindow::GameWindow()
 {
@@ -32,7 +33,7 @@ void GameWindow::DrawWindow()
             gameWindowSize = Vector2(newGameWindowSize.x, newGameWindowSize.y);
             if (mainCamera) mainCamera->SetAspectRatio(gameWindowSize.x / gameWindowSize.y);
             shouldRefresh = true;
-        }
+        }        
 
         ImGui::Image(fbo.RENDER_TO_TEXTURE_ID, newGameWindowSize, ImVec2(0, 1), ImVec2(1, 0));
 
@@ -82,12 +83,12 @@ void GameWindow::UpdateCamera()
 
 const Matrix4x4& GameWindow::GetView() const
 {
-    return mainCamera ? mainCamera->GetViewMatrix() : Matrix4x4::identity;
+    return /*mainCamera ?*/ mainCamera->GetViewMatrix()/* : Matrix4x4::identity*/;
 }
 
 const Matrix4x4& GameWindow::GetProjection() const
 {
-    return mainCamera ? mainCamera->GetProjectionMatrix() : Matrix4x4::identity;
+    return/* mainCamera ? */mainCamera->GetProjectionMatrix()/* : Matrix4x4::identity*/;
 }
 
 // Auto-registration of the GameWindow in the WindowRegistry
