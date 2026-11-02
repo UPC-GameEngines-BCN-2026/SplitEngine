@@ -3,8 +3,6 @@
 #include <Components/CameraComponent.h>
 #include <Scene/SceneManager.h>
 
-//#include <GameObjects/GameObjectManager.h>
-
 #include <glad/glad.h>
 #include <SDL3/SDL.h>
 
@@ -25,24 +23,32 @@ void GameWindow::DrawWindow()
     {
         UpdateCamera();
 
+        // If there is no camera, black screen with a text
+        if (!HasCamera())
+        {
+            const char* noCameraText = "No Camera in Scene";
+
+            float windowWidth = ImGui::GetWindowSize().x;
+            float textWidth = ImGui::CalcTextSize(noCameraText).x;
+
+            ImGui::SetCursorPosX((windowWidth - textWidth) * 0.5f);
+            ImGui::Text(noCameraText);
+
+            ImGui::End();
+            return;
+        }
+
         ImVec2 newGameWindowSize = ImGui::GetContentRegionAvail();
 
         if (newGameWindowSize.x > 0 && newGameWindowSize.y > 0 &&
             (newGameWindowSize.x != gameWindowSize.x || newGameWindowSize.y != gameWindowSize.y))
         {
             gameWindowSize = Vector2(newGameWindowSize.x, newGameWindowSize.y);
-            if (mainCamera) mainCamera->SetAspectRatio(gameWindowSize.x / gameWindowSize.y);
+            if (HasCamera()) mainCamera->SetAspectRatio(gameWindowSize.x / gameWindowSize.y);
             shouldRefresh = true;
         }        
 
         ImGui::Image(fbo.RENDER_TO_TEXTURE_ID, newGameWindowSize, ImVec2(0, 1), ImVec2(1, 0));
-
-        // If there is no camera, black screen with a text
-        if (!mainCamera)
-        {
-            ImGui::Text("No Camera in Scene");
-            LOG("No camera");
-        }
 
         glEnable(GL_DEPTH_TEST);
     }
@@ -74,7 +80,7 @@ void GameWindow::EndRender()
 
 void GameWindow::UpdateCamera()
 {
-    if (!mainCamera || !mainCamera->GetGameObject())
+    if (!HasCamera() || !mainCamera->GetGameObject())
     {
         mainCamera = GameObject::FindAnyObjectByType<CameraComponent>();
         if (mainCamera) mainCamera->SetAspectRatio(gameWindowSize.x / gameWindowSize.y);

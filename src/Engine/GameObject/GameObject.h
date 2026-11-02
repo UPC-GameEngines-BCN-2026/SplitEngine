@@ -37,10 +37,10 @@ public:
 	json SaveObjectsJSON();
 
 	template<class T>
-	static std::shared_ptr<T> FindAnyObjectByType();
+	static std::shared_ptr<T> FindAnyObjectByType(bool findInactive = false);
 
 	template<class T>
-	static std::vector<std::shared_ptr<T>> FindAnyObjectsByType();
+	static std::vector<std::shared_ptr<T>> FindAnyObjectsByType(bool findInactive = false);
 
 	static void Delete(std::shared_ptr<GameObject> gameObject);
 
@@ -217,13 +217,13 @@ T* GameObject::TryGetComponent() const
 }
 
 template<class T>
-inline std::shared_ptr<T> GameObject::FindAnyObjectByType()
+inline std::shared_ptr<T> GameObject::FindAnyObjectByType(bool findInactive)
 {
-	return SceneManager::GetActiveScene()->FindAnyObjectByType<T>();
+	return SceneManager::GetActiveScene()->FindAnyObjectByType<T>(findInactive);
 }
 
 template<class T>
-inline std::vector<std::shared_ptr<T>> GameObject::FindAnyObjectsByType()
+inline std::vector<std::shared_ptr<T>> GameObject::FindAnyObjectsByType(bool findInactive)
 {
-	return SceneManager::GetActiveScene()->FindAnyObjectsByType<T>();
+	return SceneManager::GetActiveScene()->FindAnyObjectsByType<T>(findInactive);
 }

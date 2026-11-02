@@ -110,7 +110,7 @@ void SceneManager::LoadPredefinedScene()
 	// Creation of the GameObject Main Camera 
 	auto& cameraGO = std::make_shared<GameObject>();
 	cameraGO->SetName("MainCamera");
-	cameraGO->transform->position = { 0.0f, 0.0f, 0.0f };
+	cameraGO->transform->position = { 0.0f, 1.0f, 10.0f };
 	cameraGO->AddComponent<CameraComponent>();
 	Get().GetActiveScene()->AddGameObject(cameraGO);
 
