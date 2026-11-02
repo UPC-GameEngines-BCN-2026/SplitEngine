@@ -49,7 +49,8 @@ public:
 	{
 		if (lockInspector) return;
 
-		selection.clear();
+		ClearSelection();
+
 		assetSelection = asset;
 		type = SelectionType::Asset;
 	}
@@ -80,13 +81,12 @@ public:
 	{
 		if (lockInspector) return;
 
+		for (int i = 0; i < selection.size(); ++i)
+			selection[i]->SetSelected(false);
+
 		selection.clear();
 		ClearAssetSelection();
 		type = SelectionType::None;
-		/*for (int i = 0; i < objectIDs.size();++i) 
-		{
-			objectIDs[i].selected = false;
-		}*/
 	}
 
 	// Clear only assets

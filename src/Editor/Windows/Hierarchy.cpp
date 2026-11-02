@@ -52,11 +52,12 @@ void Hierarchy::DrawWindow()
     position = ImGui::GetWindowPos();
     size = ImGui::GetWindowSize();
 
-    if (ImGui::IsWindowHovered() && (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::IsKeyDown(ImGuiKey::ImGuiKey_LeftCtrl)) || (ImGui::IsMouseClicked(ImGuiMouseButton_Right) && !isItemHoveredAndSelected)) {
+    // Deselect object if window is hovered and pressed left while ctrl is not holding or right mouse button without an object being pressed
+    if (ImGui::IsWindowHovered() && ((Input::GetMouseButtonDown(SDL_BUTTON_LEFT) && !Input::GetKey(SDL_SCANCODE_LCTRL)) || Input::GetMouseButtonDown(SDL_BUTTON_RIGHT)) && !isItemHoveredAndSelected) {
         SelectionManager::Get().ClearSelection();
         scene->ClearSelected ();
     }
-    if (ImGui::IsMouseReleased(ImGuiMouseButton_Left)) isDragging = false;
+    if (Input::GetMouseButtonUp(SDL_BUTTON_LEFT)) isDragging = false;
 
     if (ImGui::IsWindowHovered() && Input::GetMouseButtonDown(SDL_BUTTON_RIGHT)) ImGui::OpenPopup("my_toggle_popup");
 
