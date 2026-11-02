@@ -81,14 +81,14 @@ void GameWindow::UpdateCamera()
     }
 }
 
-const Matrix4x4& GameWindow::GetView() const
+Matrix4x4 GameWindow::GetView() const
 {
-    return /*mainCamera ?*/ mainCamera->GetViewMatrix()/* : Matrix4x4::identity*/;
+    return mainCamera ? mainCamera->GetViewMatrix() : Matrix4x4::identity;
 }
 
-const Matrix4x4& GameWindow::GetProjection() const
+Matrix4x4 GameWindow::GetProjection() const
 {
-    return/* mainCamera ? */mainCamera->GetProjectionMatrix()/* : Matrix4x4::identity*/;
+    return mainCamera ? mainCamera->GetProjectionMatrix() : Matrix4x4::identity;
 }
 
 // Auto-registration of the GameWindow in the WindowRegistry
