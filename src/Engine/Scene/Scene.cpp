@@ -122,8 +122,9 @@ void Scene::AddGameObject(std::shared_ptr<GameObject> gameObject)
 
 void Scene::DeleteGameObject(std::shared_ptr<GameObject> gameObject)
 {
-	if (gameObject) DeleteGameObject(gameObject->GetId());
-	//falta borrarlo del selection manager
+	uint64_t id = gameObject->GetId();
+	SelectionManager::Get().DeleteGameObject(id);
+	if (gameObject) DeleteGameObject(id);
 }
 
 void Scene::DeleteGameObject(uint64_t id)

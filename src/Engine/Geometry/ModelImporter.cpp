@@ -145,7 +145,7 @@ std::shared_ptr<Material> ModelImporter::ProcessMaterial(const aiScene* scene, c
 		{ TextureType::Emissive,	aiTextureType_EMISSIVE },
 	};
 
-	int entries = 1; // Change to 0
+	int entries = 0;
 	for (const auto& entry : map)
 	{
 		TextureSlot& slot = mat->Slot(entry.type);

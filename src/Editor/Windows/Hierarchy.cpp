@@ -121,7 +121,7 @@ void Hierarchy::DrawWindow()
                         if (prevMaterial && prevMaterial->GetId() == material->GetId()) return;
 
                         if (prevMaterial) s->DeleteComponent(prevMaterial->GetId());
-                        if (auto renderer = s->GetComponent<MeshRenderer>()) renderer->materials.push_back(material);
+                        if (auto& renderer = s->GetComponent<MeshRenderer>()) renderer->materials.push_back(material);
 
                         s->AddComponent<Material>(material);
                     }
