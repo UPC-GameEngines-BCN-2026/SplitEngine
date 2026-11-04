@@ -29,7 +29,7 @@ FileManagerWindow::FileManagerWindow()
     if (ec) error = "Could not access Assets folder: " + ec.message();
     else if (!Navigate(currentPath / FileSystem::ASSETS_FOLDER_NAME)) Navigate(currentPath);
 
-    assetsPath = FileSystem::CurrentPath(ec);
+    assetsPath = FileSystem::CurrentPath(ec) / "Assets";
 }
 
 void FileManagerWindow::DrawWindow()
@@ -90,7 +90,15 @@ bool FileManagerWindow::Navigate(const fs::path& dir)
 
     current = std::move(resolved);
     selected.clear();
-    std::snprintf(pathBuf, sizeof(pathBuf), "%s", FileSystem::ToUtf8(current).c_str());
+
+    fs::path relativePath = current.lexically_relative(assetsPath);
+    std::string displayPath = "Assets";
+
+    if (!relativePath.empty())
+        displayPath += "/" + relativePath.string();
+
+    std::snprintf(pathBuf, sizeof(pathBuf), "%s", displayPath.c_str());
+
     pendingDir.clear();
     Reload();
     return true;
@@ -825,8 +833,18 @@ void FileManagerWindow::FilesChild()
 
     ImGui::SetNextItemWidth(-80.0f);
 
-    // Set path to only Assets/
-    if (ImGui::InputText("##path", pathBuf, sizeof(pathBuf), ImGuiInputTextFlags_EnterReturnsTrue)) pendingDir = FileSystem::FromUtf8(pathBuf);
+    if (ImGui::InputText("##path", pathBuf, sizeof(pathBuf), ImGuiInputTextFlags_EnterReturnsTrue))
+    {
+        fs::path inputPath = FileSystem::FromUtf8(pathBuf);
+
+        if (inputPath.is_relative())
+        {
+            if (inputPath.begin() != inputPath.end() && *inputPath.begin() == "Assets")
+                inputPath = assetsPath.parent_path() / inputPath;
+            else inputPath = assetsPath / inputPath;
+        }
+        pendingDir = inputPath;
+    }
 
     ImGui::SameLine();
     if (ImGui::Button(ICON_FA_HOUSE, ImVec2(20, 20)))
@@ -985,9 +1003,9 @@ void FileManagerWindow::ProjectFolderTree(const std::filesystem::path& path)
         ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow;
 
         if (current == entry.path()) flags |= ImGuiTreeNodeFlags_Selected;
-        if (ImGui::IsItemClicked()) current = entry.path();
 
         bool folderOpened = ImGui::TreeNodeEx(folderName.c_str(), flags);
+        if (ImGui::IsItemClicked()) Navigate(entry.path());
 
         if (folderOpened)
         {
