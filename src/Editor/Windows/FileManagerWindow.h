@@ -60,7 +60,7 @@ private:
     void LoadingDeletingPopUp();
     void DropdownChild();
     void FilesChild();
-    void ProjectFolderTree(const std::filesystem::path& path);
+    void ProjectFolderTree(const fs::path& path);
 
     void CreateFolder();
     void CreateScene();

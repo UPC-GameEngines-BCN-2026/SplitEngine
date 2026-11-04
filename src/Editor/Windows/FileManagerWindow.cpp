@@ -833,6 +833,14 @@ void FileManagerWindow::FilesChild()
 
     ImGui::SetNextItemWidth(-80.0f);
 
+    for (const auto& folder : fs::directory_iterator(current))
+    {
+        if (!folder.is_directory()) continue;
+        if (ImGui::Button(folder.path().filename().string().c_str()))
+            current = folder;
+        ImGui::SameLine();
+    }
+
     if (ImGui::InputText("##path", pathBuf, sizeof(pathBuf), ImGuiInputTextFlags_EnterReturnsTrue))
     {
         fs::path inputPath = FileSystem::FromUtf8(pathBuf);
@@ -993,9 +1001,9 @@ void FileManagerWindow::FilesChild()
     ImGui::EndChild();
 }
 
-void FileManagerWindow::ProjectFolderTree(const std::filesystem::path& path)
+void FileManagerWindow::ProjectFolderTree(const fs::path& path)
 {
-    for (const auto& entry : std::filesystem::directory_iterator(path))
+    for (const auto& entry : fs::directory_iterator(path))
     {
         if (!entry.is_directory()) continue;
 
