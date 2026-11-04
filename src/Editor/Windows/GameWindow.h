@@ -21,7 +21,7 @@ public:
 	Matrix4x4 GetView() const;
 	Matrix4x4 GetProjection() const;
 
-	bool HasCamera() const { return mainCamera != nullptr && mainCamera->active && mainCamera->GetGameObject()->active; }
+	bool HasCamera() const { return mainCamera && mainCamera->active && mainCamera->GetGameObject() && mainCamera->GetGameObject()->active; }
 	void UpdateCamera();
 
 private:

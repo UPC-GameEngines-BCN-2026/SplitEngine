@@ -93,7 +93,7 @@ inline std::shared_ptr<T> Scene::FindAnyObjectByType(bool findInactive) const
 
 		if (component)
 		{
-			if (!component->active && !findInactive) continue;
+			if ((!g.second->active || !component->active) && !findInactive) continue;
 			return component;
 		}
 	}
@@ -114,7 +114,7 @@ inline std::vector<std::shared_ptr<T>> Scene::FindAnyObjectsByType(bool findInac
 
 		if (component)
 		{
-			if (!component->active && !findInactive) continue;
+			if ((!g.second->active || !component->active) && !findInactive) continue;
 			result.push_back(component);
 		}
 	}

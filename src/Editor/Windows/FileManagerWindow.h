@@ -51,30 +51,38 @@ public:
 	const fs::path& GetDirectory() const { return current; }
 
 private:
+    void WindowSetUp();
     void Reload();
     void Sort();
     void Filter();
     void MoveFiles();
+    void DeleteFiles();
+    void LoadingDeletingPopUp();
 
     void CreateFolder();
     void CreateScene();
     void CreateMaterial();
     void CreateImported3DModel(fs::path path);
 
+private:
     //const std::string startDir = "Assets";
 
     fs::path current;
     fs::path selected;
+    fs::path pendingDir;
+
     std::vector<FileEntry> entries;
     std::vector<int> visible;
     std::string error;
 
     std::vector<fs::path> toDelete;
     std::unordered_map<fs::path, fs::path> toMove; // source, destination
+    std::error_code ec;
 
     CopyData copyData;
     FilterOptions filter;
     SortColumn sortColumn = SortColumn::Name;
+
     bool sortAscending = true;
     char pathBuf[1024] = {};
     char filterBuf[128] = {};
@@ -85,6 +93,7 @@ private:
 	std::string loadingMessage;
 
 	bool hovered = false;
+    bool openFile = false;
 
 	ImVec2 position;
 	ImVec2 size;

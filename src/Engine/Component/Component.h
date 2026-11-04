@@ -45,7 +45,7 @@ public:
 
 	// It is a weak pointer to avoid circular references, but we can get a shared pointer with GetGameObject()
 	void SetGameObject(std::shared_ptr<GameObject> object) { gameObject = object; }
-	std::shared_ptr<GameObject> GetGameObject() const { return gameObject.lock(); }
+	std::shared_ptr<GameObject> GetGameObject() const { return !gameObject.expired() ? gameObject.lock() : nullptr; }
 
 	// State and identity
 	void SetID(uint64_t id) { this->id = id; ID::Reserve(id); }
