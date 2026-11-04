@@ -58,6 +58,9 @@ private:
     void MoveFiles();
     void DeleteFiles();
     void LoadingDeletingPopUp();
+    void DropdownChild();
+    void FilesChild();
+    void ProjectFolderTree(const std::filesystem::path& path);
 
     void CreateFolder();
     void CreateScene();
@@ -65,7 +68,7 @@ private:
     void CreateImported3DModel(fs::path path);
 
 private:
-    //const std::string startDir = "Assets";
+    fs::path assetsPath;
 
     fs::path current;
     fs::path selected;
