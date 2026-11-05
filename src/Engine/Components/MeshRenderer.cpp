@@ -53,6 +53,7 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 			mesh->Draw();
 		}
 		RenderNormals(view, projection);
+		RenderBoundingBox(view, projection);
 	}
 	else
 	{
@@ -152,6 +153,33 @@ void MeshRenderer::RenderNormals(const Matrix4x4& view, const Matrix4x4& project
 	}
 	else {
 		
+	}
+}
+
+void MeshRenderer::RenderBoundingBox(const Matrix4x4& view, const Matrix4x4& projection) {
+	isModel = !meshes.empty();
+	const GLuint program = isModel ? meshProgram : shaderProgram;
+
+	if (program == 0 || (!isModel && VAO == 0)) return;
+
+	uniforms = isModel ? meshUniforms : primitiveUniforms;
+	if (!uniforms.cached) uniforms.CacheUniforms(program);
+
+	modelViewProj = projection * view * GetGameObject()->transform->GetWorldMatrix();
+
+	glUseProgram(program);
+	glUniformMatrix4fv(uniforms.modelViewProj, 1, GL_FALSE, modelViewProj.data());
+	glUniform1f(uniforms.isOutline, 0);
+
+	if (isModel) {
+		static const Material fallback{};
+		for (const std::shared_ptr<Mesh>& mesh : meshes)
+		{
+			mesh->DrawBoundingBox();
+		}
+	}
+	else {
+
 	}
 }
 

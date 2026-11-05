@@ -17,13 +17,14 @@ void Mesh::DrawInspectorFields()
 	ImGui::Checkbox("Draw normals from triangles", &drawNormalsTriangles);
 }
 
-Mesh::Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex, int numberOfFaces, std::string name)
+Mesh::Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex, int numberOfFaces, std::string name, std::vector<Vector3> bbox)
 {
 	this->vertices		= std::move(vertices);
 	this->indices		= std::move(indices);
 	this->materialIndex = materialIndex;
 	this->numberOfFaces = numberOfFaces;
 	this->meshName		= name;
+	this->bbox			= bbox;
 }
 
 Mesh::~Mesh() 
@@ -71,7 +72,7 @@ void Mesh::DrawWireframe() const
 	if (VAO == 0) return;
 	glBindVertexArray(VAO);
 
-	//glLineWidth(1);
+	glLineWidth(1);
 
 	//glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
 	//glStencilMask(0x00);
@@ -82,8 +83,27 @@ void Mesh::DrawWireframe() const
 	glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 	glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, 0);
 
+	glDisable(GL_POLYGON_OFFSET_LINE);
 	glBindVertexArray(0);
 }
+
+
+void Mesh::DrawBoundingBox() const
+{
+	if (VAOb == 0) return;
+	glBindVertexArray(VAOb);
+
+	glLineWidth(4);
+
+	//glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
+	//glStencilMask(0x00);
+
+	glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+	glDrawElements(GL_TRIANGLES, bboxIndexCount, GL_UNSIGNED_INT, 0);
+
+	glBindVertexArray(0);
+}
+
 
 bool Mesh::Init() { Upload(); return true; }
 
@@ -123,33 +143,82 @@ void Mesh::Upload()
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 
 
-	uint64_t id = GetGameObject()->GetId();
-	int r = (id & 0x000000FF) >> 0;
-	int g = (id & 0x0000FF00) >> 8;
-	int b = (id & 0x00FF0000) >> 16;
-	pickingColor = Vector3(r / 255.f, g / 255.f, b / 255.f);
+	bboxIndicesList =
+	{
+		// Top face
+		2, 3, 6,
+		7, 6, 3,
+		// Bottom face
+		0, 1, 5,
+		5, 4, 0,
+		// Left face
+		0, 4, 7,
+		7, 3, 0,
+		// Right face
+		5, 1, 6,
+		2, 6, 1,
+		// Back face
+		1, 0, 2,
+		3, 2, 0,
+		// Front face
+		4, 5, 6,
+		6, 7, 4,
+	};
+	bboxIndexCount = bboxIndicesList.size();
 
-
-	glGenVertexArrays(1, &VAOc);
-	glGenBuffers(1, &VBOc);
-	glGenBuffers(1, &EBOc);
+	glGenVertexArrays(1, &VAOb);
+	glGenBuffers(1, &VBOb);
+	glGenBuffers(1, &EBOb);
 
 	// Bind VAO and VBO
-	glBindVertexArray(VAOc);
+	glBindVertexArray(VAOb);
 
 	// Link GL_ARRAY_BUFFER to vertices data
-	glBindBuffer(GL_ARRAY_BUFFER, VBOc);
-	glBufferData(GL_ARRAY_BUFFER, sizeof(Vertex) * vertices.size(), vertices.data(), GL_STATIC_DRAW);
+	glBindBuffer(GL_ARRAY_BUFFER, VBOb);
+	glBufferData(GL_ARRAY_BUFFER, sizeof(Vector3) * bbox.size(), bbox.data(), GL_STATIC_DRAW);
 
 	// Link GL_ELEMENT_ARRAY_BUFFER to indices data
-	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBOc);
-	glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(uint32_t) * indices.size(), indices.data(), GL_STATIC_DRAW);
+	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBOb);
+	glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(uint32_t) * bboxIndicesList.size(), bboxIndicesList.data(), GL_STATIC_DRAW);
 
 	glEnableVertexAttribArray(0);
-	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, position));
-
+	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vector3), (void*)0);
 
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	glBindVertexArray(0);
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+
+
+
+
+
+	//uint64_t id = GetGameObject()->GetId();			//color buffer for mouse picking
+	//int r = (id & 0x000000FF) >> 0;
+	//int g = (id & 0x0000FF00) >> 8;
+	//int b = (id & 0x00FF0000) >> 16;
+	//pickingColor = Vector3(r / 255.f, g / 255.f, b / 255.f);
+
+
+	//glGenVertexArrays(1, &VAOc);
+	//glGenBuffers(1, &VBOc);
+	//glGenBuffers(1, &EBOc);
+
+	//// Bind VAO and VBO
+	//glBindVertexArray(VAOc);
+
+	//// Link GL_ARRAY_BUFFER to vertices data
+	//glBindBuffer(GL_ARRAY_BUFFER, VBOc);
+	//glBufferData(GL_ARRAY_BUFFER, sizeof(Vertex) * vertices.size(), vertices.data(), GL_STATIC_DRAW);
+
+	//// Link GL_ELEMENT_ARRAY_BUFFER to indices data
+	//glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBOc);
+	//glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(uint32_t) * indices.size(), indices.data(), GL_STATIC_DRAW);
+
+	//glEnableVertexAttribArray(0);
+	//glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, position));
+
+
+	//glBindBuffer(GL_ARRAY_BUFFER, 0);
+	//glBindVertexArray(0);
+	//glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 }
