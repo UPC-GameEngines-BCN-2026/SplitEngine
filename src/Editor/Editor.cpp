@@ -2,35 +2,22 @@
 
 #include <Interfaces/Engine.h>
 #include <PrintLog/Log.h>
-#include <filesystem>
+#include <Utility/FileSystem.h>
 #include <SDL3/SDL.h>
-
-static void SetWorkingDirectoryToProjectRoot()
-{
-    namespace fs = std::filesystem;
-
-    const char* basePath = SDL_GetBasePath();
-    if (!basePath) return;
-
-    fs::path dir = fs::path(basePath);
-
-    for (int i = 0; i < 5; ++i)
-    {
-        if (fs::exists(dir / "Assets"))
-        {
-            fs::current_path(dir);
-            return;
-        }
-        if (!dir.has_parent_path() || dir == dir.parent_path()) break;
-        dir = dir.parent_path();
-    }
-}
 
 int main(int argc, char* argv[])
 {
     LOG("Engine starting ...");
 
-    SetWorkingDirectoryToProjectRoot();
+    FileSystem::SetWorkingDirectory(SDL_GetBasePath());
+
+    std::error_code ecA;
+    FileSystem::CrateAssetsIfNotExists(ecA);
+    if (ecA) LOG_ERROR("Error creating the /Assets folder: %s", ecA.message());
+
+    std::error_code ecL;
+    FileSystem::CrateLibraryIfNotExists(ecL);
+    if (ecL) LOG_ERROR("Error creating the /Library folder: %s", ecL.message());
 
     // Initializes the engine state
     Engine::EngineState state = Engine::EngineState::CREATE;

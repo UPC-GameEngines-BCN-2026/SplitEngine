@@ -32,6 +32,8 @@ public:
 		std::string roughness = "";
 		std::string ambient = "";
 		std::string emissive = "";
+
+		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class lTextures, diffuse, normal, metallic, roughness, ambient, emissive);
 	};
 
 	struct lMaterial {
@@ -41,17 +43,23 @@ public:
 		float metallic = 0.f;
 		float roughness = 0.f;
 		lTextures textures;
+
+		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class lMaterial, version, shader, baseColor, metallic, roughness, textures);
 	};
 
 	struct lMesh {
 		std::string mesh = "";
 		std::string material = "";
+
+		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class lMesh, mesh, material);
 	};
 
 	struct lModel {
 		int version = 0;
 		std::string name = "";
 		std::vector<lMesh> meshes;
+
+		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class lModel, version, name, meshes);
 	};
 
 	static const std::string& SerializeModel(const std::string& path, const std::string& newPath);

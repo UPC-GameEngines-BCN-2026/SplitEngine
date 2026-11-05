@@ -44,7 +44,15 @@ class FileSystem
 {
 public:
 
+    static void SetWorkingDirectory(const char* basePath);
+
     static std::vector<Asset> GetAssetsByExtension(const std::unordered_set<fs::path>& ext, std::error_code& ec, const fs::path& path = "");
+
+    static fs::path CrateAssetsIfNotExists(std::error_code& ec);
+
+    static fs::path CrateLibraryIfNotExists(std::error_code& ec);
+
+    static fs::path CrateDirIfNotExists(const fs::path& path, std::error_code& ec);
 
     static fs::path Resolve(const fs::path& path, std::error_code& ec);
 
@@ -93,6 +101,7 @@ public:
     static fs::path UniqueName(fs::path folderPath, std::string fileName);
 
     static const fs::path ASSETS_FOLDER_NAME;
+    static const fs::path LIBRARY_FOLDER_NAME;
 
 private:
     FileSystem() = default;
