@@ -42,8 +42,13 @@ public:
     static Vector2 GetMouseScreenPos();
     static Vector2 GetMouseDelta();
 
+    // Holding
     static bool GetKey(int id);
+
+    // Unpressed
     static bool GetKeyUp(int id);
+
+    // Was pressed this frame
     static bool GetKeyDown(int id);
 
     static float GetAxisValue(SDL_Scancode negative, SDL_Scancode positive, bool clampResult = true);

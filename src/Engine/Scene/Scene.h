@@ -54,10 +54,10 @@ public:
 	std::shared_ptr<GameObject> FindObjectByName(const std::string& name) const { return Find(name); }
 
 	template<class T>
-	std::shared_ptr<T> FindAnyObjectByType() const;
+	std::shared_ptr<T> FindAnyObjectByType(bool findInactive = false) const;
 
 	template<class T>
-	std::vector<std::shared_ptr<T>> FindAnyObjectsByType() const;
+	std::vector<std::shared_ptr<T>> FindAnyObjectsByType(bool findInactive = false) const;
 
 	const std::unordered_map<uint64_t, std::shared_ptr<GameObject>>& Scene::GetGameObjects() const;
 
@@ -83,7 +83,7 @@ private:
 };
 
 template<class T>
-inline std::shared_ptr<T> Scene::FindAnyObjectByType() const
+inline std::shared_ptr<T> Scene::FindAnyObjectByType(bool findInactive) const
 {
 	static_assert(std::is_base_of_v<Component, T>, "T must derive from Component");
 
@@ -92,14 +92,17 @@ inline std::shared_ptr<T> Scene::FindAnyObjectByType() const
 		std::shared_ptr<T> component = g.second->GetComponent<T>();
 
 		if (component)
+		{
+			if (!component->active && !findInactive) continue;
 			return component;
+		}
 	}
 
 	return nullptr;
 }
 
 template<class T>
-inline std::vector<std::shared_ptr<T>> Scene::FindAnyObjectsByType() const
+inline std::vector<std::shared_ptr<T>> Scene::FindAnyObjectsByType(bool findInactive) const
 {
 	static_assert(std::is_base_of_v<Component, T>, "T must derive from Component");
 
@@ -110,7 +113,10 @@ inline std::vector<std::shared_ptr<T>> Scene::FindAnyObjectsByType() const
 		std::shared_ptr<T> component = g.second->GetComponent<T>();
 
 		if (component)
+		{
+			if (!component->active && !findInactive) continue;
 			result.push_back(component);
+		}
 	}
 
 	return result;
