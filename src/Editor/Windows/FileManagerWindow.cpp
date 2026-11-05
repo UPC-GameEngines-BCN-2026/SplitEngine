@@ -94,7 +94,7 @@ bool FileManagerWindow::Navigate(const fs::path& dir)
     fs::path relativePath = current.lexically_relative(assetsPath);
     std::string displayPath = "Assets";
 
-    if (!relativePath.empty())
+    if (!relativePath.empty() && relativePath != ".")
         displayPath += "/" + relativePath.string();
 
     std::snprintf(pathBuf, sizeof(pathBuf), "%s", displayPath.c_str());
@@ -363,6 +363,9 @@ void FileManagerWindow::ShowDeleteOriginalPopup(fs::path path)
 
 void FileManagerWindow::ShowRenamePopup(fs::path path)
 {
+    if (!selected.empty() && Input::GetKeyDown(SDL_SCANCODE_F2))
+        ImGui::OpenPopup("Rename item");
+
     ImVec2 center = ImGui::GetMainViewport()->GetCenter();
     ImGui::SetNextWindowPos(center, ImGuiCond_Always, ImVec2(0.5f, 0.5f));
 
@@ -797,7 +800,7 @@ void FileManagerWindow::LoadingDeletingPopUp()
 
 void FileManagerWindow::DropdownChild()
 {
-    ImGui::BeginChild("ChildL", ImVec2(ImGui::GetContentRegionAvail().x * 0.7f, 0), ImGuiChildFlags_None | ImGuiChildFlags_ResizeX, ImGuiWindowFlags_HorizontalScrollbar);
+    ImGui::BeginChild("ChildL", ImVec2(ImGui::GetContentRegionAvail().x * 0.2f, 0), ImGuiChildFlags_None | ImGuiChildFlags_ResizeX, ImGuiWindowFlags_HorizontalScrollbar);
 
     if (ImGui::Button((current.filename().string() + "v").c_str(), ImVec2(ImGui::GetContentRegionAvail().x, 20)))
         ImGui::OpenPopup("AssetsManager");
@@ -822,7 +825,7 @@ void FileManagerWindow::DropdownChild()
 
 void FileManagerWindow::FilesChild()
 {
-    ImGui::BeginChild("ChildR", ImVec2(0, 0), ImGuiChildFlags_None | ImGuiChildFlags_ResizeX, ImGuiWindowFlags_HorizontalScrollbar);
+    ImGui::BeginChild("ChildR", ImVec2(ImGui::GetContentRegionAvail().x * 0.8f, 0), ImGuiChildFlags_None | ImGuiChildFlags_ResizeX, ImGuiWindowFlags_HorizontalScrollbar);
 
     if (ImGui::Button(ICON_FA_ARROW_UP)) pendingDir = FileSystem::ParentOf(current);
     ImGui::SetItemTooltip("Navigate up");
@@ -885,12 +888,7 @@ void FileManagerWindow::FilesChild()
             SelectionManager::Get().ClearSelection();
 
         ImGui::TableSetupScrollFreeze(0, 1);
-        ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_DefaultSort | ImGuiTableColumnFlags_WidthStretch,
-            3.0f, static_cast<ImGuiID>(SortColumn::Name));
-        ImGui::TableSetupColumn("Size", ImGuiTableColumnFlags_WidthStretch,
-            1.0f, static_cast<ImGuiID>(SortColumn::Size));
-        ImGui::TableSetupColumn("Modified", ImGuiTableColumnFlags_WidthStretch,
-            1.5f, static_cast<ImGuiID>(SortColumn::Modified));
+        ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_DefaultSort | ImGuiTableColumnFlags_WidthStretch, 3.0f, static_cast<ImGuiID>(SortColumn::Name));
         ImGui::TableHeadersRow();
 
         if (ImGuiTableSortSpecs* specs = ImGui::TableGetSortSpecs())
@@ -983,12 +981,6 @@ void FileManagerWindow::FilesChild()
                 if (!ShowDeletePopup(e.path)) ShowRenamePopup(e.path);
 
                 ImGui::PopID();
-
-                ImGui::TableNextColumn();
-                if (!e.isDir) ImGui::TextUnformatted(FileSystem::FormatSize(e.size).c_str());
-
-                ImGui::TableNextColumn();
-                ImGui::TextUnformatted(FileSystem::FormatTime(e.modified).c_str());
             }
         }
         ImGui::EndTable();
