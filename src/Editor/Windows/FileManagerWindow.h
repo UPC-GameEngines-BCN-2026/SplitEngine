@@ -106,4 +106,5 @@ private:
 
 	ImVec2 position;
 	ImVec2 size;
+    float iconFileSize = 80.0f;
 };
