@@ -60,7 +60,13 @@ private:
     void LoadingDeletingPopUp();
     void DropdownChild();
     void FilesChild();
+    void TreeChild();
+    void DrawToolbar();
+    void DrawFiles();
+    void DrawFile(const FileEntry& entry, int index);
     void ProjectFolderTree(const fs::path& path);
+
+    const char* GetFileIcon(const FileEntry& entry);
 
     void CreateFolder();
     void CreateScene();
