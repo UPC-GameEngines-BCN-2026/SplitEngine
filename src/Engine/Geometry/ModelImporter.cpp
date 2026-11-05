@@ -125,13 +125,13 @@ std::shared_ptr<Mesh> ModelImporter::ProcessMesh(const aiMesh* mesh)
 
 		//bounding box calculation
 		if (v.position.x < bbMinX) bbMinX = v.position.x;
-		else if (v.position.x > bbMaxX) bbMaxX = v.position.x;
+		if (v.position.x > bbMaxX) bbMaxX = v.position.x;
 
 		if (v.position.y < bbMinY) bbMinY = v.position.y;
-		else if (v.position.y > bbMaxY) bbMaxY = v.position.y;
+		if (v.position.y > bbMaxY) bbMaxY = v.position.y;
 
 		if (v.position.z < bbMinZ) bbMinZ = v.position.z;
-		else if (v.position.z > bbMaxZ) bbMaxZ = v.position.z;
+		if (v.position.z > bbMaxZ) bbMaxZ = v.position.z;
 	}
 
 	//bounding box vertices
@@ -143,6 +143,7 @@ std::shared_ptr<Mesh> ModelImporter::ProcessMesh(const aiMesh* mesh)
 	bbox[5] = Vector3(bbMaxX, bbMinY, bbMaxZ);
 	bbox[6] = Vector3(bbMaxX, bbMaxY, bbMaxZ);
 	bbox[7] = Vector3(bbMinX, bbMaxY, bbMaxZ);
+
 
 	for (unsigned int i = 0; i < mesh->mNumFaces; ++i)
 		for (unsigned int j = 0; j < mesh->mFaces[i].mNumIndices; ++j)
