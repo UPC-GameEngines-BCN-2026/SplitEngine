@@ -17,13 +17,14 @@ void Mesh::DrawInspectorFields()
 	ImGui::Checkbox("Draw normals from triangles", &drawNormalsTriangles);
 }
 
-Mesh::Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex, int numberOfFaces, std::string name)
+Mesh::Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex, int numberOfFaces, std::string name, std::vector<Vector3> bbox)
 {
 	this->vertices		= std::move(vertices);
 	this->indices		= std::move(indices);
 	this->materialIndex = materialIndex;
 	this->numberOfFaces = numberOfFaces;
 	this->meshName		= name;
+	this->bbox			= bbox;
 }
 
 Mesh::~Mesh() 
@@ -43,7 +44,16 @@ void Mesh::Draw() const
 	glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, 0);
 
 	glBindVertexArray(0);
+
+	DrawBoundingBox();
 }
+
+
+void Mesh::DrawBoundingBox() const
+{
+	
+}
+
 
 void Mesh::DrawColor() const
 {
