@@ -798,31 +798,6 @@ void FileManagerWindow::LoadingDeletingPopUp()
     }
 }
 
-void FileManagerWindow::DropdownChild()
-{
-    ImGui::BeginChild("ChildL", ImVec2(ImGui::GetContentRegionAvail().x * 0.2f, 0), ImGuiChildFlags_None | ImGuiChildFlags_ResizeX, ImGuiWindowFlags_HorizontalScrollbar);
-
-    if (ImGui::Button((current.filename().string() + "v").c_str(), ImVec2(ImGui::GetContentRegionAvail().x, 20)))
-        ImGui::OpenPopup("AssetsManager");
-
-    if (ImGui::IsPopupOpen("AssetsManager"))
-    {
-        ImVec2 buttonPos = ImGui::GetItemRectMin();
-        ImVec2 buttonSize = ImGui::GetItemRectSize();
-
-        ImGui::SetNextWindowSize(ImGui::GetContentRegionAvail());
-        ImGui::SetNextWindowPos(ImVec2(buttonPos.x, buttonPos.y + buttonSize.y));
-    }
-
-    if (ImGui::BeginPopup("AssetsManager"))
-    {
-        ProjectFolderTree("Assets");
-        ImGui::EndPopup();
-    }
-
-    ImGui::EndChild();
-}
-
 void FileManagerWindow::FilesChild()
 {
     ImGui::BeginChild("ChildR", ImVec2(0, 0), ImGuiChildFlags_None | ImGuiChildFlags_ResizeX, ImGuiWindowFlags_HorizontalScrollbar);
@@ -840,7 +815,7 @@ void FileManagerWindow::FilesChild()
     DrawFiles();
 
     if (ImGui::IsWindowHovered() && !ImGui::IsAnyItemHovered() && Input::GetKeyUp(SDL_BUTTON_RIGHT))
-        ImGui::OpenPopup("TableEmpty");
+        ImGui::OpenPopup("##TableEmptyPopup");
 
     ShowContextMenu(current, true, true);
 
@@ -861,11 +836,7 @@ void FileManagerWindow::DrawToolbar()
 
     ImGui::SetNextItemWidth(200.0f);
     
-    if (ImGui::InputTextWithHint("##filter", "Filter by name...", filterBuf, sizeof(filterBuf)))
-        Filter();
-    ImGui::SameLine();
-
-    if (ImGui::Checkbox("Hidden", &filter.showHidden)) Filter();
+    if (ImGui::InputTextWithHint("##filter", "Filter by name...", filterBuf, sizeof(filterBuf))) Filter();
     ImGui::SameLine();
 
     ImGui::SetNextItemWidth(std::clamp(ImGui::GetContentRegionAvail().x, 60.0f, 160.0f));
@@ -901,7 +872,7 @@ void FileManagerWindow::DrawBreadcrumb()
 void FileManagerWindow::DrawFiles()
 {
     if (ImGui::IsWindowHovered() && Input::GetKeyDown(SDL_SCANCODE_LCTRL) && Input::GetMouseWheel() != 0.0f)
-        iconFileSize = std::clamp(iconFileSize + Input::GetMouseWheel() * 8.0f, 40.0f, 160.0f);
+        iconFileSize = std::clamp(iconFileSize + Input::GetMouseWheel() * 6.0f, 40.0f, 160.0f);
 
     const ImGuiStyle& style = ImGui::GetStyle();
     const float cellW = iconFileSize + style.ItemSpacing.x;
@@ -912,7 +883,7 @@ void FileManagerWindow::DrawFiles()
     const int rows = (count + columns - 1) / columns;
 
     ImGuiListClipper clipper;
-    clipper.Begin(count, cellH);
+    clipper.Begin(rows, cellH);
 
     while (clipper.Step())
     {
@@ -920,7 +891,7 @@ void FileManagerWindow::DrawFiles()
         {
             for (int column = 0; column < columns; ++column)
             {
-                const int i = row + columns + column;
+                const int i = row * columns + column;
                 if (i >= count) break;
                 if (column > 0) ImGui::SameLine();
                 DrawFile(entries[visible[i]], i);
@@ -937,18 +908,25 @@ void FileManagerWindow::DrawFile(const FileEntry& entry, int index)
     const ImVec2 cellSize(iconFileSize, iconFileSize + textH + 4.0f);
     const bool isSelected = entry.path == selected;
 
+    if (ImGui::Selectable("##cell", isSelected, ImGuiSelectableFlags_AllowDoubleClick, cellSize))
+    {
+        if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) ActivateEntry(entry);
+        else SelectEntry(entry);
+    }
+    if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) SelectEntry(entry);
+
     const ImVec2 min = ImGui::GetItemRectMin();
     ImDrawList* drawList = ImGui::GetWindowDrawList();
 
     const char* icon = GetFileIcon(entry);
     const float iconSize = iconFileSize * 0.6f;
     const ImVec2 iconDimension = ImGui::GetFont()->CalcTextSizeA(iconSize, FLT_MAX, 0.0f, icon);
-    const ImVec2 iconPos(min.x + (iconFileSize - iconDimension.x) * 0.5f, min.y + (iconFileSize - iconDimension.y) * 0.5f);
+    const ImVec2 iconPos(min.x + (iconFileSize - iconDimension.x) * 0.7f, min.y + (iconFileSize - iconDimension.y) * 0.5f);
     const ImU32 iconColor = entry.isDir ? IM_COL32(230, 190, 90, 255) : ImGui::GetColorU32(ImGuiCol_Text);
     drawList->AddText(ImGui::GetFont(), iconSize, iconPos, iconColor, icon);
 
     const ImVec2 textDimension = ImGui::CalcTextSize(entry.name.c_str());
-    const float textX = min.x + std::max(2.0f, (iconFileSize - textDimension.x) * 0.5f);
+    const float textX = min.x + std::max(2.0f, (iconFileSize - textDimension.x) * 0.7f);
     drawList->PushClipRect(ImVec2(min.x, min.y + iconFileSize), ImVec2(min.x + iconFileSize, min.y + cellSize.y), true);
     drawList->AddText(ImVec2(textX, min.y + iconFileSize + 2.0f), ImGui::GetColorU32(ImGuiCol_Text), entry.name.c_str());
     drawList->PopClipRect();
@@ -984,6 +962,8 @@ void FileManagerWindow::DrawFile(const FileEntry& entry, int index)
 void FileManagerWindow::ProjectFolderTree(const fs::path& path)
 {
     ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick | ImGuiTreeNodeFlags_SpanAvailWidth;
+    if (current == path) flags |= ImGuiTreeNodeFlags_Selected;
+    if (path == assetsPath) flags |= ImGuiTreeNodeFlags_DefaultOpen;
     
     const std::string id = FileSystem::ToUtf8(path);
     const std::string name = FileSystem::ToUtf8(path.filename());
@@ -996,7 +976,7 @@ void FileManagerWindow::ProjectFolderTree(const fs::path& path)
     {
         std::error_code ec;
         for (fs::directory_iterator it(path, ec), end; !ec && it != end; it.increment(ec))
-            if (it->is_directory(ec)) ProjectFolderTree(it->path().filename());
+            if (it->is_directory(ec)) ProjectFolderTree(it->path());
         ImGui::TreePop();
     }
 }

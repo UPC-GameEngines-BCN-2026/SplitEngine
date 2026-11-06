@@ -58,7 +58,6 @@ private:
     void MoveFiles();
     void DeleteFiles();
     void LoadingDeletingPopUp();
-    void DropdownChild();
     void FilesChild();
     void TreeChild();
     void DrawToolbar();
