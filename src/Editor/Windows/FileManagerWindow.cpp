@@ -838,9 +838,6 @@ void FileManagerWindow::DrawToolbar()
     
     if (ImGui::InputTextWithHint("##filter", "Filter by name...", filterBuf, sizeof(filterBuf))) Filter();
     ImGui::SameLine();
-
-    ImGui::SetNextItemWidth(std::clamp(ImGui::GetContentRegionAvail().x, 60.0f, 160.0f));
-    ImGui::SliderFloat("##zoom", &iconFileSize, 40.0f, 160.0f, "");
 }
 
 void FileManagerWindow::DrawBreadcrumb()
@@ -871,7 +868,7 @@ void FileManagerWindow::DrawBreadcrumb()
 
 void FileManagerWindow::DrawFiles()
 {
-    if (ImGui::IsWindowHovered() && Input::GetKeyDown(SDL_SCANCODE_LCTRL) && Input::GetMouseWheel() != 0.0f)
+    if (ImGui::IsWindowHovered() && Input::GetKey(SDL_SCANCODE_LCTRL) && Input::GetMouseWheel() != 0.0f)
         iconFileSize = std::clamp(iconFileSize + Input::GetMouseWheel() * 6.0f, 40.0f, 160.0f);
 
     const ImGuiStyle& style = ImGui::GetStyle();
