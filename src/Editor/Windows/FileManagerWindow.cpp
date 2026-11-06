@@ -857,7 +857,45 @@ void FileManagerWindow::TreeChild()
 
 void FileManagerWindow::DrawToolbar()
 {
+    DrawBreadcrumb();
+
+    ImGui::SetNextItemWidth(200.0f);
     
+    if (ImGui::InputTextWithHint("##filter", "Filter by name...", filterBuf, sizeof(filterBuf)))
+        Filter();
+    ImGui::SameLine();
+
+    if (ImGui::Checkbox("Hidden", &filter.showHidden)) Filter();
+    ImGui::SameLine();
+
+    ImGui::SetNextItemWidth(std::clamp(ImGui::GetContentRegionAvail().x, 60.0f, 160.0f));
+    ImGui::SliderFloat("##zoom", &iconFileSize, 40.0f, 160.0f, "");
+}
+
+void FileManagerWindow::DrawBreadcrumb()
+{
+    ImGui::PushID("breadcrumb");
+
+    if (ImGui::SmallButton("Assets")) pendingDir = assetsPath;
+
+    const fs::path relative = current.lexically_relative(assetsPath);
+    if (!relative.empty() && relative != ".")
+    {
+        fs::path display = assetsPath;
+        for (const auto& r : relative)
+        {
+            display /= r;
+
+            ImGui::SameLine(0.0f, 2.0f);
+            ImGui::TextUnformatted(">");
+            ImGui::SameLine(0.0f, 2.0f);
+
+            ImGui::PushID(FileSystem::ToUtf8(display).c_str());
+            if (ImGui::SmallButton(FileSystem::ToUtf8(r).c_str())) pendingDir = display;
+            ImGui::PopID();
+        }
+    }
+    ImGui::PopID();
 }
 
 void FileManagerWindow::DrawFiles()
@@ -866,8 +904,8 @@ void FileManagerWindow::DrawFiles()
         iconFileSize = std::clamp(iconFileSize + Input::GetMouseWheel() * 8.0f, 40.0f, 160.0f);
 
     const ImGuiStyle& style = ImGui::GetStyle();
-    const float cellW = 330 + style.ItemSpacing.x;
-    const float cellH = iconFileSize + ImGui::GetTextLineHeight();
+    const float cellW = iconFileSize + style.ItemSpacing.x;
+    const float cellH = iconFileSize + ImGui::GetTextLineHeight() + 4.0f + style.ItemSpacing.y;
 
     const int count = visible.size();
     const int columns = std::max(1, (int)ImGui::GetContentRegionAvail().x / (int)cellW);
@@ -924,18 +962,8 @@ void FileManagerWindow::DrawFile(const FileEntry& entry, int index)
         ImGui::TextUnformatted(label.c_str());
         ImGui::EndDragDropSource();
     }
-
-    if (entry.isDir && ImGui::BeginDragDropTarget())
-    {
-        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_PATH"))
-        {
-            fs::path src = FileSystem::FromUtf8(static_cast<const char*>(payload->Data));
-            fs::path dst = entry.path / src.filename();
-
-            if (src != dst) toMove.emplace(src, dst);
-        }
-        ImGui::EndDragDropTarget();
-    }
+    
+    if (entry.isDir) AcceptMoveDrop(entry.path);
 
     ImGui::OpenPopupOnItemClick("##TableItemPopup", ImGuiPopupFlags_MouseButtonRight);
     auto ctxRes = ShowContextMenu(entry.path, entry.isDir);
@@ -971,6 +999,38 @@ void FileManagerWindow::ProjectFolderTree(const fs::path& path)
             if (it->is_directory(ec)) ProjectFolderTree(it->path().filename());
         ImGui::TreePop();
     }
+}
+
+void FileManagerWindow::SelectEntry(const FileEntry& entry)
+{
+    selected = entry.path;
+    if (!entry.isDir && AssetRegistry::Get().CanShowInInspector(entry.path))
+        SelectionManager::Get().SelectAsset(AssetRegistry::Get().Load(entry.path));
+}
+
+void FileManagerWindow::ActivateEntry(const FileEntry& entry)
+{
+    if (entry.isDir) pendingDir = entry.path;
+    else if (entry.path.extension() == ".scene")
+        SceneManager::Get().ChangeActiveScene(entry.path);
+    else
+    {
+        selected = entry.path;
+        if (!AssetRegistry::Get().CanShowInInspector(entry.path)) openFile = true;
+    }
+}
+
+void FileManagerWindow::AcceptMoveDrop(const fs::path& destinationFolder)
+{
+    if (!ImGui::BeginDragDropTarget()) return;
+
+    if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_PATH"))
+    {
+        fs::path src = FileSystem::FromUtf8((const char*)payload->Data);
+        fs::path dst = destinationFolder / src.filename();
+        if (src != dst && src != destinationFolder) toMove.emplace(src, dst);
+    }
+    ImGui::EndDragDropTarget();
 }
 
 const char* FileManagerWindow::GetFileIcon(const FileEntry& entry)

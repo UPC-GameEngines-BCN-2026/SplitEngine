@@ -62,9 +62,14 @@ private:
     void FilesChild();
     void TreeChild();
     void DrawToolbar();
+    void DrawBreadcrumb();
     void DrawFiles();
     void DrawFile(const FileEntry& entry, int index);
     void ProjectFolderTree(const fs::path& path);
+
+    void SelectEntry(const FileEntry& entry);
+    void ActivateEntry(const FileEntry& entry);
+    void AcceptMoveDrop(const fs::path& destinationFolder);
 
     const char* GetFileIcon(const FileEntry& entry);
 
