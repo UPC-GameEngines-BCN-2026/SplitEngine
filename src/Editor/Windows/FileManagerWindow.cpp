@@ -800,7 +800,7 @@ void FileManagerWindow::LoadingDeletingPopUp()
 
 void FileManagerWindow::FilesChild()
 {
-    ImGui::BeginChild("ChildR", ImVec2(0, 0), ImGuiChildFlags_None | ImGuiChildFlags_ResizeX, ImGuiWindowFlags_HorizontalScrollbar);
+    ImGui::BeginChild("ChildR", ImVec2(0, 0), ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
 
     DrawToolbar();
     ImGui::Separator();
@@ -1014,13 +1014,13 @@ const char* FileManagerWindow::GetFileIcon(const FileEntry& entry)
 {
     if (entry.isDir) return ICON_FA_FOLDER;
 
-    /*std::string extension = FileSystem::ToLower(entry.path.extension().string());
-    const auto& coincide = [&extension](std::initializer_list<const char*> extensions) { return std::any_of(extension.begin(), extension.end(), [&extension](const char* e) { return extension == e; }); };
+    std::string extension = FileSystem::ToLower(entry.path.extension().string());
+    const auto& coincide = [&extension](std::initializer_list<const char*> extensions) { return std::any_of(extensions.begin(), extensions.end(), [&extension](const char* e) { return extension == e; }); };
 
     if (coincide({ ".mat" }))   return ICON_FA_PALETTE;
     if (coincide({ ".scene" })) return ICON_FA_CLAPPERBOARD;
     if (coincide({ ".sem" }))   return ICON_FA_CUBE;
-    if (coincide({ ".set" }))   return ICON_FA_FILE_IMAGE;*/
+    if (coincide({ ".set" }))   return ICON_FA_FILE_IMAGE;
 
     return ICON_FA_FILE;
 }

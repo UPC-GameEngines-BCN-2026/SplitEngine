@@ -1,6 +1,7 @@
 #pragma once
 #include "WindowsManager.h"
 #include "Utility/FileSystem.h"
+#include "Components/SubComponents/Texture.h"
 #include <string>
 #include <vector>
 #include <unordered_map>
