@@ -71,8 +71,6 @@ private:
     void ActivateEntry(const FileEntry& entry);
     void AcceptMoveDrop(const fs::path& destinationFolder);
 
-    const char* GetFileIcon(const FileEntry& entry);
-
     void CreateFolder();
     void CreateScene();
     void CreateMaterial();

@@ -18,6 +18,7 @@
 #include <Utility/MainThread.h>
 #include <PrintLog/Log.h>
 #include <Utility/AssetRegistry.h>
+#include <Font/EditorIcons.h>
 
 FileManagerWindow::FileManagerWindow()
 {
@@ -34,6 +35,8 @@ FileManagerWindow::FileManagerWindow()
 
 void FileManagerWindow::DrawWindow()
 {
+    EditorIcons::Get().Update();
+
     if (!showWindow) return;
 
     openFile = false;
@@ -363,9 +366,6 @@ void FileManagerWindow::ShowDeleteOriginalPopup(fs::path path)
 
 void FileManagerWindow::ShowRenamePopup(fs::path path)
 {
-    if (!selected.empty() && Input::GetKeyDown(SDL_SCANCODE_F2))
-        ImGui::OpenPopup("Rename item");
-
     ImVec2 center = ImGui::GetMainViewport()->GetCenter();
     ImGui::SetNextWindowPos(center, ImGuiCond_Always, ImVec2(0.5f, 0.5f));
 
@@ -384,6 +384,7 @@ void FileManagerWindow::ShowRenamePopup(fs::path path)
                 std::error_code ec;
                 ec = FileSystem::Rename(path, name);
                 if (ec) error = "Could not rename file to \"" + name + "\": " + ec.message();
+                EditorIcons::Get().Invalidate(path);
 
                 ImGui::CloseCurrentPopup();
                 Reload();
@@ -742,10 +743,13 @@ void FileManagerWindow::Filter()
 
 void FileManagerWindow::MoveFiles()
 {
-    if (!toMove.empty());
+    if (toMove.empty()) return;
 
     for (auto& [src, dst] : toMove)
+    {
         CopyOrCutFile(src, dst, true);
+        EditorIcons::Get().Invalidate(src);
+    }
 
     toMove.clear();
     Reload();
@@ -765,6 +769,7 @@ void FileManagerWindow::DeleteFiles()
             }
             ec = FileSystem::Delete(f);
             if (ec) errors.push_back(ec);
+            EditorIcons::Get().Invalidate(f);
         }
         MaterialManager::Get().FindMaterials();
         if (!errors.empty())
@@ -800,6 +805,12 @@ void FileManagerWindow::LoadingDeletingPopUp()
 
 void FileManagerWindow::FilesChild()
 {
+    if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && Input::GetKeyDown(SDL_SCANCODE_F5))
+    {
+        EditorIcons::Get().ClearThumbnails();
+        Reload();
+    }
+
     ImGui::BeginChild("ChildR", ImVec2(0, 0), ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
 
     DrawToolbar();
@@ -814,7 +825,7 @@ void FileManagerWindow::FilesChild()
     
     DrawFiles();
 
-    if (ImGui::IsWindowHovered() && !ImGui::IsAnyItemHovered() && Input::GetKeyUp(SDL_BUTTON_RIGHT))
+    if (ImGui::IsWindowHovered() && !ImGui::IsAnyItemHovered() && Input::GetMouseButtonUp(SDL_BUTTON_RIGHT))
         ImGui::OpenPopup("##TableEmptyPopup");
 
     ShowContextMenu(current, true, true);
@@ -837,7 +848,6 @@ void FileManagerWindow::DrawToolbar()
     ImGui::SetNextItemWidth(200.0f);
     
     if (ImGui::InputTextWithHint("##filter", "Filter by name...", filterBuf, sizeof(filterBuf))) Filter();
-    ImGui::SameLine();
 }
 
 void FileManagerWindow::DrawBreadcrumb()
@@ -914,13 +924,23 @@ void FileManagerWindow::DrawFile(const FileEntry& entry, int index)
 
     const ImVec2 min = ImGui::GetItemRectMin();
     ImDrawList* drawList = ImGui::GetWindowDrawList();
-
-    const char* icon = GetFileIcon(entry);
-    const float iconSize = iconFileSize * 0.6f;
-    const ImVec2 iconDimension = ImGui::GetFont()->CalcTextSizeA(iconSize, FLT_MAX, 0.0f, icon);
-    const ImVec2 iconPos(min.x + (iconFileSize - iconDimension.x) * 0.7f, min.y + (iconFileSize - iconDimension.y) * 0.5f);
-    const ImU32 iconColor = entry.isDir ? IM_COL32(230, 190, 90, 255) : ImGui::GetColorU32(ImGuiCol_Text);
-    drawList->AddText(ImGui::GetFont(), iconSize, iconPos, iconColor, icon);
+    
+    IconTexture tex = EditorIcons::Get().GetIcon(entry);
+    if (!entry.isDir)
+    {
+        IconTexture thumb = EditorIcons::Get().GetThumbnail(entry.path);
+        if (thumb.textureId) tex = thumb;
+    }
+    
+    if (tex.textureId)
+    {
+        const float pad = iconFileSize * 0.12f;
+        const float box = iconFileSize - pad * 2.0f;
+        const float aspect = (tex.width > 0 && tex.height > 0) ? (float)tex.width / (float)tex.height : 1.0f;
+        const ImVec2 imgSize = aspect >= 1.0f ? ImVec2(box, box / aspect) : ImVec2(box * aspect, box);
+        const ImVec2 p0(min.x + (iconFileSize - imgSize.x) * 0.5f, min.y + (iconFileSize - imgSize.y) * 0.5f);
+        drawList->AddImage((ImTextureID)(intptr_t)tex.textureId, p0, ImVec2(p0.x + imgSize.x, p0.y + imgSize.y));
+    }
 
     const ImVec2 textDimension = ImGui::CalcTextSize(entry.name.c_str());
     const float textX = min.x + std::max(2.0f, (iconFileSize - textDimension.x) * 0.7f);
@@ -939,6 +959,9 @@ void FileManagerWindow::DrawFile(const FileEntry& entry, int index)
     }
     
     if (entry.isDir) AcceptMoveDrop(entry.path);
+
+    if (isSelected && Input::GetKeyDown(SDL_SCANCODE_F2) && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows))
+        ImGui::OpenPopup("Rename item");
 
     ImGui::OpenPopupOnItemClick("##TableItemPopup", ImGuiPopupFlags_MouseButtonRight);
     auto ctxRes = ShowContextMenu(entry.path, entry.isDir);
@@ -1008,21 +1031,6 @@ void FileManagerWindow::AcceptMoveDrop(const fs::path& destinationFolder)
         if (src != dst && src != destinationFolder) toMove.emplace(src, dst);
     }
     ImGui::EndDragDropTarget();
-}
-
-const char* FileManagerWindow::GetFileIcon(const FileEntry& entry)
-{
-    if (entry.isDir) return ICON_FA_FOLDER;
-
-    std::string extension = FileSystem::ToLower(entry.path.extension().string());
-    const auto& coincide = [&extension](std::initializer_list<const char*> extensions) { return std::any_of(extensions.begin(), extensions.end(), [&extension](const char* e) { return extension == e; }); };
-
-    if (coincide({ ".mat" }))   return ICON_FA_PALETTE;
-    if (coincide({ ".scene" })) return ICON_FA_CLAPPERBOARD;
-    if (coincide({ ".sem" }))   return ICON_FA_CUBE;
-    if (coincide({ ".set" }))   return ICON_FA_FILE_IMAGE;
-
-    return ICON_FA_FILE;
 }
 
 void FileManagerWindow::CreateFolder()
