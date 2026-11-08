@@ -10,7 +10,8 @@
 #include "Model.h"
 #include "Mesh.h"
 #include <Components/Material.h>
-#include <filesystem>
+#include <Utility/Json.h>
+#include <Utility/Binary.h>
 
 class ModelImporter
 {
@@ -26,52 +27,64 @@ public:
 	~ModelImporter();
 
 	struct lTextures {
-		std::string diffuse = "";
+		std::string albedo = "";
 		std::string normal = "";
 		std::string metallic = "";
 		std::string roughness = "";
 		std::string ambient = "";
 		std::string emissive = "";
-
-		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class lTextures, diffuse, normal, metallic, roughness, ambient, emissive);
 	};
 
 	struct lMaterial {
-		int version = 0;
+		int version = 1;
 		std::string shader = "";
-		Vector4 baseColor = Vector4::zero;
+		Color baseColor = Color::white;
 		float metallic = 0.f;
-		float roughness = 0.f;
+		float roughness = 0.6f;
 		lTextures textures;
-
-		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class lMaterial, version, shader, baseColor, metallic, roughness, textures);
 	};
 
 	struct lMesh {
 		std::string mesh = "";
 		std::string material = "";
-
-		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class lMesh, mesh, material);
 	};
 
 	struct lModel {
-		int version = 0;
+		int version = 1;
 		std::string name = "";
 		std::vector<lMesh> meshes;
-
-		NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class lModel, version, name, meshes);
+		ModelNode node;
 	};
 
-	static const std::string& SerializeModel(const std::string& path, const std::string& newPath);
+	struct MeshHeader
+	{
+		char identifier[4] = { 'L', 'M', 'S', 'H' };
+		uint32_t version = 1;
+		uint32_t vertexCount = 0;
+		uint32_t indexCount = 0;
+		int32_t materialIndex = 0;
+		int32_t numberOfFaces = 0;
+	};
+
+	struct TextureHeader
+	{
+		char identifier[4] = { 'L', 'T', 'X', 'R' };
+		uint32_t version = 1;
+		uint16_t width = 0;
+		uint16_t height = 0;
+		uint8_t channels = 4;
+	};
+
+	static std::string SerializeModel(const std::string& path);
 	static std::shared_ptr<Model> DeserializeModel(const std::string& path);
 
-	static const std::string& SerializeMaterial(std::shared_ptr<Material> material);
+	static std::string SerializeMaterial(std::shared_ptr<Material> material);
 	static std::shared_ptr<Material> DeserializeMaterial(const std::string& path);
 
-	static const std::string& SerializeMesh(std::shared_ptr<Mesh> mesh);
+	static std::string SerializeMesh(std::shared_ptr<Mesh> mesh);
 	static std::shared_ptr<Mesh> DeserializeMesh(const std::string& path);
 
-	static const std::string& SerializeTexture(std::shared_ptr<Texture> texture);
+	static std::string SerializeTexture(std::shared_ptr<Texture> texture);
 	static std::shared_ptr<Texture> DeserializeTexture(const std::string& path);
 
 	static std::shared_ptr<Model> Load(const std::string& path);
@@ -89,3 +102,8 @@ private:
 	static std::shared_ptr<Material> ProcessMaterial(const aiScene* scene, const aiMaterial* material, const std::filesystem::path&);
 	static Matrix4x4 ToMatrix(const aiMatrix4x4& matrix);
 };
+
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ModelImporter::lTextures, albedo, normal, metallic, roughness, ambient, emissive);
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ModelImporter::lMaterial, version, shader, baseColor, metallic, roughness, textures);
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ModelImporter::lMesh, mesh, material);
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ModelImporter::lModel, version, name, meshes, node);

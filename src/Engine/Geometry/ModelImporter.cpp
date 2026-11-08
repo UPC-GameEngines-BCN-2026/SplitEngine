@@ -5,55 +5,319 @@ Assimp::Importer importer;
 
 ModelImporter::~ModelImporter() {}
 
-const std::string& ModelImporter::SerializeModel(const std::string& path, const std::string& newPath) {
-	std::shared_ptr<Model> model = Load(path);
+std::string ModelImporter::SerializeModel(const std::string& path) {
+	auto model = Load(path);
+	if (!model) return "";
+
+	fs::path p(path);
+	std::error_code ec;
+	fs::path library = FileSystem::LibraryPath(ec);
+	if (ec) return "";
+
+	fs::path directory = library / "Models";
+	fs::create_directories(directory, ec);
+	if (ec) return "";
+
+	fs::path newPath = directory / p.filename().replace_extension(".model");
+
 	lModel lmodel;
-	for (int i = 0; i < model->meshes.size(); i++) {
-		std::shared_ptr<Mesh> mesh = model->meshes[i];
+	lmodel.version = 1;
+	lmodel.name = p.stem().string();
+	lmodel.meshes.reserve(model->meshes.size());
+	lmodel.node = model->node;
+
+	for (const auto& mesh : model->meshes)
+	{
+		if (!mesh) continue;
+		int materialIndex = mesh->GetMaterialIndex();
 		std::shared_ptr<Material> material;
-		if (i < model->materials.size()) material = model->materials[i];
-		else material = model->materials[model->materials.size()-1];
+		if (materialIndex >= 0 && materialIndex < static_cast<int>(model->materials.size())) material = model->materials[materialIndex];
+
 		lMesh lmesh;
-		lmesh.mesh = SerializeMesh(mesh);
-		lmesh.material = SerializeMaterial(material);
-		lmodel.meshes.push_back(lmesh);
+		std::string meshPath = SerializeMesh(mesh);
+		if (meshPath.empty()) return "";
+		lmesh.mesh = fs::relative(meshPath, library, ec).generic_string();
+		if (ec) return "";
+
+		if (material)
+		{
+			std::string materialPath = SerializeMaterial(material);
+			if (materialPath.empty()) return "";
+			lmesh.material = fs::relative(materialPath, library, ec).generic_string();
+			if (ec) return "";
+		}
+		lmodel.meshes.push_back(std::move(lmesh));
 	}
-	Json::Save(newPath.c_str(), lmodel);
-	return newPath;
+	Json::Save(newPath.string().c_str(), lmodel);
+	return newPath.string();
 }
 
 std::shared_ptr<Model> ModelImporter::DeserializeModel(const std::string& path) {
-	std::shared_ptr<Model> model = std::make_shared<Model>();
-	
+	lModel lmodel;
+	lmodel = Json::Load<lModel>(path.c_str());
+
+	auto model = std::make_shared<Model>();
+	model->path = path;
+	model->node = lmodel.node;
+	std::error_code ec;
+	fs::path library = FileSystem::LibraryPath(ec);
+	if (ec) return nullptr;
+
+	for (int i = 0; i < lmodel.meshes.size(); ++i) {
+		const lMesh& lmesh = lmodel.meshes[i];
+		auto mesh = DeserializeMesh((library / lmesh.mesh).string());
+		if (!mesh) return nullptr;
+
+		mesh->SetMaterialIndex(i);
+		model->meshes.push_back(mesh);
+
+		if (lmesh.material.empty())
+		{
+			model->materials.push_back(nullptr);
+			continue;
+		}
+
+		auto material = DeserializeMaterial((library / lmesh.material).string());
+		if (!material) return nullptr;
+
+		model->materials.push_back(material);
+	}
+
 	return model;
 }
 
-const std::string& ModelImporter::SerializeMaterial(std::shared_ptr<Material> material) {
-	return "";
+std::string ModelImporter::SerializeMaterial(std::shared_ptr<Material> material) {
+	if (!material) return "";
+	std::error_code ec;
+	fs::path library = FileSystem::LibraryPath(ec);
+	if (ec) return "";
+
+	fs::path directory = library / "Materials";
+	fs::create_directories(directory, ec);
+	if (ec) return "";
+
+	fs::path newPath = directory / (material->name + ".material");
+
+	lMaterial lmaterial;
+	lmaterial.version = 1;
+	lmaterial.shader = material->shader;
+	lmaterial.baseColor = material->baseColor;
+	lmaterial.metallic = material->metallic;
+	lmaterial.roughness = material->roughness;
+
+	auto serializeTextureSlot = [&](TextureType type, std::string& destination) -> bool {
+		TextureSlot& slot = material->Slot(type);
+		if (!slot.texture || !slot.texture->IsValid()) return true;
+		std::string texturePath = SerializeTexture(slot.texture);
+		if (texturePath.empty()) return false;
+		destination = fs::relative(texturePath, library, ec).generic_string();
+		return !ec;
+	};
+
+	if (!serializeTextureSlot(TextureType::Diffuse, lmaterial.textures.albedo)) return "";
+	if (!serializeTextureSlot(TextureType::Normal, lmaterial.textures.normal)) return "";
+	if (!serializeTextureSlot(TextureType::Metallic, lmaterial.textures.metallic)) return "";
+	if (!serializeTextureSlot(TextureType::Roughness, lmaterial.textures.roughness)) return "";
+	if (!serializeTextureSlot(TextureType::Ambient, lmaterial.textures.ambient)) return "";
+	if (!serializeTextureSlot(TextureType::Emissive, lmaterial.textures.emissive)) return "";
+
+	Json::Save(newPath.string().c_str(), lmaterial);
+	return newPath.string();
 }
 
 std::shared_ptr<Material> ModelImporter::DeserializeMaterial(const std::string& path) {
-	std::shared_ptr<Material> material = std::make_shared<Material>();
+	lMaterial lmaterial;
+	lmaterial = Json::Load<lMaterial>(path.c_str());
+
+	auto material = std::make_shared<Material>();
+	material->shader = lmaterial.shader;
+	material->baseColor = lmaterial.baseColor;
+	material->metallic = lmaterial.metallic;
+	material->roughness = lmaterial.roughness;
+
+	std::error_code ec;
+	fs::path library = FileSystem::LibraryPath(ec);
+	if (ec) return nullptr;
+
+	auto loadTextureSlot = [&](TextureType type, const std::string& texturePath) {
+		if (texturePath.empty()) return;
+		fs::path absolutePath = library / texturePath;
+		material->Slot(type).SetPath(absolutePath.string());
+	};
+
+	loadTextureSlot(TextureType::Diffuse, lmaterial.textures.albedo);
+	loadTextureSlot(TextureType::Normal, lmaterial.textures.normal);
+	loadTextureSlot(TextureType::Metallic, lmaterial.textures.metallic);
+	loadTextureSlot(TextureType::Roughness, lmaterial.textures.roughness);
+	loadTextureSlot(TextureType::Ambient, lmaterial.textures.ambient);
+	loadTextureSlot(TextureType::Emissive, lmaterial.textures.emissive);
 
 	return material;
 }
 
-const std::string& ModelImporter::SerializeMesh(std::shared_ptr<Mesh> mesh) {
-	return "";
+std::string ModelImporter::SerializeMesh(std::shared_ptr<Mesh> mesh) {
+	if (!mesh) return "";
+	std::error_code ec;
+	fs::path library = FileSystem::LibraryPath(ec);
+	if (ec) return "";
+
+	fs::path directory = library / "Meshes";
+	fs::create_directories(directory, ec);
+	if (ec) return "";
+
+	fs::path newPath = directory / (mesh->GetName() + ".mesh");
+
+	MeshHeader header;
+	const auto& vertices = mesh->GetVertices();
+	header.vertexCount = static_cast<uint32_t>(vertices.size());
+	const auto& indices = mesh->GetIndices();
+	header.indexCount = static_cast<uint32_t>(indices.size());
+	header.materialIndex = mesh->GetMaterialIndex();
+	header.numberOfFaces = mesh->GetNumberOfFaces();
+
+	std::ofstream file(newPath, std::ios::binary);
+
+	if (!file.is_open()) return "";
+	if (!Binary::Write(file, header)) return "";
+
+	for (const Vertex& vertex : vertices)
+	{
+		if (!Binary::Write(file, vertex.position.x)) return "";
+		if (!Binary::Write(file, vertex.position.y)) return "";
+		if (!Binary::Write(file, vertex.position.z)) return "";
+		if (!Binary::Write(file, vertex.normal.x)) return "";
+		if (!Binary::Write(file, vertex.normal.y)) return "";
+		if (!Binary::Write(file, vertex.normal.z)) return "";
+		if (!Binary::Write(file, vertex.uv.x)) return "";
+		if (!Binary::Write(file, vertex.uv.y)) return "";
+		if (!Binary::Write(file, vertex.tangent.x)) return "";
+		if (!Binary::Write(file, vertex.tangent.y)) return "";
+		if (!Binary::Write(file, vertex.tangent.z)) return "";
+	}
+
+	if (!indices.empty()) if (!Binary::WriteArray(file, indices.data(), indices.size())) return "";
+	
+	file.close();
+	return newPath.string();
 }
 
 std::shared_ptr<Mesh> ModelImporter::DeserializeMesh(const std::string& path) {
-	std::shared_ptr<Mesh> mesh = std::make_shared<Mesh>();
+	std::ifstream file(path, std::ios::binary);
+	if (!file.is_open()) return nullptr;
 
-	return mesh;
+	MeshHeader header;
+	if (!Binary::Read(file, header)) return nullptr;
+
+	if (std::memcmp(header.identifier, "LMSH", 4) != 0) return nullptr;
+	if (header.version != 1) return nullptr;
+	if (header.vertexCount > 10000000 || header.indexCount > 30000000) return nullptr;
+
+	std::vector<Vertex> vertices(header.vertexCount);
+	for (Vertex& vertex : vertices)
+	{
+		if (!Binary::Read(file, vertex.position.x)) return nullptr;
+		if (!Binary::Read(file, vertex.position.y)) return nullptr;
+		if (!Binary::Read(file, vertex.position.z)) return nullptr;
+		if (!Binary::Read(file, vertex.normal.x)) return nullptr;
+		if (!Binary::Read(file, vertex.normal.y)) return nullptr;
+		if (!Binary::Read(file, vertex.normal.z)) return nullptr;
+		if (!Binary::Read(file, vertex.uv.x)) return nullptr;
+		if (!Binary::Read(file, vertex.uv.y)) return nullptr;
+		if (!Binary::Read(file, vertex.tangent.x)) return nullptr;
+		if (!Binary::Read(file, vertex.tangent.y)) return nullptr;
+		if (!Binary::Read(file, vertex.tangent.z)) return nullptr;
+	}
+
+	std::vector<uint32_t> indices(header.indexCount);
+	if (!indices.empty()) if (!Binary::ReadArray(file, indices.data(), indices.size())) return nullptr;
+
+	for (uint32_t index : indices) if (index >= vertices.size()) return nullptr;
+
+	return std::make_shared<Mesh>(std::move(vertices), std::move(indices), header.materialIndex, header.numberOfFaces, fs::path(path).stem().string());
 }
 
-const std::string& ModelImporter::SerializeTexture(std::shared_ptr<Texture> texture) {
-	return "";
+std::string ModelImporter::SerializeTexture(std::shared_ptr<Texture> texture) {
+	if (!texture || !texture->IsValid()) return "";
+	if (texture->width <= 0 || texture->height <= 0) return "";
+	if (texture->width > 65535 || texture->height > 65535) return "";
+	if (texture->channels < 1 || texture->channels > 4) return "";
+
+	std::error_code ec;
+	fs::path library = FileSystem::LibraryPath(ec);
+	if (ec) return "";
+
+	fs::path directory = library / "Textures";
+	fs::create_directories(directory, ec);
+	if (ec) return "";
+
+	fs::path filename = fs::path(texture->path).filename();
+	filename.replace_extension(".tex");
+
+	fs::path newPath = directory / filename;
+
+	TextureHeader header;
+	header.width = static_cast<uint16_t>(texture->width);
+	header.height = static_cast<uint16_t>(texture->height);
+	header.channels = texture->channels;
+
+	size_t dataSize = static_cast<size_t>(header.width) * header.height * header.channels;
+	std::vector<unsigned char> pixels(dataSize);
+
+	GLint previousTexture = 0;
+	glGetIntegerv(GL_TEXTURE_BINDING_2D, &previousTexture);
+	glBindTexture(GL_TEXTURE_2D, texture->GetID());
+
+	GLenum format;
+	switch (header.channels)
+	{
+		case 1: format = GL_RED; break;
+		case 2: format = GL_RG; break;
+		case 3: format = GL_RGB; break;
+		case 4: format = GL_RGBA; break;
+		default: glBindTexture(GL_TEXTURE_2D, previousTexture); return "";
+	}
+
+	GLint previousPackAlignment;
+	glGetIntegerv(GL_PACK_ALIGNMENT, &previousPackAlignment);
+	glPixelStorei(GL_PACK_ALIGNMENT, 1);
+
+	glGetTexImage(GL_TEXTURE_2D, 0, format, GL_UNSIGNED_BYTE, pixels.data());
+	glBindTexture(GL_TEXTURE_2D, previousTexture);
+
+	glPixelStorei(GL_PACK_ALIGNMENT, previousPackAlignment);
+
+	std::ofstream file(newPath, std::ios::binary);
+	if (!file.is_open()) return "";
+
+	if (!Binary::Write(file, header)) return "";
+
+	if (!Binary::WriteArray(file, pixels.data(), pixels.size())) return "";
+
+	file.close();
+	return newPath.string();
 }
 
 std::shared_ptr<Texture> ModelImporter::DeserializeTexture(const std::string& path) {
-	std::shared_ptr<Texture> texture = std::make_shared<Texture>();
+	std::ifstream file(path, std::ios::binary);
+	if (!file.is_open()) return nullptr;
+
+	TextureHeader header;
+
+	if (!Binary::Read(file, header)) return nullptr;
+	if (std::memcmp(header.identifier, "LTXR", 4) != 0) return nullptr;
+	if (header.version != 1) return nullptr;
+	if (header.width == 0 || header.height == 0) return nullptr;
+	if (header.channels < 1 || header.channels > 4) return nullptr;
+
+	size_t dataSize = static_cast<size_t>(header.width) * header.height * header.channels;
+	std::vector<unsigned char> pixels(dataSize);
+
+	if (!Binary::ReadArray(file, pixels.data(), pixels.size())) return nullptr;
+	if (file.peek() != EOF) return nullptr;
+
+	auto texture = std::make_shared<Texture>();
+	if (!texture->LoadRaw(header.width, header.height, header.channels, pixels.data())) return nullptr;
+	texture->path = path;
 
 	return texture;
 }

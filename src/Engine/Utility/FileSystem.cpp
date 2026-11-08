@@ -200,6 +200,16 @@ fs::path FileSystem::CurrentPath(std::error_code& ec)
     return fs::current_path(ec);
 }
 
+fs::path FileSystem::AssetsPath(std::error_code& ec)
+{
+    return fs::current_path(ec) / ASSETS_FOLDER_NAME;
+}
+
+fs::path FileSystem::LibraryPath(std::error_code& ec)
+{
+    return fs::current_path(ec) / LIBRARY_FOLDER_NAME;
+}
+
 std::error_code FileSystem::CreateDir(const fs::path& path)
 {
     std::error_code ec;

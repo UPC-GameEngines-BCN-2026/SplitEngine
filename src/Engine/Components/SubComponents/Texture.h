@@ -32,6 +32,7 @@ public:
 	Texture& operator=(const Texture&) = delete;
 
 	bool Load(const std::string& path, const TextureSettings& settings = {});
+	bool LoadRaw(int width, int height, unsigned char channels, const unsigned char* data);
 	void Destroy();
 
 	void Bind(unsigned int unit = 0) const;
@@ -45,4 +46,5 @@ public:
 	std::string path;
 	int width = 0;
 	int height = 0;
+	unsigned char channels = 4;
 };

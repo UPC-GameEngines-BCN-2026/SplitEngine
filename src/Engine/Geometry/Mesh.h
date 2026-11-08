@@ -25,7 +25,13 @@ public:
 	void DrawNormals() const;
 	void DrawWireframe() const;
 
+	const std::vector<Vertex>& GetVertices() const { return vertices; }
+	const std::vector<uint32_t>& GetIndices() const { return indices; }
+
+	const std::string& GetName() const { return meshName; }
+	int GetNumberOfFaces() const { return numberOfFaces; }
 	int GetMaterialIndex() const { return materialIndex; }
+	void SetMaterialIndex(int index) { materialIndex = index; }
 
 	bool drawNormalsVertices = false;
 	bool drawNormalsTriangles = false;

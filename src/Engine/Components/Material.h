@@ -70,6 +70,9 @@ public:
 	std::string name;
 	TextureSlot textures[TextureTypeLength];
 	Color baseColor = Color::white;
+	std::string shader;
+	float metallic = 0.f;
+	float roughness = 0.6f;
 
 private:
 	const std::unordered_set<fs::path> textureExtensions = { ".png", ".jpg", ".jpeg", ".dds", ".tga", ".bmp"};
@@ -91,7 +94,7 @@ inline void to_json(json& j, const Material& material)
 	json mj = json::object();
 	for (int i = 0; i < TextureTypeLength; ++i)
 		if (!material.textures[i].path.empty())
-			mj[std::to_string(i)] = material.textures->path;
+			mj[std::to_string(i)] = material.textures[i].path;
 
 	j["textures"] = mj;
 }
