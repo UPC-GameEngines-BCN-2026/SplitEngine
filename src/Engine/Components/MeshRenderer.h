@@ -50,7 +50,7 @@ public:
 	void RenderColor();
 	void RenderWireframe(const Matrix4x4& view, const Matrix4x4& projection);
 	void RenderNormals(const Matrix4x4& view, const Matrix4x4& projection);
-	void MeshRenderer::RenderBoundingBox(const Matrix4x4& view, const Matrix4x4& projection);
+	void RenderBoundingBox(const Matrix4x4& view, const Matrix4x4& projection);
 	virtual void Destroy() override;
 
 	void BindVAO();

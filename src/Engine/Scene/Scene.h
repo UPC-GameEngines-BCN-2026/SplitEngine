@@ -8,6 +8,7 @@
 
 #include "Utility/FileSystem.h"
 #include "GameObject/GameObject.h"
+#include "Components/CameraComponent.h"
 
 class CameraComponent;
 
@@ -36,7 +37,7 @@ public:
 	void PreUpdate(float dt) override;
 	void Update(float dt) override;
 	void PostUpdate(float dt) override;
-	void Render(const Matrix4x4& view, const Matrix4x4& projection) override;
+	void RenderScene(const Matrix4x4& view, const Matrix4x4& projection, const Frustum& frustum = { Vector3(0,0,0),Vector3(0,0,0) });
 	void Enable() override;
 	void Disable() override;
 	void Destroy() override;
@@ -69,6 +70,7 @@ public:
 
 private:
 	void DestroyQueue();
+	bool IsInFrustum(const Frustum& frustrum, const Transform& transform) const;
 
 public:
 	const char* scenePath = "";

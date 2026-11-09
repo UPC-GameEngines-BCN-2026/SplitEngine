@@ -44,17 +44,20 @@ void CameraComponent::CreateFrsutum() {
     const float halfVSide = camera.GetFarPlane() * tanf(camera.GetFieldOfView() * 0.5f);
     const float halfHSide = halfVSide * camera.GetAspectRatio();
     Vector3 front = GetViewMatrix().GetDirection().normalized();
+    Vector3 right,up,aux;
+    right = right.Cross(Vector3(0.0f, 1.0f, 0.0f),front);
+    up = up.Cross(front, right);
     Vector3 position = GetViewMatrix().GetPosition();
     const Vector3 frontMultFar = camera.GetFarPlane() * front;
 
-    //frustum.nearFace = { position + camera.GetNearPlane() * front, front };
-    //frustum.farFace = { position + frontMultFar, -cam.Front };
-    //frustum.rightFace = { position,
-    //						glm::cross(frontMultFar - cam.Right * halfHSide, cam.Up) };
-    //frustum.leftFace = { position,
-    //						glm::cross(cam.Up,frontMultFar + cam.Right * halfHSide) };
-    //frustum.topFace = { position,
-    //						glm::cross(cam.Right, frontMultFar - cam.Up * halfVSide) };
-    //frustum.bottomFace = { position,
-    //						glm::cross(frontMultFar + cam.Up * halfVSide, cam.Right) };
+    frustum.nearFace = { position + camera.GetNearPlane() * front, front };
+    frustum.farFace = { position + frontMultFar, -front };
+    frustum.rightFace = { position,
+                            aux.Cross(frontMultFar - right * halfHSide, up) };
+    frustum.leftFace = { position,
+                            aux.Cross(up,frontMultFar + right * halfHSide) };
+    frustum.topFace = { position,
+                            aux.Cross(right, frontMultFar - up * halfVSide) };
+    frustum.bottomFace = { position,
+                            aux.Cross(frontMultFar + up * halfVSide, right) };
 }

@@ -1,7 +1,6 @@
 #include "Scene.h"
 
 #include "Utility/ID.h"
-#include "Components/CameraComponent.h"
 #include "Utility/SelectionManager.h"
 #include <Geometry/Mesh.h>
 #include <PrintLog/Log.h>
@@ -60,10 +59,11 @@ void Scene::PostUpdate(float dt)
 	DestroyQueue();
 }
 
-void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection)
+void Scene::RenderScene(const Matrix4x4& view, const Matrix4x4& projection, const Frustum& frustum)
 {
 	for (auto& o : gameObjects)
 	{
+		//if (!IsInFrustrum()) continue;
 		if (o.second->IsActive())
 		{
 			switch (drawMode)

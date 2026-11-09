@@ -24,7 +24,6 @@ public:
 	bool HasCamera() const { return mainCamera != nullptr && mainCamera->active && mainCamera->GetGameObject()->active; }
 	void UpdateCamera();
 
-	//Frustum GetFrustum();
 	std::shared_ptr<CameraComponent> mainCamera;
 
 private:

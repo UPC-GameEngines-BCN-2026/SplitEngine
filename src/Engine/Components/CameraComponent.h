@@ -7,8 +7,9 @@
 #include "Math/Matrix4x4.h"
 
 struct Plane {
+    Vector3 pos{ 0.0f,0.0f,0.0f };
     Vector3 normal = { 0.0f,1.0f,0.0f };
-    float distance = 0.0f; //from origin 
+    //float distance = 0.0f; //from origin 
 
 };
 
