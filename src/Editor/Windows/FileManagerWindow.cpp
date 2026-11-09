@@ -399,17 +399,20 @@ void FileManagerWindow::ImportFile(fs::path path, bool deleteAfter)
     
     std::string targetExt = ImportableFormat::GetImportExtension(ext);
     
+    bool completed = false;
+
     if (targetExt == ".model")
     {
-        MainThread::Enqueue([path, this]() {
+        MainThread::Enqueue([path, &completed, this]() {
             auto newPath = ModelImporter::Get().SerializeModel(path.string());
-            if (!newPath.empty()) CreateImported3DModel(newPath);
+            completed = !newPath.empty();
+            if (completed) CreateImported3DModel(newPath);
             else error = "Could not import file \"" + FileSystem::ToUtf8(path) + "\"";
         });
     }
 
     std::error_code ec;
-    if (deleteAfter && FileSystem::Exists(path, ec)) toDelete.push_back(path);
+    if (completed && deleteAfter && FileSystem::Exists(path, ec)) toDelete.push_back(path);
     Reload();
     SetLoading(false);
 }
@@ -550,14 +553,14 @@ void FileManagerWindow::ShowDeleteOriginalPopup(fs::path path)
         ImGui::Separator();
 
         if (ImGui::Button("Don't keep", ImVec2(120, 0))) {
-            ImportFileTask(path, true);
+            ImportFile(path, true);
             ImGui::CloseCurrentPopup();
             shouldShowDeleteOriginalPopup = false;
             Reload();
         }
         ImGui::SameLine();
         if (ImGui::Button("Keep", ImVec2(120, 0))) {
-            ImportFileTask(path, false);
+            ImportFile(path, false);
             ImGui::CloseCurrentPopup();
             shouldShowDeleteOriginalPopup = false;
             Reload();

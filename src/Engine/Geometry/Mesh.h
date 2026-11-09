@@ -10,7 +10,7 @@ class Mesh : public Component
 public:
 	Mesh() { typeId = GetTypeId<Mesh>(); }
 
-	Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex = 0, int numberOfFaces = 0, std::string name = "Mesh");
+	Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex = -1, int numberOfFaces = 0, std::string name = "Mesh");
 	~Mesh();
 
 	Mesh(const Mesh&) = delete;
@@ -49,7 +49,7 @@ private:
 
 	std::string meshName;
 	int indexCount = 0;
-	int materialIndex = 0;
+	int materialIndex = -1;
 	int numberOfFaces;
 };
 

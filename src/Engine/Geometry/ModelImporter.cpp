@@ -68,14 +68,13 @@ std::shared_ptr<Model> ModelImporter::DeserializeModel(const std::string& path) 
 		auto mesh = DeserializeMesh((library / lmesh.mesh).string());
 		if (!mesh) return nullptr;
 
-		mesh->SetMaterialIndex(i);
 		model->meshes.push_back(mesh);
 
-		if (lmesh.material.empty())
-		{
-			model->materials.push_back(nullptr);
+		if (lmesh.material.empty()) {
+			mesh->SetMaterialIndex(0);
 			continue;
 		}
+		else mesh->SetMaterialIndex(i);
 
 		auto material = DeserializeMaterial((library / lmesh.material).string());
 		if (!material) return nullptr;
