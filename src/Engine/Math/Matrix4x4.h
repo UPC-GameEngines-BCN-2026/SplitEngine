@@ -31,6 +31,7 @@ public:
     Vector4 MultiplyVector4(const Vector4& v) const;
 
     Vector3 GetPosition() const { return Vector3(m[3][0], m[3][1], m[3][2]); }
+    Vector3 GetDirection() const { return Vector3(m[0][2], m[1][2], m[2][2]); }
     Vector3 GetColumn3(int c) const { return Vector3(m[c][0], m[c][1], m[c][2]); }
 
     float* data() { return &m[0][0]; }

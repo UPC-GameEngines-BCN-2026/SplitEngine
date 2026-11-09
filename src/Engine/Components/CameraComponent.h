@@ -6,6 +6,21 @@
 
 #include "Math/Matrix4x4.h"
 
+struct Plane {
+    Vector3 normal = { 0.0f,1.0f,0.0f };
+    float distance = 0.0f; //from origin 
+
+};
+
+struct Frustum {
+    Plane topFace;
+    Plane bottomFace;
+    Plane rightFace;
+    Plane leftFace;
+    Plane farFace;
+    Plane nearFace;
+};
+
 class CameraComponent : public Component
 {
 public:
@@ -17,6 +32,12 @@ public:
 
     Matrix4x4 GetProjectionMatrix() const { return camera.GetProjectionMatrix(); }
     Matrix4x4 GetViewMatrix() const; // Gets the world matrix
+    Frustum GetFrustum() const { return frustum; }
+
+    void CreateFrsutum();
+
+private:
+    Frustum frustum;
 };
 
 inline void to_json(json& j, const CameraComponent& camera)

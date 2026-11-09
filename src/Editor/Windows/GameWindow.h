@@ -24,8 +24,11 @@ public:
 	bool HasCamera() const { return mainCamera != nullptr && mainCamera->active && mainCamera->GetGameObject()->active; }
 	void UpdateCamera();
 
-private:
+	//Frustum GetFrustum();
 	std::shared_ptr<CameraComponent> mainCamera;
+
+private:
+
 	FrameBufferObject fbo;
 
 	Vector2 gameWindowSize = { 1920, 1080 };
