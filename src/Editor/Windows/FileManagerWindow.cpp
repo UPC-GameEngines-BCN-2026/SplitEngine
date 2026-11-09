@@ -811,7 +811,7 @@ void FileManagerWindow::FilesChild()
         Reload();
     }
 
-    ImGui::BeginChild("ChildR", ImVec2(0, 0), ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
+    ImGui::BeginChild("ChildR", ImVec2(ImGui::GetContentRegionAvail().x * 0.7f, 0), ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
 
     DrawToolbar();
     ImGui::Separator();
@@ -836,7 +836,7 @@ void FileManagerWindow::FilesChild()
 
 void FileManagerWindow::TreeChild()
 {
-    ImGui::BeginChild("ChildL", ImVec2(200, 0), ImGuiChildFlags_None | ImGuiChildFlags_ResizeX, ImGuiWindowFlags_HorizontalScrollbar);
+    ImGui::BeginChild("ChildL", ImVec2(ImGui::GetContentRegionAvail().x * 0.3f, 0), ImGuiChildFlags_None | ImGuiChildFlags_ResizeX, ImGuiWindowFlags_HorizontalScrollbar);
     ProjectFolderTree(assetsPath);
     ImGui::EndChild();
 }

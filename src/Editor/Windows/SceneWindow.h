@@ -38,7 +38,7 @@ public:
 	void BeginRender();
 	void EndRender();
 
-	void DrawGrid();
+	void DrawGrid() const;
 
 	bool IsInsideWindow(Vector2 pos) override;
 

@@ -37,6 +37,9 @@ public:
 	//virtual std::string GetComponentTypeName() { return "Component"; } // make abstract later to force override
 	virtual void DrawInspectorFields() {} // make abstract later to force override
 
+	virtual void OnDrawGizmos() {}
+	virtual void OnDrawGizmosSelected() {}
+
 	virtual bool CanBeRemoved() const { return true; }
 	virtual bool CanBeDisabled() const { return true; }
 

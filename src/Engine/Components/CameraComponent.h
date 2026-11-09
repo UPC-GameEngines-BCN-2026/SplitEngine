@@ -12,6 +12,7 @@ public:
     Camera camera;
 
 	void DrawInspectorFields() override;
+    void OnDrawGizmos() override;
 
     void SetAspectRatio(float a) { camera.SetAspectRatio(a); }
 
