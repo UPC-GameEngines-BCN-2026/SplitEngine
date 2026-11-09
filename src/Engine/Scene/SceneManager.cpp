@@ -115,6 +115,7 @@ void SceneManager::LoadPredefinedScene()
 	Get().GetActiveScene()->AddGameObject(cameraGO);
 
 	// Creation of the fbx (temporal - hardcoded)
+	/*
 	std::shared_ptr<Model> model = ModelImporter::Load("Assets/Meshes/BakerHouse.fbx");
 	if (model && !model->meshes.empty())
 	{
@@ -144,6 +145,7 @@ void SceneManager::LoadPredefinedScene()
 		}
 		Get().GetActiveScene()->AddGameObject(gameObject);
 	}
+	*/
 	activeScene = Get().GetActiveScene();
 }
 

@@ -1,6 +1,7 @@
 #include "MaterialManager.h"
 #include <Components/Material.h>
 #include <Utility/AssetRegistry.h>
+#include <Geometry/ModelImporter.h>
 
 MaterialManager::MaterialManager()
 {
@@ -39,7 +40,7 @@ std::shared_ptr<Material> MaterialManager::CreateMaterial(const fs::path path)
 	material->SetAssetPath(path);
 	SaveMaterial(*material, path);
 	materialCache[material->GetId()] = material;
-
+	ModelImporter::SerializeMaterial(material);
 	return material;
 }
 
@@ -51,6 +52,7 @@ void MaterialManager::SaveMaterial(const Material& material, const fs::path path
 	std::ofstream file(path);
 	file << json(material).dump(3);
 	materialPaths[material.GetId()] = path;
+	ModelImporter::SerializeMaterial(std::make_shared<Material>(material));
 }
 
 void MaterialManager::FindMaterials()

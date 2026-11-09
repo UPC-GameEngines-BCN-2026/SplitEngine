@@ -3,6 +3,10 @@
 #include <imgui.h>
 #include "Component/ComponentRegistry.h"
 #include <Input/Input.h>
+/*Engine should not include Editor classes*/ #include "../Editor/Widgets/AssetSelector.h"
+#include "ModelImporter.h"
+#include "GameObject/GameObject.h"
+#include "Components/MeshRenderer.h"
 
 REGISTER_COMPONENT(Mesh);
 
@@ -15,6 +19,27 @@ void Mesh::DrawInspectorFields()
 	ImGui::Text("Number of faces: %d", numberOfFaces);
 	ImGui::Checkbox("Draw normals from vertices", &drawNormalsVertices);
 	ImGui::Checkbox("Draw normals from triangles", &drawNormalsTriangles);
+
+	ImGui::SeparatorText("Material");
+
+	AssetSelector::AssetAction onSelect = [this](fs::path p) {
+		auto& material = ModelImporter::DeserializeMaterial(p.string());
+		std::shared_ptr<MeshRenderer> renderer = nullptr;
+		std::shared_ptr<GameObject> parent = gameObject.lock();
+		if (parent) renderer = parent->GetComponent<MeshRenderer>();
+		if (renderer) {
+			renderer->materials.push_back(material);
+			SetMaterialIndex(renderer->materials.size()-1);
+		}
+		materialPath = p.string();
+	};
+
+	AssetSelector::AssetAction onDeselect = [this](fs::path p) {
+		SetMaterialIndex(0);
+		materialPath = "";
+	};
+
+	AssetSelector::Show("Material", { ".material" }, onSelect, onDeselect, fs::path(materialPath));
 }
 
 Mesh::Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex, int numberOfFaces, std::string name)

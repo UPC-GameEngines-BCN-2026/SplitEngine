@@ -76,8 +76,11 @@ std::shared_ptr<Model> ModelImporter::DeserializeModel(const std::string& path) 
 		}
 		else mesh->SetMaterialIndex(i);
 
-		auto material = DeserializeMaterial((library / lmesh.material).string());
+		auto materialPath = (library / lmesh.material).string();
+		auto material = DeserializeMaterial(materialPath);
 		if (!material) return nullptr;
+
+		mesh->materialPath = materialPath;
 
 		model->materials.push_back(material);
 	}
@@ -140,8 +143,9 @@ std::shared_ptr<Material> ModelImporter::DeserializeMaterial(const std::string& 
 
 	auto loadTextureSlot = [&](TextureType type, const std::string& texturePath) {
 		if (texturePath.empty()) return;
-		fs::path absolutePath = library / texturePath;
-		material->Slot(type).SetPath(absolutePath.string());
+		//fs::path absolutePath = library / texturePath;
+		//material->Slot(type).SetPath(absolutePath.string());
+		material->Slot(type).SetPath("Library/" + texturePath);
 	};
 
 	loadTextureSlot(TextureType::Diffuse, lmaterial.textures.albedo);
