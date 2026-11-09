@@ -19,7 +19,7 @@
 #include "Config.h"
 
 #include "Font/IconsFontAwesome6.h"
-#include "Input/Input.h"
+#include <Utility/Gizmos.h>
 
 SceneWindow::SceneWindow()
 {
@@ -207,6 +207,7 @@ void SceneWindow::BeginRender()
 void SceneWindow::EndRender()
 {
     glDisable(GL_STENCIL_TEST);
+    Gizmos::Flush(viewMatrix, projectionMatrix);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 

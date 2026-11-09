@@ -55,9 +55,6 @@ private:
 	void SetDrawMode(DrawMode drawMode);
 	void ToggleProjectionType();
 
-
-	//void CreateFBO(int width, int height);
-
 private:
 	FrameBufferObject fbo;
 
