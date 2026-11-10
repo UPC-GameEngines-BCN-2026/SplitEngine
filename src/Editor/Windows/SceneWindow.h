@@ -38,7 +38,7 @@ public:
 	void BeginRender();
 	void EndRender();
 
-	void DrawGrid();
+	void DrawGrid() const;
 
 	bool IsInsideWindow(Vector2 pos) override;
 
@@ -54,9 +54,6 @@ private:
 
 	void SetDrawMode(DrawMode drawMode);
 	void ToggleProjectionType();
-
-
-	//void CreateFBO(int width, int height);
 
 private:
 	FrameBufferObject fbo;

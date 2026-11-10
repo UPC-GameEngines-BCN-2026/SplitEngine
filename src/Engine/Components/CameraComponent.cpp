@@ -1,6 +1,7 @@
 ﻿#include "CameraComponent.h"
 #include "GameObject/GameObject.h"
 #include "Component/ComponentRegistry.h"
+#include <Utility/Gizmos.h>
 #include <imgui.h>
 
 REGISTER_COMPONENT_WITH_NAME(CameraComponent, Camera);
@@ -33,6 +34,12 @@ void CameraComponent::DrawInspectorFields()
     clipChanged |= ImGui::DragFloat("Far Plane", &farPlane, 1.0f, nearPlane + 0.01f, 100000.0f, "%.1f");
 
     if (clipChanged) camera.SetClipPlanes(nearPlane, farPlane);
+}
+
+void CameraComponent::OnDrawGizmos()
+{
+    Gizmos::color = Color::white;
+    Gizmos::DrawFrustum(gameObject.lock().get()->transform->position, camera.GetFieldOfView(), camera.GetNearPlane(), camera.GetFarPlane(), camera.GetAspectRatio());
 }
 
 Matrix4x4 CameraComponent::GetViewMatrix() const

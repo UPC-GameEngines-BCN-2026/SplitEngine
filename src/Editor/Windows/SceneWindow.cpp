@@ -19,7 +19,7 @@
 #include "Config.h"
 
 #include "Font/IconsFontAwesome6.h"
-#include "Input/Input.h"
+#include <Utility/Gizmos.h>
 
 SceneWindow::SceneWindow()
 {
@@ -204,13 +204,14 @@ void SceneWindow::BeginRender()
     if (showGrid) DrawGrid();
 }
 
-void SceneWindow::EndRender() 
+void SceneWindow::EndRender()
 {
     glDisable(GL_STENCIL_TEST);
+    Gizmos::Flush(viewMatrix, projectionMatrix);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-void SceneWindow::DrawGrid()
+void SceneWindow::DrawGrid() const
 {
     Matrix4x4 viewProj = GetProjection() * GetView();
     Matrix4x4 invViewProj = viewProj.Inverse();

@@ -1,6 +1,7 @@
 #pragma once
 #include "WindowsManager.h"
 #include "Utility/FileSystem.h"
+#include "Components/SubComponents/Texture.h"
 #include <string>
 #include <vector>
 #include <unordered_map>
@@ -51,30 +52,49 @@ public:
 	const fs::path& GetDirectory() const { return current; }
 
 private:
+    void WindowSetUp();
     void Reload();
     void Sort();
     void Filter();
     void MoveFiles();
+    void DeleteFiles();
+    void LoadingDeletingPopUp();
+    void FilesChild();
+    void TreeChild();
+    void DrawToolbar();
+    void DrawBreadcrumb();
+    void DrawFiles();
+    void DrawFile(const FileEntry& entry, int index);
+    void ProjectFolderTree(const fs::path& path);
+
+    void SelectEntry(const FileEntry& entry);
+    void ActivateEntry(const FileEntry& entry);
+    void AcceptMoveDrop(const fs::path& destinationFolder);
 
     void CreateFolder();
     void CreateScene();
     void CreateMaterial();
     void CreateImported3DModel(fs::path path);
 
-    //const std::string startDir = "Assets";
+private:
+    fs::path assetsPath;
 
     fs::path current;
     fs::path selected;
+    fs::path pendingDir;
+
     std::vector<FileEntry> entries;
     std::vector<int> visible;
     std::string error;
 
     std::vector<fs::path> toDelete;
     std::unordered_map<fs::path, fs::path> toMove; // source, destination
+    std::error_code ec;
 
     CopyData copyData;
     FilterOptions filter;
     SortColumn sortColumn = SortColumn::Name;
+
     bool sortAscending = true;
     char pathBuf[1024] = {};
     char filterBuf[128] = {};
@@ -85,7 +105,9 @@ private:
 	std::string loadingMessage;
 
 	bool hovered = false;
+    bool openFile = false;
 
 	ImVec2 position;
 	ImVec2 size;
+    float iconFileSize = 80.0f;
 };

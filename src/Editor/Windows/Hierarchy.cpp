@@ -172,11 +172,11 @@ void Hierarchy::Create2DShapeButtons()
 void Hierarchy::Create3DShapeButtons()
 {
     ShapeType object = ShapeType::Null;
-    if (ImGui::Button("Cube"))    object = ShapeType::Cube;
-    if (ImGui::Button("Sphere"))  object = ShapeType::Sphere;
-    if (ImGui::Button("Capsule"))    object = ShapeType::Capsule;
-    if (ImGui::Button("Cilynder"))    object = ShapeType::Cilynder;
-    if (ImGui::Button("Cone"))    object = ShapeType::Cone;
+    if (ImGui::Button("Cube"))      object = ShapeType::Cube;
+    if (ImGui::Button("Sphere"))    object = ShapeType::Sphere;
+    if (ImGui::Button("Capsule"))   object = ShapeType::Capsule;
+    if (ImGui::Button("Cilynder"))  object = ShapeType::Cilynder;
+    if (ImGui::Button("Cone"))      object = ShapeType::Cone;
 
     if (object != ShapeType::Null)
     {
@@ -194,9 +194,9 @@ void Hierarchy::Create3DShapeButtons()
 
 void Hierarchy::MoveObject(int pos, uint64_t id, std::shared_ptr<GameObject> gameObject) {
     std::shared_ptr<GameObject> go = scene->FindGameObjectById(id);
-    if (gameObject!= NULL && (go->HasChild(gameObject->GetId()) || go == gameObject)) return;
-    if (go->GetParent() != NULL) { //for objects that are children  
-        if (gameObject == NULL) {
+    if (gameObject!= nullptr && (go->HasChild(gameObject->GetId()) || go == gameObject)) return;
+    if (go->GetParent() != nullptr) { //for objects that are children  
+        if (gameObject == nullptr) {
             go->GetParent()->RemoveChild(id);
             SelectionManager::Get().parentObjects.insert(SelectionManager::Get().parentObjects.begin() + pos, std::make_pair(id, go));
         }
@@ -213,7 +213,7 @@ void Hierarchy::MoveObject(int pos, uint64_t id, std::shared_ptr<GameObject> gam
         }
     }
     else {//for objects in the parentobjects vector in selection manager
-        if (gameObject == NULL) {
+        if (gameObject == nullptr) {
             int i = SelectionManager::Get().GetPosition(id);
             if (i < pos) {
                 SelectionManager::Get().DeleteGameObject(id);
@@ -240,15 +240,15 @@ void Hierarchy::SelectObjects() //iterates the parentobjects vector in selection
     int n;
     for (n = 0; n < gameObjects.size(); n++)
     {
-        //if (gameObjects[n].second->GetParent() != NULL) continue;
+        //if (gameObjects[n].second->GetParent() != nullptr) continue;
         id = AddSeparator();
-        if (id != -1) MoveObject(n,id,NULL);
+        if (id != -1) MoveObject(n,id, nullptr);
 
         ObjectSelection(gameObjects[n].first, gameObjects[n].second);
     }
     id = AddSeparator();
     if (id != -1) 
-        MoveObject(n, id, NULL);
+        MoveObject(n, id, nullptr);
 }
 
 

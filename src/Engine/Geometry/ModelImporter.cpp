@@ -379,6 +379,9 @@ std::shared_ptr<Mesh> ModelImporter::ProcessMesh(const aiMesh* mesh)
 	std::vector<uint32_t> indices;
 	vertices.reserve(mesh->mNumVertices);
 
+	std::vector<Vector3> bbox(8);
+	float bbMinX = 0, bbMinY = 0, bbMinZ = 0, bbMaxX = 0, bbMaxY = 0, bbMaxZ = 0;
+
 	for (unsigned int i = 0; i < mesh->mNumVertices; ++i)
 	{
 		Vertex v{};
@@ -389,13 +392,34 @@ std::shared_ptr<Mesh> ModelImporter::ProcessMesh(const aiMesh* mesh)
 		if (mesh->mTangents)			v.tangent	= { mesh->mTangents[i].x, mesh->mTangents[i].y, mesh->mTangents[i].z };
 
 		vertices.push_back(v);
+
+		//bounding box calculation
+		if (v.position.x < bbMinX) bbMinX = v.position.x;
+		if (v.position.x > bbMaxX) bbMaxX = v.position.x;
+
+		if (v.position.y < bbMinY) bbMinY = v.position.y;
+		if (v.position.y > bbMaxY) bbMaxY = v.position.y;
+
+		if (v.position.z < bbMinZ) bbMinZ = v.position.z;
+		if (v.position.z > bbMaxZ) bbMaxZ = v.position.z;
 	}
+
+	//bounding box vertices
+	bbox[0] = Vector3(bbMinX, bbMinY, bbMinZ);
+	bbox[1] = Vector3(bbMaxX, bbMinY, bbMinZ);
+	bbox[2] = Vector3(bbMaxX, bbMaxY, bbMinZ);
+	bbox[3] = Vector3(bbMinX, bbMaxY, bbMinZ);
+	bbox[4] = Vector3(bbMinX, bbMinY, bbMaxZ);
+	bbox[5] = Vector3(bbMaxX, bbMinY, bbMaxZ);
+	bbox[6] = Vector3(bbMaxX, bbMaxY, bbMaxZ);
+	bbox[7] = Vector3(bbMinX, bbMaxY, bbMaxZ);
+
 
 	for (unsigned int i = 0; i < mesh->mNumFaces; ++i)
 		for (unsigned int j = 0; j < mesh->mFaces[i].mNumIndices; ++j)
 			indices.push_back(mesh->mFaces[i].mIndices[j]);
 
-	return std::make_shared<Mesh>(std::move(vertices), std::move(indices), mesh->mMaterialIndex, mesh->mNumFaces, mesh->mName.C_Str());
+	return std::make_shared<Mesh>(std::move(vertices), std::move(indices), mesh->mMaterialIndex, mesh->mNumFaces, mesh->mName.C_Str(),bbox);
 }
 
 std::shared_ptr<Material> ModelImporter::ProcessMaterial(const aiScene* scene, const aiMaterial* material, const std::filesystem::path& dir)
