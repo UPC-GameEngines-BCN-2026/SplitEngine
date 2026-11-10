@@ -71,7 +71,7 @@ std::shared_ptr<Model> ModelImporter::DeserializeModel(const std::string& path) 
 		model->meshes.push_back(mesh);
 
 		if (lmesh.material.empty()) {
-			mesh->SetMaterialIndex(0);
+			mesh->SetMaterialIndex(-1);
 			continue;
 		}
 		else mesh->SetMaterialIndex(i);
@@ -112,7 +112,7 @@ std::string ModelImporter::SerializeMaterial(std::shared_ptr<Material> material)
 		if (!slot.texture || !slot.texture->IsValid()) return true;
 		std::string texturePath = SerializeTexture(slot.texture);
 		if (texturePath.empty()) return false;
-		destination = fs::relative(texturePath, library, ec).generic_string();
+		destination = fs::relative(texturePath, library, ec).string();
 		return !ec;
 	};
 
@@ -143,9 +143,9 @@ std::shared_ptr<Material> ModelImporter::DeserializeMaterial(const std::string& 
 
 	auto loadTextureSlot = [&](TextureType type, const std::string& texturePath) {
 		if (texturePath.empty()) return;
-		//fs::path absolutePath = library / texturePath;
-		//material->Slot(type).SetPath(absolutePath.string());
-		material->Slot(type).SetPath("Library/" + texturePath);
+		fs::path absolutePath = library / texturePath;
+		material->Slot(type).SetPath(absolutePath.string());
+		material->Slot(type).SetTexture(DeserializeTexture(absolutePath.string()));
 	};
 
 	loadTextureSlot(TextureType::Diffuse, lmaterial.textures.albedo);
@@ -240,11 +240,12 @@ std::shared_ptr<Mesh> ModelImporter::DeserializeMesh(const std::string& path) {
 }
 
 std::string ModelImporter::SerializeTexture(std::shared_ptr<Texture> texture) {
+	///*
 	if (!texture || !texture->IsValid()) return "";
 	if (texture->width <= 0 || texture->height <= 0) return "";
 	if (texture->width > 65535 || texture->height > 65535) return "";
 	if (texture->channels < 1 || texture->channels > 4) return "";
-
+	//*/
 	std::error_code ec;
 	fs::path library = FileSystem::LibraryPath(ec);
 	if (ec) return "";
@@ -257,7 +258,7 @@ std::string ModelImporter::SerializeTexture(std::shared_ptr<Texture> texture) {
 	filename.replace_extension(".tex");
 
 	fs::path newPath = directory / filename;
-
+	///*
 	TextureHeader header;
 	header.width = static_cast<uint16_t>(texture->width);
 	header.height = static_cast<uint16_t>(texture->height);
@@ -297,6 +298,8 @@ std::string ModelImporter::SerializeTexture(std::shared_ptr<Texture> texture) {
 	if (!Binary::WriteArray(file, pixels.data(), pixels.size())) return "";
 
 	file.close();
+	//*/
+	//FileSystem::Copy(texture->path, newPath);
 	return newPath.string();
 }
 

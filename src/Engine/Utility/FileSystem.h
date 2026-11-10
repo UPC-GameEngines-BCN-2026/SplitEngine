@@ -46,7 +46,7 @@ public:
 
     static void SetWorkingDirectory(const char* basePath);
 
-    static std::vector<Asset> GetAssetsByExtension(const std::unordered_set<fs::path>& ext, std::error_code& ec, const fs::path& path = "");
+    static std::vector<Asset> GetAssetsByExtension(const std::unordered_set<fs::path>& ext, std::error_code& ec, bool showExtension, const fs::path& path = "");
 
     static fs::path CrateAssetsIfNotExists(std::error_code& ec);
 

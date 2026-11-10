@@ -28,18 +28,38 @@ void Mesh::DrawInspectorFields()
 		std::shared_ptr<GameObject> parent = gameObject.lock();
 		if (parent) renderer = parent->GetComponent<MeshRenderer>();
 		if (renderer) {
-			renderer->materials.push_back(material);
-			SetMaterialIndex(renderer->materials.size()-1);
+			int index = -1;
+			for (int i = 0; i < renderer->materials.size(); i++) 
+				if (renderer->materials[i]->name == material->name) 
+					index = i;
+			if (index == -1) {
+				renderer->materials.push_back(material);
+				index = renderer->materials.size() - 1;
+			}
+			SetMaterialIndex(index);
 		}
 		materialPath = p.string();
 	};
 
 	AssetSelector::AssetAction onDeselect = [this](fs::path p) {
-		SetMaterialIndex(0);
+		// remove the material from the renderer's list and decrement material indices
+		/*std::shared_ptr<MeshRenderer> renderer = nullptr;
+		std::shared_ptr<GameObject> parent = gameObject.lock();
+		if (parent) renderer = parent->GetComponent<MeshRenderer>();
+		if (renderer) {
+			int index = GetMaterialIndex();
+			if (index >= 0 && index < renderer->materials.size())
+				renderer->materials.erase(renderer->materials.begin() + index);
+			for (auto& mesh : renderer->meshes) {
+				int index = mesh->GetMaterialIndex();
+				if (index != -1) mesh->SetMaterialIndex(index-1);
+			}
+		}*/
+		SetMaterialIndex(-1);
 		materialPath = "";
 	};
 
-	AssetSelector::Show("Material", { ".material" }, onSelect, onDeselect, fs::path(materialPath));
+	AssetSelector::Show("Material", { ".material" }, onSelect, onDeselect, fs::path(materialPath), false);
 }
 
 Mesh::Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex, int numberOfFaces, std::string name)

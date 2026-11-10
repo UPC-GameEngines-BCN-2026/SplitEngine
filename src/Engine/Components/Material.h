@@ -31,6 +31,7 @@ struct TextureSlot
 	std::string path;
 	std::shared_ptr<Texture> texture;
 
+	void SetTexture(std::shared_ptr<Texture> texture);
 	void SetPath(const std::string& newPath);
 };
 

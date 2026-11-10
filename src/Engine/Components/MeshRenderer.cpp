@@ -47,7 +47,7 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 		for (const std::shared_ptr<Mesh>& mesh : meshes)
 		{
 			const unsigned int index = mesh->GetMaterialIndex();
-			const Material& material = (index < materials.size() && materials[index]) ? *materials[index] : fallback;
+			const Material& material = (index >= 0 && index < materials.size() && materials[index]) ? *materials[index] : fallback;
 
 			material.Bind(uniforms.material);
 			mesh->Draw();

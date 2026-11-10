@@ -100,6 +100,11 @@ bool Material::Init()
 	return true;
 }
 
+void TextureSlot::SetTexture(std::shared_ptr<Texture> texture)
+{
+	this->texture = texture;
+}
+
 void TextureSlot::SetPath(const std::string& newPath)
 {
 	path = newPath;

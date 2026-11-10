@@ -2,6 +2,8 @@
 #include <Components/Material.h>
 #include <Utility/AssetRegistry.h>
 #include <Geometry/ModelImporter.h>
+#include <Scene/SceneManager.h>
+#include <Components/MeshRenderer.h>
 
 MaterialManager::MaterialManager()
 {
@@ -52,7 +54,18 @@ void MaterialManager::SaveMaterial(const Material& material, const fs::path path
 	std::ofstream file(path);
 	file << json(material).dump(3);
 	materialPaths[material.GetId()] = path;
-	ModelImporter::SerializeMaterial(std::make_shared<Material>(material));
+	std::string newPath = ModelImporter::SerializeMaterial(std::make_shared<Material>(material));
+	for (auto& obj : SceneManager::GetActiveScene()->GetGameObjects()) {
+		MeshRenderer* renderer = obj.second->TryGetComponent<MeshRenderer>();
+		if (!renderer) continue;
+		for (auto& mat : renderer->materials) {
+			if (mat->name == material.name) {
+				mat->Destroy();
+				mat = nullptr;
+				mat = std::make_shared<Material>(material);
+			}
+		}
+	}
 }
 
 void MaterialManager::FindMaterials()

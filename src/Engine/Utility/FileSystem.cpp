@@ -33,7 +33,7 @@ void FileSystem::SetWorkingDirectory(const char* basePath)
     }
 }
 
-std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs::path>& ext, std::error_code& ec, const fs::path& path)
+std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs::path>& ext, std::error_code& ec, bool showExtension, const fs::path& path)
 {
     std::vector<Asset> assets;
 
@@ -54,7 +54,7 @@ std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs:
 
         if (dirEntry.is_directory(e2))
         {
-            std::vector<Asset> subAssets = GetAssetsByExtension(ext, ec, dirEntry);
+            std::vector<Asset> subAssets = GetAssetsByExtension(ext, ec, showExtension, dirEntry);
             assets.insert(assets.end(), subAssets.begin(), subAssets.end());
         }
 
@@ -65,7 +65,7 @@ std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs:
         Asset asset;
         asset.path = dirEntry.path();
         asset.relative = asset.path.parent_path().lexically_relative(assetsDir);
-        asset.name = ToUtf8(asset.path.filename());
+        asset.name = showExtension ? ToUtf8(asset.path.filename()) : asset.path.stem().string();
         if (e2) asset.readError = true;
 
         e2.clear();
@@ -77,7 +77,7 @@ std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs:
     if (path == "")
     {
         const fs::path& libPath = CurrentPath(ec) / LIBRARY_FOLDER_NAME;
-        std::vector<Asset> libAssets = GetAssetsByExtension(ext, ec, libPath);
+        std::vector<Asset> libAssets = GetAssetsByExtension(ext, ec, showExtension, libPath);
         assets.insert(assets.end(), libAssets.begin(), libAssets.end());
 
         std::sort(assets.begin(), assets.end(), [](Asset& a1, Asset& a2) { return a1.name > a2.name; });

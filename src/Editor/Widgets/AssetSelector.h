@@ -22,7 +22,7 @@ class AssetSelector
 public:
     using AssetAction = std::function<void(const fs::path&)>;
 
-    static void Show(const char* name, const std::unordered_set<fs::path>& extensions, AssetAction selectAction, AssetAction deselectAction, fs::path& currentAsset = fs::path());
+    static void Show(const char* name, const std::unordered_set<fs::path>& extensions, AssetAction selectAction, AssetAction deselectAction, fs::path& currentAsset = fs::path(), bool showExtension = true);
 
 private:
     static bool AssetSelectorList(const std::vector<Asset>& assets, const char* filter);
@@ -42,7 +42,7 @@ private:
 };
 
 
-inline void AssetSelector::Show(const char* name, const std::unordered_set<fs::path>& extensions, AssetAction selectAction, AssetAction deselectAction, fs::path& currentAsset)
+inline void AssetSelector::Show(const char* name, const std::unordered_set<fs::path>& extensions, AssetAction selectAction, AssetAction deselectAction, fs::path& currentAsset, bool showExtension)
 {
     AssetSelectorAction action = NO_ACTION;
 
@@ -54,7 +54,7 @@ inline void AssetSelector::Show(const char* name, const std::unordered_set<fs::p
     ImGui::TextUnformatted(name);
 	if (!hasCurrentAsset) ImGui::PopStyleColor();
     ImGui::SameLine();
-    const std::string selectedText = hasCurrentAsset ? FileSystem::ToUtf8(currentAsset.filename()) : "Select Asset...";
+    const std::string selectedText = hasCurrentAsset ? (showExtension ? FileSystem::ToUtf8(currentAsset.filename()) : currentAsset.stem().string()) : "Select Asset...";
     if (ImGui::Button(selectedText.c_str()))
     {
         popupPosition = ImGui::GetItemRectMin();
@@ -62,7 +62,7 @@ inline void AssetSelector::Show(const char* name, const std::unordered_set<fs::p
         popupPositionSet = true;
 
         std::error_code ec;
-        assetsFromFiles = FileSystem::GetAssetsByExtension(extensions, ec);
+        assetsFromFiles = FileSystem::GetAssetsByExtension(extensions, ec, showExtension);
         assetsFromScene = std::vector<Asset>(); // TODO: get assets of type T from scene
 
         if (hasCurrentAsset) selected = FindAsset(assetsFromFiles, currentAsset);
