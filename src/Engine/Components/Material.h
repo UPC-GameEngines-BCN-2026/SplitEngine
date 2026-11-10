@@ -65,6 +65,8 @@ public:
 	void ToggleCheckersTexture(bool active);
 	void ToggleTransparentTexture(bool empty);
 
+	void Destroy() override;
+
 	TextureSlot& Slot(TextureType type) { return textures[(int)type]; }
 
 public:

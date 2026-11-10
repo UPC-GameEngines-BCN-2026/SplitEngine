@@ -4,6 +4,7 @@
 #include "Component/ComponentRegistry.h"
 /*Engine should not include Editor classes*/ #include "../Editor/Windows/Config.h"
 #include <PrintLog/Log.h>
+#include <Geometry/ModelImporter.h>
 
 REGISTER_COMPONENT(MeshRenderer);
 
@@ -19,6 +20,52 @@ MeshRenderer::MeshRenderer()
 
 void MeshRenderer::DrawInspectorFields()
 {
+	AssetSelector::AssetAction onSelectModel = [this](fs::path p) {
+		DeleteModel();
+		AddModel(p);
+	};
+
+	AssetSelector::AssetAction onDeselectModel = [this](fs::path p) {
+		DeleteModel();
+	};
+
+	AssetSelector::Show("Model", { ".fbx", ".model" }, onSelectModel, onDeselectModel, fs::path(modelPath), false);
+}
+
+void MeshRenderer::AddModel(const fs::path& path) {
+	std::string mPath = path.string();
+	if (path.extension() == ".fbx") mPath = ModelImporter::SerializeModel(path.string());
+
+	auto& model = ModelImporter::DeserializeModel(mPath);
+	std::shared_ptr<GameObject> parent = gameObject.lock();
+	if (!parent) return;
+
+	meshes = model->meshes;
+	for (int i = 0; i < model->meshes.size(); ++i)
+	{
+		parent->AddComponent(meshes[i]);
+		meshes[i]->Init();
+	}
+	for (auto& m : model->materials) materials.push_back(std::make_shared<Material>(*m));
+	for (int i = 0; i < materials.size(); ++i)
+	{
+		parent->AddComponent(materials[i]);
+		materials[i]->Init();
+	}
+
+	modelPath = mPath;
+}
+
+void MeshRenderer::DeleteModel() {
+	std::unordered_map<uint64_t, std::shared_ptr<Mesh>> meshComponents;
+	std::shared_ptr<GameObject> parent = gameObject.lock();
+	if (parent) {
+		meshComponents = parent->GetComponents<Mesh>();
+		for (auto& [id, mesh] : meshComponents) parent->DeleteComponent(id);
+	}
+	for (auto& mesh : meshes) if (mesh) mesh->Destroy();
+	meshes.clear();
+	modelPath = "";
 }
 
 void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)

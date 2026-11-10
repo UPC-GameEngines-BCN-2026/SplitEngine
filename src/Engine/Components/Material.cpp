@@ -1,6 +1,7 @@
 #include "Material.h"
 #include "Component/ComponentRegistry.h"
 #include <imgui.h>
+#include "MeshRenderer.h"
 
 REGISTER_COMPONENT(Material);
 
@@ -179,4 +180,25 @@ void Material::ToggleCheckersTexture(bool checkers)
 void Material::ToggleTransparentTexture(bool transparent)
 {
 	textures[0].SetPath(transparent ? transparentPath : albedoPath); // transparency not implemented, just shows black texture
+}
+
+void Material::Destroy()
+{
+	std::shared_ptr<GameObject> parent = gameObject.lock();
+	if (!parent) return;
+
+	MeshRenderer* renderer = parent->TryGetComponent<MeshRenderer>();
+	if (!renderer) return;
+
+	for (int i = 0; i < renderer->meshes.size(); i++) {
+		auto& mesh = renderer->meshes[i];
+		if (mesh->GetMaterialIndex() != -1 && renderer->materials[mesh->GetMaterialIndex()]->GetId() == GetId()) {
+			mesh->SetMaterialIndex(-1);
+			mesh->materialPath = "";
+		}
+	}
+		
+	for (int i = 0; i < renderer->materials.size(); i++)
+		if (renderer->materials[i]->GetId() == GetId())
+			renderer->materials.erase(renderer->materials.begin() + i);
 }

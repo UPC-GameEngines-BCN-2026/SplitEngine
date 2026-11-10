@@ -45,6 +45,8 @@ public:
 	MeshRenderer();
 
 	virtual void DrawInspectorFields() override;
+	void AddModel(const fs::path& path);
+	void DeleteModel();
 
 	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection) override;
 	void RenderColor();
@@ -56,6 +58,8 @@ public:
 	void BindVAO();
 
 public:
+	std::string modelPath = "";
+
 	std::vector<std::shared_ptr<Mesh>> meshes;
 	std::vector<std::shared_ptr<Material>> materials;
 
