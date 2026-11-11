@@ -153,7 +153,7 @@ void GameObject::PostUpdate(float dt)
 
 void GameObject::Render(const Matrix4x4& view, const Matrix4x4& projection)
 {
-	for (auto& c : components) if (c.second->IsActive()) { c.second->Render(view, projection); c.second->OnDrawGizmos(); }
+	for (auto& c : components) if (c.second->IsActive()) c.second->Render(view, projection);
 	for (auto& o : children)   if (o.second->IsActive()) o.second->Render(view, projection);
 
 	auto& selections = SelectionManager::Get().GetSelection();

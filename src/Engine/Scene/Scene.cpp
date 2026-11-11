@@ -7,6 +7,7 @@
 #include <PrintLog/Log.h>
 #include <Utility/MainThread.h>
 #include "Components/MeshRenderer.h"
+#include <Utility/Gizmos.h>
 
 // Constructor
 Scene::Scene() : id(ID::GetID()), name("New Scene") {}
@@ -107,6 +108,33 @@ void Scene::Destroy()
 	}
 	gameObjects.clear();
 	destroyQueue.clear();
+}
+
+void Scene::DrawGizmos()
+{
+	Gizmos::active = true;
+	const auto& selection = SelectionManager::Get().GetSelection();
+
+	for (auto& go : gameObjects)
+	{
+		if (!go.second->active) continue;
+		bool selected = std::find(selection.begin(), selection.end(), go.second) != selection.end();
+
+		for (auto& [id, component] : go.second->GetComponents())
+		{
+			Gizmos::color = Color::white;
+			Gizmos::matrix = Matrix4x4::identity;
+			component->OnDrawGizmos();
+
+			if (selected)
+			{
+				Gizmos::color = Color::white;
+				Gizmos::matrix = Matrix4x4::identity;
+				component->OnDrawGizmosSelected();
+			}
+		}
+	}
+	Gizmos::active = false;
 }
 
 // GameObjects management

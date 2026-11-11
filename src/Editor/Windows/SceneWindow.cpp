@@ -19,6 +19,8 @@
 #include "Config.h"
 
 #include "Font/IconsFontAwesome6.h"
+#include "Font/IconsMaterialDesign.h"
+
 #include <Utility/Gizmos.h>
 
 SceneWindow::SceneWindow()
@@ -165,7 +167,7 @@ void SceneWindow::SceneMenuBar()
         ImGui::SetItemTooltip("Show wireframe [Alt+W]");
         if (ImGui::MenuItem(ICON_FA_CHESS_BOARD, "Alt+C", &checkers)) SetDrawMode(DrawMode::CHECKERS);
         ImGui::SetItemTooltip("Show checkers [Alt+C]");
-        
+
         ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
 
         ImGui::MenuItem(ICON_FA_LIGHTBULB, "Alt+L", &showLight);
@@ -175,8 +177,17 @@ void SceneWindow::SceneMenuBar()
 
         if (ImGui::MenuItem(ICON_FA_VIDEO, "Alt+P")) ToggleProjectionType();
         ImGui::SetItemTooltip("Toggle perspective/orthographic projection [Alt+P]");
+
+        const ImGuiStyle& style = ImGui::GetStyle();
+        float iconW = ImGui::CalcTextSize(ICON_MD_VIEW_IN_AR).x;
+        ImGui::SetCursorPosX(ImGui::GetWindowWidth() - iconW - style.ItemSpacing.x * 2.0f - style.WindowPadding.x);
+
+        ImGui::MenuItem(ICON_MD_VIEW_IN_AR, nullptr, &showGizmos);
+        ImGui::SetItemTooltip("Toggle gizmos");
+
+        ImGui::EndMenuBar();
     }
-    ImGui::EndMenuBar();
+
     if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_G)) showGrid = !showGrid;
     if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_T)) SetDrawMode(DrawMode::TEXTURED);
     if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_R)) SetDrawMode(DrawMode::TEXTURED_WIREFRAME);
@@ -197,17 +208,31 @@ void SceneWindow::BeginRender()
 
     glBindFramebuffer(GL_FRAMEBUFFER, fbo.FBO_ID);
     glViewport(0, 0, (int)sceneWindowSize.x, (int)sceneWindowSize.y);
+
+    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    glDepthMask(GL_TRUE);
+    glStencilMask(0xFF);
+
     glEnable(GL_DEPTH_TEST);
     glEnable(GL_STENCIL_TEST);
     glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+
+    glStencilFunc(GL_ALWAYS, 0, 0xFF);
     if (showGrid) DrawGrid();
 }
 
-void SceneWindow::EndRender()
+void SceneWindow::EndRender() const
 {
     glDisable(GL_STENCIL_TEST);
-    Gizmos::Flush(viewMatrix, projectionMatrix);
+
+    if (showGizmos)
+    {
+        SceneManager::Get().GetActiveScene()->DrawGizmos();
+        Gizmos::Flush(viewMatrix, projectionMatrix);
+    }
+
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 

@@ -36,7 +36,7 @@ public:
 	void SceneMenuBar();
 
 	void BeginRender();
-	void EndRender();
+	void EndRender() const;
 
 	void DrawGrid() const;
 
@@ -84,6 +84,7 @@ private:
 	bool checkers = false;
 
 	bool showLight = true;
+	bool showGizmos = true;
 
 	CameraInput input;
 

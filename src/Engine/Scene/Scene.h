@@ -41,6 +41,8 @@ public:
 	void Disable() override;
 	void Destroy() override;
 
+	void DrawGizmos();
+
 	// GameObjects management
 	void AddGameObject(std::shared_ptr<GameObject> gameObject);
 	void DeleteGameObject(std::shared_ptr<GameObject> gameObject);

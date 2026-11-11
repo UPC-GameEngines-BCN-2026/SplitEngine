@@ -159,10 +159,8 @@ IconTexture EditorIcons::GetThumbnail(const fs::path& path)
     if (requested.insert(key).second)
     {
         StartWorker();
-        {
-            std::lock_guard<std::mutex> lock(mutex);
-            jobs.push_back({ key, path, generation });
-        }
+        std::lock_guard<std::mutex> lock(mutex);
+        jobs.push_back({ key, path, generation });
         condition.notify_one();
     }
 
@@ -223,10 +221,8 @@ void EditorIcons::WorkerLoop()
         if (!DecodeThumbnail(job.path, result.pixels, result.width, result.height))
             result.pixels.clear();
 
-        {
-            std::lock_guard<std::mutex> lock(mutex);
-            results.push_back(std::move(result));
-        }
+        std::lock_guard<std::mutex> lock(mutex);
+        results.push_back(std::move(result));
     }
 }
 

@@ -25,9 +25,13 @@ public:
 	void UpdateCamera();
 
 private:
+	void DrawGameMenuBar();
+
+private:
 	std::shared_ptr<CameraComponent> mainCamera;
 	FrameBufferObject fbo;
 
 	Vector2 gameWindowSize = { 1920, 1080 };
 	bool shouldRefresh = false;
+	bool showGizmos = false;
 };
