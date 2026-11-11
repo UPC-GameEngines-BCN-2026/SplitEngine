@@ -131,69 +131,32 @@ void FileManagerWindow::HandleDroppedFile(fs::path path)
 void FileManagerWindow::ImportFile(fs::path path, bool deleteAfter)
 {
 	std::string ext = path.extension().string();
-	char buf[32];
-	std::snprintf(buf, sizeof(buf), "Importing %s file...", ext.c_str());
-	SetLoading(true, buf);
-    fs::path newPath = current / path.filename();
-    std::error_code ec;
-
-    fs::path imported = newPath;
-    
+	
     if (!ImportableFormat::IsImportable(ext)) {
         error = "Unsupported file format: " + ext;
-        SetLoading(false);
         return;
     }
-
+    
+    char buf[32];
+	std::snprintf(buf, sizeof(buf), "Importing %s file...", ext.c_str());
+	SetLoading(true, buf);
+    
     std::string targetExt = ImportableFormat::GetImportExtension(ext);
     
-    if (targetExt == ".sem") // Mesh
-    {
-        auto model = ModelImporter::Get().Load(path.string());
-        if (!model)
-		{
-            error = "Could not import file \"" + FileSystem::ToUtf8(path) + "\"";
-			SetLoading(false);
-			return;
-		}
-        CreateImported3DModel(path);
-        imported.replace_extension(targetExt);
-        Json::Save(imported.string().c_str(), *model);
-    }
-	else if (targetExt == ".set") // Texture
-    {
-        auto texture = Texture();
+    bool completed = false;
 
-        MainThread::Enqueue([path, this]()
-            {
-                if (!TextureManager::Get(path.string()))
-                {
-                    error = "Could not import file \"" + FileSystem::ToUtf8(path) + "\"";
-                    SetLoading(false);
-                    return;
-                }
-                auto& selectedObjects = SelectionManager::Get().GetSelection();
-                for (auto& o : selectedObjects)
-                {
-                    if (MeshRenderer* renderer = o->TryGetComponent<MeshRenderer>())
-                    {
-                        renderer->materials[0]->Slot(TextureType::Diffuse).SetPath(path.string());
-                    }
-                }
-            });
-        imported.replace_extension(targetExt);
-        Json::Save(imported.string().c_str(), texture);
+    if (targetExt == ".model")
+    {
+        MainThread::Enqueue([path, &completed, this]() {
+            auto newPath = ModelImporter::Get().SerializeModel(path.string());
+            completed = !newPath.empty();
+            if (completed) CreateImported3DModel(newPath);
+            else error = "Could not import file \"" + FileSystem::ToUtf8(path) + "\"";
+        });
     }
 
-    if (!FileSystem::Exists(imported, ec) || !FileSystem::IsFile(imported, ec))
-    {
-        SetLoading(false);
-        return;
-    }
-    if (deleteAfter && FileSystem::Exists(newPath, ec)) toDelete.push_back(newPath);
-    //if (deleteAfter && FileSystem::Exists(newPath, ec)) ec = FileSystem::Delete(newPath);
-    //if (ec) error = "Could not delete file \"" + FileSystem::ToUtf8(newPath) + "\": " + ec.message();
-    selected = imported;
+    std::error_code ec;
+    if (completed && deleteAfter && FileSystem::Exists(path, ec)) toDelete.push_back(path);
     Reload();
     SetLoading(false);
 }
@@ -341,14 +304,14 @@ void FileManagerWindow::ShowDeleteOriginalPopup(fs::path path)
         ImGui::Separator();
 
         if (ImGui::Button("Don't keep", ImVec2(120, 0))) {
-            ImportFileTask(path, true);
+            ImportFile(path, true);
             ImGui::CloseCurrentPopup();
             shouldShowDeleteOriginalPopup = false;
             Reload();
         }
         ImGui::SameLine();
         if (ImGui::Button("Keep", ImVec2(120, 0))) {
-            ImportFileTask(path, false);
+            ImportFile(path, false);
             ImGui::CloseCurrentPopup();
             shouldShowDeleteOriginalPopup = false;
             Reload();
@@ -1075,7 +1038,7 @@ void FileManagerWindow::CreateMaterial()
 
 void FileManagerWindow::CreateImported3DModel(fs::path path)
 {
-    auto model = ModelImporter::Get().Load(path.string());
+    auto model = ModelImporter::Get().DeserializeModel(path.string());
     if (model && !model->meshes.empty())
     {
         std::string name = path.stem().string();
@@ -1096,10 +1059,9 @@ void FileManagerWindow::CreateImported3DModel(fs::path path)
         for (auto& m : model->materials)
             renderer->materials.push_back(std::make_shared<Material>(*m));
 
-        for (int i = 0; i < renderer->materials.size(); ++i)
-        {
+        for (int i = 0; i < renderer->materials.size(); ++i) 
             gameObject->AddComponent(renderer->materials[i]);
-        }
+
         SceneManager::GetActiveScene()->AddGameObject(gameObject);
     }
 }

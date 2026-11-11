@@ -10,7 +10,7 @@ class Mesh : public Component
 public:
 	Mesh() { typeId = GetTypeId<Mesh>(); }
 
-	Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex = 0, int numberOfFaces = 0, std::string name = "Mesh", std::vector<Vector3> bbox = {});
+	Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex = -1, int numberOfFaces = 0, std::string name = "Mesh", std::vector<Vector3> bbox = {});
 	~Mesh();
 
 	Mesh(const Mesh&) = delete;
@@ -26,11 +26,18 @@ public:
 	void DrawNormals() const;
 	void DrawWireframe() const;
 
+	const std::vector<Vertex>& GetVertices() const { return vertices; }
+	const std::vector<uint32_t>& GetIndices() const { return indices; }
+
+	const std::string& GetName() const { return meshName; }
+	int GetNumberOfFaces() const { return numberOfFaces; }
 	int GetMaterialIndex() const { return materialIndex; }
+	void SetMaterialIndex(int index) { materialIndex = index; }
 
 	bool drawNormalsVertices = false;
 	bool drawNormalsTriangles = false;
 	Vector3 pickingColor;
+	std::string materialPath;
 
 private:
 	void Upload();
@@ -48,8 +55,8 @@ private:
 
 	std::string meshName;
 	int indexCount = 0;
-	int materialIndex = 0;
-	int numberOfFaces;
+	int materialIndex = -1;
+	int numberOfFaces = 0;
 	std::vector<Vector3> bbox;
 	int bboxIndexCount = 0;
 };

@@ -11,8 +11,29 @@
 #include <PrintLog/Log.h>
 
 const fs::path FileSystem::ASSETS_FOLDER_NAME = "Assets";
+const fs::path FileSystem::LIBRARY_FOLDER_NAME = "Library";
 
-std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs::path>& ext, std::error_code& ec, const fs::path& path)
+void FileSystem::SetWorkingDirectory(const char* basePath)
+{
+    namespace fs = std::filesystem;
+
+    if (!basePath) return;
+
+    fs::path dir = fs::path(basePath);
+
+    for (int i = 0; i < 5; ++i)
+    {
+        if (fs::exists(dir / "Assets"))
+        {
+            fs::current_path(dir);
+            return;
+        }
+        if (!dir.has_parent_path() || dir == dir.parent_path()) break;
+        dir = dir.parent_path();
+    }
+}
+
+std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs::path>& ext, std::error_code& ec, bool showExtension, const fs::path& path)
 {
     std::vector<Asset> assets;
 
@@ -33,7 +54,7 @@ std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs:
 
         if (dirEntry.is_directory(e2))
         {
-            std::vector<Asset> subAssets = GetAssetsByExtension(ext, ec, dirEntry);
+            std::vector<Asset> subAssets = GetAssetsByExtension(ext, ec, showExtension, dirEntry);
             assets.insert(assets.end(), subAssets.begin(), subAssets.end());
         }
 
@@ -44,7 +65,7 @@ std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs:
         Asset asset;
         asset.path = dirEntry.path();
         asset.relative = asset.path.parent_path().lexically_relative(assetsDir);
-        asset.name = ToUtf8(asset.path.filename());
+        asset.name = showExtension ? ToUtf8(asset.path.filename()) : asset.path.stem().string();
         if (e2) asset.readError = true;
 
         e2.clear();
@@ -52,9 +73,35 @@ std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs:
         assets.push_back(std::move(asset));
     }
 
-    std::sort(assets.begin(), assets.end(), [](Asset& a1, Asset& a2) { return a1.name > a2.name; });
+    // when it has ended with /Assets folder, it queries the /Library folder, and then sorts everything
+    if (path == "")
+    {
+        const fs::path& libPath = CurrentPath(ec) / LIBRARY_FOLDER_NAME;
+        std::vector<Asset> libAssets = GetAssetsByExtension(ext, ec, showExtension, libPath);
+        assets.insert(assets.end(), libAssets.begin(), libAssets.end());
+
+        std::sort(assets.begin(), assets.end(), [](Asset& a1, Asset& a2) { return a1.name > a2.name; });
+    }
 
     return assets;
+}
+
+fs::path FileSystem::CrateAssetsIfNotExists(std::error_code& ec) {
+    fs::path assetsPath = CurrentPath(ec) / ASSETS_FOLDER_NAME;
+    return CrateDirIfNotExists(assetsPath, ec);
+}
+
+fs::path FileSystem::CrateLibraryIfNotExists(std::error_code& ec) {
+    const fs::path& libPath = CurrentPath(ec) / LIBRARY_FOLDER_NAME;
+    return CrateDirIfNotExists(libPath, ec);
+}
+
+fs::path FileSystem::CrateDirIfNotExists(const fs::path& path, std::error_code& ec) {
+    if (!Exists(path, ec)) {
+        ec = CreateDir(path);
+        return path;
+    }
+    return "";
 }
 
 fs::path FileSystem::Resolve(const fs::path& path, std::error_code& ec)
@@ -153,6 +200,16 @@ fs::path FileSystem::CurrentPath(std::error_code& ec)
     return fs::current_path(ec);
 }
 
+fs::path FileSystem::AssetsPath(std::error_code& ec)
+{
+    return fs::current_path(ec) / ASSETS_FOLDER_NAME;
+}
+
+fs::path FileSystem::LibraryPath(std::error_code& ec)
+{
+    return fs::current_path(ec) / LIBRARY_FOLDER_NAME;
+}
+
 std::error_code FileSystem::CreateDir(const fs::path& path)
 {
     std::error_code ec;
@@ -164,7 +221,7 @@ std::error_code FileSystem::CreateDir(const fs::path& path)
         newPath.replace_extension(newName);
     }
     ec.clear();
-    fs::create_directory(newPath, ec);
+    fs::create_directories(newPath, ec);
     return ec;
 }
 

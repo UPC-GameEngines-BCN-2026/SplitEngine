@@ -3,18 +3,103 @@
 #include <imgui.h>
 #include "Component/ComponentRegistry.h"
 #include <Input/Input.h>
+/*Engine should not include Editor classes*/ #include "../Editor/Widgets/AssetSelector.h"
+#include "ModelImporter.h"
+#include "GameObject/GameObject.h"
+#include "Components/MeshRenderer.h"
 
 REGISTER_COMPONENT(Mesh);
 
 void Mesh::DrawInspectorFields()
 {
 	ImGui::SeparatorText("Mesh");
+
+	/*
+	AssetSelector::AssetAction onSelectMesh = [this](fs::path p) {
+		auto& mesh = ModelImporter::DeserializeMesh(p.string());
+		std::shared_ptr<MeshRenderer> renderer = nullptr;
+		std::shared_ptr<GameObject> parent = gameObject.lock();
+		if (!parent) return;
+
+		renderer = parent->GetComponent<MeshRenderer>();
+		if (!renderer) return;
+
+		renderer->meshes.push_back(mesh);
+		meshPath = p.string();
+	};
+
+	AssetSelector::AssetAction onDeselectMesh = [this](fs::path p) {
+		std::shared_ptr<MeshRenderer> renderer = nullptr;
+		std::shared_ptr<GameObject> parent = gameObject.lock();
+		if (parent) renderer = parent->GetComponent<MeshRenderer>();
+		if (renderer) {
+			int index = -1;
+			for (int i = 0; i < renderer->meshes.size(); i++) 
+				if (renderer->meshes[i]->GetName() == meshName) 
+					index = i;
+
+			if (index >= 0 && index < renderer->materials.size())
+				renderer->materials.erase(renderer->materials.begin() + index);
+		}
+		meshPath = "";
+	};
+
+	AssetSelector::Show("Mesh", { ".mesh" }, onSelectMesh, onDeselectMesh, fs::path(meshPath), false);
+	*/
+
 	ImGui::Text("Mesh name: %s", meshName.c_str());
 	ImGui::Text("Number of vertices: %d", vertices.size());
 	ImGui::Text("Number of indices: %d", indices.size());
 	ImGui::Text("Number of faces: %d", numberOfFaces);
 	ImGui::Checkbox("Draw normals from vertices", &drawNormalsVertices);
 	ImGui::Checkbox("Draw normals from triangles", &drawNormalsTriangles);
+
+	ImGui::SeparatorText("Material");
+
+	AssetSelector::AssetAction onSelectMat = [this](fs::path p) {
+		auto& material = ModelImporter::DeserializeMaterial(p.string());
+		std::shared_ptr<MeshRenderer> renderer = nullptr;
+		std::shared_ptr<GameObject> parent = gameObject.lock();
+		if (!parent) return;
+
+		renderer = parent->GetComponent<MeshRenderer>();
+		if (!renderer) return;
+
+		int index = -1;
+
+		for (int i = 0; i < renderer->materials.size(); i++) 
+			if (renderer->materials[i]->name == material->name) 
+				index = i;
+
+		if (index == -1) {
+			renderer->materials.push_back(material);
+			index = renderer->materials.size() - 1;
+			parent->AddComponent(material);
+		}
+
+		SetMaterialIndex(index);
+		materialPath = p.string();
+	};
+
+	AssetSelector::AssetAction onDeselectMat = [this](fs::path p) {
+		// remove the material from the renderer's list and decrement material indices
+		/*std::shared_ptr<MeshRenderer> renderer = nullptr;
+		std::shared_ptr<GameObject> parent = gameObject.lock();
+		if (parent) renderer = parent->GetComponent<MeshRenderer>();
+		if (renderer) {
+			int index = GetMaterialIndex();
+			if (index >= 0 && index < renderer->materials.size())
+				renderer->materials.erase(renderer->materials.begin() + index);
+			for (auto& mesh : renderer->meshes) {
+				int index = mesh->GetMaterialIndex();
+				if (index != -1) mesh->SetMaterialIndex(index-1);
+			}
+		}*/
+		SetMaterialIndex(-1);
+		materialPath = "";
+	};
+
+	AssetSelector::Show("Material", { ".material" }, onSelectMat, onDeselectMat, fs::path(materialPath), false);
 }
 
 Mesh::Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex, int numberOfFaces, std::string name, std::vector<Vector3> bbox)
