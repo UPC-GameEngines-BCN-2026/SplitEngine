@@ -221,7 +221,7 @@ std::error_code FileSystem::CreateDir(const fs::path& path)
         newPath.replace_extension(newName);
     }
     ec.clear();
-    fs::create_directory(newPath, ec);
+    fs::create_directories(newPath, ec);
     return ec;
 }
 

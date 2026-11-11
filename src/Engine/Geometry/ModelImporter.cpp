@@ -15,7 +15,7 @@ std::string ModelImporter::SerializeModel(const std::string& path) {
 	if (ec) return "";
 
 	fs::path directory = library / "Models";
-	fs::create_directories(directory, ec);
+	FileSystem::CrateDirIfNotExists(directory, ec);
 	if (ec) return "";
 
 	fs::path newPath = directory / p.filename().replace_extension(".model");
@@ -36,14 +36,14 @@ std::string ModelImporter::SerializeModel(const std::string& path) {
 		lMesh lmesh;
 		std::string meshPath = SerializeMesh(mesh);
 		if (meshPath.empty()) return "";
-		lmesh.mesh = fs::relative(meshPath, library, ec).generic_string();
+		lmesh.mesh = fs::relative(meshPath, library, ec).string();
 		if (ec) return "";
 
 		if (material)
 		{
 			std::string materialPath = SerializeMaterial(material);
 			if (materialPath.empty()) return "";
-			lmesh.material = fs::relative(materialPath, library, ec).generic_string();
+			lmesh.material = fs::relative(materialPath, library, ec).string();
 			if (ec) return "";
 		}
 		lmodel.meshes.push_back(std::move(lmesh));
@@ -95,7 +95,7 @@ std::string ModelImporter::SerializeMaterial(std::shared_ptr<Material> material)
 	if (ec) return "";
 
 	fs::path directory = library / "Materials";
-	fs::create_directories(directory, ec);
+	FileSystem::CrateDirIfNotExists(directory, ec);
 	if (ec) return "";
 
 	fs::path newPath = directory / (material->name + ".material");
@@ -165,7 +165,7 @@ std::string ModelImporter::SerializeMesh(std::shared_ptr<Mesh> mesh) {
 	if (ec) return "";
 
 	fs::path directory = library / "Meshes";
-	fs::create_directories(directory, ec);
+	FileSystem::CrateDirIfNotExists(directory, ec);
 	if (ec) return "";
 
 	fs::path newPath = directory / (mesh->GetName() + ".mesh");
@@ -251,7 +251,7 @@ std::string ModelImporter::SerializeTexture(std::shared_ptr<Texture> texture) {
 	if (ec) return "";
 
 	fs::path directory = library / "Textures";
-	fs::create_directories(directory, ec);
+	FileSystem::CrateDirIfNotExists(directory, ec);
 	if (ec) return "";
 
 	fs::path filename = fs::path(texture->path).filename();
