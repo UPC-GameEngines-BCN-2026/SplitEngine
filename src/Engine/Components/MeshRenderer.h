@@ -46,7 +46,7 @@ public:
 
 	virtual void DrawInspectorFields() override;
 
-	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection) override;
+	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection, const std::unique_ptr <Frustum> frustum) override;
 	void RenderColor();
 	void RenderWireframe(const Matrix4x4& view, const Matrix4x4& projection);
 	void RenderNormals(const Matrix4x4& view, const Matrix4x4& projection);

@@ -1,6 +1,5 @@
 #pragma once
 #include "Math/Vector3.h"
-#include "GameObject/GameObject.h"
 
 struct Plane {
     Vector3 pos{ 0.0f,0.0f,0.0f };
@@ -12,7 +11,7 @@ class Frustum
 {
 public:
     Frustum () {};
-    bool IsInFrustum(std::shared_ptr<GameObject> gameObject);
+    bool IsInFrustum();
 
     void SetTopFace(Vector3 _pos, Vector3 _normal);
     void SetBottomFace(Vector3 _pos, Vector3 _normal);

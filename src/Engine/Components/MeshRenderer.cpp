@@ -21,7 +21,7 @@ void MeshRenderer::DrawInspectorFields()
 {
 }
 
-void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
+void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::unique_ptr <Frustum> frustum)
 {
 	if (!verticesList.empty()) BindVAO();
 	isModel = !meshes.empty();

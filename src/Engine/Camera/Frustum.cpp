@@ -1,6 +1,6 @@
 #include "Frustum.h"
 
-bool Frustum::IsInFrustum(std::shared_ptr<GameObject> gameObject)
+bool Frustum::IsInFrustum()
 {
 	return true;
 }

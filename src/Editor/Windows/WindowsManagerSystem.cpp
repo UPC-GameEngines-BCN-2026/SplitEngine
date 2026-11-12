@@ -51,12 +51,12 @@ void WindowsManagerSystem::EndFrame()
         gameWindow->mainCamera->CreateFrsutum();
 
         sceneWindow->BeginRender();
-        scene->RenderScene(sceneWindow->GetView(), sceneWindow->GetProjection());
+        scene->Render(sceneWindow->GetView(), sceneWindow->GetProjection());
         sceneWindow->EndRender();
 
 
         gameWindow->BeginRender();
-        if (gameWindow->HasCamera()) scene->RenderScene(gameWindow->GetView(), gameWindow->GetProjection() ,gameWindow->mainCamera->GetFrustum());
+        if (gameWindow->HasCamera()) scene->Render(gameWindow->GetView(), gameWindow->GetProjection() ,gameWindow->mainCamera->GetFrustum());
         gameWindow->EndRender();
     }
 }
