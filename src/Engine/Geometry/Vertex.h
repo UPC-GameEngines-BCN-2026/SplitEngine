@@ -45,8 +45,11 @@ struct Vertex
 		if (type == VertexLayoutType::PosN || type == VertexLayoutType::PosNUV)
 			layout.attributes.push_back({ 1, 3, offsetof(Vertex, normal) });
 
-		if (type == VertexLayoutType::PosN || type == VertexLayoutType::PosNUV)
-			layout.attributes.push_back({ 2, 3, offsetof(Vertex, uv) });
+		if (type == VertexLayoutType::PosNUV)
+		{
+			layout.attributes.push_back({ 2, 2, offsetof(Vertex, uv) });
+			layout.attributes.push_back({ 3, 3, offsetof(Vertex, tangent) });
+		}
 
 		return layout;
 	}

@@ -7,6 +7,7 @@
 
 #include "Scene.h"
 #include "Utility/SelectionManager.h"
+#include <GameObject/GameObject.h>
 #include "Interfaces/Module.h"
 
 #include "imgui.h"
@@ -70,7 +71,7 @@ private:
 	bool LoadSceneJSON(const char* sceneFile, bool first);
 
 	void LoadPredefinedScene(); // Temporal function
-	void InstantiateNodeGameObject(const std::shared_ptr<Model> model, std::shared_ptr<ModelNode> node);
+	std::shared_ptr<GameObject> InstantiateNodeGameObject(const std::shared_ptr<Model>& model, const ModelNode& node);
 
 private:
 	std::shared_ptr<Scene> activeScene;
