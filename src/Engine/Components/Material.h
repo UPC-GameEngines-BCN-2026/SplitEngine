@@ -52,6 +52,7 @@ class Material : public Component, public IAsset
 {
 public:
 	Material();
+	Material(std::string name);
 
 	void DrawInspectorFields() override;
 	bool Init() override;

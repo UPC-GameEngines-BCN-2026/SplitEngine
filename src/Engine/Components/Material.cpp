@@ -13,6 +13,14 @@ Material::Material()
 	transparentPath = "Assets/Meshes/transparent.png";
 }
 
+Material::Material(std::string name)
+{
+	this->name = name,
+	typeId = GetTypeId<Material>();
+	checkerPath = "Assets/Meshes/Checker.png";
+	transparentPath = "Assets/Meshes/transparent.png";
+}
+
 void Material::DrawInspectorFields()
 {
 	ImGui::SeparatorText(("Material Name: " + name).c_str());

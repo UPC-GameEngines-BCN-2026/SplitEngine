@@ -9,6 +9,10 @@
 #include <iostream>
 #include <fstream>
 #include <PrintLog/Log.h>
+#include <Utility/Json.h>
+#include <Geometry/ModelImporter.h>
+#include "MetaFiles/Meta.h"
+#include "Interfaces/Engine.h"
 
 const fs::path FileSystem::ASSETS_FOLDER_NAME = "Assets";
 const fs::path FileSystem::LIBRARY_FOLDER_NAME = "Library";
@@ -33,11 +37,11 @@ void FileSystem::SetWorkingDirectory(const char* basePath)
     }
 }
 
-std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs::path>& ext, std::error_code& ec, bool showExtension, const fs::path& path)
+std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs::path>& ext, std::error_code& ec, bool showExtension, const fs::path& path, bool fromLib)
 {
     std::vector<Asset> assets;
 
-	fs::path assetsDir = CurrentPath(ec) / ASSETS_FOLDER_NAME;
+    fs::path assetsDir = AssetsPath(ec);
 
     fs::path dir;
     if (path == "") dir = assetsDir;
@@ -54,7 +58,7 @@ std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs:
 
         if (dirEntry.is_directory(e2))
         {
-            std::vector<Asset> subAssets = GetAssetsByExtension(ext, ec, showExtension, dirEntry);
+            std::vector<Asset> subAssets = GetAssetsByExtension(ext, ec, showExtension, dirEntry, fromLib);
             assets.insert(assets.end(), subAssets.begin(), subAssets.end());
         }
 
@@ -62,9 +66,12 @@ std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs:
 
         if (!ext.count(dirEntry.path().extension())) continue;
 
+        fs::path root = assetsDir;
+        if (fromLib) root = LibraryPath(ec);
+
         Asset asset;
         asset.path = dirEntry.path();
-        asset.relative = asset.path.parent_path().lexically_relative(assetsDir);
+        asset.relative = asset.path.parent_path().lexically_relative(root);
         asset.name = showExtension ? ToUtf8(asset.path.filename()) : asset.path.stem().string();
         if (e2) asset.readError = true;
 
@@ -77,7 +84,7 @@ std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs:
     if (path == "")
     {
         const fs::path& libPath = CurrentPath(ec) / LIBRARY_FOLDER_NAME;
-        std::vector<Asset> libAssets = GetAssetsByExtension(ext, ec, showExtension, libPath);
+        std::vector<Asset> libAssets = GetAssetsByExtension(ext, ec, showExtension, libPath, true);
         assets.insert(assets.end(), libAssets.begin(), libAssets.end());
 
         std::sort(assets.begin(), assets.end(), [](Asset& a1, Asset& a2) { return a1.name > a2.name; });
@@ -97,11 +104,8 @@ fs::path FileSystem::CrateLibraryIfNotExists(std::error_code& ec) {
 }
 
 fs::path FileSystem::CrateDirIfNotExists(const fs::path& path, std::error_code& ec) {
-    if (!Exists(path, ec)) {
-        ec = CreateDir(path);
-        return path;
-    }
-    return "";
+    if (!Exists(path, ec)) ec = CreateDir(path);
+    return path;
 }
 
 fs::path FileSystem::Resolve(const fs::path& path, std::error_code& ec)
@@ -123,7 +127,7 @@ fs::path FileSystem::ParentOf(const fs::path& path)
     return parent.empty() ? path : parent;
 }
 
-std::vector<FileEntry> FileSystem::ListDirectory(const fs::path& directory, std::error_code& ec)
+std::vector<FileEntry> FileSystem::ListDirectory(const fs::path& directory, std::error_code& ec, const std::unordered_set<fs::path>& excludedExtensions)
 {
     std::vector<FileEntry> result;
 
@@ -133,6 +137,7 @@ std::vector<FileEntry> FileSystem::ListDirectory(const fs::path& directory, std:
     for (const fs::directory_entry& dirEntry : dirIt)
     {
         std::error_code e2;
+        if (excludedExtensions.count(dirEntry.path().extension())) continue;
         FileEntry fileEntry;
         fileEntry.path  = dirEntry.path();
         fileEntry.name  = ToUtf8(fileEntry.path.filename());
@@ -210,6 +215,62 @@ fs::path FileSystem::LibraryPath(std::error_code& ec)
     return fs::current_path(ec) / LIBRARY_FOLDER_NAME;
 }
 
+bool FileSystem::HasValidMetaFile(const fs::path& assetPath, std::error_code& ec) {
+    if (assetPath.extension() == ".meta") return false;
+    fs::path metaPath = GetMetaPath(assetPath, ec);
+    if (!Exists(metaPath, ec)) return false;
+    Meta metaInfo = Json::Load<Meta>(metaPath.string().c_str());
+    return !metaInfo.libPath.empty() && Exists(metaInfo.libPath, ec) && metaInfo.version == Engine::Get().GetEngineVersion();
+}
+
+fs::path FileSystem::GetMetaPath(const fs::path& assetPath, std::error_code& ec) {
+    fs::path metaPath = assetPath;
+    metaPath.replace_extension(".meta");
+    return metaPath;
+}
+
+fs::path FileSystem::AddMetaFile(const fs::path& assetPath, std::error_code& ec) {
+    fs::path metaPath = GetMetaPath(assetPath, ec);
+    std::string extension = assetPath.extension().string();
+
+    Meta metaInfo = Meta();
+    metaInfo.version = Engine::Get().GetEngineVersion();
+
+    if (extension == ".meta") return "";
+    else if (extension == ".fbx") {
+        metaInfo.libPath = ModelImporter::SerializeModel(assetPath.string());
+    }
+    else if (extension == ".mat") {
+        auto mat = MaterialManager::Get().LoadMaterialFromPath(assetPath);
+        metaInfo.libPath = MaterialManager::Get().SaveMaterial(*mat, assetPath).string();
+    }
+    else {
+        // rest of extensions
+    }
+
+    if (metaInfo.libPath.empty()) return "";
+    Json::Save(metaPath.string().c_str(), metaInfo);
+
+    return metaPath;
+}
+
+void FileSystem::ImportAssetsIntoLibrary(fs::path path, std::error_code& ec) {
+    std::vector<FileEntry> entries = ListDirectory(path, ec);
+    if (ec || entries.empty()) return;
+
+    for (auto& entry : entries) {
+        std::error_code ecE;
+        if (entry.isDir)
+        {
+            ImportAssetsIntoLibrary(entry.path, ecE);
+            continue;
+        }
+
+        if (!HasValidMetaFile(entry.path, ecE)) AddMetaFile(entry.path, ecE);
+        if (ecE) LOG_ERROR("Error importing %s to the /Library folder: %s", ToUtf8(entry.path), ecE.message());
+    }
+}
+
 std::error_code FileSystem::CreateDir(const fs::path& path)
 {
     std::error_code ec;
@@ -256,6 +317,13 @@ std::error_code FileSystem::Rename(const fs::path& path, const fs::path& newName
     fs::path newPath = path.parent_path() / newName;
     if (Exists(newPath, ec)) return std::make_error_code(std::errc::file_exists);
     fs::rename(path, newPath, ec);
+
+    if (HasValidMetaFile(path, ec)) {
+        fs::path metaPath = GetMetaPath(path, ec);
+        fs::path newMetaPath = metaPath.parent_path() / newName;
+        fs::rename(metaPath, newMetaPath, ec);
+    }
+
     return ec;
 
 }
@@ -263,6 +331,12 @@ std::error_code FileSystem::Rename(const fs::path& path, const fs::path& newName
 std::error_code FileSystem::Delete(const fs::path& path)
 {
     std::error_code ec;
+    if (HasValidMetaFile(path, ec)) {
+        fs::path metaPath = GetMetaPath(path, ec);
+        Meta metaInfo = Json::Load<Meta>(metaPath.string().c_str());
+        fs::remove_all(metaInfo.libPath, ec);
+        fs::remove_all(metaPath, ec);
+    }
     fs::remove_all(path, ec);
     return ec;
 }
@@ -278,6 +352,19 @@ std::error_code FileSystem::Copy(const fs::path& origin, const fs::path& destina
     if (!dst.good()) ec = std::make_error_code(std::errc::io_error);
     src.close();
     dst.close();
+
+    if (HasValidMetaFile(origin, ec)) {
+        fs::path metaPath = GetMetaPath(origin, ec);
+        fs::path metaDest = GetMetaPath(destination, ec);
+        std::ifstream srcMeta(metaPath, std::ios::binary);
+        if (!srcMeta.good()) return std::make_error_code(std::errc::io_error);
+        std::ofstream dstMeta(metaDest, std::ios::binary);
+        dstMeta << srcMeta.rdbuf();
+        if (!dstMeta.good()) ec = std::make_error_code(std::errc::io_error);
+        srcMeta.close();
+        dstMeta.close();
+    }
+
     return ec;
 }
 

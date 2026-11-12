@@ -30,7 +30,7 @@ FileManagerWindow::FileManagerWindow()
     if (ec) error = "Could not access Assets folder: " + ec.message();
     else if (!Navigate(currentPath / FileSystem::ASSETS_FOLDER_NAME)) Navigate(currentPath);
 
-    assetsPath = FileSystem::CurrentPath(ec) / "Assets";
+    assetsPath = FileSystem::AssetsPath(ec);
 }
 
 void FileManagerWindow::DrawWindow()
@@ -696,7 +696,7 @@ void FileManagerWindow::Reload()
 {
     error.clear();
     std::error_code ec;
-    entries = FileSystem::ListDirectory(current, ec);
+    entries = FileSystem::ListDirectory(current, ec, { ".meta" });
     if (ec) error = "Cannot read directory: " + ec.message();
     if (!FileSystem::Exists(selected, ec)) selected.clear();
     Sort();
@@ -1041,6 +1041,9 @@ void FileManagerWindow::CreateMaterial()
     auto material = MaterialManager::Get().CreateMaterial(materialFile);
     selected = materialFile;
     SelectionManager::Get().SelectAsset(material);
+
+    std::error_code ec;
+    FileSystem::AddMetaFile(materialFile, ec);
 
     Reload();
     ImGui::CloseCurrentPopup();

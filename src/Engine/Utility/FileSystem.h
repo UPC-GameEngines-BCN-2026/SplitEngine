@@ -46,7 +46,7 @@ public:
 
     static void SetWorkingDirectory(const char* basePath);
 
-    static std::vector<Asset> GetAssetsByExtension(const std::unordered_set<fs::path>& ext, std::error_code& ec, bool showExtension, const fs::path& path = "");
+    static std::vector<Asset> GetAssetsByExtension(const std::unordered_set<fs::path>& ext, std::error_code& ec, bool showExtension, const fs::path& path = "", bool fromLib = false);
 
     static fs::path CrateAssetsIfNotExists(std::error_code& ec);
 
@@ -58,7 +58,7 @@ public:
 
     static fs::path ParentOf(const fs::path& path);
 
-    static std::vector<FileEntry> ListDirectory(const fs::path& directory, std::error_code& ec);
+    static std::vector<FileEntry> ListDirectory(const fs::path& directory, std::error_code& ec, const std::unordered_set<fs::path>& excludedExtensions = {});
 
     static void Sort(std::vector<FileEntry>& entries, SortColumn column, bool ascending);
 
@@ -66,9 +66,17 @@ public:
 
     static fs::path CurrentPath(std::error_code& ec);
 
-    static fs::path FileSystem::AssetsPath(std::error_code& ec);
+    static fs::path AssetsPath(std::error_code& ec);
 
-    static fs::path FileSystem::LibraryPath(std::error_code& ec);
+    static fs::path LibraryPath(std::error_code& ec);
+
+    static bool HasValidMetaFile(const fs::path& assetPath, std::error_code& ec);
+
+    static fs::path GetMetaPath(const fs::path& assetPath, std::error_code& ec);
+
+    static fs::path AddMetaFile(const fs::path& assetPath, std::error_code& ec);
+
+    static void ImportAssetsIntoLibrary(fs::path path, std::error_code& ec);
 
     static fs::path SelectAsset();
 

@@ -38,7 +38,7 @@ void MaterialManager::Destroy()
 
 std::shared_ptr<Material> MaterialManager::CreateMaterial(const fs::path path)
 {
-	auto material = std::make_shared<Material>();
+	auto material = std::make_shared<Material>(path.stem().string());
 	material->SetAssetPath(path);
 	SaveMaterial(*material, path);
 	materialCache[material->GetId()] = material;
@@ -46,9 +46,9 @@ std::shared_ptr<Material> MaterialManager::CreateMaterial(const fs::path path)
 	return material;
 }
 
-void MaterialManager::SaveMaterial(const Material& material, const fs::path path)
+fs::path MaterialManager::SaveMaterial(const Material& material, const fs::path path)
 {
-	if (path.empty()) return;
+	if (path.empty()) return "";
 
 	std::filesystem::create_directories(path.parent_path());
 	std::ofstream file(path);
@@ -66,6 +66,7 @@ void MaterialManager::SaveMaterial(const Material& material, const fs::path path
 			}
 		}
 	}
+	return newPath;
 }
 
 void MaterialManager::FindMaterials()
@@ -110,7 +111,7 @@ std::shared_ptr<Material> MaterialManager::LoadMaterial(uint64_t id)
 	if (j.is_discarded()) return defaultMaterial;
 
 	// Make start from Assets folder and not from C:\ etc.
-	auto material = std::make_shared<Material>();
+	auto material = std::make_shared<Material>(path->second.stem().string());
 	material->SetAssetPath(path->second);
 	j.get_to(*material);
 	materialCache[id] = material;

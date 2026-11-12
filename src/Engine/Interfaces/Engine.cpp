@@ -33,6 +33,9 @@
 #include <Utility/Time.h>
 #include <Utility/Timer.h>
 
+#include <Utility/FileSystem.h>
+
+
 // Constructor
 Engine::Engine() 
 {
@@ -42,6 +45,8 @@ Engine::Engine()
 bool Engine::Create()
 {
     Timer timer = Timer();
+
+    SetupFileSystem();
 
     // To load scenes, etc.
     if (!LoadSettings()) return false;
@@ -81,6 +86,8 @@ bool Engine::Awake()
             return false;
         }
     }
+
+    SyncLibrary();
 
     // Log the result of the timer
     LOG("====== Time to Load Engine Awake: ", timer.ReadMSec(), "ms ======");
@@ -218,4 +225,22 @@ bool Engine::LoadSettings()
     editorSettings = Json::Load<EditorSettings>(editConfigPath);
 
     return true;
+}
+
+void Engine::SetupFileSystem() {
+    FileSystem::SetWorkingDirectory(SDL_GetBasePath());
+
+    std::error_code ecA;
+    FileSystem::CrateAssetsIfNotExists(ecA);
+    if (ecA) LOG_ERROR("Error creating the /Assets folder: %s", ecA.message());
+
+    std::error_code ecL;
+    FileSystem::CrateLibraryIfNotExists(ecL);
+    if (ecL) LOG_ERROR("Error creating the /Library folder: %s", ecL.message());
+}
+
+void Engine::SyncLibrary() {
+    std::error_code ecI;
+    FileSystem::ImportAssetsIntoLibrary(FileSystem::AssetsPath(ecI), ecI);
+    if (ecI) LOG_ERROR("Error importing Assets to the /Library folder: %s", ecI.message());
 }
