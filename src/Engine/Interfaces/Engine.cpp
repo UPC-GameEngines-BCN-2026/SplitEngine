@@ -33,6 +33,9 @@
 #include <Utility/Time.h>
 #include <Utility/Timer.h>
 
+#include <Utility/FileSystem.h>
+
+
 // Constructor
 Engine::Engine() 
 {
@@ -42,6 +45,8 @@ Engine::Engine()
 bool Engine::Create()
 {
     Timer timer = Timer();
+
+    SetupFileSystem();
 
     // To load scenes, etc.
     if (!LoadSettings()) return false;
@@ -218,4 +223,34 @@ bool Engine::LoadSettings()
     editorSettings = Json::Load<EditorSettings>(editConfigPath);
 
     return true;
+}
+
+void Engine::SetupFileSystem() {
+    FileSystem::SetWorkingDirectory(SDL_GetBasePath());
+
+    std::error_code ecA;
+    fs::path assetsPath = FileSystem::CrateAssetsIfNotExists(ecA);
+    if (ecA) LOG_ERROR("Error creating the /Assets folder: %s", ecA.message());
+
+    std::error_code ecL;
+    FileSystem::CrateLibraryIfNotExists(ecL);
+    if (ecL) LOG_ERROR("Error creating the /Library folder: %s", ecL.message());
+
+    std::error_code ecI;
+    ImportIntoLibrary(assetsPath, ecI);
+}
+
+void Engine::ImportIntoLibrary(fs::path path, std::error_code& ec) {
+    std::vector<FileEntry> entries = FileSystem::ListDirectory(path, ec);
+    if (ec || entries.empty()) return;
+    
+    for (auto& entry : entries) {
+        if (entry.isDir)
+        {
+            ImportIntoLibrary(entry.path, ec);
+            continue;
+        }
+
+        if (!FileSystem::HasValidMetaFile(entry.path, ec)) FileSystem::AddMetaFile(entry.path, ec);
+    }
 }

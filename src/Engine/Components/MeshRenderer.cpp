@@ -29,7 +29,7 @@ void MeshRenderer::DrawInspectorFields()
 		DeleteModel();
 	};
 
-	AssetSelector::Show("Model", { ".fbx", ".model" }, onSelectModel, onDeselectModel, fs::path(modelPath), false);
+	AssetSelector::Show("Model", { ".model" }, onSelectModel, onDeselectModel, fs::path(modelPath), false);
 }
 
 void MeshRenderer::AddModel(const fs::path& path) {

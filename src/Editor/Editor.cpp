@@ -2,22 +2,11 @@
 
 #include <Interfaces/Engine.h>
 #include <PrintLog/Log.h>
-#include <Utility/FileSystem.h>
 #include <SDL3/SDL.h>
 
 int main(int argc, char* argv[])
 {
     LOG("Engine starting ...");
-
-    FileSystem::SetWorkingDirectory(SDL_GetBasePath());
-
-    std::error_code ecA;
-    FileSystem::CrateAssetsIfNotExists(ecA);
-    if (ecA) LOG_ERROR("Error creating the /Assets folder: %s", ecA.message());
-
-    std::error_code ecL;
-    FileSystem::CrateLibraryIfNotExists(ecL);
-    if (ecL) LOG_ERROR("Error creating the /Library folder: %s", ecL.message());
 
     // Initializes the engine state
     Engine::EngineState state = Engine::EngineState::CREATE;

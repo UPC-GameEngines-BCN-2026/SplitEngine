@@ -23,7 +23,7 @@ public:
 	void Destroy() override;
 
 	std::shared_ptr<Material> CreateMaterial(const fs::path path);
-	void SaveMaterial(const Material& material, const fs::path path);
+	fs::path SaveMaterial(const Material& material, const fs::path path);
 
 	// To find the materials in the project folder (Assets)
 	void FindMaterials();

@@ -66,9 +66,15 @@ public:
 
     static fs::path CurrentPath(std::error_code& ec);
 
-    static fs::path FileSystem::AssetsPath(std::error_code& ec);
+    static fs::path AssetsPath(std::error_code& ec);
 
-    static fs::path FileSystem::LibraryPath(std::error_code& ec);
+    static fs::path LibraryPath(std::error_code& ec);
+
+    static bool HasValidMetaFile(const fs::path& assetPath, std::error_code& ec);
+
+    static fs::path GetMetaPath(const fs::path& assetPath, std::error_code& ec);
+
+    static fs::path AddMetaFile(const fs::path& assetPath, std::error_code& ec);
 
     static std::error_code CreateDir(const fs::path& path);
 

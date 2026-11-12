@@ -58,6 +58,8 @@ public:
 	void QuitEngine() { quitEngine = true; }
 	bool GetEditorMode() const { return EDITOR_MODE; }
 
+	int GetEngineVersion() const { return ENGINE_VERSION; }
+
 private:
 	// Private constructor to prevent instantiation
 	Engine();
@@ -84,6 +86,9 @@ private:
 
 	// Load settings file
 	bool LoadSettings();
+
+	void SetupFileSystem();
+	void ImportIntoLibrary(fs::path path, std::error_code& ec);
 
 public:
 
@@ -119,6 +124,8 @@ private:
 	int SCREEN_WIDTH;
 	int SCREEN_HEIGHT;
 	bool EDITOR_MODE;
+
+	const int ENGINE_VERSION = 001;
 
 	//SceneWindow sceneWindow;
 	GameWindow* gameWindow = nullptr;

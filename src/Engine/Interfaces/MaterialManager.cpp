@@ -46,7 +46,7 @@ std::shared_ptr<Material> MaterialManager::CreateMaterial(const fs::path path)
 	return material;
 }
 
-void MaterialManager::SaveMaterial(const Material& material, const fs::path path)
+fs::path MaterialManager::SaveMaterial(const Material& material, const fs::path path)
 {
 	if (path.empty()) return;
 
@@ -66,6 +66,7 @@ void MaterialManager::SaveMaterial(const Material& material, const fs::path path
 			}
 		}
 	}
+	return newPath;
 }
 
 void MaterialManager::FindMaterials()

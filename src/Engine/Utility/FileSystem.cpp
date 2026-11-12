@@ -9,6 +9,10 @@
 #include <iostream>
 #include <fstream>
 #include <PrintLog/Log.h>
+#include <Utility/Json.h>
+#include <Geometry/ModelImporter.h>
+#include "MetaFiles/Meta.h"
+#include "Interfaces/Engine.h"
 
 const fs::path FileSystem::ASSETS_FOLDER_NAME = "Assets";
 const fs::path FileSystem::LIBRARY_FOLDER_NAME = "Library";
@@ -210,6 +214,45 @@ fs::path FileSystem::LibraryPath(std::error_code& ec)
     return fs::current_path(ec) / LIBRARY_FOLDER_NAME;
 }
 
+bool FileSystem::HasValidMetaFile(const fs::path& assetPath, std::error_code& ec) {
+    if (assetPath.extension() == ".meta") return false;
+    fs::path metaPath = GetMetaPath(assetPath, ec);
+    if (!Exists(metaPath, ec)) return false;
+    Meta metaInfo = Json::Load<Meta>(metaPath.string().c_str());
+    return !metaInfo.libPath.empty() && Exists(metaInfo.libPath, ec) && metaInfo.version == Engine::Get().GetEngineVersion();
+}
+
+fs::path FileSystem::GetMetaPath(const fs::path& assetPath, std::error_code& ec) {
+    fs::path metaPath = assetPath;
+    metaPath.replace_extension(".meta");
+    return metaPath;
+}
+
+fs::path FileSystem::AddMetaFile(const fs::path& assetPath, std::error_code& ec) {
+    fs::path metaPath = GetMetaPath(assetPath, ec);
+    std::string extension = assetPath.extension().string();
+
+    Meta metaInfo = Meta();
+    metaInfo.version = Engine::Get().GetEngineVersion();
+
+    if (extension == ".meta") return "";
+    else if (extension == ".fbx") {
+        metaInfo.libPath = ModelImporter::SerializeModel(assetPath.string());
+    }
+    else if (extension == ".mat") {
+        auto mat = MaterialManager::Get().LoadMaterialFromPath(assetPath);
+        metaInfo.libPath = MaterialManager::Get().SaveMaterial(*mat, assetPath).string();
+    }
+    else {
+        // rest of extensions
+    }
+
+    if (metaInfo.libPath.empty()) return "";
+    Json::Save(metaPath.string().c_str(), metaInfo);
+
+    return metaPath;
+}
+
 std::error_code FileSystem::CreateDir(const fs::path& path)
 {
     std::error_code ec;
@@ -247,6 +290,13 @@ std::error_code FileSystem::Rename(const fs::path& path, const fs::path& newName
     fs::path newPath = path.parent_path() / newName;
     if (Exists(newPath, ec)) return std::make_error_code(std::errc::file_exists);
     fs::rename(path, newPath, ec);
+
+    if (HasValidMetaFile(path, ec)) {
+        fs::path metaPath = GetMetaPath(path, ec);
+        fs::path newMetaPath = metaPath.parent_path() / newName;
+        fs::rename(metaPath, newMetaPath, ec);
+    }
+
     return ec;
 
 }
@@ -254,6 +304,12 @@ std::error_code FileSystem::Rename(const fs::path& path, const fs::path& newName
 std::error_code FileSystem::Delete(const fs::path& path)
 {
     std::error_code ec;
+    if (HasValidMetaFile(path, ec)) {
+        fs::path metaPath = GetMetaPath(path, ec);
+        Meta metaInfo = Json::Load<Meta>(metaPath.string().c_str());
+        fs::remove_all(metaInfo.libPath, ec);
+        fs::remove_all(metaPath, ec);
+    }
     fs::remove_all(path, ec);
     return ec;
 }
@@ -269,6 +325,19 @@ std::error_code FileSystem::Copy(const fs::path& origin, const fs::path& destina
     if (!dst.good()) ec = std::make_error_code(std::errc::io_error);
     src.close();
     dst.close();
+
+    if (HasValidMetaFile(origin, ec)) {
+        fs::path metaPath = GetMetaPath(origin, ec);
+        fs::path metaDest = GetMetaPath(destination, ec);
+        std::ifstream srcMeta(metaPath, std::ios::binary);
+        if (!srcMeta.good()) return std::make_error_code(std::errc::io_error);
+        std::ofstream dstMeta(metaDest, std::ios::binary);
+        dstMeta << srcMeta.rdbuf();
+        if (!dstMeta.good()) ec = std::make_error_code(std::errc::io_error);
+        srcMeta.close();
+        dstMeta.close();
+    }
+
     return ec;
 }
 
