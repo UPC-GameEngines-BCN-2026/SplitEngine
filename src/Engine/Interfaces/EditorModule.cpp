@@ -165,5 +165,34 @@ void EditorModule::DrawMainMenuBar()
 
         ImGui::EndMainMenuBar();
     }
-    else LOG("Failed to create menu bar");
+
+    ImGuiViewport* viewport = ImGui::GetMainViewport();
+    float toolbarHeight = 36.0f;
+
+    ImGui::SetNextWindowPos(ImVec2(viewport->Pos.x, viewport->Pos.y));
+    ImGui::SetNextWindowSize(ImVec2(viewport->Size.x, toolbarHeight));
+    ImGui::SetNextWindowViewport(viewport->ID);
+
+    ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration |
+                            ImGuiWindowFlags_NoMove |
+                            ImGuiWindowFlags_NoScrollWithMouse |
+                            ImGuiWindowFlags_NoSavedSettings |
+                            ImGuiWindowFlags_NoBringToFrontOnFocus;
+
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 4));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.0f);
+
+    if (ImGui::Begin("##Toolbar", nullptr, flags))
+    {
+        float buttonWidth = 48;
+        ImGui::SetCursorPosX((ImGui::GetWindowWidth() - buttonWidth) / 2);
+        if (ImGui::Button(ICON_FA_PLAY, ImVec2(buttonWidth, 32)))
+        {
+            LOG("In");
+        }
+
+        ImGui::End();
+        ImGui::PopStyleVar(3);
+    }
 }

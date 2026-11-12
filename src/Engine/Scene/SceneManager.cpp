@@ -115,8 +115,8 @@ void SceneManager::LoadPredefinedScene()
 	Get().GetActiveScene()->AddGameObject(cameraGO);
 
 	// Creation of the fbx (temporal - hardcoded)
-	/*
-	std::shared_ptr<Model> model = ModelImporter::Load("Assets/Meshes/BakerHouse.fbx");
+	
+	/*std::shared_ptr<Model> model = ModelImporter::Load("Assets/Meshes/Street/Street2.FBX");
 	if (model && !model->meshes.empty())
 	{
 		auto& gameObject = std::make_shared<GameObject>();
@@ -140,12 +140,12 @@ void SceneManager::LoadPredefinedScene()
 
 		for (int i = 0; i < renderer->materials.size(); ++i)
 		{
-			renderer->materials[i]->Slot(TextureType::Diffuse).SetPath("Assets/Meshes/Baker_house.png");
+			renderer->materials[i]->Slot(TextureType::Diffuse).SetPath("Assets/Meshes/Street/building 01_c.tga");
 			gameObject->AddComponent(renderer->materials[i]);
 		}
 		Get().GetActiveScene()->AddGameObject(gameObject);
-	}
-	*/
+	}*/
+	
 	activeScene = Get().GetActiveScene();
 }
 
