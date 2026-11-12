@@ -23,7 +23,7 @@ class FileManagerWindow : public WindowsManager
 public:
 	FileManagerWindow();
 
-	void DrawWindow() override;
+    void DrawWindow() override;
 	bool IsInsideWindow(Vector2 pos) override;
 
 	bool Navigate(const fs::path& dir);

@@ -37,11 +37,11 @@ void FileSystem::SetWorkingDirectory(const char* basePath)
     }
 }
 
-std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs::path>& ext, std::error_code& ec, bool showExtension, const fs::path& path)
+std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs::path>& ext, std::error_code& ec, bool showExtension, const fs::path& path, bool fromLib)
 {
     std::vector<Asset> assets;
 
-	fs::path assetsDir = CurrentPath(ec) / ASSETS_FOLDER_NAME;
+    fs::path assetsDir = AssetsPath(ec);
 
     fs::path dir;
     if (path == "") dir = assetsDir;
@@ -58,7 +58,7 @@ std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs:
 
         if (dirEntry.is_directory(e2))
         {
-            std::vector<Asset> subAssets = GetAssetsByExtension(ext, ec, showExtension, dirEntry);
+            std::vector<Asset> subAssets = GetAssetsByExtension(ext, ec, showExtension, dirEntry, fromLib);
             assets.insert(assets.end(), subAssets.begin(), subAssets.end());
         }
 
@@ -66,9 +66,12 @@ std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs:
 
         if (!ext.count(dirEntry.path().extension())) continue;
 
+        fs::path root = assetsDir;
+        if (fromLib) root = LibraryPath(ec);
+
         Asset asset;
         asset.path = dirEntry.path();
-        asset.relative = asset.path.parent_path().lexically_relative(assetsDir);
+        asset.relative = asset.path.parent_path().lexically_relative(root);
         asset.name = showExtension ? ToUtf8(asset.path.filename()) : asset.path.stem().string();
         if (e2) asset.readError = true;
 
@@ -81,7 +84,7 @@ std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs:
     if (path == "")
     {
         const fs::path& libPath = CurrentPath(ec) / LIBRARY_FOLDER_NAME;
-        std::vector<Asset> libAssets = GetAssetsByExtension(ext, ec, showExtension, libPath);
+        std::vector<Asset> libAssets = GetAssetsByExtension(ext, ec, showExtension, libPath, true);
         assets.insert(assets.end(), libAssets.begin(), libAssets.end());
 
         std::sort(assets.begin(), assets.end(), [](Asset& a1, Asset& a2) { return a1.name > a2.name; });
@@ -101,11 +104,8 @@ fs::path FileSystem::CrateLibraryIfNotExists(std::error_code& ec) {
 }
 
 fs::path FileSystem::CrateDirIfNotExists(const fs::path& path, std::error_code& ec) {
-    if (!Exists(path, ec)) {
-        ec = CreateDir(path);
-        return path;
-    }
-    return "";
+    if (!Exists(path, ec)) ec = CreateDir(path);
+    return path;
 }
 
 fs::path FileSystem::Resolve(const fs::path& path, std::error_code& ec)
@@ -127,7 +127,7 @@ fs::path FileSystem::ParentOf(const fs::path& path)
     return parent.empty() ? path : parent;
 }
 
-std::vector<FileEntry> FileSystem::ListDirectory(const fs::path& directory, std::error_code& ec)
+std::vector<FileEntry> FileSystem::ListDirectory(const fs::path& directory, std::error_code& ec, const std::unordered_set<fs::path>& excludedExtensions)
 {
     std::vector<FileEntry> result;
 
@@ -137,6 +137,7 @@ std::vector<FileEntry> FileSystem::ListDirectory(const fs::path& directory, std:
     for (const fs::directory_entry& dirEntry : dirIt)
     {
         std::error_code e2;
+        if (excludedExtensions.count(dirEntry.path().extension())) continue;
         FileEntry fileEntry;
         fileEntry.path  = dirEntry.path();
         fileEntry.name  = ToUtf8(fileEntry.path.filename());
@@ -251,6 +252,23 @@ fs::path FileSystem::AddMetaFile(const fs::path& assetPath, std::error_code& ec)
     Json::Save(metaPath.string().c_str(), metaInfo);
 
     return metaPath;
+}
+
+void FileSystem::ImportAssetsIntoLibrary(fs::path path, std::error_code& ec) {
+    std::vector<FileEntry> entries = ListDirectory(path, ec);
+    if (ec || entries.empty()) return;
+
+    for (auto& entry : entries) {
+        std::error_code ecE;
+        if (entry.isDir)
+        {
+            ImportAssetsIntoLibrary(entry.path, ecE);
+            continue;
+        }
+
+        if (!HasValidMetaFile(entry.path, ecE)) AddMetaFile(entry.path, ecE);
+        if (ecE) LOG_ERROR("Error importing %s to the /Library folder: %s", ToUtf8(entry.path), ecE.message());
+    }
 }
 
 std::error_code FileSystem::CreateDir(const fs::path& path)

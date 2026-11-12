@@ -87,6 +87,8 @@ bool Engine::Awake()
         }
     }
 
+    SyncLibrary();
+
     // Log the result of the timer
     LOG("====== Time to Load Engine Awake: ", timer.ReadMSec(), "ms ======");
 
@@ -229,28 +231,16 @@ void Engine::SetupFileSystem() {
     FileSystem::SetWorkingDirectory(SDL_GetBasePath());
 
     std::error_code ecA;
-    fs::path assetsPath = FileSystem::CrateAssetsIfNotExists(ecA);
+    FileSystem::CrateAssetsIfNotExists(ecA);
     if (ecA) LOG_ERROR("Error creating the /Assets folder: %s", ecA.message());
 
     std::error_code ecL;
     FileSystem::CrateLibraryIfNotExists(ecL);
     if (ecL) LOG_ERROR("Error creating the /Library folder: %s", ecL.message());
-
-    std::error_code ecI;
-    ImportIntoLibrary(assetsPath, ecI);
 }
 
-void Engine::ImportIntoLibrary(fs::path path, std::error_code& ec) {
-    std::vector<FileEntry> entries = FileSystem::ListDirectory(path, ec);
-    if (ec || entries.empty()) return;
-    
-    for (auto& entry : entries) {
-        if (entry.isDir)
-        {
-            ImportIntoLibrary(entry.path, ec);
-            continue;
-        }
-
-        if (!FileSystem::HasValidMetaFile(entry.path, ec)) FileSystem::AddMetaFile(entry.path, ec);
-    }
+void Engine::SyncLibrary() {
+    std::error_code ecI;
+    FileSystem::ImportAssetsIntoLibrary(FileSystem::AssetsPath(ecI), ecI);
+    if (ecI) LOG_ERROR("Error importing Assets to the /Library folder: %s", ecI.message());
 }

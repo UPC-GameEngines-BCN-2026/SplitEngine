@@ -88,7 +88,7 @@ private:
 	bool LoadSettings();
 
 	void SetupFileSystem();
-	void ImportIntoLibrary(fs::path path, std::error_code& ec);
+	void SyncLibrary();
 
 public:
 
