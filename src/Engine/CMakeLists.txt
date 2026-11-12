@@ -16,7 +16,7 @@ file(GLOB_RECURSE SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp")
 file(GLOB_RECURSE HEADERS "${CMAKE_CURRENT_SOURCE_DIR}/*.h")
 
 # Create Engine library
-add_library (Engine ${SOURCES} ${HEADERS})
+add_library (Engine ${SOURCES} ${HEADERS} "Camera/Frustum.cpp")
 target_include_directories(Engine PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(Engine PUBLIC glm::glm)
 target_link_libraries(Engine PUBLIC SDL3::SDL3)

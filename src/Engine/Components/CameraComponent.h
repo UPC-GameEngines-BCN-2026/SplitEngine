@@ -5,22 +5,7 @@
 #include <Utility/Json.h>
 
 #include "Math/Matrix4x4.h"
-
-struct Plane {
-    Vector3 pos{ 0.0f,0.0f,0.0f };
-    Vector3 normal = { 0.0f,1.0f,0.0f };
-    //float distance = 0.0f; //from origin 
-
-};
-
-struct Frustum {
-    Plane topFace;
-    Plane bottomFace;
-    Plane rightFace;
-    Plane leftFace;
-    Plane farFace;
-    Plane nearFace;
-};
+#include "Camera/Frustum.h"
 
 class CameraComponent : public Component
 {

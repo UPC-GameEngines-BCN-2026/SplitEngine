@@ -50,14 +50,10 @@ void CameraComponent::CreateFrsutum() {
     Vector3 position = GetViewMatrix().GetPosition();
     const Vector3 frontMultFar = camera.GetFarPlane() * front;
 
-    frustum.nearFace = { position + camera.GetNearPlane() * front, front };
-    frustum.farFace = { position + frontMultFar, -front };
-    frustum.rightFace = { position,
-                            aux.Cross(frontMultFar - right * halfHSide, up) };
-    frustum.leftFace = { position,
-                            aux.Cross(up,frontMultFar + right * halfHSide) };
-    frustum.topFace = { position,
-                            aux.Cross(right, frontMultFar - up * halfVSide) };
-    frustum.bottomFace = { position,
-                            aux.Cross(frontMultFar + up * halfVSide, right) };
+    frustum.SetTopFace(position + camera.GetNearPlane() * front, front);
+    frustum.SetFarFace(position + frontMultFar, -front);
+    frustum.SetRightFace(position, aux.Cross(frontMultFar - right * halfHSide, up));
+    frustum.SetLeftFace(position,aux.Cross(up,frontMultFar + right * halfHSide));
+    frustum.SetTopFace(position, aux.Cross(right, frontMultFar - up * halfVSide));
+    frustum.SetBottomFace(position, aux.Cross(frontMultFar + up * halfVSide, right));
 }
