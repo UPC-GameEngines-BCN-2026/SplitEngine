@@ -4,16 +4,6 @@
 #include <Math/Vector3.h>
 #include <Math/Vector2.h>
 
-struct Vertex
-{
-	Vertex() = default;
-
-	Vector3 position;
-	Vector3 normal;
-	Vector2 uv;
-	Vector3 tangent;
-};
-
 enum class VertexLayoutType
 {
 	Pos,
@@ -33,4 +23,31 @@ struct VertexLayout
 	VertexLayoutType type;
 	std::vector<VertexAttribute> attributes;
 	unsigned int stride;
+};
+
+struct Vertex
+{
+	Vertex() = default;
+
+	Vector3 position;
+	Vector3 normal;
+	Vector2 uv;
+	Vector3 tangent;
+
+	static inline VertexLayout MakeLayout(VertexLayoutType type)
+	{
+		VertexLayout layout{};
+		layout.type = type;
+		layout.stride = sizeof(Vertex);
+
+		layout.attributes.push_back({ 0, 3, offsetof(Vertex, position) });
+
+		if (type == VertexLayoutType::PosN || type == VertexLayoutType::PosNUV)
+			layout.attributes.push_back({ 1, 3, offsetof(Vertex, normal) });
+
+		if (type == VertexLayoutType::PosN || type == VertexLayoutType::PosNUV)
+			layout.attributes.push_back({ 2, 3, offsetof(Vertex, uv) });
+
+		return layout;
+	}
 };

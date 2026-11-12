@@ -129,7 +129,9 @@ void SceneManager::LoadPredefinedScene()
 		renderer->meshes = model->meshes;
 
 		for (int i = 0; i < model->meshes.size(); ++i)
+		{
 			gameObject->AddComponent(renderer->meshes[i]);
+		}
 
 		if (model->materials.empty()) 
 			renderer->materials.push_back(std::make_shared<Material>());
@@ -147,6 +149,11 @@ void SceneManager::LoadPredefinedScene()
 	}
 	
 	activeScene = Get().GetActiveScene();
+}
+
+void InstantiateNodeGameObject(const std::shared_ptr<Model> model, std::shared_ptr<ModelNode> node)
+{
+
 }
 
 void SceneManager::Enable()
