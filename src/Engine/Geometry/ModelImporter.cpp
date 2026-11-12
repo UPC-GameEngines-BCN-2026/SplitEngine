@@ -536,24 +536,24 @@ Matrix4x4 ModelImporter::ToMatrix(const aiMatrix4x4& matrix)
 {
 	Matrix4x4 r;
 
-	r.m[0][0] = matrix.a1;
-	r.m[0][1] = matrix.a2;
-	r.m[0][2] = matrix.a3;
-	r.m[0][3] = matrix.a4;
+	r.m[0][0] = matrix.a1; 
+	r.m[1][0] = matrix.a2; 
+	r.m[2][0] = matrix.a3; 
+	r.m[3][0] = matrix.a4;
 
-	r.m[1][0] = matrix.b1;
-	r.m[1][1] = matrix.b2;
-	r.m[1][2] = matrix.b3;
-	r.m[1][3] = matrix.b4;
+	r.m[0][1] = matrix.b1; 
+	r.m[1][1] = matrix.b2; 
+	r.m[2][1] = matrix.b3; 
+	r.m[3][1] = matrix.b4;
 
-	r.m[2][0] = matrix.c1;
-	r.m[2][1] = matrix.c2;
-	r.m[2][2] = matrix.c3;
-	r.m[2][3] = matrix.c4;
+	r.m[0][2] = matrix.c1; 
+	r.m[1][2] = matrix.c2; 
+	r.m[2][2] = matrix.c3; 
+	r.m[3][2] = matrix.c4;
 
-	r.m[3][0] = matrix.d1;
-	r.m[3][1] = matrix.d2;
-	r.m[3][2] = matrix.d3;
+	r.m[0][3] = matrix.d1; 
+	r.m[1][3] = matrix.d2; 
+	r.m[2][3] = matrix.d3; 
 	r.m[3][3] = matrix.d4;
 
 	return r;
