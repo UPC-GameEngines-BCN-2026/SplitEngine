@@ -37,7 +37,7 @@ public:
 	void PreUpdate(float dt) override;
 	void Update(float dt) override;
 	void PostUpdate(float dt) override;
-	void RenderScene(const Matrix4x4& view, const Matrix4x4& projection, const Frustum& frustum = Frustum());
+	void RenderScene(const Matrix4x4& view, const Matrix4x4& projection, std::unique_ptr <Frustum>  frustum = nullptr);
 	void Enable() override;
 	void Disable() override;
 	void Destroy() override;

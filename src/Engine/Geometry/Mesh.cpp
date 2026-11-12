@@ -17,14 +17,14 @@ void Mesh::DrawInspectorFields()
 	ImGui::Checkbox("Draw normals from triangles", &drawNormalsTriangles);
 }
 
-Mesh::Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex, int numberOfFaces, std::string name, std::vector<Vector3> bbox)
+Mesh::Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex, int numberOfFaces, std::string name, AABB aabb)
 {
 	this->vertices		= std::move(vertices);
 	this->indices		= std::move(indices);
 	this->materialIndex = materialIndex;
 	this->numberOfFaces = numberOfFaces;
 	this->meshName		= name;
-	this->bbox			= bbox;
+	this->aabb			= aabb;
 }
 
 Mesh::~Mesh() 
@@ -143,7 +143,7 @@ void Mesh::Upload()
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 
 
-	bboxIndicesList =
+	aabb.indices =
 	{
 		// Top face
 		2, 3, 6,
@@ -164,7 +164,7 @@ void Mesh::Upload()
 		4, 5, 6,
 		6, 7, 4,
 	};
-	bboxIndexCount = bboxIndicesList.size();
+	bboxIndexCount = aabb.indices.size();
 
 	glGenVertexArrays(1, &VAOb);
 	glGenBuffers(1, &VBOb);
@@ -175,11 +175,11 @@ void Mesh::Upload()
 
 	// Link GL_ARRAY_BUFFER to vertices data
 	glBindBuffer(GL_ARRAY_BUFFER, VBOb);
-	glBufferData(GL_ARRAY_BUFFER, sizeof(Vector3) * bbox.size(), bbox.data(), GL_STATIC_DRAW);
+	glBufferData(GL_ARRAY_BUFFER, sizeof(Vector3) * aabb.vertices.size(), aabb.vertices.data(), GL_STATIC_DRAW);
 
 	// Link GL_ELEMENT_ARRAY_BUFFER to indices data
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBOb);
-	glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(uint32_t) * bboxIndicesList.size(), bboxIndicesList.data(), GL_STATIC_DRAW);
+	glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(uint32_t) * aabb.indices.size(), aabb.indices.data(), GL_STATIC_DRAW);
 
 	glEnableVertexAttribArray(0);
 	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vector3), (void*)0);

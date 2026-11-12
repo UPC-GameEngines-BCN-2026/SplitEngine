@@ -59,11 +59,11 @@ void Scene::PostUpdate(float dt)
 	DestroyQueue();
 }
 
-void Scene::RenderScene(const Matrix4x4& view, const Matrix4x4& projection, const Frustum& frustum)
+void Scene::RenderScene(const Matrix4x4& view, const Matrix4x4& projection, std::unique_ptr <Frustum> frustum)
 {
 	for (auto& o : gameObjects)
 	{
-		//if (!IsInFrustrum()) continue;
+		if (!frustum->IsInFrustum(o.second)) continue;
 		if (o.second->IsActive())
 		{
 			switch (drawMode)

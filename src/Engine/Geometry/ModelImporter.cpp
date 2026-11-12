@@ -109,7 +109,6 @@ std::shared_ptr<Mesh> ModelImporter::ProcessMesh(const aiMesh* mesh)
 	std::vector<uint32_t> indices;
 	vertices.reserve(mesh->mNumVertices);
 
-	std::vector<Vector3> bbox(8);
 	float bbMinX = 0, bbMinY = 0, bbMinZ = 0, bbMaxX = 0, bbMaxY = 0, bbMaxZ = 0;
 
 	for (unsigned int i = 0; i < mesh->mNumVertices; ++i)
@@ -135,21 +134,22 @@ std::shared_ptr<Mesh> ModelImporter::ProcessMesh(const aiMesh* mesh)
 	}
 
 	//bounding box vertices
-	bbox[0] = Vector3(bbMinX, bbMinY, bbMinZ);
-	bbox[1] = Vector3(bbMaxX, bbMinY, bbMinZ);
-	bbox[2] = Vector3(bbMaxX, bbMaxY, bbMinZ);
-	bbox[3] = Vector3(bbMinX, bbMaxY, bbMinZ);
-	bbox[4] = Vector3(bbMinX, bbMinY, bbMaxZ);
-	bbox[5] = Vector3(bbMaxX, bbMinY, bbMaxZ);
-	bbox[6] = Vector3(bbMaxX, bbMaxY, bbMaxZ);
-	bbox[7] = Vector3(bbMinX, bbMaxY, bbMaxZ);
+	AABB aabb;
+	aabb.vertices[0] = Vector3(bbMinX, bbMinY, bbMinZ);
+	aabb.vertices[1] = Vector3(bbMaxX, bbMinY, bbMinZ);
+	aabb.vertices[2] = Vector3(bbMaxX, bbMaxY, bbMinZ);
+	aabb.vertices[3] = Vector3(bbMinX, bbMaxY, bbMinZ);
+	aabb.vertices[4] = Vector3(bbMinX, bbMinY, bbMaxZ);
+	aabb.vertices[5] = Vector3(bbMaxX, bbMinY, bbMaxZ);
+	aabb.vertices[6] = Vector3(bbMaxX, bbMaxY, bbMaxZ);
+	aabb.vertices[7] = Vector3(bbMinX, bbMaxY, bbMaxZ);
 
 
 	for (unsigned int i = 0; i < mesh->mNumFaces; ++i)
 		for (unsigned int j = 0; j < mesh->mFaces[i].mNumIndices; ++j)
 			indices.push_back(mesh->mFaces[i].mIndices[j]);
 
-	return std::make_shared<Mesh>(std::move(vertices), std::move(indices), mesh->mMaterialIndex, mesh->mNumFaces, mesh->mName.C_Str(),bbox);
+	return std::make_shared<Mesh>(std::move(vertices), std::move(indices), mesh->mMaterialIndex, mesh->mNumFaces, mesh->mName.C_Str(),aabb);
 }
 
 std::shared_ptr<Material> ModelImporter::ProcessMaterial(const aiScene* scene, const aiMaterial* material, const std::filesystem::path& dir)

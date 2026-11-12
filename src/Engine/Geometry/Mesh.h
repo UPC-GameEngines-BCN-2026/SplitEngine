@@ -5,12 +5,17 @@
 #include "Utility/Json.h"
 #include "Component/Component.h"
 
+struct AABB {
+	std::vector<Vector3> vertices = std::vector<Vector3>(8);
+	std::vector<uint32_t> indices = std::vector<uint32_t>(8);
+};
+
 class Mesh : public Component
 {
 public:
 	Mesh() { typeId = GetTypeId<Mesh>(); }
 
-	Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex = 0, int numberOfFaces = 0, std::string name = "Mesh", std::vector<Vector3> bbox = {});
+	Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex = 0, int numberOfFaces = 0, std::string name = "Mesh", AABB aabb = {});
 	~Mesh();
 
 	Mesh(const Mesh&) = delete;
@@ -39,8 +44,7 @@ private:
 	std::vector<Vertex> vertices;
 	std::vector<uint32_t> indices;
 
-	std::vector<uint32_t> bboxIndicesList;
-
+	AABB aabb;
 
 	GLuint VAO = 0, VBO = 0, EBO = 0;
 	GLuint VAOb = 0, VBOb = 0, EBOb = 0; //bounding box
@@ -50,7 +54,6 @@ private:
 	int indexCount = 0;
 	int materialIndex = 0;
 	int numberOfFaces;
-	std::vector<Vector3> bbox;
 	int bboxIndexCount = 0;
 };
 

@@ -18,7 +18,7 @@ public:
 
     Matrix4x4 GetProjectionMatrix() const { return camera.GetProjectionMatrix(); }
     Matrix4x4 GetViewMatrix() const; // Gets the world matrix
-    Frustum GetFrustum() const { return frustum; }
+    std::unique_ptr<Frustum> GetFrustum() const { std::unique_ptr<Frustum> f = std::make_unique<Frustum>(frustum); return f; }
 
     void CreateFrsutum();
 
