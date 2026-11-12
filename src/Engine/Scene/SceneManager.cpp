@@ -128,9 +128,40 @@ void SceneManager::LoadPredefinedScene()
 	activeScene = Get().GetActiveScene();
 }
 
-void InstantiateNodeGameObject(const std::shared_ptr<Model> model, std::shared_ptr<ModelNode> node)
+std::shared_ptr<GameObject> SceneManager::InstantiateNodeGameObject(const std::shared_ptr<Model>& model, const ModelNode& node)
 {
+	auto go = std::make_shared<GameObject>();
+	go->SetName(node.name);
 
+	Vector3 position, scale;
+	Quaternion rotation;
+	node.transform.Decompose(position, rotation, scale);
+
+	go->transform->position = position;
+	go->transform->scale = scale;
+	go->transform->SetRotation(rotation);
+
+	if (!node.meshIndices.empty())
+	{
+		auto renderer = go->AddComponent<MeshRenderer>();
+		for (auto index : node.meshIndices)
+		{
+			if (index >= 0 && index < model->meshes.size())
+			{
+				renderer->meshes.push_back(model->meshes[index]);
+				go->AddComponent(renderer->meshes.back());
+			}
+		}
+		renderer->materials = model->materials;
+	}
+
+	for (const auto& childNode : node.children)
+	{
+		auto childGO = InstantiateNodeGameObject(model, childNode);
+		go->AddChild(childGO);
+	}
+
+	return go;
 }
 
 void SceneManager::Enable()

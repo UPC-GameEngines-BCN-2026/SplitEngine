@@ -69,6 +69,7 @@ private:
 	// To save the gameObjects of the active scene
 	bool SaveActiveScene();
 	bool LoadSceneJSON(const char* sceneFile, bool first);
+
 	void LoadPredefinedScene(); // Temporal function
 	std::shared_ptr<GameObject> InstantiateNodeGameObject(const std::shared_ptr<Model>& model, const ModelNode& node);
 
