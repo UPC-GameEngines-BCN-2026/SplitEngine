@@ -43,6 +43,8 @@ private:
 	void Upload();
 
 private:
+	VertexLayout m_vertexLayout;
+
 	std::vector<Vertex> vertices;
 	std::vector<uint32_t> indices;
 
