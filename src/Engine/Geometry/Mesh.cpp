@@ -102,7 +102,7 @@ void Mesh::DrawInspectorFields()
 	AssetSelector::Show("Material", { ".material" }, onSelectMat, onDeselectMat, fs::path(materialPath), false);
 }
 
-Mesh::Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex, int numberOfFaces, std::string name, std::vector<Vector3> bbox, VertexLayoutType type)
+Mesh::Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex, int numberOfFaces, std::string name, std::vector<Vector3> bbox)
 {
 	this->vertices		= std::move(vertices);
 	this->indices		= std::move(indices);
@@ -110,7 +110,6 @@ Mesh::Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int mate
 	this->numberOfFaces = numberOfFaces;
 	this->meshName		= name;
 	this->bbox			= bbox;
-	m_vertexLayout		= Vertex::MakeLayout(type);
 }
 
 Mesh::~Mesh() 
@@ -212,11 +211,17 @@ void Mesh::Upload()
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
 	glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(uint32_t) * indices.size(), indices.data(), GL_STATIC_DRAW);
 
-	for (const auto& attibute : m_vertexLayout.attributes)
-	{
-		glEnableVertexAttribArray(attibute.index);
-		glVertexAttribPointer(attibute.index, attibute.numComponents, GL_FLOAT, GL_FALSE, m_vertexLayout.stride, (void*)attibute.offset);
-	}
+	glEnableVertexAttribArray(0);
+	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, position));
+
+	glEnableVertexAttribArray(1);
+	glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, normal));
+
+	glEnableVertexAttribArray(2);
+	glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, uv));
+
+	glEnableVertexAttribArray(3);
+	glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, tangent));
 
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	glBindVertexArray(0);
