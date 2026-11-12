@@ -84,7 +84,7 @@ void SceneWindow::DrawWindow()
         input.focus = isFocus;
         input.pan = Input::GetMouseButton(SDL_BUTTON_MIDDLE);
 
-        sceneCamera.Update(input, Time::deltaTime);
+        sceneCamera.Update(input, Time::unscaledTime);
 
         // Select Object
         if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGuizmo::IsUsing()) PickingPhase();   

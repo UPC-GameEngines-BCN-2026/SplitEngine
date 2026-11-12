@@ -116,7 +116,7 @@ void SceneManager::LoadPredefinedScene()
 
 	// Creation of the fbx (temporal - hardcoded)
 	
-	/*std::shared_ptr<Model> model = ModelImporter::Load("Assets/Meshes/Street/Street2.FBX");
+	std::shared_ptr<Model> model = ModelImporter::Load("Assets/Meshes/Street/Street2.FBX");
 	if (model && !model->meshes.empty())
 	{
 		auto& gameObject = std::make_shared<GameObject>();
@@ -144,7 +144,7 @@ void SceneManager::LoadPredefinedScene()
 			gameObject->AddComponent(renderer->materials[i]);
 		}
 		Get().GetActiveScene()->AddGameObject(gameObject);
-	}*/
+	}
 	
 	activeScene = Get().GetActiveScene();
 }
