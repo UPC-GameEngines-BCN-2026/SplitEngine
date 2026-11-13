@@ -152,9 +152,14 @@ void FileManagerWindow::ImportFile(fs::path path, bool deleteAfter)
     if (targetExt == ".model")
     {
         MainThread::Enqueue([path, &completed, this]() {
-            auto newPath = ModelImporter::Get().SerializeModel(path.string());
+            std::vector<std::shared_ptr<Material>> materials;
+            auto newPath = ModelImporter::SerializeModel(path.string(), &materials);
             completed = !newPath.empty();
-            if (completed) CreateImported3DModel(newPath);
+            if (completed)
+            {
+                CreateImported3DModel(newPath);
+                CreateImortedMaterial(materials, newPath);
+            }
             else error = "Could not import file \"" + FileSystem::ToUtf8(path) + "\"";
         });
     }
@@ -1077,6 +1082,11 @@ void FileManagerWindow::CreateImported3DModel(fs::path path)
 
         SceneManager::GetActiveScene()->AddGameObject(gameObject);
     }
+}
+
+void FileManagerWindow::CreateImortedMaterial(const std::vector<std::shared_ptr<Material>>& materials, const fs::path& folder)
+{
+
 }
 
 // Auto-registration of the ConfigurationWindow in the WindowRegistry

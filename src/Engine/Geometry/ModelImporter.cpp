@@ -5,8 +5,9 @@ Assimp::Importer importer;
 
 ModelImporter::~ModelImporter() {}
 
-std::string ModelImporter::SerializeModel(const std::string& path) {
+std::string ModelImporter::SerializeModel(const std::string& path, std::vector<std::shared_ptr<Material>>* materials) {
 	auto model = Load(path);
+	//materials = model->materials;
 	if (!model) return "";
 
 	fs::path p(path);

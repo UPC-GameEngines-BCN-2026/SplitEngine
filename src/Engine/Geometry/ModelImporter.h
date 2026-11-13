@@ -75,7 +75,7 @@ public:
 		uint8_t channels = 4;
 	};
 
-	static std::string SerializeModel(const std::string& path);
+	static std::string SerializeModel(const std::string& path, std::vector<std::shared_ptr<Material>>* materials);
 	static std::shared_ptr<Model> DeserializeModel(const std::string& path);
 
 	static std::string SerializeMaterial(std::shared_ptr<Material> material);
