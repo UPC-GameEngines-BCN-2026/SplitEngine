@@ -9,6 +9,7 @@
 /*Engine should not include Editor classes*/ #include "Windows/WindowsManagerSystem.h"
 #include "Utility/SelectionManager.h"
 
+#include <Geometry/ModelImporter.h>
 #include <Scene/SceneManager.h>
 #include "Input/DropHandler.h"
 #include <GameObjects/2DObjects/Shape2D.h>
@@ -104,6 +105,7 @@ void Hierarchy::DrawWindow()
         {
             if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_PATH"))
             {
+                fs::path path = (char*)payload->Data;
                 if (!selection.empty())
                 {
                     for (auto& s : selection)
@@ -115,7 +117,7 @@ void Hierarchy::DrawWindow()
 
                         // Delete current material if there is one
                         auto* prevMaterial = s->TryGetComponent<Material>();
-                        auto material = MaterialManager::Get().LoadMaterialFromPath((char*)payload->Data);
+                        auto material = MaterialManager::Get().LoadMaterialFromPath(path);
 
                         if (!material) return;
                         if (prevMaterial && prevMaterial->GetId() == material->GetId()) return;
@@ -124,6 +126,34 @@ void Hierarchy::DrawWindow()
                         if (auto& renderer = s->GetComponent<MeshRenderer>()) renderer->materials.push_back(material);
 
                         s->AddComponent<Material>(material);
+                    }
+                }
+                else {
+                    auto model = ModelImporter::Get().DeserializeModel(path.string());
+                    if (model && !model->meshes.empty())
+                    {
+                        std::string name = path.stem().string();
+
+                        auto& gameObject = std::make_shared<GameObject>();
+
+                        gameObject->SetName(name);
+                        gameObject->transform->position = { 0.0f, 0.0f, 0.0f };
+                        gameObject->transform->scale = { 1.0f, 1.0f, 1.0f };
+                        gameObject->AddComponent<MeshRenderer>();
+
+                        auto& renderer = gameObject->GetComponent<MeshRenderer>();
+                        renderer->meshes = model->meshes;
+
+                        for (int i = 0; i < model->meshes.size(); ++i)
+                            gameObject->AddComponent(renderer->meshes[i]);
+
+                        for (auto& m : model->materials)
+                            renderer->materials.push_back(std::make_shared<Material>(*m));
+
+                        for (int i = 0; i < renderer->materials.size(); ++i)
+                            gameObject->AddComponent(renderer->materials[i]);
+
+                        SceneManager::GetActiveScene()->AddGameObject(gameObject);
                     }
                 }
             }

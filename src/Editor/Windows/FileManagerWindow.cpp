@@ -774,7 +774,7 @@ void FileManagerWindow::FilesChild()
         Reload();
     }
 
-    ImGui::BeginChild("ChildR", ImVec2(ImGui::GetContentRegionAvail().x * 0.7f, 0), ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
+    ImGui::BeginChild("ChildR", ImVec2(ImGui::GetContentRegionAvail().x, 0), ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
 
     DrawToolbar();
     ImGui::Separator();
