@@ -50,11 +50,20 @@ fs::path MaterialManager::SaveMaterial(const Material& material, const fs::path 
 {
 	if (path.empty()) return "";
 
-	std::filesystem::create_directories(path.parent_path());
+	std::error_code ec;
+	if (path.has_parent_path())
+	{
+		fs::create_directories(path.parent_path());
+		if (ec) { LOG_ERROR("Cannot create dir", path.parent_path().string(), ":", ec.message()); return""; }
+	}
 	std::ofstream file(path);
+
+	if (!file.is_open()) { LOG_ERROR("Cannot write material", path.string()); return ""; }
 	file << json(material).dump(3);
+
 	materialPaths[material.GetId()] = path;
 	std::string newPath = ModelImporter::SerializeMaterial(std::make_shared<Material>(material));
+
 	for (auto& obj : SceneManager::GetActiveScene()->GetGameObjects()) {
 		MeshRenderer* renderer = obj.second->TryGetComponent<MeshRenderer>();
 		if (!renderer) continue;

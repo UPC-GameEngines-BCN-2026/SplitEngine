@@ -7,8 +7,8 @@ ModelImporter::~ModelImporter() {}
 
 std::string ModelImporter::SerializeModel(const std::string& path, std::vector<std::shared_ptr<Material>>* materials) {
 	auto model = Load(path);
-	//materials = model->materials;
 	if (!model) return "";
+	if (materials) *materials = model->materials;
 
 	fs::path p(path);
 	std::error_code ec;
@@ -538,8 +538,7 @@ std::shared_ptr<Material> ModelImporter::ProcessMaterial(const aiScene* scene, c
 
 std::string ModelImporter::ToLower(std::string s)
 {
-	std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c)
-		{ return (char)std::tolower(c); });
+	std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return (char)std::tolower(c); });
 	return s;
 }
 

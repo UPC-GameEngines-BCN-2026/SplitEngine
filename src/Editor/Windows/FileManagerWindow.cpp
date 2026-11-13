@@ -157,8 +157,8 @@ void FileManagerWindow::ImportFile(fs::path path, bool deleteAfter)
             completed = !newPath.empty();
             if (completed)
             {
+                CreateImportedMaterial(materials, current);
                 CreateImported3DModel(newPath);
-                CreateImortedMaterial(materials, newPath);
             }
             else error = "Could not import file \"" + FileSystem::ToUtf8(path) + "\"";
         });
@@ -1057,36 +1057,40 @@ void FileManagerWindow::CreateMaterial()
 void FileManagerWindow::CreateImported3DModel(fs::path path)
 {
     auto model = ModelImporter::Get().DeserializeModel(path.string());
-    if (model && !model->meshes.empty())
+    if (model)
     {
-        std::string name = path.stem().string();
-
-        auto& gameObject = std::make_shared<GameObject>();
-
-        gameObject->SetName(name);
-        gameObject->transform->position = { 0.0f, 0.0f, 0.0f };
-        gameObject->transform->scale = { 1.0f, 1.0f, 1.0f };
-        gameObject->AddComponent<MeshRenderer>();
-
-        auto& renderer = gameObject->GetComponent<MeshRenderer>();
-        renderer->meshes = model->meshes;
-
-        for (int i = 0; i < model->meshes.size(); ++i)
-            gameObject->AddComponent(renderer->meshes[i]);
-
-        for (auto& m : model->materials)
-            renderer->materials.push_back(std::make_shared<Material>(*m));
-
-        for (int i = 0; i < renderer->materials.size(); ++i) 
-            gameObject->AddComponent(renderer->materials[i]);
-
-        SceneManager::GetActiveScene()->AddGameObject(gameObject);
+        auto gameObject = SceneManager::Get().InstantiateNodeGameObject(model, model->node);
+        gameObject->SetName(model->node.name);
+        SceneManager::Get().GetActiveScene()->AddGameObject(gameObject);
     }
 }
 
-void FileManagerWindow::CreateImortedMaterial(const std::vector<std::shared_ptr<Material>>& materials, const fs::path& folder)
+void FileManagerWindow::CreateImportedMaterial(const std::vector<std::shared_ptr<Material>>& materials, const fs::path& folder)
 {
+    std::error_code ec;
+    fs::path dir = folder;
 
+    for (const auto& src : materials)
+    {
+        if (!src) continue;
+
+        fs::path materialFile = FileSystem::UniqueName(dir, FileSystem::SanitizeFileName(src->name) + ".mat");
+
+        auto material = MaterialManager::Get().CreateMaterial(materialFile);
+        if (!material) continue;
+
+        material->name = src->name;
+        material->baseColor = src->baseColor;
+
+        for (int i = 0; i < TextureTypeLength; ++i)
+        {
+            if (src->textures[i].path.empty())
+                material->textures[i].SetPath(src->textures[i].path);
+        }
+
+        material->Save();
+        FileSystem::AddMetaFile(materialFile, ec);
+    }
 }
 
 // Auto-registration of the ConfigurationWindow in the WindowRegistry

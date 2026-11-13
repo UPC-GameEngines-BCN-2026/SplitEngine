@@ -2,6 +2,7 @@
 #include "WindowsManager.h"
 #include "Utility/FileSystem.h"
 #include "Components/SubComponents/Texture.h"
+#include <Components/Material.h>
 #include <string>
 #include <vector>
 #include <unordered_map>
@@ -75,7 +76,7 @@ private:
     void CreateScene();
     void CreateMaterial();
     void CreateImported3DModel(fs::path path);
-    void CreateImortedMaterial(const std::vector<std::shared_ptr<Material>>& materials, const fs::path& folder);
+    void CreateImportedMaterial(const std::vector<std::shared_ptr<Material>>& materials, const fs::path& folder);
 
 private:
     fs::path assetsPath;

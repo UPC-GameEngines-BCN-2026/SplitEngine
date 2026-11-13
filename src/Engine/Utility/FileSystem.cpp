@@ -467,3 +467,12 @@ fs::path FileSystem::UniqueName(fs::path folderPath, std::string fileName)
 
     return path;
 }
+
+std::string FileSystem::SanitizeFileName(std::string name)
+{
+    for (char& c : name)
+        if (std::string("<>:/\\|?*").find(c) != std::string::npos || (unsigned char)c < 32)
+            c = '_';
+    while (!name.empty() && (name.back() == '.')) name.pop_back();
+    return name.empty() ? "Material" : name;
+}
