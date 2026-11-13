@@ -102,39 +102,7 @@ void Hierarchy::DrawWindow()
     auto& selection = SelectionManager::Get().GetSelection();
     if (IsInsideWindow(Input::GetMouseScreenPos()))
     {
-        if (ImGui::BeginDragDropTarget())
-        {
-            if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_PATH"))
-            {
-                fs::path path = (char*)payload->Data;
-                if (!selection.empty())
-                {
-                    for (auto& s : selection)
-                    {
-                        // Hardcoded (temporal)
-                        /*auto& renderer = s->GetComponent<MeshRenderer>();
-                        auto& material = MaterialManager::Get().LoadMaterialFromPath((char*)payload->Data);
-                        renderer->materials.push_back(material);*/
-
-                        // Delete current material if there is one
-                        auto* prevMaterial = s->TryGetComponent<Material>();
-                        auto material = MaterialManager::Get().LoadMaterialFromPath(path);
-
-                        if (!material) return;
-                        if (prevMaterial && prevMaterial->GetId() == material->GetId()) return;
-
-                        if (prevMaterial) s->DeleteComponent(prevMaterial->GetId());
-                        if (auto& renderer = s->GetComponent<MeshRenderer>()) renderer->materials.push_back(material);
-
-                        s->AddComponent<Material>(material);
-                    }
-                }
-                else {
-                    CreateObjectFromAsset(path);
-                }
-            }
-            ImGui::EndDragDropTarget();
-        }
+        SetAssetDropTarget(selection);
     }
 
     if (Input::GetKey(SDL_SCANCODE_DELETE)) DeleteGameObject();
@@ -357,6 +325,7 @@ void Hierarchy::ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObj
         }
         ImGui::EndDragDropTarget();
     }
+    SetAssetDropTarget({ gameObject });
     if (is_open && hasChildren)
     {
         std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> children = gameObject->GetChildren();
@@ -365,7 +334,7 @@ void Hierarchy::ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObj
             id = AddSeparator();
             if (id != -1) MoveObject(i, id, gameObject);   
             ObjectSelection(children[i].first, children[i].second);
-       }
+        }
         id = AddSeparator();
         if (id != -1) MoveObject(i, id, gameObject);
         ImGui::TreePop();
@@ -410,6 +379,47 @@ void Hierarchy::DeleteGameObject()
 
     for (auto& object : objectsToDelete)
         SceneManager::GetActiveScene()->DeleteSelectedObject(object->GetId());
+}
+
+void Hierarchy::SetAssetDropTarget(std::vector<std::shared_ptr<GameObject>> objects)
+{
+    if (ImGui::BeginDragDropTarget())
+    {
+        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_PATH"))
+        {
+            fs::path path = (char*)payload->Data;
+            if (!objects.empty())
+            {
+                
+                for (auto& s : objects)
+                {
+                    // if model add deserialize and add to object
+
+
+                    // Hardcoded (temporal)
+                    /*auto& renderer = s->GetComponent<MeshRenderer>();
+                    auto& material = MaterialManager::Get().LoadMaterialFromPath((char*)payload->Data);
+                    renderer->materials.push_back(material);*/
+
+                    // Delete current material if there is one
+                    auto* prevMaterial = s->TryGetComponent<Material>();
+                    auto material = MaterialManager::Get().LoadMaterialFromPath(path);
+
+                    if (!material) return;
+                    if (prevMaterial && prevMaterial->GetId() == material->GetId()) return;
+
+                    if (prevMaterial) s->DeleteComponent(prevMaterial->GetId());
+                    if (auto& renderer = s->GetComponent<MeshRenderer>()) renderer->materials.push_back(material);
+
+                    s->AddComponent<Material>(material);
+                }
+            }
+            else {
+                CreateObjectFromAsset(path);
+            }
+        }
+        ImGui::EndDragDropTarget();
+    }
 }
 
 // Auto-registration of the Hierarchy in the WindowRegistry
