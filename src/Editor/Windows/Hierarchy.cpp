@@ -15,6 +15,7 @@
 #include <GameObjects/2DObjects/Shape2D.h>
 #include <GameObjects/3DObjects/Shape3D.h>
 #include <Input/Input.h>
+#include <Utility/MetaFiles/Meta.h>
 
 Hierarchy::Hierarchy() 
 {
@@ -129,32 +130,7 @@ void Hierarchy::DrawWindow()
                     }
                 }
                 else {
-                    auto model = ModelImporter::Get().DeserializeModel(path.string());
-                    if (model && !model->meshes.empty())
-                    {
-                        std::string name = path.stem().string();
-
-                        auto& gameObject = std::make_shared<GameObject>();
-
-                        gameObject->SetName(name);
-                        gameObject->transform->position = { 0.0f, 0.0f, 0.0f };
-                        gameObject->transform->scale = { 1.0f, 1.0f, 1.0f };
-                        gameObject->AddComponent<MeshRenderer>();
-
-                        auto& renderer = gameObject->GetComponent<MeshRenderer>();
-                        renderer->meshes = model->meshes;
-
-                        for (int i = 0; i < model->meshes.size(); ++i)
-                            gameObject->AddComponent(renderer->meshes[i]);
-
-                        for (auto& m : model->materials)
-                            renderer->materials.push_back(std::make_shared<Material>(*m));
-
-                        for (int i = 0; i < renderer->materials.size(); ++i)
-                            gameObject->AddComponent(renderer->materials[i]);
-
-                        SceneManager::GetActiveScene()->AddGameObject(gameObject);
-                    }
+                    CreateObjectFromAsset(path);
                 }
             }
             ImGui::EndDragDropTarget();
@@ -262,6 +238,62 @@ void Hierarchy::MoveObject(int pos, uint64_t id, std::shared_ptr<GameObject> gam
     }
 }
 
+
+void Hierarchy::CreateObjectFromAsset(fs::path path)
+{
+    std::error_code ec;
+    fs::path metaPath = "";
+    if (FileSystem::HasValidMetaFile(path, ec)) metaPath = FileSystem::GetMetaPath(path, ec);
+    else metaPath = FileSystem::AddMetaFile(path, ec);
+    if (metaPath.empty()) return;
+
+    Meta metaInfo = Json::Load<Meta>(metaPath.string().c_str());
+    if (metaInfo.libPath.empty()) return;
+    
+    switch (metaInfo.type)
+    {
+    case MetaType::MODEL:
+        Create3DModel(metaInfo.libPath);
+        break;
+    case MetaType::MATERIAL:
+    case MetaType::GENERAL:
+    default:
+        break;
+    }
+    
+}
+
+void Hierarchy::Create3DModel(fs::path path)
+{
+    auto model = ModelImporter::Get().DeserializeModel(path.string());
+    if (model && !model->meshes.empty())
+    {
+        std::string name = path.stem().string();
+
+        auto& gameObject = std::make_shared<GameObject>();
+
+        gameObject->SetName(name);
+        gameObject->transform->position = { 0.0f, 0.0f, 0.0f };
+        gameObject->transform->scale = { 1.0f, 1.0f, 1.0f };
+        gameObject->AddComponent<MeshRenderer>();
+
+        auto& renderer = gameObject->GetComponent<MeshRenderer>();
+        renderer->meshes = model->meshes;
+
+        for (int i = 0; i < model->meshes.size(); ++i)
+            gameObject->AddComponent(renderer->meshes[i]);
+
+        for (auto& m : model->materials)
+            renderer->materials.push_back(std::make_shared<Material>(*m));
+
+        for (int i = 0; i < renderer->materials.size(); ++i)
+            gameObject->AddComponent(renderer->materials[i]);
+
+        SceneManager::GetActiveScene()->AddGameObject(gameObject);
+
+        SelectionManager::Get().Select(gameObject);
+    }
+}
 
 void Hierarchy::SelectObjects() //iterates the parentobjects vector in selection manager
 {

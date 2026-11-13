@@ -239,10 +239,12 @@ fs::path FileSystem::AddMetaFile(const fs::path& assetPath, std::error_code& ec)
     if (extension == ".meta") return "";
     else if (extension == ".fbx") {
         metaInfo.libPath = ModelImporter::SerializeModel(assetPath.string());
+        metaInfo.type = MetaType::MODEL;
     }
     else if (extension == ".mat") {
         auto mat = MaterialManager::Get().LoadMaterialFromPath(assetPath);
         metaInfo.libPath = MaterialManager::Get().SaveMaterial(*mat, assetPath).string();
+        metaInfo.type = MetaType::MATERIAL;
     }
     else {
         // rest of extensions

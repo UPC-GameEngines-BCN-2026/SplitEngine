@@ -25,6 +25,8 @@ private:
     void Create2DShapeButtons();
     void Create3DShapeButtons();
 
+    void CreateObjectFromAsset(fs::path path);
+    void Create3DModel(fs::path path);
     void SelectObjects();
     void MoveObject(int pos, uint64_t id, std::shared_ptr<GameObject> gameObject);
     void ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObject);
