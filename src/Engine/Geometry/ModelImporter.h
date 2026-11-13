@@ -101,6 +101,9 @@ private:
 	// Search the material of the model
 	static std::shared_ptr<Material> ProcessMaterial(const aiScene* scene, const aiMaterial* material, const std::filesystem::path&);
 	static Matrix4x4 ToMatrix(const aiMatrix4x4& matrix);
+
+	static std::string ToLower(std::string s);
+	static std::string FindByName(const fs::path dir, const std::string& materialName, const std::vector<std::string>& suffixes);
 };
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ModelImporter::lTextures, albedo, normal, metallic, roughness, ambient, emissive);
