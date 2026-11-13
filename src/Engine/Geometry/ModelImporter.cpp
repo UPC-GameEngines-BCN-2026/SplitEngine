@@ -370,15 +370,13 @@ std::shared_ptr<Model> ModelImporter::Load(const std::string& meshPath)
 	model->path = meshPath;
 
 	// Temporal to detect temporally de textures inside this same folder
-	const std::filesystem::path dir = std::filesystem::path(meshPath).parent_path();
+	const fs::path dir = fs::path(meshPath).parent_path();
 
 	for (unsigned int i = 0; i < scene->mNumMeshes; ++i)
 		model->meshes.push_back(ProcessMesh(scene->mMeshes[i]));
 
 	for (unsigned int i = 0; i < scene->mNumMaterials; ++i)
-	{
-		auto& m = ProcessMaterial(scene, scene->mMaterials[i], dir);
-	}
+		model->materials.push_back(ProcessMaterial(scene, scene->mMaterials[i], dir));
 
 	model->node = ProcessNode(scene->mRootNode);
 
@@ -485,9 +483,6 @@ std::shared_ptr<Material> ModelImporter::ProcessMaterial(const aiScene* scene, c
 	{
 		TextureSlot& slot = mat->Slot(entry.type);
 
-		// If the slot has a value or no texture is detected in the fbx skip
-		if (!slot.path.empty()) continue;
-
 		std::string found;
 
 		for (aiTextureType type : entry.assimp)
@@ -572,6 +567,7 @@ std::string ModelImporter::FindByName(const fs::path dir, const std::string& mat
 					return e.path().string();
 		}
 	}
+	return "";
 }
 
 Matrix4x4 ModelImporter::ToMatrix(const aiMatrix4x4& matrix)

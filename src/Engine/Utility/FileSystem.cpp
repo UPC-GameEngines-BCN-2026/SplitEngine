@@ -242,7 +242,7 @@ fs::path FileSystem::AddMetaFile(const fs::path& assetPath, std::error_code& ec)
     }
     else if (extension == ".mat") {
         auto mat = MaterialManager::Get().LoadMaterialFromPath(assetPath);
-        metaInfo.libPath = MaterialManager::Get().SaveMaterial(*mat, assetPath).string();
+        //metaInfo.libPath = MaterialManager::Get().SaveMaterial(*mat, assetPath).string();
     }
     else {
         // rest of extensions
