@@ -309,6 +309,15 @@ std::error_code FileSystem::Open(const fs::path& path, bool openInExplorer)
     return ec;
 }
 
+fs::path FileSystem::SelectAsset()
+{
+    fs::path assetPath = "";
+
+
+
+    return "";
+}
+
 std::error_code FileSystem::Rename(const fs::path& path, const fs::path& newName)
 {
     std::error_code ec;

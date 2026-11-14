@@ -12,8 +12,8 @@
 #include <Geometry/ModelImporter.h>
 #include <Scene/SceneManager.h>
 #include "Input/DropHandler.h"
-#include <GameObjects/2DObjects/Shape2D.h>
-#include <GameObjects/3DObjects/Shape3D.h>
+#include <Primitives/2DObjects/Shape2D.h>
+#include <Primitives/3DObjects/Shape3D.h>
 #include <Input/Input.h>
 #include <Utility/MetaFiles/Meta.h>
 

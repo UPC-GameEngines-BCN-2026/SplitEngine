@@ -11,7 +11,7 @@ class Mesh : public Component
 public:
 	Mesh() { typeId = GetTypeId<Mesh>(); }
 
-	Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex = -1, int numberOfFaces = 0, std::string name = "Mesh", std::vector<Vector3> bbox = {});
+	Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex = -1, int numberOfFaces = 0, std::string name = "Mesh", std::vector<Vector3> bbox = {}, VertexLayoutType type = VertexLayoutType::Pos);
 	~Mesh();
 
 	Mesh(const Mesh&) = delete;
@@ -47,6 +47,8 @@ private:
 	void Upload();
 
 private:
+	VertexLayout m_vertexLayout{};
+
 	std::vector<Vertex> vertices;
 	std::vector<uint32_t> indices;
 

@@ -7,6 +7,8 @@
 #include <Utility/Json.h>
 #include <PrintLog/Log.h>
 #include <Interfaces/Engine.h>
+#include <Math/Vector3.h>
+#include <Math/Quaternion.h>
 
 using json = nlohmann::json;
 
@@ -115,38 +117,51 @@ void SceneManager::LoadPredefinedScene()
 	Get().GetActiveScene()->AddGameObject(cameraGO);
 
 	// Creation of the fbx (temporal - hardcoded)
-	/*
-	std::shared_ptr<Model> model = ModelImporter::Load("Assets/Meshes/BakerHouse.fbx");
-	if (model && !model->meshes.empty())
+	auto& model = ModelImporter::Load("Assets/Meshes/Street/Street environment_V01.fbx");
+	if (model)
 	{
-		auto& gameObject = std::make_shared<GameObject>();
-		gameObject->SetName("Baker House");
-		gameObject->transform->position = { 0.0f, 0.0f, 0.0f };
-		gameObject->transform->scale = { 1.0f, 1.0f, 1.0f };
-		gameObject->AddComponent<MeshRenderer>();
-
-		auto& renderer = gameObject->GetComponent<MeshRenderer>();
-		renderer->meshes = model->meshes;
-
-		for (int i = 0; i < model->meshes.size(); ++i)
-			gameObject->AddComponent(renderer->meshes[i]);
-
-		if (model->materials.empty()) 
-			renderer->materials.push_back(std::make_shared<Material>());
-
-		else 
-			for (auto& m : model->materials)
-				renderer->materials.push_back(m);
-
-		for (int i = 0; i < renderer->materials.size(); ++i)
-		{
-			renderer->materials[i]->Slot(TextureType::Diffuse).SetPath("Assets/Meshes/Baker_house.png");
-			gameObject->AddComponent(renderer->materials[i]);
-		}
+		auto gameObject = InstantiateNodeGameObject(model, model->node);
+		gameObject->SetName(model->node.name);
 		Get().GetActiveScene()->AddGameObject(gameObject);
 	}
-	*/
+	
 	activeScene = Get().GetActiveScene();
+}
+
+std::shared_ptr<GameObject> SceneManager::InstantiateNodeGameObject(const std::shared_ptr<Model>& model, const ModelNode& node)
+{
+	auto go = std::make_shared<GameObject>();
+	go->SetName(node.name);
+
+	Vector3 position, scale;
+	Quaternion rotation;
+	node.transform.Decompose(position, rotation, scale);
+
+	go->transform->position = position;
+	go->transform->scale = scale;
+	go->transform->SetRotation(rotation);
+
+	if (!node.meshIndices.empty())
+	{
+		auto renderer = go->AddComponent<MeshRenderer>();
+		for (auto index : node.meshIndices)
+		{
+			if (index >= 0 && index < model->meshes.size())
+			{
+				renderer->meshes.push_back(model->meshes[index]);
+				go->AddComponent(renderer->meshes.back());
+			}
+		}
+		renderer->materials = model->materials;
+	}
+
+	for (const auto& childNode : node.children)
+	{
+		auto childGO = InstantiateNodeGameObject(model, childNode);
+		go->AddChild(childGO);
+	}
+
+	return go;
 }
 
 void SceneManager::Enable()

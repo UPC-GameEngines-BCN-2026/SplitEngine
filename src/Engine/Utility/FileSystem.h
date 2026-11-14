@@ -80,6 +80,8 @@ public:
 
     static void ImportAssetsIntoLibrary(fs::path path, std::error_code& ec);
 
+    static fs::path SelectAsset();
+
     static std::error_code CreateDir(const fs::path& path);
 
     static std::error_code Open(const fs::path& path, bool openInExplorer);

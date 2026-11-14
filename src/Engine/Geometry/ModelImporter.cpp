@@ -422,6 +422,10 @@ std::shared_ptr<Mesh> ModelImporter::ProcessMesh(const aiMesh* mesh)
 	std::vector<Vector3> bbox(8);
 	float bbMinX = 0, bbMinY = 0, bbMinZ = 0, bbMaxX = 0, bbMaxY = 0, bbMaxZ = 0;
 
+	VertexLayoutType type = VertexLayoutType::Pos;
+	if (mesh->HasNormals()) type = VertexLayoutType::PosN;
+	if (mesh->HasNormals() && mesh->HasTextureCoords(0)) type = VertexLayoutType::PosNUV;
+
 	for (unsigned int i = 0; i < mesh->mNumVertices; ++i)
 	{
 		Vertex v{};
@@ -459,7 +463,7 @@ std::shared_ptr<Mesh> ModelImporter::ProcessMesh(const aiMesh* mesh)
 		for (unsigned int j = 0; j < mesh->mFaces[i].mNumIndices; ++j)
 			indices.push_back(mesh->mFaces[i].mIndices[j]);
 
-	return std::make_shared<Mesh>(std::move(vertices), std::move(indices), mesh->mMaterialIndex, mesh->mNumFaces, mesh->mName.C_Str(),bbox);
+	return std::make_shared<Mesh>(std::move(vertices), std::move(indices), mesh->mMaterialIndex, mesh->mNumFaces, mesh->mName.C_Str(), bbox, type);
 }
 
 std::shared_ptr<Material> ModelImporter::ProcessMaterial(const aiScene* scene, const aiMaterial* material, const std::filesystem::path& dir)
@@ -542,24 +546,24 @@ Matrix4x4 ModelImporter::ToMatrix(const aiMatrix4x4& matrix)
 {
 	Matrix4x4 r;
 
-	r.m[0][0] = matrix.a1;
-	r.m[0][1] = matrix.a2;
-	r.m[0][2] = matrix.a3;
-	r.m[0][3] = matrix.a4;
+	r.m[0][0] = matrix.a1; 
+	r.m[1][0] = matrix.a2; 
+	r.m[2][0] = matrix.a3; 
+	r.m[3][0] = matrix.a4;
 
-	r.m[1][0] = matrix.b1;
-	r.m[1][1] = matrix.b2;
-	r.m[1][2] = matrix.b3;
-	r.m[1][3] = matrix.b4;
+	r.m[0][1] = matrix.b1; 
+	r.m[1][1] = matrix.b2; 
+	r.m[2][1] = matrix.b3; 
+	r.m[3][1] = matrix.b4;
 
-	r.m[2][0] = matrix.c1;
-	r.m[2][1] = matrix.c2;
-	r.m[2][2] = matrix.c3;
-	r.m[2][3] = matrix.c4;
+	r.m[0][2] = matrix.c1; 
+	r.m[1][2] = matrix.c2; 
+	r.m[2][2] = matrix.c3; 
+	r.m[3][2] = matrix.c4;
 
-	r.m[3][0] = matrix.d1;
-	r.m[3][1] = matrix.d2;
-	r.m[3][2] = matrix.d3;
+	r.m[0][3] = matrix.d1; 
+	r.m[1][3] = matrix.d2; 
+	r.m[2][3] = matrix.d3; 
 	r.m[3][3] = matrix.d4;
 
 	return r;

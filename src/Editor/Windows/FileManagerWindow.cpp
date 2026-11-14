@@ -60,6 +60,10 @@ void FileManagerWindow::DrawWindow()
     LoadingDeletingPopUp();
     WindowSetUp();
 
+    if (!selected.empty() && Input::GetKeyDown(SDL_SCANCODE_DELETE))
+        ImGui::OpenPopup("Confirm delete");
+    ShowDeletePopup(selected);
+
 	ImGui::SameLine();
     ImGui::End();
 
@@ -225,6 +229,12 @@ ContextMenuResult FileManagerWindow::ShowContextMenu(fs::path path, bool isDir, 
                     ImGui::CloseCurrentPopup();
                 }
                 ImGui::EndMenu();
+            }
+
+            if (ImGui::Button("Import New Asset"))
+            {
+                // Create windows that returns a path and copy that file to the current folder
+                ImportFile(FileSystem::SelectAsset(), false);
             }
         }
         else
@@ -774,7 +784,7 @@ void FileManagerWindow::FilesChild()
         Reload();
     }
 
-    ImGui::BeginChild("ChildR", ImVec2(ImGui::GetContentRegionAvail().x, 0), ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
+    ImGui::BeginChild("ChildR", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
 
     DrawToolbar();
     ImGui::Separator();
@@ -799,7 +809,7 @@ void FileManagerWindow::FilesChild()
 
 void FileManagerWindow::TreeChild()
 {
-    ImGui::BeginChild("ChildL", ImVec2(ImGui::GetContentRegionAvail().x * 0.3f, 0), ImGuiChildFlags_None | ImGuiChildFlags_ResizeX, ImGuiWindowFlags_HorizontalScrollbar);
+    ImGui::BeginChild("ChildL", ImVec2(ImGui::GetContentRegionAvail().x * 0.7f, 0), ImGuiChildFlags_None | ImGuiChildFlags_ResizeX, ImGuiWindowFlags_HorizontalScrollbar);
     ProjectFolderTree(assetsPath);
     ImGui::EndChild();
 }
