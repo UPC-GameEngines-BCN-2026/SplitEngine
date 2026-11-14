@@ -6,7 +6,6 @@
 #include <unordered_map>
 
 #include "Scene.h"
-#include "Utility/SelectionManager.h"
 #include <GameObject/GameObject.h>
 #include "Interfaces/Module.h"
 

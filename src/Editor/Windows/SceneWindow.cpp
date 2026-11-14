@@ -94,6 +94,18 @@ void SceneWindow::DrawWindow()
 
         ImGui::Image(fbo.RENDER_TO_TEXTURE_ID, newSceneWindowSize, ImVec2(0, 1), ImVec2(1, 0));
 
+        if (ImGui::BeginDragDropTarget())
+        {
+            if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_PATH"))
+            {
+				std::shared_ptr<GameObject> hoveredObject = nullptr; // TODO: get hovered object or nullptr if not hovering any object
+                fs::path path = (char*)payload->Data;
+                if (hoveredObject) SelectionManager::Get().AddAssetToObject(path, hoveredObject);
+                else SelectionManager::Get().AddAssetToObject(path);
+            }
+            ImGui::EndDragDropTarget();
+        }
+
         const auto& selection = SelectionManager::Get().GetSelection();
 
         if (!selection.empty())

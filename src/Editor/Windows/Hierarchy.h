@@ -25,16 +25,12 @@ private:
     void Create2DShapeButtons();
     void Create3DShapeButtons();
 
-    std::shared_ptr<GameObject> CreateGameObject(std::string name = "");
-    void AddAssetToObject(fs::path path, std::shared_ptr<GameObject> object = nullptr);
-    void Add3DModel(fs::path path, std::shared_ptr<GameObject> object = nullptr);
-    void AddMaterial(fs::path path, std::shared_ptr<GameObject> object = nullptr);
     void SelectObjects();
     void MoveObject(int pos, uint64_t id, std::shared_ptr<GameObject> gameObject);
     void ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObject);
     uint64_t AddSeparator();
     void DeleteGameObject();
-    void SetAssetDropTarget(std::vector<std::shared_ptr<GameObject>> objects);
+    void SetAssetDropTarget(std::vector<std::shared_ptr<GameObject>> objects = {});
 
 private:
     SDL_Window* window = nullptr;

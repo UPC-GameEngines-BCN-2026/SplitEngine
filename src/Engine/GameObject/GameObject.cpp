@@ -2,6 +2,7 @@
 
 #include "Utility/ID.h"
 #include "Scene/SceneManager.h"
+#include "Utility/SelectionManager.h"
 #include <Utility/TagManager.h>
 #include <Utility/LayerManager.h>
 #include <Component/ComponentRegistry.h>

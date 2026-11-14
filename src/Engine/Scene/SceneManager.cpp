@@ -9,6 +9,7 @@
 #include <Interfaces/Engine.h>
 #include <Math/Vector3.h>
 #include <Math/Quaternion.h>
+#include "Utility/SelectionManager.h"
 
 using json = nlohmann::json;
 

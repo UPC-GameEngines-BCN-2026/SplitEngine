@@ -6,6 +6,10 @@
 #include "GameObject/GameObject.h"
 #include "IAsset.h"
 #include <PrintLog/Log.h>
+#include <Geometry/ModelImporter.h>
+#include <Utility/MetaFiles/Meta.h>
+#include <Components/MeshRenderer.h>
+#include <Scene/SceneManager.h>
 
 enum class SelectionType
 {
@@ -118,6 +122,86 @@ public:
 
 	bool GetLockInspector() const { return lockInspector; }
 	void ToogleLockInspector() { lockInspector = !lockInspector; }
+
+	std::shared_ptr<GameObject> CreateGameObject(std::string name = "")
+	{
+		std::shared_ptr<GameObject> emptyGameObject = std::make_shared<GameObject>();
+		if (!name.empty()) emptyGameObject->SetName(name);
+		emptyGameObject->transform->position = { 0.0f, 0.0f, 0.0f };
+		emptyGameObject->transform->scale = { 1.0f, 1.0f, 1.0f };
+		SceneManager::Get().GetActiveScene()->AddGameObject(emptyGameObject);
+		return emptyGameObject;
+	}
+
+	void AddAssetToObject(fs::path path, std::shared_ptr<GameObject> object = nullptr)
+	{
+		std::error_code ec;
+		fs::path metaPath = "";
+		if (FileSystem::HasValidMetaFile(path, ec)) metaPath = FileSystem::GetMetaPath(path, ec);
+		else metaPath = FileSystem::AddMetaFile(path, ec);
+		if (metaPath.empty()) return;
+
+		Meta metaInfo = Json::Load<Meta>(metaPath.string().c_str());
+		if (metaInfo.libPath.empty()) return;
+
+		switch (metaInfo.type)
+		{
+		case MetaType::MODEL:
+			Add3DModel(metaInfo.libPath, object);
+			break;
+		case MetaType::MATERIAL:
+			AddMaterial(metaInfo.libPath, object);
+			break;
+		case MetaType::GENERAL:
+		default:
+			break;
+		}
+	}
+
+	void Add3DModel(fs::path path, std::shared_ptr<GameObject> object = nullptr)
+	{
+		std::string name = path.stem().string();
+
+		std::shared_ptr<GameObject> gameObject = object ? object : CreateGameObject(name);
+
+		auto& renderer = gameObject->AddComponent<MeshRenderer>();
+		if (renderer) renderer->AddModel(path);
+
+		Select(gameObject);
+	}
+
+	void AddMaterial(fs::path path, std::shared_ptr<GameObject> object = nullptr)
+	{
+		/*auto& material = ModelImporter::Get().DeserializeMaterial(path.string());
+		if (!material) return;*/
+
+		std::string name = path.stem().string();
+
+		std::shared_ptr<GameObject> gameObject = object ? object : CreateGameObject(name);
+
+		auto* renderer = gameObject->TryGetComponent<MeshRenderer>();
+		if (renderer) for (auto& m : renderer->meshes) m->AddMaterial(path);
+		else {
+			auto& material = ModelImporter::DeserializeMaterial(path.string());
+			if (!material) return;
+			gameObject->AddComponent<Material>(material);
+		}
+
+		/*
+		auto* prevMaterial = gameObject->TryGetComponent<Material>();
+
+		if (prevMaterial && prevMaterial->GetId() == material->GetId()) return;
+
+		//if (prevMaterial) gameObject->DeleteComponent(prevMaterial->GetId());
+		if (auto& renderer = gameObject->GetComponent<MeshRenderer>()) renderer->materials.push_back(material);
+
+		gameObject->AddComponent<Material>(material);
+
+		auto* renderer = gameObject->TryGetComponent<MeshRenderer>();
+		if (renderer) renderer->materials.push_back(material);
+		*/
+		Select(gameObject);
+	}
 
 private:
 	SelectionType type = SelectionType::None;
