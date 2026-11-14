@@ -44,6 +44,9 @@ void Hierarchy::DrawWindow()
         return;
     }
 
+    auto& selection = SelectionManager::Get().GetSelection();
+    if (IsInsideWindow(Input::GetMouseScreenPos())) SetAssetDropTarget(selection);
+
     ImGui::Text(scene->GetName().c_str());
 
     if (hovered) {
@@ -99,11 +102,7 @@ void Hierarchy::DrawWindow()
 
     ImGui::PushItemFlag(ImGuiItemFlags_AllowDuplicateId, true);
 
-    auto& selection = SelectionManager::Get().GetSelection();
-    if (IsInsideWindow(Input::GetMouseScreenPos()))
-    {
-        SetAssetDropTarget(selection);
-    }
+    if (IsInsideWindow(Input::GetMouseScreenPos())) SetAssetDropTarget(selection);
 
     if (Input::GetKey(SDL_SCANCODE_DELETE)) DeleteGameObject();
 
@@ -207,7 +206,17 @@ void Hierarchy::MoveObject(int pos, uint64_t id, std::shared_ptr<GameObject> gam
 }
 
 
-void Hierarchy::CreateObjectFromAsset(fs::path path)
+std::shared_ptr<GameObject> Hierarchy::CreateGameObject(std::string name)
+{
+    std::shared_ptr<GameObject> emptyGameObject = std::make_shared<GameObject>();
+	if (!name.empty()) emptyGameObject->SetName(name);
+    emptyGameObject->transform->position = { 0.0f, 0.0f, 0.0f };
+    emptyGameObject->transform->scale = { 1.0f, 1.0f, 1.0f };
+    scene->AddGameObject(emptyGameObject);
+    return emptyGameObject;
+}
+
+void Hierarchy::AddAssetToObject(fs::path path, std::shared_ptr<GameObject> object)
 {
     std::error_code ec;
     fs::path metaPath = "";
@@ -217,50 +226,64 @@ void Hierarchy::CreateObjectFromAsset(fs::path path)
 
     Meta metaInfo = Json::Load<Meta>(metaPath.string().c_str());
     if (metaInfo.libPath.empty()) return;
-    
+
     switch (metaInfo.type)
     {
     case MetaType::MODEL:
-        Create3DModel(metaInfo.libPath);
+        Add3DModel(metaInfo.libPath, object);
         break;
     case MetaType::MATERIAL:
+        AddMaterial(metaInfo.libPath, object);
+		break;
     case MetaType::GENERAL:
     default:
         break;
     }
-    
 }
 
-void Hierarchy::Create3DModel(fs::path path)
+void Hierarchy::Add3DModel(fs::path path, std::shared_ptr<GameObject> object)
 {
-    auto model = ModelImporter::Get().DeserializeModel(path.string());
-    if (model && !model->meshes.empty())
-    {
-        std::string name = path.stem().string();
+    std::string name = path.stem().string();
 
-        auto& gameObject = std::make_shared<GameObject>();
+    std::shared_ptr<GameObject> gameObject = object ? object : CreateGameObject(name);
+    
+    auto& renderer = gameObject->AddComponent<MeshRenderer>();
+	if (renderer) renderer->AddModel(path);
+    
+    SelectionManager::Get().Select(gameObject);
+}
 
-        gameObject->SetName(name);
-        gameObject->transform->position = { 0.0f, 0.0f, 0.0f };
-        gameObject->transform->scale = { 1.0f, 1.0f, 1.0f };
-        gameObject->AddComponent<MeshRenderer>();
+void Hierarchy::AddMaterial(fs::path path, std::shared_ptr<GameObject> object)
+{
+    /*auto& material = ModelImporter::Get().DeserializeMaterial(path.string());
+    if (!material) return;*/
 
-        auto& renderer = gameObject->GetComponent<MeshRenderer>();
-        renderer->meshes = model->meshes;
+    std::string name = path.stem().string();
 
-        for (int i = 0; i < model->meshes.size(); ++i)
-            gameObject->AddComponent(renderer->meshes[i]);
+    std::shared_ptr<GameObject> gameObject = object ? object : CreateGameObject(name);
 
-        for (auto& m : model->materials)
-            renderer->materials.push_back(std::make_shared<Material>(*m));
-
-        for (int i = 0; i < renderer->materials.size(); ++i)
-            gameObject->AddComponent(renderer->materials[i]);
-
-        SceneManager::GetActiveScene()->AddGameObject(gameObject);
-
-        SelectionManager::Get().Select(gameObject);
+    auto* renderer = gameObject->TryGetComponent<MeshRenderer>();
+	if (renderer) for (auto& m : renderer->meshes) m->AddMaterial(path);
+    else {
+        auto& material = ModelImporter::DeserializeMaterial(path.string());
+        if (!material) return;
+        gameObject->AddComponent<Material>(material);
     }
+
+    /*
+    auto* prevMaterial = gameObject->TryGetComponent<Material>();
+
+    if (prevMaterial && prevMaterial->GetId() == material->GetId()) return;
+
+    //if (prevMaterial) gameObject->DeleteComponent(prevMaterial->GetId());
+    if (auto& renderer = gameObject->GetComponent<MeshRenderer>()) renderer->materials.push_back(material);
+
+    gameObject->AddComponent<Material>(material);
+
+	auto* renderer = gameObject->TryGetComponent<MeshRenderer>();
+    if (renderer) renderer->materials.push_back(material);
+    */
+    SelectionManager::Get().Select(gameObject);
 }
 
 void Hierarchy::SelectObjects() //iterates the parentobjects vector in selection manager
@@ -388,35 +411,8 @@ void Hierarchy::SetAssetDropTarget(std::vector<std::shared_ptr<GameObject>> obje
         if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_PATH"))
         {
             fs::path path = (char*)payload->Data;
-            if (!objects.empty())
-            {
-                
-                for (auto& s : objects)
-                {
-                    // if model add deserialize and add to object
-
-
-                    // Hardcoded (temporal)
-                    /*auto& renderer = s->GetComponent<MeshRenderer>();
-                    auto& material = MaterialManager::Get().LoadMaterialFromPath((char*)payload->Data);
-                    renderer->materials.push_back(material);*/
-
-                    // Delete current material if there is one
-                    auto* prevMaterial = s->TryGetComponent<Material>();
-                    auto material = MaterialManager::Get().LoadMaterialFromPath(path);
-
-                    if (!material) return;
-                    if (prevMaterial && prevMaterial->GetId() == material->GetId()) return;
-
-                    if (prevMaterial) s->DeleteComponent(prevMaterial->GetId());
-                    if (auto& renderer = s->GetComponent<MeshRenderer>()) renderer->materials.push_back(material);
-
-                    s->AddComponent<Material>(material);
-                }
-            }
-            else {
-                CreateObjectFromAsset(path);
-            }
+            if (objects.empty()) AddAssetToObject(path);
+            else for (auto& o : objects) AddAssetToObject(path, o); 
         }
         ImGui::EndDragDropTarget();
     }

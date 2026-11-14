@@ -36,14 +36,14 @@ std::string ModelImporter::SerializeModel(const std::string& path) {
 		lMesh lmesh;
 		std::string meshPath = SerializeMesh(mesh);
 		if (meshPath.empty()) return "";
-		lmesh.mesh = fs::relative(meshPath, library, ec).string();
+		lmesh.mesh = FileSystem::Relative(meshPath, ec, library).string();
 		if (ec) return "";
 
 		if (material)
 		{
 			std::string materialPath = SerializeMaterial(material);
 			if (materialPath.empty()) return "";
-			lmesh.material = fs::relative(materialPath, library, ec).string();
+			lmesh.material = FileSystem::Relative(materialPath, ec, library).string();
 			if (ec) return "";
 		}
 		lmodel.meshes.push_back(std::move(lmesh));
@@ -112,16 +112,26 @@ std::string ModelImporter::SerializeMaterial(std::shared_ptr<Material> material)
 		if (!slot.texture || !slot.texture->IsValid()) return true;
 		std::string texturePath = SerializeTexture(slot.texture);
 		if (texturePath.empty()) return false;
-		destination = fs::relative(texturePath, library, ec).string();
+		destination = FileSystem::Relative(texturePath, ec, library).string();
+		switch (type)
+		{
+		case TextureType::Diffuse:   lmaterial.textures.albedo = destination;    break;
+		case TextureType::Normal:    lmaterial.textures.normal = destination;    break;
+		case TextureType::Metallic:  lmaterial.textures.metallic = destination;  break;
+		case TextureType::Roughness: lmaterial.textures.roughness = destination; break;
+		case TextureType::Ambient:   lmaterial.textures.ambient = destination;   break;
+		case TextureType::Emissive:  lmaterial.textures.emissive = destination;  break;
+		default: break;
+		}
 		return !ec;
 	};
 
-	if (!serializeTextureSlot(TextureType::Diffuse, lmaterial.textures.albedo)) return "";
-	if (!serializeTextureSlot(TextureType::Normal, lmaterial.textures.normal)) return "";
-	if (!serializeTextureSlot(TextureType::Metallic, lmaterial.textures.metallic)) return "";
-	if (!serializeTextureSlot(TextureType::Roughness, lmaterial.textures.roughness)) return "";
-	if (!serializeTextureSlot(TextureType::Ambient, lmaterial.textures.ambient)) return "";
-	if (!serializeTextureSlot(TextureType::Emissive, lmaterial.textures.emissive)) return "";
+	if (!serializeTextureSlot(TextureType::Diffuse, material->Slot(TextureType::Diffuse).path)) return "";
+	if (!serializeTextureSlot(TextureType::Normal, material->Slot(TextureType::Normal).path)) return "";
+	if (!serializeTextureSlot(TextureType::Metallic, material->Slot(TextureType::Metallic).path)) return "";
+	if (!serializeTextureSlot(TextureType::Roughness, material->Slot(TextureType::Roughness).path)) return "";
+	if (!serializeTextureSlot(TextureType::Ambient, material->Slot(TextureType::Ambient).path)) return "";
+	if (!serializeTextureSlot(TextureType::Emissive, material->Slot(TextureType::Emissive).path)) return "";
 
 	Json::Save(newPath.string().c_str(), lmaterial);
 	return newPath.string();

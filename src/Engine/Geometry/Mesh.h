@@ -3,6 +3,7 @@
 #include "Vertex.h"
 #include <glad/glad.h>
 #include "Utility/Json.h"
+#include "Utility/FileSystem.h"
 #include "Component/Component.h"
 
 class Mesh : public Component
@@ -33,6 +34,9 @@ public:
 	int GetNumberOfFaces() const { return numberOfFaces; }
 	int GetMaterialIndex() const { return materialIndex; }
 	void SetMaterialIndex(int index) { materialIndex = index; }
+
+	void AddMaterial(fs::path path);
+	void DeleteMaterial();
 
 	bool drawNormalsVertices = false;
 	bool drawNormalsTriangles = false;

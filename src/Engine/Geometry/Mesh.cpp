@@ -57,46 +57,11 @@ void Mesh::DrawInspectorFields()
 	ImGui::SeparatorText("Material");
 
 	AssetSelector::AssetAction onSelectMat = [this](fs::path p) {
-		auto& material = ModelImporter::DeserializeMaterial(p.string());
-		std::shared_ptr<MeshRenderer> renderer = nullptr;
-		std::shared_ptr<GameObject> parent = gameObject.lock();
-		if (!parent) return;
-
-		renderer = parent->GetComponent<MeshRenderer>();
-		if (!renderer) return;
-
-		int index = -1;
-
-		for (int i = 0; i < renderer->materials.size(); i++) 
-			if (renderer->materials[i]->name == material->name) 
-				index = i;
-
-		if (index == -1) {
-			renderer->materials.push_back(material);
-			index = renderer->materials.size() - 1;
-			parent->AddComponent(material);
-		}
-
-		SetMaterialIndex(index);
-		materialPath = p.string();
+		AddMaterial(p);
 	};
 
 	AssetSelector::AssetAction onDeselectMat = [this](fs::path p) {
-		// remove the material from the renderer's list and decrement material indices
-		/*std::shared_ptr<MeshRenderer> renderer = nullptr;
-		std::shared_ptr<GameObject> parent = gameObject.lock();
-		if (parent) renderer = parent->GetComponent<MeshRenderer>();
-		if (renderer) {
-			int index = GetMaterialIndex();
-			if (index >= 0 && index < renderer->materials.size())
-				renderer->materials.erase(renderer->materials.begin() + index);
-			for (auto& mesh : renderer->meshes) {
-				int index = mesh->GetMaterialIndex();
-				if (index != -1) mesh->SetMaterialIndex(index-1);
-			}
-		}*/
-		SetMaterialIndex(-1);
-		materialPath = "";
+		DeleteMaterial();
 	};
 
 	AssetSelector::Show("Material", { ".material" }, onSelectMat, onDeselectMat, fs::path(materialPath), false);
@@ -306,4 +271,50 @@ void Mesh::Upload()
 	//glBindBuffer(GL_ARRAY_BUFFER, 0);
 	//glBindVertexArray(0);
 	//glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+}
+
+void Mesh::AddMaterial(fs::path path)
+{
+	DeleteMaterial();
+
+	auto& material = ModelImporter::DeserializeMaterial(path.string());
+	std::shared_ptr<MeshRenderer> renderer = nullptr;
+	std::shared_ptr<GameObject> parent = gameObject.lock();
+	if (!parent) return;
+
+	renderer = parent->GetComponent<MeshRenderer>();
+	if (!renderer) return;
+
+	int index = -1;
+
+	for (int i = 0; i < renderer->materials.size(); i++)
+		if (renderer->materials[i]->name == material->name)
+			index = i;
+
+	if (index == -1) {
+		renderer->materials.push_back(material);
+		index = renderer->materials.size() - 1;
+		parent->AddComponent(material);
+	}
+
+	SetMaterialIndex(index);
+	materialPath = path.string();
+}
+
+void Mesh::DeleteMaterial() {
+	// remove the material from the renderer's list and decrement material indices
+	/*std::shared_ptr<MeshRenderer> renderer = nullptr;
+	std::shared_ptr<GameObject> parent = gameObject.lock();
+	if (parent) renderer = parent->GetComponent<MeshRenderer>();
+	if (renderer) {
+		int index = GetMaterialIndex();
+		if (index >= 0 && index < renderer->materials.size())
+			renderer->materials.erase(renderer->materials.begin() + index);
+		for (auto& mesh : renderer->meshes) {
+			int index = mesh->GetMaterialIndex();
+			if (index != -1) mesh->SetMaterialIndex(index-1);
+		}
+	}*/
+	SetMaterialIndex(-1);
+	materialPath = "";
 }

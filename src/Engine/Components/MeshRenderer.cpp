@@ -21,7 +21,6 @@ MeshRenderer::MeshRenderer()
 void MeshRenderer::DrawInspectorFields()
 {
 	AssetSelector::AssetAction onSelectModel = [this](fs::path p) {
-		DeleteModel();
 		AddModel(p);
 	};
 
@@ -33,6 +32,8 @@ void MeshRenderer::DrawInspectorFields()
 }
 
 void MeshRenderer::AddModel(const fs::path& path) {
+	DeleteModel();
+
 	std::string mPath = path.string();
 	if (path.extension() == ".fbx") mPath = ModelImporter::SerializeModel(path.string());
 
