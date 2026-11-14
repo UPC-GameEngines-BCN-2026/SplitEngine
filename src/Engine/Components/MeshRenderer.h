@@ -51,6 +51,7 @@ public:
 	void RenderWireframe(const Matrix4x4& view, const Matrix4x4& projection);
 	void RenderNormals(const Matrix4x4& view, const Matrix4x4& projection);
 	void RenderBoundingBox(const Matrix4x4& view, const Matrix4x4& projection);
+	void UpdateAABB();
 	virtual void Destroy() override;
 
 	void BindVAO();

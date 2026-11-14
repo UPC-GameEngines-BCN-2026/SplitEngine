@@ -20,7 +20,7 @@ public:
     Matrix4x4 GetViewMatrix() const; // Gets the world matrix
     std::shared_ptr<Frustum> GetFrustum() const { std::shared_ptr<Frustum> f = std::make_shared<Frustum>(frustum); return f; }
 
-    void CreateFrsutum(const Matrix4x4& view, const Matrix4x4& projection);
+    void UpdateFrsutum(const Matrix4x4& view, const Matrix4x4& projection);
 
 private:
     Frustum frustum;

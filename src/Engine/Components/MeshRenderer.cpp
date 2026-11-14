@@ -184,6 +184,14 @@ void MeshRenderer::RenderBoundingBox(const Matrix4x4& view, const Matrix4x4& pro
 	}
 }
 
+void MeshRenderer::UpdateAABB() {
+	for (const std::shared_ptr<Mesh>& mesh : meshes)
+	{
+		mesh->UpdateAABB();
+		mesh->UpdateAABBVBO();
+	}
+}
+
 void MeshRenderer::BindVAO()
 {
 	glGenVertexArrays(1, &VAO);

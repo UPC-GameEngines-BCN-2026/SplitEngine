@@ -11,7 +11,7 @@ class Mesh : public Component
 public:
 	Mesh() { typeId = GetTypeId<Mesh>(); }
 
-	Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex = 0, int numberOfFaces = 0, std::string name = "Mesh", AABB aabb = {});
+	Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex = 0, int numberOfFaces = 0, std::string name = "Mesh");
 	~Mesh();
 
 	Mesh(const Mesh&) = delete;
@@ -29,6 +29,9 @@ public:
 
 	int GetMaterialIndex() const { return materialIndex; }
 	AABB GetAABB() const { return aabb; }
+	void CreateAABB();
+	void UpdateAABB();
+	void UpdateAABBVBO();
 
 	bool drawNormalsVertices = false;
 	bool drawNormalsTriangles = false;
@@ -46,6 +49,7 @@ private:
 	GLuint VAO = 0, VBO = 0, EBO = 0;
 	GLuint VAOb = 0, VBOb = 0, EBOb = 0; //bounding box
 	GLuint VAOc = 0, VBOc = 0, EBOc = 0; //color buffer
+	GLuint mapBuffer;
 
 	std::string meshName;
 	int indexCount = 0;

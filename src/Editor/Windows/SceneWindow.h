@@ -51,6 +51,7 @@ public:
 private:
 	void PickingPhase(); //testing
 	void UpdateTransform(std::shared_ptr<GameObject> obj);
+	void UpdateAABB(std::shared_ptr<GameObject> obj);
 
 	void SetDrawMode(DrawMode drawMode);
 	void ToggleProjectionType();
@@ -89,6 +90,8 @@ private:
 	bool showLight = true;
 
 	CameraInput input;
+
+	bool gizmoActive = false;
 
 public:
 	SceneCameraController sceneCamera;

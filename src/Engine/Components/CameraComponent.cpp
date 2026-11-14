@@ -40,7 +40,7 @@ Matrix4x4 CameraComponent::GetViewMatrix() const
     return camera.ViewFromTransform(GetGameObject()->transform->GetWorldMatrix());
 }
 
-void CameraComponent::CreateFrsutum(const Matrix4x4& view, const Matrix4x4& projection) {
+void CameraComponent::UpdateFrsutum(const Matrix4x4& view, const Matrix4x4& projection) {
     //Gribb & Hartmann method 
     Matrix4x4 viewProjMat = projection * view;
     frustum.SetNearFace(viewProjMat.GetRow4(3) + viewProjMat.GetRow4(2));

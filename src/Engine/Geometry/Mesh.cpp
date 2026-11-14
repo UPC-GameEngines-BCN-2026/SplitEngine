@@ -17,14 +17,13 @@ void Mesh::DrawInspectorFields()
 	ImGui::Checkbox("Draw normals from triangles", &drawNormalsTriangles);
 }
 
-Mesh::Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex, int numberOfFaces, std::string name, AABB aabb)
+Mesh::Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex, int numberOfFaces, std::string name)
 {
 	this->vertices		= std::move(vertices);
 	this->indices		= std::move(indices);
 	this->materialIndex = materialIndex;
 	this->numberOfFaces = numberOfFaces;
 	this->meshName		= name;
-	this->aabb			= aabb;
 }
 
 Mesh::~Mesh() 
@@ -105,7 +104,82 @@ void Mesh::DrawBoundingBox() const
 }
 
 
-bool Mesh::Init() { Upload(); return true; }
+bool Mesh::Init() { CreateAABB(); Upload();  return true; }
+
+void Mesh::CreateAABB() {
+	Vector3 v;
+	float bbMinX = 0, bbMinY = 0, bbMinZ = 0, bbMaxX = 0, bbMaxY = 0, bbMaxZ = 0;
+
+	for (unsigned int i = 0; i < vertices.size(); ++i)
+	{
+		v = vertices[i].position;
+		//bounding box calculation
+		if (v.x < bbMinX) bbMinX = v.x;
+		if (v.x > bbMaxX) bbMaxX = v.x;
+
+		if (v.y < bbMinY) bbMinY = v.y;
+		if (v.y > bbMaxY) bbMaxY = v.y;
+
+		if (v.z < bbMinZ) bbMinZ = v.z;
+		if (v.z > bbMaxZ) bbMaxZ = v.z;
+	}
+
+	//bounding box vertices
+	std::vector<Vector3> bVertices(8);
+
+	bVertices[0] = Vector3(bbMinX, bbMinY, bbMinZ);
+	bVertices[1] = Vector3(bbMaxX, bbMinY, bbMinZ);
+	bVertices[2] = Vector3(bbMaxX, bbMaxY, bbMinZ);
+	bVertices[3] = Vector3(bbMinX, bbMaxY, bbMinZ);
+	bVertices[4] = Vector3(bbMinX, bbMinY, bbMaxZ);
+	bVertices[5] = Vector3(bbMaxX, bbMinY, bbMaxZ);
+	bVertices[6] = Vector3(bbMaxX, bbMaxY, bbMaxZ);
+	bVertices[7] = Vector3(bbMinX, bbMaxY, bbMaxZ);
+
+	aabb.SetVertices(bVertices);
+}
+
+void Mesh::UpdateAABB() { //not working
+
+	/*Vector3 v;
+	float bbMinX = 0, bbMinY = 0, bbMinZ = 0, bbMaxX = 0, bbMaxY = 0, bbMaxZ = 0;
+	std::vector<Vector3> bVerticesCurrent= aabb.GetVertices();
+	for (unsigned int i = 0; i < bVerticesCurrent.size(); ++i)
+	{
+		v = modelMatrix.MultiplyVector(bVerticesCurrent[i]);
+		if (v.x < bbMinX) bbMinX = v.x;
+		if (v.x > bbMaxX) bbMaxX = v.x;
+
+		if (v.y < bbMinY) bbMinY = v.y;
+		if (v.y > bbMaxY) bbMaxY = v.y;
+
+		if (v.z < bbMinZ) bbMinZ = v.z;
+		if (v.z > bbMaxZ) bbMaxZ = v.z;
+	}
+
+	std::vector<Vector3> bVerticesNew(8);
+
+	bVerticesNew[0] = Vector3(bbMinX, bbMinY, bbMinZ);
+	bVerticesNew[1] = Vector3(bbMaxX, bbMinY, bbMinZ);
+	bVerticesNew[2] = Vector3(bbMaxX, bbMaxY, bbMinZ);
+	bVerticesNew[3] = Vector3(bbMinX, bbMaxY, bbMinZ);
+	bVerticesNew[4] = Vector3(bbMinX, bbMinY, bbMaxZ);
+	bVerticesNew[5] = Vector3(bbMaxX, bbMinY, bbMaxZ);
+	bVerticesNew[6] = Vector3(bbMaxX, bbMaxY, bbMaxZ);
+	bVerticesNew[7] = Vector3(bbMinX, bbMaxY, bbMaxZ);
+
+	aabb.SetVertices(bVerticesNew);*/
+}
+
+void Mesh::UpdateAABBVBO() {
+	// append new vertex 
+	glBindBuffer(GL_ARRAY_BUFFER, VBOb);
+	glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(Vector3) * 8, aabb.GetVertices().data());
+
+	// Link GL_ELEMENT_ARRAY_BUFFER to indices data
+	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBOb);
+	glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(uint32_t) * 36, aabb.GetIndices().data(), GL_STATIC_DRAW);
+}
 
 void Mesh::Upload()
 {
