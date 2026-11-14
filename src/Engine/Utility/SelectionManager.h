@@ -133,32 +133,28 @@ public:
 		return emptyGameObject;
 	}
 
-	void AddAssetToObject(fs::path path, std::shared_ptr<GameObject> object = nullptr)
+	std::shared_ptr<GameObject> AddAssetToObject(fs::path path, std::shared_ptr<GameObject> object = nullptr)
 	{
 		std::error_code ec;
 		fs::path metaPath = "";
 		if (FileSystem::HasValidMetaFile(path, ec)) metaPath = FileSystem::GetMetaPath(path, ec);
 		else metaPath = FileSystem::AddMetaFile(path, ec);
-		if (metaPath.empty()) return;
+		if (metaPath.empty()) return object;
 
 		Meta metaInfo = Json::Load<Meta>(metaPath.string().c_str());
-		if (metaInfo.libPath.empty()) return;
+		if (metaInfo.libPath.empty()) return object;
 
 		switch (metaInfo.type)
 		{
-		case MetaType::MODEL:
-			Add3DModel(metaInfo.libPath, object);
-			break;
-		case MetaType::MATERIAL:
-			AddMaterial(metaInfo.libPath, object);
-			break;
+		case MetaType::MODEL: return Add3DModel(metaInfo.libPath, object);
+		case MetaType::MATERIAL: return AddMaterial(metaInfo.libPath, object);
 		case MetaType::GENERAL:
 		default:
-			break;
+			return object;
 		}
 	}
 
-	void Add3DModel(fs::path path, std::shared_ptr<GameObject> object = nullptr)
+	std::shared_ptr<GameObject> Add3DModel(fs::path path, std::shared_ptr<GameObject> object = nullptr)
 	{
 		std::string name = path.stem().string();
 
@@ -168,9 +164,11 @@ public:
 		if (renderer) renderer->AddModel(path);
 
 		Select(gameObject);
+
+		return gameObject;
 	}
 
-	void AddMaterial(fs::path path, std::shared_ptr<GameObject> object = nullptr)
+	std::shared_ptr<GameObject> AddMaterial(fs::path path, std::shared_ptr<GameObject> object = nullptr)
 	{
 		/*auto& material = ModelImporter::Get().DeserializeMaterial(path.string());
 		if (!material) return;*/
@@ -183,7 +181,7 @@ public:
 		if (renderer) for (auto& m : renderer->meshes) m->AddMaterial(path);
 		else {
 			auto& material = ModelImporter::DeserializeMaterial(path.string());
-			if (!material) return;
+			if (!material) return gameObject;
 			gameObject->AddComponent<Material>(material);
 		}
 
@@ -201,6 +199,8 @@ public:
 		if (renderer) renderer->materials.push_back(material);
 		*/
 		Select(gameObject);
+
+		return gameObject;
 	}
 
 private:

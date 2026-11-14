@@ -209,12 +209,12 @@ void Hierarchy::SelectObjects() //iterates the parentobjects vector in selection
     for (n = 0; n < gameObjects.size(); n++)
     {
         //if (gameObjects[n].second->GetParent() != nullptr) continue;
-        id = AddSeparator();
+        id = AddSeparator(n, nullptr);
         if (id != -1) MoveObject(n,id, nullptr);
 
         ObjectSelection(gameObjects[n].first, gameObjects[n].second);
     }
-    id = AddSeparator();
+    id = AddSeparator(n, nullptr);
     if (id != -1) 
         MoveObject(n, id, nullptr);
 }
@@ -269,18 +269,18 @@ void Hierarchy::ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObj
         std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> children = gameObject->GetChildren();
         int i;
         for (i = 0; i < children.size(); i++) {
-            id = AddSeparator();
+            id = AddSeparator(i, gameObject);
             if (id != -1) MoveObject(i, id, gameObject);   
             ObjectSelection(children[i].first, children[i].second);
         }
-        id = AddSeparator();
+        id = AddSeparator(i, gameObject);
         if (id != -1) MoveObject(i, id, gameObject);
         ImGui::TreePop();
     }
 }
 
 
-uint64_t Hierarchy::AddSeparator() { 
+uint64_t Hierarchy::AddSeparator(int index, std::shared_ptr<GameObject> parent) {
     uint64_t id = -1;
     //ImGui::SetNextItemAllowOverlap();
     ImGuiTreeNodeFlags node_flags = ImGuiTreeNodeFlags_FramePadding | ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_SpanAvailWidth;
@@ -302,7 +302,7 @@ uint64_t Hierarchy::AddSeparator() {
         }
         ImGui::EndDragDropTarget();
     }
-    SetAssetDropTarget();
+    SetAssetDropTargetOrdered(index, parent);
     ImGui::PopStyleVar();
     if (isDragging) {
         ImGui::SameLine();
@@ -329,6 +329,20 @@ void Hierarchy::SetAssetDropTarget(std::vector<std::shared_ptr<GameObject>> obje
             fs::path path = (char*)payload->Data;
             if (objects.empty()) SelectionManager::Get().AddAssetToObject(path);
             else for (auto& o : objects) SelectionManager::Get().AddAssetToObject(path, o);
+        }
+        ImGui::EndDragDropTarget();
+    }
+}
+
+void Hierarchy::SetAssetDropTargetOrdered(int index, std::shared_ptr<GameObject> parent)
+{
+    if (ImGui::BeginDragDropTarget())
+    {
+        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_PATH"))
+        {
+            fs::path path = (char*)payload->Data;
+            auto created = SelectionManager::Get().AddAssetToObject(path);
+            if (created) MoveObject(index, created->GetId(), parent);
         }
         ImGui::EndDragDropTarget();
     }
