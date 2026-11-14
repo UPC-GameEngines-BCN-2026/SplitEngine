@@ -15,7 +15,7 @@ public:
 	SpriteRenderer();
 
 	virtual void Start() override;
-	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection, const std::unique_ptr <Frustum> frustum = nullptr) override;
+	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum = nullptr) override;
 	virtual void Enable() override { active = true; }
 	virtual void Disable() override { active = false; }
 	virtual void Destroy() override;

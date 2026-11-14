@@ -50,7 +50,7 @@ public:
 	virtual void PreUpdate(float dt) override;
 	virtual void Update(float dt) override;
 	virtual void PostUpdate(float dt) override;
-	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection, const std::unique_ptr <Frustum>  frustum = nullptr) override;
+	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum>  frustum = nullptr) override;
 	virtual void Enable() override;
 	virtual void Disable() override;
 	virtual void Destroy() override;

@@ -65,7 +65,7 @@ void SpriteRenderer::Start()
 	a = 255 * color.a;
 }
 
-void SpriteRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::unique_ptr <Frustum> frustum)
+void SpriteRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum)
 {
 	if (VAO == 0 || shaderProgram == 0 || sprite.texture == 0) return;
 

@@ -41,7 +41,7 @@ void SceneManager::PostUpdate(float dt)
 	if (Input::SaveEngineKey() && !SaveActiveScene()) LOG_ERROR("Could not save the current scene");
 }
 
-void SceneManager::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::unique_ptr <Frustum> frustum)
+void SceneManager::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum)
 {
 	if (activeScene) activeScene->Render(view, projection);
 }

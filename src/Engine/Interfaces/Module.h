@@ -14,7 +14,7 @@ public:
 	virtual void Update(float dt) {};
 	virtual void PostUpdate(float dt) {};
 
-	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection, const std::unique_ptr <Frustum>  frustum = nullptr) {};
+	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum>  frustum = nullptr) {};
 	virtual void EndFrame() {}
 
 	virtual void Enable() {};

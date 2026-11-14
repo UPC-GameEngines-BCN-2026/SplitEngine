@@ -135,14 +135,18 @@ std::shared_ptr<Mesh> ModelImporter::ProcessMesh(const aiMesh* mesh)
 
 	//bounding box vertices
 	AABB aabb;
-	aabb.vertices[0] = Vector3(bbMinX, bbMinY, bbMinZ);
-	aabb.vertices[1] = Vector3(bbMaxX, bbMinY, bbMinZ);
-	aabb.vertices[2] = Vector3(bbMaxX, bbMaxY, bbMinZ);
-	aabb.vertices[3] = Vector3(bbMinX, bbMaxY, bbMinZ);
-	aabb.vertices[4] = Vector3(bbMinX, bbMinY, bbMaxZ);
-	aabb.vertices[5] = Vector3(bbMaxX, bbMinY, bbMaxZ);
-	aabb.vertices[6] = Vector3(bbMaxX, bbMaxY, bbMaxZ);
-	aabb.vertices[7] = Vector3(bbMinX, bbMaxY, bbMaxZ);
+	std::vector<Vector3> bVertices(8);
+
+	bVertices[0] = Vector3(bbMinX, bbMinY, bbMinZ);
+	bVertices[1] = Vector3(bbMaxX, bbMinY, bbMinZ);
+	bVertices[2] = Vector3(bbMaxX, bbMaxY, bbMinZ);
+	bVertices[3] = Vector3(bbMinX, bbMaxY, bbMinZ);
+	bVertices[4] = Vector3(bbMinX, bbMinY, bbMaxZ);
+	bVertices[5] = Vector3(bbMaxX, bbMinY, bbMaxZ);
+	bVertices[6] = Vector3(bbMaxX, bbMaxY, bbMaxZ);
+	bVertices[7] = Vector3(bbMinX, bbMaxY, bbMaxZ);
+
+	aabb.SetVertices(bVertices);
 
 
 	for (unsigned int i = 0; i < mesh->mNumFaces; ++i)

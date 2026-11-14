@@ -33,6 +33,7 @@ public:
     Vector3 GetPosition() const { return Vector3(m[3][0], m[3][1], m[3][2]); }
     Vector3 GetDirection() const { return Vector3(m[0][2], m[1][2], m[2][2]); }
     Vector3 GetColumn3(int c) const { return Vector3(m[c][0], m[c][1], m[c][2]); }
+    Vector4 GetRow4(int c) const { return Vector4(m[0][c], m[1][c], m[2][c], m[3][c]); }
 
     float* data() { return &m[0][0]; }
     const float* data() const { return &m[0][0]; }

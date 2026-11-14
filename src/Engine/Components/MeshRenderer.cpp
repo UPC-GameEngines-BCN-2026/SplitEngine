@@ -21,7 +21,7 @@ void MeshRenderer::DrawInspectorFields()
 {
 }
 
-void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::unique_ptr <Frustum> frustum)
+void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum)
 {
 	if (!verticesList.empty()) BindVAO();
 	isModel = !meshes.empty();
@@ -46,6 +46,7 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection, co
 
 		for (const std::shared_ptr<Mesh>& mesh : meshes)
 		{
+			if (frustum!=nullptr && !frustum->IsInFrustum(mesh->GetAABB())) continue;
 			const unsigned int index = mesh->GetMaterialIndex();
 			const Material& material = (index < materials.size() && materials[index]) ? *materials[index] : fallback;
 

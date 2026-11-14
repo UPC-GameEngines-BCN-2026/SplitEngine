@@ -48,10 +48,10 @@ void WindowsManagerSystem::EndFrame()
     auto scene = Engine::Get().sceneManager->GetActiveScene();
     if (scene)
     {
-        gameWindow->mainCamera->CreateFrsutum();
+        gameWindow->mainCamera->CreateFrsutum(gameWindow->GetView(), gameWindow->GetProjection()); //should only be created on creating camera and when moving the camera
 
         sceneWindow->BeginRender();
-        scene->Render(sceneWindow->GetView(), sceneWindow->GetProjection());
+        scene->Render(sceneWindow->GetView(), sceneWindow->GetProjection()); //we can pass the "gameWindow->mainCamera->GetFrustum()" to check the frustum from the scene
         sceneWindow->EndRender();
 
 

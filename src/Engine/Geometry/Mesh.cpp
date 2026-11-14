@@ -143,29 +143,7 @@ void Mesh::Upload()
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 
 
-	aabb.indices =
-	{
-		// Top face
-		2, 3, 6,
-		7, 6, 3,
-		// Bottom face
-		0, 1, 5,
-		5, 4, 0,
-		// Left face
-		0, 4, 7,
-		7, 3, 0,
-		// Right face
-		5, 1, 6,
-		2, 6, 1,
-		// Back face
-		1, 0, 2,
-		3, 2, 0,
-		// Front face
-		4, 5, 6,
-		6, 7, 4,
-	};
-	bboxIndexCount = aabb.indices.size();
-
+	//bounding box
 	glGenVertexArrays(1, &VAOb);
 	glGenBuffers(1, &VBOb);
 	glGenBuffers(1, &EBOb);
@@ -175,11 +153,11 @@ void Mesh::Upload()
 
 	// Link GL_ARRAY_BUFFER to vertices data
 	glBindBuffer(GL_ARRAY_BUFFER, VBOb);
-	glBufferData(GL_ARRAY_BUFFER, sizeof(Vector3) * aabb.vertices.size(), aabb.vertices.data(), GL_STATIC_DRAW);
+	glBufferData(GL_ARRAY_BUFFER, sizeof(Vector3) * 8, aabb.GetVertices().data(), GL_STATIC_DRAW);
 
 	// Link GL_ELEMENT_ARRAY_BUFFER to indices data
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBOb);
-	glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(uint32_t) * aabb.indices.size(), aabb.indices.data(), GL_STATIC_DRAW);
+	glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(uint32_t) * 36, aabb.GetIndices().data(), GL_STATIC_DRAW);
 
 	glEnableVertexAttribArray(0);
 	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vector3), (void*)0);

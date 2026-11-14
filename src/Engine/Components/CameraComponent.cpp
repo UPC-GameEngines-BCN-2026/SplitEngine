@@ -40,20 +40,13 @@ Matrix4x4 CameraComponent::GetViewMatrix() const
     return camera.ViewFromTransform(GetGameObject()->transform->GetWorldMatrix());
 }
 
-void CameraComponent::CreateFrsutum() {
-    const float halfVSide = camera.GetFarPlane() * tanf(camera.GetFieldOfView() * 0.5f);
-    const float halfHSide = halfVSide * camera.GetAspectRatio();
-    Vector3 front = GetViewMatrix().GetDirection().normalized();
-    Vector3 right,up,aux;
-    right = right.Cross(Vector3(0.0f, 1.0f, 0.0f),front);
-    up = up.Cross(front, right);
-    Vector3 position = GetViewMatrix().GetPosition();
-    const Vector3 frontMultFar = camera.GetFarPlane() * front;
-
-    frustum.SetTopFace(position + camera.GetNearPlane() * front, front);
-    frustum.SetFarFace(position + frontMultFar, -front);
-    frustum.SetRightFace(position, aux.Cross(frontMultFar - right * halfHSide, up));
-    frustum.SetLeftFace(position,aux.Cross(up,frontMultFar + right * halfHSide));
-    frustum.SetTopFace(position, aux.Cross(right, frontMultFar - up * halfVSide));
-    frustum.SetBottomFace(position, aux.Cross(frontMultFar + up * halfVSide, right));
+void CameraComponent::CreateFrsutum(const Matrix4x4& view, const Matrix4x4& projection) {
+    //Gribb & Hartmann method 
+    Matrix4x4 viewProjMat = projection * view;
+    frustum.SetNearFace(viewProjMat.GetRow4(3) + viewProjMat.GetRow4(2));
+    frustum.SetFarFace(viewProjMat.GetRow4(3) - viewProjMat.GetRow4(2));
+    frustum.SetRightFace(viewProjMat.GetRow4(3) - viewProjMat.GetRow4(0));
+    frustum.SetLeftFace(viewProjMat.GetRow4(3) + viewProjMat.GetRow4(0));
+    frustum.SetTopFace(viewProjMat.GetRow4(3) - viewProjMat.GetRow4(1));
+    frustum.SetBottomFace(viewProjMat.GetRow4(3) + viewProjMat.GetRow4(1));
 }

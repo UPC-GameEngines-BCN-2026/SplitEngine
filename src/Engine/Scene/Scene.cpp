@@ -6,6 +6,7 @@
 #include <PrintLog/Log.h>
 #include <Utility/MainThread.h>
 #include "Components/MeshRenderer.h"
+#include "Camera/Frustum.h"
 
 // Constructor
 Scene::Scene() : id(ID::GetID()), name("New Scene") {}
@@ -59,11 +60,10 @@ void Scene::PostUpdate(float dt)
 	DestroyQueue();
 }
 
-void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::unique_ptr <Frustum> frustum)
+void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum)
 {
 	for (auto& o : gameObjects)
 	{
-		if (!frustum->IsInFrustum()) continue;
 		if (o.second->IsActive())
 		{
 			switch (drawMode)
@@ -71,11 +71,11 @@ void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection, const std
 			case CHECKERS:
 			case TEXTURED:
 			default:
-				o.second->Render(view, projection);
+				o.second->Render(view, projection, frustum);
 				break;
 			case TEXTURED_WIREFRAME:
 			case WIREFRAME:
-				o.second->Render(view, projection);
+				o.second->Render(view, projection, frustum);
 				if (o.second->GetComponent<MeshRenderer>() != NULL) o.second->GetComponent<MeshRenderer>()->RenderWireframe(view, projection);
 				break;
 			}

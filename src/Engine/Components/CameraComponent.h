@@ -18,9 +18,9 @@ public:
 
     Matrix4x4 GetProjectionMatrix() const { return camera.GetProjectionMatrix(); }
     Matrix4x4 GetViewMatrix() const; // Gets the world matrix
-    std::unique_ptr<Frustum> GetFrustum() const { std::unique_ptr<Frustum> f = std::make_unique<Frustum>(frustum); return f; }
+    std::shared_ptr<Frustum> GetFrustum() const { std::shared_ptr<Frustum> f = std::make_shared<Frustum>(frustum); return f; }
 
-    void CreateFrsutum();
+    void CreateFrsutum(const Matrix4x4& view, const Matrix4x4& projection);
 
 private:
     Frustum frustum;

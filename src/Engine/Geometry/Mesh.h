@@ -4,11 +4,7 @@
 #include <glad/glad.h>
 #include "Utility/Json.h"
 #include "Component/Component.h"
-
-struct AABB {
-	std::vector<Vector3> vertices = std::vector<Vector3>(8);
-	std::vector<uint32_t> indices = std::vector<uint32_t>(8);
-};
+#include "Utility/AABB.h"
 
 class Mesh : public Component
 {
@@ -32,6 +28,7 @@ public:
 	void DrawWireframe() const;
 
 	int GetMaterialIndex() const { return materialIndex; }
+	AABB GetAABB() const { return aabb; }
 
 	bool drawNormalsVertices = false;
 	bool drawNormalsTriangles = false;
@@ -54,7 +51,7 @@ private:
 	int indexCount = 0;
 	int materialIndex = 0;
 	int numberOfFaces;
-	int bboxIndexCount = 0;
+	int bboxIndexCount = 36;
 };
 
 inline void to_json(json& j, const Mesh& mesh)

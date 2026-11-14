@@ -1,8 +1,10 @@
 #pragma once
 #include "Math/Vector3.h"
+#include "Math/Vector4.h"
+#include "Utility/AABB.h"
 
 struct Plane {
-    Vector3 pos{ 0.0f,0.0f,0.0f };
+    float distance = 0.0f;
     Vector3 normal = { 0.0f,1.0f,0.0f };
     //float distance = 0.0f; //from origin 
 
@@ -11,14 +13,15 @@ class Frustum
 {
 public:
     Frustum () {};
-    bool IsInFrustum();
+    bool IsInFrustum(AABB aabb);
+    bool IsOnPositiveSide(Vector3 point);
 
-    void SetTopFace(Vector3 _pos, Vector3 _normal);
-    void SetBottomFace(Vector3 _pos, Vector3 _normal);
-    void SetRightFace(Vector3 _pos, Vector3 _normal);
-    void SetLeftFace(Vector3 _pos, Vector3 _normal);
-    void SetFarFace(Vector3 _pos, Vector3 _normal);
-    void SetNearFace(Vector3 _pos, Vector3 _normal);
+    void SetTopFace(Vector4 v);
+    void SetBottomFace(Vector4 v);
+    void SetRightFace(Vector4 v);
+    void SetLeftFace(Vector4 v);
+    void SetFarFace(Vector4 v);
+    void SetNearFace(Vector4 v);
 
 private:
     Plane topFace;
