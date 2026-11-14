@@ -10,6 +10,7 @@
 #include <imgui.h>
 
 #include "Utility/FileSystem.h"
+#include "Utility/MetaFiles/Meta.h"
 
 enum AssetSelectorAction {
 	ASSET_SELECTED,
@@ -72,6 +73,24 @@ inline void AssetSelector::Show(const char* name, const std::unordered_set<fs::p
         showingScene = false;
 
         ImGui::OpenPopup("##AssetSelector");
+    }
+
+    if (ImGui::BeginDragDropTarget())
+    {
+        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_PATH"))
+        {
+            fs::path path = (char*)payload->Data;
+            if (extensions.count(path.extension())) selectAction(path);
+            else {
+                std::error_code ec;
+                if (FileSystem::HasValidMetaFile(path, ec)) {
+                    fs::path metaPath = FileSystem::GetMetaPath(path, ec);
+                    fs::path libPath = Json::Load<Meta>(metaPath.string().c_str()).libPath;
+                    if (extensions.count(libPath.extension())) selectAction(libPath);
+                }
+            }
+        }
+        ImGui::EndDragDropTarget();
     }
 
     if (popupPositionSet)
