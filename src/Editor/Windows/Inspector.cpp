@@ -39,6 +39,12 @@ void Inspector::DrawWindow()
         if (selection.size() == 1) {
 			auto& object = selection.front();
 
+            ImGui::BeginChild(
+                "ObjectFrame",
+                ImVec2(0, 0),
+                ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY
+            );
+
             ImGui::Checkbox("##Active", &object->active);
 
             ImGui::SameLine();
@@ -56,8 +62,13 @@ void Inspector::DrawWindow()
             ImGui::Separator();
 
 			DrawGameObject(object);
+
+            ImGui::EndChild();
+            SetAssetDropTarget(object);
+
             ImGui::End();
-			return;
+			
+            return;
         }
 
         ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_DefaultOpen;
@@ -101,6 +112,7 @@ void Inspector::DrawWindow()
             }
 
 			ImGui::EndChild();
+            SetAssetDropTarget(object);
 
             ImGui::Spacing();
 
@@ -163,6 +175,7 @@ void Inspector::DrawGameObject(std::shared_ptr<GameObject> object)
     ImGui::Spacing();
 
     if (ImGui::Button("Add component...")) ImGui::OpenPopup("component_popup");
+    SetAssetDropTarget(object);
     if (ImGui::BeginPopup("component_popup"))
     {
         static ImGuiTextFilter filter;
@@ -226,6 +239,19 @@ void Inspector::DrawComponent(Component* component, bool canBeDisabled)
     ImGui::EndChild();
 
     ImGui::PopID();
+}
+
+void Inspector::SetAssetDropTarget(std::shared_ptr<GameObject> object)
+{
+    if (ImGui::BeginDragDropTarget())
+    {
+        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_PATH"))
+        {
+            fs::path path = (char*)payload->Data;
+            SelectionManager::Get().AddAssetToObject(path, object);
+        }
+        ImGui::EndDragDropTarget();
+    }
 }
 
 // Auto-registration of the Hierarchy in the WindowRegistry
