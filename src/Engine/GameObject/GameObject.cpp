@@ -239,6 +239,13 @@ const std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>>& GameObject:
 	return children;
 }
 
+const std::unordered_map<uint64_t, std::shared_ptr<GameObject>> GameObject::GetChildrenMap() const
+{
+	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> map;
+	for (auto& [id, child] : children) map.emplace(id, child);
+	return map;
+}
+
 std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> GameObject::GetChildren(const std::unordered_set<uint64_t>& ids) const
 {
 	std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> result;

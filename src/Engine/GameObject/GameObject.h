@@ -62,6 +62,7 @@ public:
 	bool IsDescendantOf(const std::shared_ptr<GameObject>& other) const;
 
 	const std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>>& GetChildren() const;
+	const std::unordered_map<uint64_t, std::shared_ptr<GameObject>> GetChildrenMap() const;
 	std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> GetChildren(const std::unordered_set<uint64_t>& ids) const;
 	std::shared_ptr<GameObject> GetChild(uint64_t id) const;
 	int GetChildPosition(uint64_t id) const;
@@ -95,6 +96,8 @@ public:
 
 	template<class T>
 	T* TryGetComponent() const;
+	template<class T>
+	std::unordered_map<uint64_t, T*> TryGetComponents() const;
 
 	template<class T, class... Args>
 	std::shared_ptr<T> AddComponent(Args&&... args);
@@ -214,6 +217,24 @@ T* GameObject::TryGetComponent() const
 	}
 
 	return nullptr;
+}
+
+template<class T>
+std::unordered_map<uint64_t, T*> GameObject::TryGetComponents() const
+{
+	static_assert(std::is_base_of_v<Component, T>, "T must derive from Component");
+
+	std::unordered_map<uint64_t, T*> results;
+
+	for (const auto& c : components)
+	{
+		if (c.second->GetType() == GetTypeId<T>())
+		{
+			results.emplace(c.second->GetId(), static_cast<T*>(c.second.get()));
+		}
+	}
+
+	return results;
 }
 
 template<class T>

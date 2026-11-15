@@ -9,14 +9,9 @@
 
 #include <imgui.h>
 
+#include "SelectorAction.h"
 #include "Utility/FileSystem.h"
 #include "Utility/MetaFiles/Meta.h"
-
-enum AssetSelectorAction {
-	ASSET_SELECTED,
-	ASSET_DESELECTED,
-    NO_ACTION
-};
 
 class AssetSelector
 {
@@ -45,7 +40,7 @@ private:
 
 inline void AssetSelector::Show(const char* name, const std::unordered_set<fs::path>& extensions, AssetAction selectAction, AssetAction deselectAction, fs::path& currentAsset, bool showExtension)
 {
-    AssetSelectorAction action = NO_ACTION;
+    SelectorAction action = NO_ACTION;
 
     ImGui::PushID(name);
 

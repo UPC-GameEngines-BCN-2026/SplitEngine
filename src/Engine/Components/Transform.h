@@ -36,6 +36,8 @@ public:
 
 public:
 	const Transform* parent = nullptr;	// If null it does not have a parent, and is in world space
+	std::shared_ptr<GameObject> go = nullptr;
+	std::shared_ptr<Transform> tr = nullptr;
 
 	Vector3 position	= { 0.0f,0.0f,0.0f };
 	Vector3 rotation	= { 0.0f,0.0f,0.0f };
