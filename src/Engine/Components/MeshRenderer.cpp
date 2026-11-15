@@ -215,7 +215,9 @@ void MeshRenderer::RenderBoundingBox(const Matrix4x4& view, const Matrix4x4& pro
 	uniforms = isModel ? meshUniforms : primitiveUniforms;
 	if (!uniforms.cached) uniforms.CacheUniforms(program);
 
-	modelViewProj = projection * view * GetGameObject()->transform->GetWorldMatrix();
+	Matrix4x4 worldMatrix = GetGameObject()->transform->GetWorldMatrix();
+
+	modelViewProj = projection * view;
 
 	glUseProgram(program);
 	glUniformMatrix4fv(uniforms.modelViewProj, 1, GL_FALSE, modelViewProj.data());

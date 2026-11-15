@@ -158,12 +158,14 @@ void Mesh::DrawBoundingBox() const
 bool Mesh::Init() { CreateAABB(); Upload();  return true; }
 
 void Mesh::CreateAABB() {
+	Matrix4x4 worldMatrix = GetGameObject()->transform->GetWorldMatrix();
 	Vector3 v;
-	float bbMinX = 0, bbMinY = 0, bbMinZ = 0, bbMaxX = 0, bbMaxY = 0, bbMaxZ = 0;
+	v = worldMatrix.MultiplyPoint(vertices[0].position);
+	float bbMinX = v.x, bbMinY = v.y, bbMinZ = v.z, bbMaxX =v.x, bbMaxY = v.y, bbMaxZ = v.z;
 
-	for (unsigned int i = 0; i < vertices.size(); ++i)
+	for (unsigned int i = 1; i < vertices.size(); ++i)
 	{
-		v = vertices[i].position;
+		v = worldMatrix.MultiplyPoint(vertices[i].position);
 		//bounding box calculation
 		if (v.x < bbMinX) bbMinX = v.x;
 		if (v.x > bbMaxX) bbMaxX = v.x;
@@ -191,7 +193,7 @@ void Mesh::CreateAABB() {
 }
 
 void Mesh::UpdateAABB() { //not working
-
+	CreateAABB();
 	/*Vector3 v;
 	float bbMinX = 0, bbMinY = 0, bbMinZ = 0, bbMaxX = 0, bbMaxY = 0, bbMaxZ = 0;
 	std::vector<Vector3> bVerticesCurrent= aabb.GetVertices();
