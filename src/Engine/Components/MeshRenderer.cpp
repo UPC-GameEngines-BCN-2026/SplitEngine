@@ -134,7 +134,8 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection, co
 
 		for (const std::shared_ptr<Mesh>& mesh : meshes)
 		{
-			const unsigned int index = mesh->GetMaterialIndex();
+			if (frustum != nullptr && !frustum->IsInFrustum(mesh->GetAABB())) continue;
+			const int index = mesh->GetMaterialIndex();
 			const Material& material = (index >= 0 && index < materials.size() && materials[index]) ? *materials[index] : fallback;
 
 			material.Bind(uniforms.material);

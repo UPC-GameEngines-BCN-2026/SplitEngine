@@ -1,7 +1,7 @@
 #include "Frustum.h"
 #include <vector>
 
-bool Frustum::IsInFrustum(AABB aabb)
+bool Frustum::IsInFrustum(AABB aabb) const
 {
 	std::vector<Vector3> vertices = aabb.GetVertices();
 
@@ -11,7 +11,7 @@ bool Frustum::IsInFrustum(AABB aabb)
 	return false;
 }
 
-bool Frustum::IsOnPositiveSide(Vector3 point) {
+bool Frustum::IsOnPositiveSide(Vector3 point) const {
 	if ((topFace.normal.x * point.x + topFace.normal.y * point.y + topFace.normal.z * point.z + topFace.distance) < 0) return false;
 	if ((bottomFace.normal.x * point.x + bottomFace.normal.y * point.y + bottomFace.normal.z * point.z + bottomFace.distance) < 0) return false;
 	if ((rightFace.normal.x * point.x + rightFace.normal.y * point.y + rightFace.normal.z * point.z + rightFace.distance) < 0) return false;
