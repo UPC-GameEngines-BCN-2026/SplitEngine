@@ -246,37 +246,13 @@ std::shared_ptr<Mesh> ModelImporter::DeserializeMesh(const std::string& path) {
 
 	for (uint32_t index : indices) if (index >= vertices.size()) return nullptr;
 
-	std::vector<Vector3> bbox(8);
-	float bbMinX = 0, bbMinY = 0, bbMinZ = 0, bbMaxX = 0, bbMaxY = 0, bbMaxZ = 0;
-
 	for (unsigned int i = 0; i < header.vertexCount; ++i)
 	{
 		Vertex v = vertices[i];
-
 		vertices.push_back(v);
-
-		//bounding box calculation
-		if (v.position.x < bbMinX) bbMinX = v.position.x;
-		if (v.position.x > bbMaxX) bbMaxX = v.position.x;
-
-		if (v.position.y < bbMinY) bbMinY = v.position.y;
-		if (v.position.y > bbMaxY) bbMaxY = v.position.y;
-
-		if (v.position.z < bbMinZ) bbMinZ = v.position.z;
-		if (v.position.z > bbMaxZ) bbMaxZ = v.position.z;
 	}
 
-	//bounding box vertices
-	bbox[0] = Vector3(bbMinX, bbMinY, bbMinZ);
-	bbox[1] = Vector3(bbMaxX, bbMinY, bbMinZ);
-	bbox[2] = Vector3(bbMaxX, bbMaxY, bbMinZ);
-	bbox[3] = Vector3(bbMinX, bbMaxY, bbMinZ);
-	bbox[4] = Vector3(bbMinX, bbMinY, bbMaxZ);
-	bbox[5] = Vector3(bbMaxX, bbMinY, bbMaxZ);
-	bbox[6] = Vector3(bbMaxX, bbMaxY, bbMaxZ);
-	bbox[7] = Vector3(bbMinX, bbMaxY, bbMaxZ);
-
-	return std::make_shared<Mesh>(std::move(vertices), std::move(indices), header.materialIndex, header.numberOfFaces, fs::path(path).stem().string(), bbox);
+	return std::make_shared<Mesh>(std::move(vertices), std::move(indices), header.materialIndex, header.numberOfFaces, fs::path(path).stem().string());
 }
 
 std::string ModelImporter::SerializeTexture(std::shared_ptr<Texture> texture) {

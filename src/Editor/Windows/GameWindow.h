@@ -22,6 +22,7 @@ public:
 	Matrix4x4 GetProjection() const;
 
 	bool HasCamera() const { return mainCamera && mainCamera->active && mainCamera->GetGameObject() && mainCamera->GetGameObject()->active; }
+	std::shared_ptr<CameraComponent> GetMainCamera() const { return mainCamera; }
 	void UpdateCamera();
 
 private:
