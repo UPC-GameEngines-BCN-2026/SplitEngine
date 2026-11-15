@@ -5,9 +5,10 @@ Assimp::Importer importer;
 
 ModelImporter::~ModelImporter() {}
 
-std::string ModelImporter::SerializeModel(const std::string& path) {
+std::string ModelImporter::SerializeModel(const std::string& path, std::vector<std::shared_ptr<Material>>* materials) {
 	auto model = Load(path);
 	if (!model) return "";
+	if (materials) *materials = model->materials;
 
 	fs::path p(path);
 	std::error_code ec;
@@ -74,7 +75,7 @@ std::shared_ptr<Model> ModelImporter::DeserializeModel(const std::string& path) 
 			mesh->SetMaterialIndex(-1);
 			continue;
 		}
-		else mesh->SetMaterialIndex(i);
+		mesh->SetMaterialIndex(model->materials.size());
 
 		auto materialPath = (library / lmesh.material).string();
 		auto material = DeserializeMaterial(materialPath);
@@ -356,16 +357,13 @@ std::shared_ptr<Model> ModelImporter::Load(const std::string& meshPath)
 	model->path = meshPath;
 
 	// Temporal to detect temporally de textures inside this same folder
-	const std::filesystem::path dir = std::filesystem::path(meshPath).parent_path();
+	const fs::path dir = fs::path(meshPath).parent_path();
 
 	for (unsigned int i = 0; i < scene->mNumMeshes; ++i)
 		model->meshes.push_back(ProcessMesh(scene->mMeshes[i]));
 
 	for (unsigned int i = 0; i < scene->mNumMaterials; ++i)
-	{
-		auto& m = ProcessMaterial(scene, scene->mMaterials[i], dir);
-		if (m) model->materials.push_back(m);
-	}
+		model->materials.push_back(ProcessMaterial(scene, scene->mMaterials[i], dir));
 
 	model->node = ProcessNode(scene->mRootNode);
 
@@ -425,64 +423,95 @@ std::shared_ptr<Material> ModelImporter::ProcessMaterial(const aiScene* scene, c
 
 	mat->name = material->GetName().C_Str();
 
-	// Sets which assimp fills each slot
-	static const struct { TextureType type; aiTextureType assimp; } map[] =
+	struct SlotMap
 	{
-		{ TextureType::Diffuse,		aiTextureType_BASE_COLOR },
-		{ TextureType::Normal,		aiTextureType_NORMALS },
-		{ TextureType::Metallic,	aiTextureType_METALNESS },
-		{ TextureType::Roughness,	aiTextureType_DIFFUSE_ROUGHNESS },
-		{ TextureType::Ambient,		aiTextureType_AMBIENT_OCCLUSION },
-		{ TextureType::Emissive,	aiTextureType_EMISSIVE },
+		TextureType type;
+		std::vector<aiTextureType> assimp;
+		std::vector<std::string> suffixes;
 	};
 
-	int entries = 0;
+	// Sets which assimp fills each slot
+	static const SlotMap map[] =
+	{
+		{ TextureType::Diffuse,		{ aiTextureType_BASE_COLOR, aiTextureType_DIFFUSE},	 {"basecolor", "albedo", "diffuse", "color"}},
+		{ TextureType::Normal,		{ aiTextureType_NORMALS, aiTextureType_HEIGHT},		 {"normal"}},
+		{ TextureType::Metallic,	{ aiTextureType_METALNESS, aiTextureType_SPECULAR }, {"metallic", "metalness"}},
+		{ TextureType::Roughness,	{ aiTextureType_DIFFUSE_ROUGHNESS },				 {"roughness"}},
+		{ TextureType::Ambient,		{ aiTextureType_AMBIENT_OCCLUSION,
+									  aiTextureType_AMBIENT, aiTextureType_LIGHTMAP },	 {"occlusion", "ao"}},
+		{ TextureType::Emissive,	{ aiTextureType_EMISSIVE },							 {"emissive", "emission"}},
+	};
+
+	std::error_code fec;
+	const fs::path assetsRoot = FileSystem::AssetsPath(fec);
+
+	auto findByFilename = [&](const fs::path& root, const fs::path& filename) -> fs::path
+		{
+			std::error_code ec;
+			if (root.empty() || !fs::exists(root, ec)) return {};
+			const std::string target = ToLower(filename.string());
+
+			for (fs::recursive_directory_iterator it(root, fs::directory_options::skip_permission_denied, ec), end;
+				!ec && it != end; it.increment(ec))
+			{
+				if (it->is_regular_file(ec) && ToLower(it->path().filename().string()) == target)
+					return it->path();
+			}
+			return {};
+		};
+
 	for (const auto& entry : map)
 	{
 		TextureSlot& slot = mat->Slot(entry.type);
 
-		// If the slot has a value or no texture is detected in the fbx skip
-		if (!slot.path.empty() || material->GetTextureCount(entry.assimp) == 0) continue;
+		std::string found;
 
-		aiString file;
-
-		// Gets the texture 0 of that type
-		material->GetTexture(entry.assimp, 0, &file);
-
-		if (file.length == 0)
+		for (aiTextureType type : entry.assimp)
 		{
-			LOG_ERROR("Material '", mat->name, "' has an empty texture path");
-			continue;
+			if (material->GetTextureCount(type) == 0) continue;
+
+			aiString file;
+			if (material->GetTexture(type, 0, &file) != AI_SUCCESS || file.length == 0) continue;
+
+			if (scene->GetEmbeddedTexture(file.C_Str()))
+			{
+				LOG_ERROR("Embedded textures not done yet: ", file.C_Str());
+				continue;
+			}
+
+			// Make the path relative to the model folder
+			std::string relativePath = file.C_Str();
+			std::replace(relativePath.begin(), relativePath.end(), '\\', '/');
+
+			fs::path path = fs::path(relativePath);
+			if (path.is_relative()) path = dir / path;
+			path = path.lexically_normal();
+
+			if (fs::exists(path))
+			{
+				found = path.string();
+				break;
+			}
+
+			fs::path alt = dir / path.filename();
+			if (fs::exists(alt))
+			{
+				found = alt.string();
+				break;
+			}
+
+			fs::path byName = findByFilename(assetsRoot, path.filename());
+			if (!byName.empty())
+			{
+				found = byName.string();
+				break;
+			}
 		}
 
-		// IDK if embedded textures will need to be added, but just in case, it is prepared
-		if (scene->GetEmbeddedTexture(file.C_Str()))
-		{
-			LOG_ERROR("Embedded textures not done yet: ", file.C_Str());
-			continue;
-		}
-
-		// Make the path relative to the model folder
-		std::string relativePath = file.C_Str();
-		std::replace(relativePath.begin(), relativePath.end(), '\\', '/');
-
-		std::filesystem::path path = std::filesystem::path(relativePath);
-		if (path.is_relative()) path = dir / path;
-		path = path.lexically_normal();
-
-		// If the path in the model does not exist skip
-		if (!std::filesystem::exists(path))
-		{
-			LOG_ERROR("Texture '", mat->name, "' not found: ", path.string());
-			continue;
-		}
-
-		// Set the path to load the texture immediately
-		slot.SetPath(path.string());
-		entries++;
+		//if (found.empty()) LOG_ERROR("mat '", mat->name, "' slot ", (int)entry.type, ": nothing found");
+		if (found.empty()) found = FindByName(dir, mat->name, entry.suffixes);
+		if (!found.empty()) slot.SetPath(found);
 	}
-
-	if (entries == 0) return nullptr;
 
 	aiColor3D color(1.0f, 1.0f, 1.0f);
 	if (material->Get(AI_MATKEY_COLOR_DIFFUSE, color) == AI_SUCCESS)
@@ -493,6 +522,40 @@ std::shared_ptr<Material> ModelImporter::ProcessMaterial(const aiScene* scene, c
 	}
 
 	return mat;
+}
+
+std::string ModelImporter::ToLower(std::string s)
+{
+	std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return (char)std::tolower(c); });
+	return s;
+}
+
+std::string ModelImporter::FindByName(const fs::path dir, const std::string& materialName, const std::vector<std::string>& suffixes)
+{
+	static const char* extensions[] = { ".png", ".jpg", ".tga", "jepg", ".bmp"};
+	const std::string lowerMaterial = ToLower(materialName);
+
+	for (const auto& folder : { dir, dir / "Textures", dir / "textures", dir / "Materials" })
+	{
+		std::error_code ec;
+		if (!fs::exists(folder, ec)) continue;
+
+		for (const auto& e : fs::directory_iterator(folder, ec))
+		{
+			if (!e.is_regular_file()) continue;
+
+			std::string extension = ToLower(e.path().extension().string());
+			if (std::find(std::begin(extensions), std::end(extensions), extension) == std::end(extensions)) continue;
+			
+			std::string stem = ToLower(e.path().stem().string());
+			if (stem.rfind(lowerMaterial, 0) != 0) continue;
+
+			for (const auto& s : suffixes)
+				if (stem.find(s) != std::string::npos)
+					return e.path().string();
+		}
+	}
+	return "";
 }
 
 Matrix4x4 ModelImporter::ToMatrix(const aiMatrix4x4& matrix)

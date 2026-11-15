@@ -116,6 +116,8 @@ public:
 
     static fs::path UniqueName(fs::path folderPath, std::string fileName);
 
+    static std::string SanitizeFileName(std::string name);
+
     static const fs::path ASSETS_FOLDER_NAME;
     static const fs::path LIBRARY_FOLDER_NAME;
 

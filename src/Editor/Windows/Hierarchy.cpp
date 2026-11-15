@@ -15,6 +15,7 @@
 #include <Primitives/2DObjects/Shape2D.h>
 #include <Primitives/3DObjects/Shape3D.h>
 #include <Input/Input.h>
+#include <Components/MaterialComponent.h>
 #include <Utility/MetaFiles/Meta.h>
 
 Hierarchy::Hierarchy() 
@@ -43,9 +44,6 @@ void Hierarchy::DrawWindow()
         ImGui::End();
         return;
     }
-
-    auto& selection = SelectionManager::Get().GetSelection();
-    if (IsInsideWindow(Input::GetMouseScreenPos())) SetAssetDropTarget(selection);
 
     ImGui::Text(scene->GetName().c_str());
 
@@ -102,6 +100,7 @@ void Hierarchy::DrawWindow()
 
     ImGui::PushItemFlag(ImGuiItemFlags_AllowDuplicateId, true);
 
+    auto& selection = SelectionManager::Get().GetSelection();
     if (IsInsideWindow(Input::GetMouseScreenPos())) SetAssetDropTarget(selection);
 
     if (Input::GetKey(SDL_SCANCODE_DELETE)) DeleteGameObject();
@@ -218,6 +217,8 @@ std::shared_ptr<GameObject> Hierarchy::CreateGameObject(std::string name)
 
 void Hierarchy::AddAssetToObject(fs::path path, std::shared_ptr<GameObject> object)
 {
+    if (path.extension() == ".mat") { AddMaterial(path, object); return; }
+
     std::error_code ec;
     fs::path metaPath = "";
     if (FileSystem::HasValidMetaFile(path, ec)) metaPath = FileSystem::GetMetaPath(path, ec);
@@ -232,10 +233,6 @@ void Hierarchy::AddAssetToObject(fs::path path, std::shared_ptr<GameObject> obje
     case MetaType::MODEL:
         Add3DModel(metaInfo.libPath, object);
         break;
-    case MetaType::MATERIAL:
-        AddMaterial(metaInfo.libPath, object);
-		break;
-    case MetaType::GENERAL:
     default:
         break;
     }
@@ -255,35 +252,15 @@ void Hierarchy::Add3DModel(fs::path path, std::shared_ptr<GameObject> object)
 
 void Hierarchy::AddMaterial(fs::path path, std::shared_ptr<GameObject> object)
 {
-    /*auto& material = ModelImporter::Get().DeserializeMaterial(path.string());
-    if (!material) return;*/
+    if (!object) return;
 
-    std::string name = path.stem().string();
+    auto material = MaterialManager::Get().LoadMaterialFromPath(path);
+    if (!material) return;
 
-    std::shared_ptr<GameObject> gameObject = object ? object : CreateGameObject(name);
-
-    auto* renderer = gameObject->TryGetComponent<MeshRenderer>();
-	if (renderer) for (auto& m : renderer->meshes) m->AddMaterial(path);
-    else {
-        auto& material = ModelImporter::DeserializeMaterial(path.string());
-        if (!material) return;
-        gameObject->AddComponent<Material>(material);
-    }
-
-    /*
-    auto* prevMaterial = gameObject->TryGetComponent<Material>();
-
-    if (prevMaterial && prevMaterial->GetId() == material->GetId()) return;
-
-    //if (prevMaterial) gameObject->DeleteComponent(prevMaterial->GetId());
-    if (auto& renderer = gameObject->GetComponent<MeshRenderer>()) renderer->materials.push_back(material);
-
-    gameObject->AddComponent<Material>(material);
-
-	auto* renderer = gameObject->TryGetComponent<MeshRenderer>();
-    if (renderer) renderer->materials.push_back(material);
-    */
-    SelectionManager::Get().Select(gameObject);
+    if (auto renderer = object->GetComponent<MeshRenderer>())
+        renderer->AssignMaterialToAll(material);
+        
+    SelectionManager::Get().Select(object);
 }
 
 void Hierarchy::SelectObjects() //iterates the parentobjects vector in selection manager

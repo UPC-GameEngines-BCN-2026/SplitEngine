@@ -13,8 +13,8 @@ class Frustum
 {
 public:
     Frustum () {};
-    bool IsInFrustum(AABB aabb);
-    bool IsOnPositiveSide(Vector3 point);
+    bool IsInFrustum(AABB aabb) const;
+    bool IsOnPositiveSide(Vector3 point) const;
 
     void SetTopFace(Vector4 v);
     void SetBottomFace(Vector4 v);

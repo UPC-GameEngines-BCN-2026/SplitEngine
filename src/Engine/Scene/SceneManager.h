@@ -49,6 +49,9 @@ public:
 	static void ChangeActiveScene(uint64_t sceneID) 			{ Get().ChangeCurrentScene(sceneID); }
 	static std::shared_ptr<Scene> GetActiveScene() 				{ return Get().GetCurrentScene(); }
 
+	static std::shared_ptr<GameObject> InstantiateNodeGameObject(const std::shared_ptr<Model>& model, const ModelNode& node);
+	static std::shared_ptr<GameObject> InstantiateModel(const std::shared_ptr<Model>& model);
+
 private:
 	SceneManager(const SceneManager&) = delete;
 	SceneManager& operator=(const SceneManager&) = delete;
@@ -71,7 +74,6 @@ private:
 	bool LoadSceneJSON(const char* sceneFile, bool first);
 
 	void LoadPredefinedScene(); // Temporal function
-	std::shared_ptr<GameObject> InstantiateNodeGameObject(const std::shared_ptr<Model>& model, const ModelNode& node);
 
 private:
 	std::shared_ptr<Scene> activeScene;

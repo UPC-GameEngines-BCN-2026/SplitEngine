@@ -5,6 +5,7 @@
 #include "IAsset.h"
 #include <unordered_map>
 #include <Utility/FileSystem.h>
+#include <PrintLog/Log.h>
 
 class AssetRegistry
 {

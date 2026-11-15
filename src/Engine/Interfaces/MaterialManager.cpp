@@ -5,16 +5,13 @@
 #include <Scene/SceneManager.h>
 #include <Components/MeshRenderer.h>
 
-MaterialManager::MaterialManager()
-{
-
-}
+MaterialManager::MaterialManager() {}
 
 void MaterialManager::Init()
 {
 	defaultMaterial = std::make_shared<Material>();
 	defaultMaterial->name = "DefaultMaterial";
-	defaultMaterial->Init();
+	//defaultMaterial->Init();
 
 	// Registers this asset as a .mat so it can be seen in inspector
 	AssetRegistry::Get().Register(".mat", [this](const fs::path& path)->std::shared_ptr<IAsset>
@@ -25,48 +22,54 @@ void MaterialManager::Init()
 	FindMaterials();
 }
 
+void MaterialManager::Update(float dt) { PollChanges(dt); }
+
 void MaterialManager::Destroy()
 {
 	materialCache.clear();
 	materialPaths.clear();
-	if (defaultMaterial)
-	{
-		defaultMaterial->Destroy();
-		defaultMaterial.reset();
-	}
+	if (defaultMaterial) defaultMaterial.reset();
 }
 
 std::shared_ptr<Material> MaterialManager::CreateMaterial(const fs::path path)
 {
 	auto material = std::make_shared<Material>(path.stem().string());
 	material->SetAssetPath(path);
-	SaveMaterial(*material, path);
+	SaveMaterial(*material, path, true);
 	materialCache[material->GetId()] = material;
 	ModelImporter::SerializeMaterial(material);
 	return material;
 }
 
-fs::path MaterialManager::SaveMaterial(const Material& material, const fs::path path)
+fs::path MaterialManager::SaveMaterial(Material& material, const fs::path path, bool updateLibrary)
 {
+	material.dirty = false;
 	if (path.empty()) return "";
 
-	std::filesystem::create_directories(path.parent_path());
-	std::ofstream file(path);
-	file << json(material).dump(3);
-	materialPaths[material.GetId()] = path;
-	std::string newPath = ModelImporter::SerializeMaterial(std::make_shared<Material>(material));
-	for (auto& obj : SceneManager::GetActiveScene()->GetGameObjects()) {
-		MeshRenderer* renderer = obj.second->TryGetComponent<MeshRenderer>();
-		if (!renderer) continue;
-		for (auto& mat : renderer->materials) {
-			if (mat->name == material.name) {
-				mat->Destroy();
-				mat = nullptr;
-				mat = std::make_shared<Material>(material);
-			}
-		}
+	std::error_code ec;
+	if (path.has_parent_path())
+	{
+		fs::create_directories(path.parent_path(), ec);
+		if (ec) { LOG_ERROR("Cannot create dir", path.parent_path().string(), ":", ec.message()); return ""; }
 	}
-	return newPath;
+
+	std::ofstream file(path);
+	if (!file.is_open()) { LOG_ERROR("Cannot write material", path.string()); return ""; }
+	file << json(material).dump(3);
+	file.close();
+
+	std::error_code tec;
+	material.lastWrite = fs::last_write_time(path, tec);
+
+	materialPaths[material.GetId()] = path;
+
+	if (auto it = materialCache.find(material.GetId()); it != materialCache.end())
+		if (auto live = it->second.lock(); live && live.get() != &material)
+			if (!live->Reload()) LOG_WARNING("Could not load live material with id: ", material.GetId());
+
+	if (updateLibrary) UpdateLibrary(material);
+
+	return path;
 }
 
 void MaterialManager::FindMaterials()
@@ -110,10 +113,11 @@ std::shared_ptr<Material> MaterialManager::LoadMaterial(uint64_t id)
 	json j = json::parse(file, nullptr, false);
 	if (j.is_discarded()) return defaultMaterial;
 
-	// Make start from Assets folder and not from C:\ etc.
+	std::error_code ec;
 	auto material = std::make_shared<Material>(path->second.stem().string());
 	material->SetAssetPath(path->second);
 	j.get_to(*material);
+	material->lastWrite = fs::last_write_time(path->second, ec);
 	materialCache[id] = material;
 
 	return material;
@@ -133,4 +137,126 @@ std::shared_ptr<Material> MaterialManager::LoadMaterialFromPath(const fs::path& 
 	if (!materialPaths.count(id)) materialPaths[id] = path;
 
 	return LoadMaterial(id);
+}
+
+void MaterialManager::PollChanges(float dt)
+{
+	pollTimer += dt;
+	const bool poll = pollTimer >= 0.5f;
+	if (poll) pollTimer = 0.f;
+
+	for (auto it = materialCache.begin(); it != materialCache.end(); )
+	{
+		auto mat = it->second.lock();
+		if (!mat) { it = materialCache.erase(it); continue; }
+		++it;
+
+		if (mat->dirty)
+		{
+			mat->dirtyTimer += dt;
+			if (mat->dirtyTimer > 0.3f)
+				SaveMaterial(*mat, mat->assetPath, false);
+		}
+		else if (poll)
+		{
+			std::error_code ec;
+			auto t = fs::last_write_time(mat->assetPath, ec);
+			if (!ec && t != mat->lastWrite) mat->Reload();
+		}
+	}
+}
+
+void MaterialManager::BindModelMaterials(const std::shared_ptr<Model>& model, const fs::path& folder)
+{
+	for (const auto& mesh : model->meshes)
+	{
+		const int idx = mesh ? (int)mesh->GetMaterialIndex() : -1;
+		if (idx < 0 || idx >= (int)model->materials.size() || !model->materials[idx]) continue;
+		if (!mesh->materialPath.empty())
+			model->materials[idx]->name = fs::path(mesh->materialPath).stem().string();
+	}
+
+	for (auto& src : model->materials)
+	{
+		if (!src) continue;
+
+		fs::path file = folder / (FileSystem::SanitizeFileName(src->name) + ".mat");
+		std::error_code ec;
+		std::shared_ptr<Material> mat;
+
+		if (fs::exists(file, ec)) mat = LoadMaterialFromPath(file);
+		else
+		{
+			mat = CreateMaterial(file);
+			if (!mat) continue;
+
+			mat->name = src->name;
+			mat->baseColor = src->baseColor;
+			mat->metallic = src->metallic;
+			mat->roughness = src->roughness;
+			for (int i = 0; i < TextureTypeLength; ++i)
+				if (!src->textures[i].path.empty())
+					mat->textures[i].SetPath(src->textures[i].path);
+			mat->Save();
+			FileSystem::AddMetaFile(file, ec);
+		}
+
+		if (mat) src = mat;
+	}
+}
+
+fs::path MaterialManager::ModelMaterialsFolder(const fs::path& modelPath)
+{
+	std::error_code ec;
+	return FileSystem::AssetsPath(ec) / "Materials" / modelPath.stem();
+}
+
+void MaterialManager::OnAssetMoved(const fs::path& from, const fs::path& to)
+{
+	std::error_code ec;
+	const fs::path f = fs::absolute(from, ec).lexically_normal();
+	const fs::path t = fs::absolute(to, ec).lexically_normal();
+
+	for (auto& [id, p] : materialPaths)
+	{
+		const fs::path rel = fs::absolute(p, ec).lexically_normal().lexically_relative(f);
+		if (rel.empty() || *rel.begin() == fs::path("..")) continue;
+
+		p = (rel == fs::path(".")) ? t : t / rel;
+		if (auto it = materialCache.find(id); it != materialCache.end())
+			if (auto m = it->second.lock()) m->SetAssetPath(p);
+	}
+}
+
+void MaterialManager::OnAssetCopied(const fs::path& to)
+{
+	auto newId = [this](const fs::path& file) {
+		if (file.extension() != ".mat") return;
+
+		std::ifstream in(file);
+		json j = json::parse(in, nullptr, false);
+		in.close();
+		if (j.is_discarded() || !j.contains("id")) return;
+
+		const uint64_t id = ID::GetID();
+		ID::Reserve(id);
+		j["id"] = id;
+
+		std::ofstream out(file);
+		out << j.dump(3);
+		materialPaths[id] = file;
+		};
+
+	std::error_code ec;
+	if (fs::is_directory(to, ec))
+	{
+		for (const auto& e : fs::recursive_directory_iterator(to, ec))
+			if (e.is_regular_file()) newId(e.path());
+	}
+	else newId(to);
+}
+
+void MaterialManager::UpdateLibrary(const Material& material)
+{
+	ModelImporter::SerializeMaterial(std::make_shared<Material>(material));
 }

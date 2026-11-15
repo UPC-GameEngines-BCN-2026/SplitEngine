@@ -151,16 +151,25 @@ void FileManagerWindow::ImportFile(fs::path path, bool deleteAfter)
 
     if (targetExt == ".model")
     {
-        MainThread::Enqueue([path, &completed, this]() {
-            auto newPath = ModelImporter::Get().SerializeModel(path.string());
-            completed = !newPath.empty();
-            if (completed) CreateImported3DModel(newPath);
-            else error = "Could not import file \"" + FileSystem::ToUtf8(path) + "\"";
-        });
+        MainThread::Enqueue([this, path, deleteAfter]() {
+            std::vector<std::shared_ptr<Material>> materials;
+            const std::string newPath = ModelImporter::SerializeModel(path.string(), &materials);
+
+            if (newPath.empty()) error = "Could not import file \"" + FileSystem::ToUtf8(path) + "\"";
+            else
+            {
+                CreateImportedMaterial(materials, MaterialManager::ModelMaterialsFolder(newPath));
+                CreateImported3DModel(newPath);
+
+                std::error_code ec;
+                if (deleteAfter && FileSystem::Exists(path, ec)) toDelete.push_back(path);
+            }
+            Reload();
+            SetLoading(false);
+            });
+        return;
     }
 
-    std::error_code ec;
-    if (completed && deleteAfter && FileSystem::Exists(path, ec)) toDelete.push_back(path);
     Reload();
     SetLoading(false);
 }
@@ -357,6 +366,7 @@ void FileManagerWindow::ShowRenamePopup(fs::path path)
                 std::error_code ec;
                 ec = FileSystem::Rename(path, name);
                 if (ec) error = "Could not rename file to \"" + name + "\": " + ec.message();
+                else MaterialManager::Get().OnAssetMoved(path, path.parent_path() / name);
                 EditorIcons::Get().Invalidate(path);
 
                 ImGui::CloseCurrentPopup();
@@ -372,8 +382,16 @@ void FileManagerWindow::ShowRenamePopup(fs::path path)
 
 void FileManagerWindow::CopyOrCutFile(fs::path sourcePath, fs::path destinationPath, bool cut)
 {
+    if (sourcePath.empty()) return;
+
     if (cut) FileSystem::Cut(sourcePath, destinationPath);
-    else FileSystem::Copy(sourcePath, destinationPath);
+    else     FileSystem::Copy(sourcePath, destinationPath);
+
+    std::error_code e;
+    if (!FileSystem::Exists(destinationPath, e)) return;
+
+    if (cut) MaterialManager::Get().OnAssetMoved(sourcePath, destinationPath);
+    else     MaterialManager::Get().OnAssetCopied(destinationPath);
 }
 
 void FileManagerWindow::OpenFolder(fs::path path)
@@ -1049,33 +1067,42 @@ void FileManagerWindow::CreateMaterial()
     ImGui::CloseCurrentPopup();
 }
 
+
 void FileManagerWindow::CreateImported3DModel(fs::path path)
 {
     auto model = ModelImporter::Get().DeserializeModel(path.string());
-    if (model && !model->meshes.empty())
+    if (!model) return;
+
+    auto gameObject = SceneManager::InstantiateModel(model);
+    gameObject->SetName(model->node.name);
+    SceneManager::Get().GetActiveScene()->AddGameObject(gameObject);
+}
+
+void FileManagerWindow::CreateImportedMaterial(const std::vector<std::shared_ptr<Material>>& materials, const fs::path& folder)
+{
+    std::error_code ec;
+
+    for (const auto& src : materials)
     {
-        std::string name = path.stem().string();
+        if (!src) continue;
 
-        auto& gameObject = std::make_shared<GameObject>();
+        const fs::path materialFile = folder / (FileSystem::SanitizeFileName(src->name) + ".mat");
+        if (FileSystem::Exists(materialFile, ec)) continue;
 
-        gameObject->SetName(name);
-        gameObject->transform->position = { 0.0f, 0.0f, 0.0f };
-        gameObject->transform->scale = { 1.0f, 1.0f, 1.0f };
-        gameObject->AddComponent<MeshRenderer>();
+        auto material = MaterialManager::Get().CreateMaterial(materialFile);
+        if (!material) continue;
 
-        auto& renderer = gameObject->GetComponent<MeshRenderer>();
-        renderer->meshes = model->meshes;
+        material->name = src->name;
+        material->baseColor = src->baseColor;
+        material->metallic = src->metallic;
+        material->roughness = src->roughness;
 
-        for (int i = 0; i < model->meshes.size(); ++i)
-            gameObject->AddComponent(renderer->meshes[i]);
+        for (int i = 0; i < TextureTypeLength; ++i)
+            if (!src->textures[i].path.empty())
+                material->textures[i].SetPath(src->textures[i].path);
 
-        for (auto& m : model->materials)
-            renderer->materials.push_back(std::make_shared<Material>(*m));
-
-        for (int i = 0; i < renderer->materials.size(); ++i) 
-            gameObject->AddComponent(renderer->materials[i]);
-
-        SceneManager::GetActiveScene()->AddGameObject(gameObject);
+        material->Save();
+        FileSystem::AddMetaFile(materialFile, ec);
     }
 }
 

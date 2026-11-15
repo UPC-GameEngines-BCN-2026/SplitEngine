@@ -4,7 +4,6 @@
 #include <string>
 #include <Components/SubComponents/Texture.h>
 #include <Components/SubComponents/TextureManager.h>
-#include "Component/ComponentRegistry.h"
 #include <Utility/Color.h>
 /*Engine should not include Editor classes*/ #include "../Editor/Widgets/AssetSelector.h"
 #include <Utility/Json.h>
@@ -48,35 +47,43 @@ struct MaterialUniforms
 	void CacheUniforms(GLuint program);
 };
 
-class Material : public Component, public IAsset
+class Material : public IAsset
 {
 public:
 	Material();
 	Material(std::string name);
 
-	void DrawInspectorFields() override;
-	bool Init() override;
-
 	void DrawInspector() override { DrawInspectorFields(); }
-	void Save() override { MaterialManager::Get().SaveMaterial(*this, assetPath); }
-
+	bool DrawInspectorFields();
 	void AddSelector(const char* name, TextureType slot);
 	void Bind(const MaterialUniforms& uniforms) const;
 
-	void ToggleCheckersTexture(bool active);
+	void Save() override;
+	bool Reload();
+	void MarkDirty() { dirty = true; dirtyTimer = 0.f; }
+	const std::string& SavedPath(int i) const { return (i == 0 && drawCheckerTexture) ? albedoPath : textures[i].path; }
+
+	void ToggleCheckersTexture(bool on);
 	void ToggleTransparentTexture(bool empty);
-
-	void Destroy() override;
-
 	TextureSlot& Slot(TextureType type) { return textures[(int)type]; }
+
+	uint64_t GetId() const { return id; }
+	void SetID(uint64_t newId) { id = newId; ID::Reserve(id); }
 
 public:
 	std::string name;
 	TextureSlot textures[TextureTypeLength];
 	Color baseColor = Color::white;
 	std::string shader;
-	float metallic = 0.f;
+	float metallic = 0.0f;
 	float roughness = 0.6f;
+	fs::file_time_type lastWrite{};
+
+	bool  dirty = false;
+	float dirtyTimer = 0.0f;
+
+private:
+	uint64_t id = ID::GetID();
 
 private:
 	const std::unordered_set<fs::path> textureExtensions = { ".png", ".jpg", ".jpeg", ".dds", ".tga", ".bmp"};
@@ -86,30 +93,35 @@ private:
 	std::string transparentPath;
 };
 
-inline void to_json(json& j, const Material& material)
+inline void to_json(json& j, const Material& m)
 {
 	j = json
 	{ 
-		{"id", material.GetId()},
-		{"name", material.name},
-		{"baseColor", material.baseColor}
+		{"id", m.GetId()}, 
+		{"name", m.name}, 
+		{"baseColor", m.baseColor},
+		{"metallic", m.metallic}, 
+		{"roughness", m.roughness} 
 	};
 
 	json mj = json::object();
 	for (int i = 0; i < TextureTypeLength; ++i)
-		if (!material.textures[i].path.empty())
-			mj[std::to_string(i)] = material.textures[i].path;
-
+		if (!m.textures[i].path.empty()) mj[std::to_string(i)] = m.SavedPath(i);
 	j["textures"] = mj;
 }
 
-inline void from_json(const json& j, Material& material)
+inline void from_json(const json& j, Material& m)
 {
-	material.SetID(j["id"]);
-	material.name = j["name"];
-	material.baseColor = j["baseColor"];
+	m.SetID(j["id"]);
+	m.name = j["name"];
+	m.baseColor = j["baseColor"];
+	m.metallic = j.value("metallic", 0.f);
+	m.roughness = j.value("roughness", 0.6f);
 
+	std::string paths[TextureTypeLength];
 	if (j.contains("textures"))
-		for (auto& [i, path] : j["textures"].items())
-			material.textures[std::stoi(i)].SetPath(path);
+		for (auto& [i, p] : j["textures"].items()) paths[std::stoi(i)] = p.get<std::string>();
+
+	for (int i = 0; i < TextureTypeLength; ++i)
+		if (m.textures[i].path != paths[i]) m.textures[i].SetPath(paths[i]);
 }

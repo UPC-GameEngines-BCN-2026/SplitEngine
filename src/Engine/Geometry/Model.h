@@ -2,7 +2,8 @@
 #include <Components/SubComponents/Texture.h>
 #include "ModelNode.h"
 #include "Mesh.h"
-#include <Components/Material.h>
+
+class Material;
 
 // Is a "template", recieves every part of the object
 struct Model
