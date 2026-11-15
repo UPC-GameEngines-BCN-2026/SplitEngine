@@ -5,6 +5,7 @@
 #include <Utility/Json.h>
 
 #include "Math/Matrix4x4.h"
+#include "Camera/Frustum.h"
 
 class CameraComponent : public Component
 {
@@ -18,6 +19,15 @@ public:
 
     Matrix4x4 GetProjectionMatrix() const { return camera.GetProjectionMatrix(); }
     Matrix4x4 GetViewMatrix() const; // Gets the world matrix
+    std::shared_ptr<Frustum> GetFrustum() const { std::shared_ptr<Frustum> f = std::make_shared<Frustum>(frustum); return f; }
+
+    void UpdateFrsutum(const Matrix4x4& view, const Matrix4x4& projection);
+
+    float viewportX = 1.0f, viewportY = 1.0f, viewportW = 0.0f, viewportH = 0.0f;
+    bool isMainCamera = false;
+
+private:
+    Frustum frustum;
 };
 
 inline void to_json(json& j, const CameraComponent& camera)

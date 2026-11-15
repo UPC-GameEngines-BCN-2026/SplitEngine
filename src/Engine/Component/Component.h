@@ -32,7 +32,7 @@ public:
 	virtual void PreUpdate(float dt) override {}
 	virtual void Update(float dt) override {}
 	virtual void PostUpdate(float dt) override {}
-	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection) override {}
+	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum = nullptr) override {}
 	virtual void Destroy() override {}
 	//virtual std::string GetComponentTypeName() { return "Component"; } // make abstract later to force override
 	virtual void DrawInspectorFields() {} // make abstract later to force override

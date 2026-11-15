@@ -42,8 +42,9 @@ void Material::AddSelector(const char* name, TextureType slot) {
 	ImGui::Spacing();
 
 	AssetSelector::AssetAction onSelect = [this, slot](fs::path p) {
-		Slot(slot).SetPath(p.string());
-		if (slot == TextureType::Diffuse) albedoPath = p.string();
+		std::error_code ec;
+		Slot(slot).SetPath(FileSystem::Relative(p, ec).string());
+		if (slot == TextureType::Diffuse) albedoPath = FileSystem::Relative(p, ec).string();
 		Save();
 	};
 	AssetSelector::AssetAction onDeselect = [this, slot](fs::path p) {

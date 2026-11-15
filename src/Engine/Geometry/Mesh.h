@@ -3,14 +3,16 @@
 #include "Vertex.h"
 #include <glad/glad.h>
 #include "Utility/Json.h"
+#include "Utility/FileSystem.h"
 #include "Component/Component.h"
+#include "Utility/AABB.h"
 
 class Mesh : public Component
 {
 public:
 	Mesh() { typeId = GetTypeId<Mesh>(); }
 
-	Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex = -1, int numberOfFaces = 0, std::string name = "Mesh", std::vector<Vector3> bbox = {}, VertexLayoutType type = VertexLayoutType::Pos);
+	Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex = -1, int numberOfFaces = 0, std::string name = "Mesh", VertexLayoutType type = VertexLayoutType::Pos);
 	~Mesh();
 
 	Mesh(const Mesh&) = delete;
@@ -32,7 +34,14 @@ public:
 	const std::string& GetName() const { return meshName; }
 	int GetNumberOfFaces() const { return numberOfFaces; }
 	int GetMaterialIndex() const { return materialIndex; }
+	AABB GetAABB() const { return aabb; }
+	void CreateAABB();
+	void UpdateAABB();
+	void UpdateAABBVBO();
 	void SetMaterialIndex(int index) { materialIndex = index; }
+
+	void AddMaterial(fs::path path);
+	void DeleteMaterial();
 
 	bool drawNormalsVertices = false;
 	bool drawNormalsTriangles = false;
@@ -48,19 +57,19 @@ private:
 	std::vector<Vertex> vertices;
 	std::vector<uint32_t> indices;
 
-	std::vector<uint32_t> bboxIndicesList;
-
+	AABB aabb;
 
 	GLuint VAO = 0, VBO = 0, EBO = 0;
 	GLuint VAOb = 0, VBOb = 0, EBOb = 0; //bounding box
 	GLuint VAOc = 0, VBOc = 0, EBOc = 0; //color buffer
+	GLuint mapBuffer;
 
 	std::string meshName;
 	int indexCount = 0;
+	int bboxIndexCount = 36;
 	int materialIndex = -1;
 	int numberOfFaces = 0;
 	std::vector<Vector3> bbox;
-	int bboxIndexCount = 0;
 };
 
 inline void to_json(json& j, const Mesh& mesh)

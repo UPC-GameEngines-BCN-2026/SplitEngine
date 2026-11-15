@@ -37,14 +37,14 @@ std::string ModelImporter::SerializeModel(const std::string& path, std::vector<s
 		lMesh lmesh;
 		std::string meshPath = SerializeMesh(mesh);
 		if (meshPath.empty()) return "";
-		lmesh.mesh = fs::relative(meshPath, library, ec).string();
+		lmesh.mesh = FileSystem::Relative(meshPath, ec, library).string();
 		if (ec) return "";
 
 		if (material)
 		{
 			std::string materialPath = SerializeMaterial(material);
 			if (materialPath.empty()) return "";
-			lmesh.material = fs::relative(materialPath, library, ec).string();
+			lmesh.material = FileSystem::Relative(materialPath, ec, library).string();
 			if (ec) return "";
 		}
 		lmodel.meshes.push_back(std::move(lmesh));
@@ -113,16 +113,26 @@ std::string ModelImporter::SerializeMaterial(std::shared_ptr<Material> material)
 		if (!slot.texture || !slot.texture->IsValid()) return true;
 		std::string texturePath = SerializeTexture(slot.texture);
 		if (texturePath.empty()) return false;
-		destination = fs::relative(texturePath, library, ec).string();
+		destination = FileSystem::Relative(texturePath, ec, library).string();
+		switch (type)
+		{
+		case TextureType::Diffuse:   lmaterial.textures.albedo = destination;    break;
+		case TextureType::Normal:    lmaterial.textures.normal = destination;    break;
+		case TextureType::Metallic:  lmaterial.textures.metallic = destination;  break;
+		case TextureType::Roughness: lmaterial.textures.roughness = destination; break;
+		case TextureType::Ambient:   lmaterial.textures.ambient = destination;   break;
+		case TextureType::Emissive:  lmaterial.textures.emissive = destination;  break;
+		default: break;
+		}
 		return !ec;
 	};
 
-	if (!serializeTextureSlot(TextureType::Diffuse, lmaterial.textures.albedo)) return "";
-	if (!serializeTextureSlot(TextureType::Normal, lmaterial.textures.normal)) return "";
-	if (!serializeTextureSlot(TextureType::Metallic, lmaterial.textures.metallic)) return "";
-	if (!serializeTextureSlot(TextureType::Roughness, lmaterial.textures.roughness)) return "";
-	if (!serializeTextureSlot(TextureType::Ambient, lmaterial.textures.ambient)) return "";
-	if (!serializeTextureSlot(TextureType::Emissive, lmaterial.textures.emissive)) return "";
+	if (!serializeTextureSlot(TextureType::Diffuse, material->Slot(TextureType::Diffuse).path)) return "";
+	if (!serializeTextureSlot(TextureType::Normal, material->Slot(TextureType::Normal).path)) return "";
+	if (!serializeTextureSlot(TextureType::Metallic, material->Slot(TextureType::Metallic).path)) return "";
+	if (!serializeTextureSlot(TextureType::Roughness, material->Slot(TextureType::Roughness).path)) return "";
+	if (!serializeTextureSlot(TextureType::Ambient, material->Slot(TextureType::Ambient).path)) return "";
+	if (!serializeTextureSlot(TextureType::Emissive, material->Slot(TextureType::Emissive).path)) return "";
 
 	Json::Save(newPath.string().c_str(), lmaterial);
 	return newPath.string();
@@ -237,37 +247,13 @@ std::shared_ptr<Mesh> ModelImporter::DeserializeMesh(const std::string& path) {
 
 	for (uint32_t index : indices) if (index >= vertices.size()) return nullptr;
 
-	std::vector<Vector3> bbox(8);
-	float bbMinX = 0, bbMinY = 0, bbMinZ = 0, bbMaxX = 0, bbMaxY = 0, bbMaxZ = 0;
-
 	for (unsigned int i = 0; i < header.vertexCount; ++i)
 	{
 		Vertex v = vertices[i];
-
 		vertices.push_back(v);
-
-		//bounding box calculation
-		if (v.position.x < bbMinX) bbMinX = v.position.x;
-		if (v.position.x > bbMaxX) bbMaxX = v.position.x;
-
-		if (v.position.y < bbMinY) bbMinY = v.position.y;
-		if (v.position.y > bbMaxY) bbMaxY = v.position.y;
-
-		if (v.position.z < bbMinZ) bbMinZ = v.position.z;
-		if (v.position.z > bbMaxZ) bbMaxZ = v.position.z;
 	}
 
-	//bounding box vertices
-	bbox[0] = Vector3(bbMinX, bbMinY, bbMinZ);
-	bbox[1] = Vector3(bbMaxX, bbMinY, bbMinZ);
-	bbox[2] = Vector3(bbMaxX, bbMaxY, bbMinZ);
-	bbox[3] = Vector3(bbMinX, bbMaxY, bbMinZ);
-	bbox[4] = Vector3(bbMinX, bbMinY, bbMaxZ);
-	bbox[5] = Vector3(bbMaxX, bbMinY, bbMaxZ);
-	bbox[6] = Vector3(bbMaxX, bbMaxY, bbMaxZ);
-	bbox[7] = Vector3(bbMinX, bbMaxY, bbMaxZ);
-
-	return std::make_shared<Mesh>(std::move(vertices), std::move(indices), header.materialIndex, header.numberOfFaces, fs::path(path).stem().string(), bbox);
+	return std::make_shared<Mesh>(std::move(vertices), std::move(indices), header.materialIndex, header.numberOfFaces, fs::path(path).stem().string());
 }
 
 std::string ModelImporter::SerializeTexture(std::shared_ptr<Texture> texture) {
@@ -407,8 +393,6 @@ std::shared_ptr<Mesh> ModelImporter::ProcessMesh(const aiMesh* mesh)
 	std::vector<uint32_t> indices;
 	vertices.reserve(mesh->mNumVertices);
 
-	std::vector<Vector3> bbox(8);
-	float bbMinX = 0, bbMinY = 0, bbMinZ = 0, bbMaxX = 0, bbMaxY = 0, bbMaxZ = 0;
 
 	VertexLayoutType type = VertexLayoutType::Pos;
 	if (mesh->HasNormals()) type = VertexLayoutType::PosN;
@@ -424,34 +408,13 @@ std::shared_ptr<Mesh> ModelImporter::ProcessMesh(const aiMesh* mesh)
 		if (mesh->mTangents)			v.tangent	= { mesh->mTangents[i].x, mesh->mTangents[i].y, mesh->mTangents[i].z };
 
 		vertices.push_back(v);
-
-		//bounding box calculation
-		if (v.position.x < bbMinX) bbMinX = v.position.x;
-		if (v.position.x > bbMaxX) bbMaxX = v.position.x;
-
-		if (v.position.y < bbMinY) bbMinY = v.position.y;
-		if (v.position.y > bbMaxY) bbMaxY = v.position.y;
-
-		if (v.position.z < bbMinZ) bbMinZ = v.position.z;
-		if (v.position.z > bbMaxZ) bbMaxZ = v.position.z;
 	}
-
-	//bounding box vertices
-	bbox[0] = Vector3(bbMinX, bbMinY, bbMinZ);
-	bbox[1] = Vector3(bbMaxX, bbMinY, bbMinZ);
-	bbox[2] = Vector3(bbMaxX, bbMaxY, bbMinZ);
-	bbox[3] = Vector3(bbMinX, bbMaxY, bbMinZ);
-	bbox[4] = Vector3(bbMinX, bbMinY, bbMaxZ);
-	bbox[5] = Vector3(bbMaxX, bbMinY, bbMaxZ);
-	bbox[6] = Vector3(bbMaxX, bbMaxY, bbMaxZ);
-	bbox[7] = Vector3(bbMinX, bbMaxY, bbMaxZ);
-
 
 	for (unsigned int i = 0; i < mesh->mNumFaces; ++i)
 		for (unsigned int j = 0; j < mesh->mFaces[i].mNumIndices; ++j)
 			indices.push_back(mesh->mFaces[i].mIndices[j]);
 
-	return std::make_shared<Mesh>(std::move(vertices), std::move(indices), mesh->mMaterialIndex, mesh->mNumFaces, mesh->mName.C_Str(), bbox, type);
+	return std::make_shared<Mesh>(std::move(vertices), std::move(indices), mesh->mMaterialIndex, mesh->mNumFaces, mesh->mName.C_Str(), type);
 }
 
 std::shared_ptr<Material> ModelImporter::ProcessMaterial(const aiScene* scene, const aiMaterial* material, const std::filesystem::path& dir)

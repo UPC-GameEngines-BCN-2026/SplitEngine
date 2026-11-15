@@ -53,11 +53,13 @@ public:
 	void AssignMaterialToAll(const std::shared_ptr<Material>& m);
 	void AssignMaterialToMesh(Mesh& mesh, const std::shared_ptr<Material>& m);
 
-	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection) override;
+	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum) override;
 	void RenderColor();
 	void RenderWireframe(const Matrix4x4& view, const Matrix4x4& projection);
 	void RenderNormals(const Matrix4x4& view, const Matrix4x4& projection);
 	void RenderBoundingBox(const Matrix4x4& view, const Matrix4x4& projection);
+	
+	void UpdateAABB();
 	virtual void Destroy() override;
 
 	void BindVAO();

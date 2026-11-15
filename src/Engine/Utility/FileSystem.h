@@ -64,7 +64,9 @@ public:
 
     static std::vector<int> Filter(const std::vector<FileEntry>& entries, const FilterOptions& options);
 
-    static fs::path CurrentPath(std::error_code& ec);
+    static fs::path BasePath(std::error_code& ec);
+
+    static fs::path Relative(fs::path path, std::error_code& ec, fs::path from = "");
 
     static fs::path AssetsPath(std::error_code& ec);
 

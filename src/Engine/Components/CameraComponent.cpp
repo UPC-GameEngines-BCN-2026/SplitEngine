@@ -1,4 +1,5 @@
 ﻿#include "CameraComponent.h"
+#include <Scene/SceneManager.h>
 #include "GameObject/GameObject.h"
 #include "Component/ComponentRegistry.h"
 #include <Utility/Gizmos.h>
@@ -34,6 +35,20 @@ void CameraComponent::DrawInspectorFields()
     clipChanged |= ImGui::DragFloat("Far Plane", &farPlane, 1.0f, nearPlane + 0.01f, 100000.0f, "%.1f");
 
     if (clipChanged) camera.SetClipPlanes(nearPlane, farPlane);
+
+    ImGui::Text("Viweport Rectangle");
+    ImGui::PushItemWidth(ImGui::GetWindowWidth() * 0.2);
+    ImGui::DragFloat("X", &viewportX, 0.01f,0.0f,1.0f, "%.2f"); ImGui::SameLine(); ImGui::DragFloat("Y", &viewportY, 0.01f, 0.0f, 1.0f, "%.2f");
+    ImGui::DragFloat("W", &viewportW, 0.01f, 0.0f, 1.0f, "%.2f"); ImGui::SameLine(); ImGui::DragFloat("H", &viewportH, 0.01f, 0.0f, 1.0f, "%.2f");
+    ImGui::PopItemWidth();
+
+    if (ImGui::Button("Set Main Camera")) {
+        std::vector<std::shared_ptr<CameraComponent>> cameraComponentVec = GameObject::FindAnyObjectsByType<CameraComponent>();
+        for (auto& cam : cameraComponentVec) {
+            cam->isMainCamera = false;
+        }
+        isMainCamera = true;
+    }
 }
 
 void CameraComponent::OnDrawGizmos()
@@ -45,4 +60,15 @@ void CameraComponent::OnDrawGizmos()
 Matrix4x4 CameraComponent::GetViewMatrix() const
 {
     return camera.ViewFromTransform(GetGameObject()->transform->GetWorldMatrix());
+}
+
+void CameraComponent::UpdateFrsutum(const Matrix4x4& view, const Matrix4x4& projection) {
+    //Gribb & Hartmann method 
+    Matrix4x4 viewProjMat = projection * view;
+    frustum.SetNearFace(viewProjMat.GetRow4(3) + viewProjMat.GetRow4(2));
+    frustum.SetFarFace(viewProjMat.GetRow4(3) - viewProjMat.GetRow4(2));
+    frustum.SetRightFace(viewProjMat.GetRow4(3) - viewProjMat.GetRow4(0));
+    frustum.SetLeftFace(viewProjMat.GetRow4(3) + viewProjMat.GetRow4(0));
+    frustum.SetTopFace(viewProjMat.GetRow4(3) - viewProjMat.GetRow4(1));
+    frustum.SetBottomFace(viewProjMat.GetRow4(3) + viewProjMat.GetRow4(1));
 }

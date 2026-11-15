@@ -151,10 +151,10 @@ void GameObject::PostUpdate(float dt)
 		UpdatePendingComponents();
 }
 
-void GameObject::Render(const Matrix4x4& view, const Matrix4x4& projection)
+void GameObject::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum)
 {
-	for (auto& c : components) if (c.second->IsActive()) c.second->Render(view, projection);
-	for (auto& o : children)   if (o.second->IsActive()) o.second->Render(view, projection);
+	for (auto& c : components) if (c.second->IsActive()) c.second->Render(view, projection, frustum);
+	for (auto& o : children)   if (o.second->IsActive()) o.second->Render(view, projection, frustum);
 
 	auto& selections = SelectionManager::Get().GetSelection();
 	for (auto& s : selections) if (s->active) for (auto& c : s->components) c.second->OnDrawGizmosSelected();

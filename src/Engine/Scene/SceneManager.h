@@ -28,7 +28,7 @@ public:
 	void PreUpdate(float dt) override;
 	void Update(float dt) override;
 	void PostUpdate(float dt) override;
-	void Render(const Matrix4x4& view, const Matrix4x4& projection) override;
+	void Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum = nullptr) override;
 	void Enable() override;
 	void Disable() override;
 	void Destroy() override;

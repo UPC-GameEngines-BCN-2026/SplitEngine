@@ -26,7 +26,7 @@ FileManagerWindow::FileManagerWindow()
     DropHandler::Get().AddDropHandler(name, [this](DropContext ctx) { HandleDroppedFile(ctx.path); });
     DropHandler::Get().AddHoverHandler(name, [this](DropContext ctx) { hovered = true; });
     std::error_code ec;
-    fs::path currentPath = FileSystem::CurrentPath(ec);
+    fs::path currentPath = FileSystem::BasePath(ec);
     if (ec) error = "Could not access Assets folder: " + ec.message();
     else if (!Navigate(currentPath / FileSystem::ASSETS_FOLDER_NAME)) Navigate(currentPath);
 

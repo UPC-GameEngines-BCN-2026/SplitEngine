@@ -22,7 +22,6 @@ MeshRenderer::MeshRenderer()
 void MeshRenderer::DrawInspectorFields()
 {
 	AssetSelector::AssetAction onSelectModel = [this](fs::path p) {
-		DeleteModel();
 		AddModel(p);
 	};
 
@@ -33,8 +32,9 @@ void MeshRenderer::DrawInspectorFields()
 	AssetSelector::Show("Model", { ".model" }, onSelectModel, onDeselectModel, fs::path(modelPath), false);
 }
 
-void MeshRenderer::AddModel(const fs::path& path)
-{
+void MeshRenderer::AddModel(const fs::path& path) {
+	DeleteModel();
+	
 	std::string mPath = path.string();
 	if (path.extension() == ".fbx") mPath = ModelImporter::SerializeModel(path.string());
 	if (mPath.empty()) return;
@@ -109,7 +109,7 @@ void MeshRenderer::AssignMaterialToMesh(Mesh& mesh, const std::shared_ptr<Materi
 	mesh.materialPath = m->GetPath().string();
 }
 
-void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
+void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum)
 {
 	if (!verticesList.empty()) BindVAO();
 	isModel = !meshes.empty();
@@ -134,7 +134,7 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 
 		for (const std::shared_ptr<Mesh>& mesh : meshes)
 		{
-			const int index = mesh->GetMaterialIndex();
+			const unsigned int index = mesh->GetMaterialIndex();
 			const Material& material = (index >= 0 && index < materials.size() && materials[index]) ? *materials[index] : fallback;
 
 			material.Bind(uniforms.material);
@@ -146,6 +146,7 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 	else
 	{
 		glBindVertexArray(VAO);
+		glLineWidth(1);
 		glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 		glDrawElements(GL_TRIANGLES, NUM_INDICES, GL_UNSIGNED_INT, 0);
 
@@ -268,6 +269,14 @@ void MeshRenderer::RenderBoundingBox(const Matrix4x4& view, const Matrix4x4& pro
 	}
 	else {
 
+	}
+}
+
+void MeshRenderer::UpdateAABB() {
+	for (const std::shared_ptr<Mesh>& mesh : meshes)
+	{
+		mesh->UpdateAABB();
+		mesh->UpdateAABBVBO();
 	}
 }
 

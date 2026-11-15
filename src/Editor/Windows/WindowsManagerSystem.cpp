@@ -1,6 +1,7 @@
 #include "WindowsManagerSystem.h"
 #include "WindowRegistry.h"
 #include "Interfaces/Engine.h"
+#include "Camera/Frustum.h"
 
 #include <algorithm>
 #include <imgui.h>
@@ -47,12 +48,15 @@ void WindowsManagerSystem::EndFrame()
     auto scene = Engine::Get().sceneManager->GetActiveScene();
     if (scene)
     {
+        gameWindow->GetMainCamera()->UpdateFrsutum(gameWindow->GetView(), gameWindow->GetProjection()); //should only be created on creating camera and when moving the camera
+
         sceneWindow->BeginRender();
-        scene->Render(sceneWindow->GetView(), sceneWindow->GetProjection());
+        scene->Render(sceneWindow->GetView(), sceneWindow->GetProjection(), gameWindow->GetMainCamera()->GetFrustum()); //we can pass the "gameWindow->mainCamera->GetFrustum()" to check the frustum from the scene
         sceneWindow->EndRender();
 
+        //for cameras in scene
         gameWindow->BeginRender();
-        if (gameWindow->HasCamera()) scene->Render(gameWindow->GetView(), gameWindow->GetProjection());
+        if (gameWindow->HasCamera()) scene->Render(gameWindow->GetView(), gameWindow->GetProjection() ,gameWindow->GetMainCamera()->GetFrustum());
         gameWindow->EndRender();
     }
 }

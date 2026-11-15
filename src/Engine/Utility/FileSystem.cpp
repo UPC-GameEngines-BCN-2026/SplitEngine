@@ -71,7 +71,7 @@ std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs:
 
         Asset asset;
         asset.path = dirEntry.path();
-        asset.relative = asset.path.parent_path().lexically_relative(root);
+        asset.relative = Relative(asset.path.parent_path(), ec, root);
         asset.name = showExtension ? ToUtf8(asset.path.filename()) : asset.path.stem().string();
         if (e2) asset.readError = true;
 
@@ -83,7 +83,7 @@ std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs:
     // when it has ended with /Assets folder, it queries the /Library folder, and then sorts everything
     if (path == "")
     {
-        const fs::path& libPath = CurrentPath(ec) / LIBRARY_FOLDER_NAME;
+        const fs::path& libPath = BasePath(ec) / LIBRARY_FOLDER_NAME;
         std::vector<Asset> libAssets = GetAssetsByExtension(ext, ec, showExtension, libPath, true);
         assets.insert(assets.end(), libAssets.begin(), libAssets.end());
 
@@ -94,12 +94,12 @@ std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs:
 }
 
 fs::path FileSystem::CrateAssetsIfNotExists(std::error_code& ec) {
-    fs::path assetsPath = CurrentPath(ec) / ASSETS_FOLDER_NAME;
+    fs::path assetsPath = BasePath(ec) / ASSETS_FOLDER_NAME;
     return CrateDirIfNotExists(assetsPath, ec);
 }
 
 fs::path FileSystem::CrateLibraryIfNotExists(std::error_code& ec) {
-    const fs::path& libPath = CurrentPath(ec) / LIBRARY_FOLDER_NAME;
+    const fs::path& libPath = BasePath(ec) / LIBRARY_FOLDER_NAME;
     return CrateDirIfNotExists(libPath, ec);
 }
 
@@ -200,9 +200,14 @@ std::vector<int> FileSystem::Filter(const std::vector<FileEntry>& entries, const
     return visible;
 }
 
-fs::path FileSystem::CurrentPath(std::error_code& ec)
+fs::path FileSystem::BasePath(std::error_code& ec)
 {
     return fs::current_path(ec);
+}
+
+fs::path FileSystem::Relative(fs::path path, std::error_code& ec, fs::path from)
+{
+	return path.lexically_relative(from.empty() ? BasePath(ec) : from);
 }
 
 fs::path FileSystem::AssetsPath(std::error_code& ec)
@@ -238,11 +243,13 @@ fs::path FileSystem::AddMetaFile(const fs::path& assetPath, std::error_code& ec)
 
     if (extension == ".meta") return "";
     else if (extension == ".fbx") {
-        metaInfo.libPath = ModelImporter::SerializeModel(assetPath.string());
+        metaInfo.libPath = Relative(ModelImporter::SerializeModel(assetPath.string()), ec).string();
+        metaInfo.type = MetaType::MODEL;
     }
     else if (extension == ".mat") {
         auto mat = MaterialManager::Get().LoadMaterialFromPath(assetPath);
-        //metaInfo.libPath = MaterialManager::Get().SaveMaterial(*mat, assetPath).string();
+        //metaInfo.libPath = Relative(MaterialManager::Get().SaveMaterial(*mat, assetPath), ec).string();
+        metaInfo.type = MetaType::MATERIAL;
     }
     else {
         // rest of extensions
