@@ -479,7 +479,24 @@ std::shared_ptr<Material> ModelImporter::ProcessMaterial(const aiScene* scene, c
 		{ TextureType::Emissive,	{ aiTextureType_EMISSIVE },							 {"emissive", "emission"}},
 	};
 
-	int entries = 0;
+	std::error_code fec;
+	const fs::path assetsRoot = FileSystem::AssetsPath(fec);
+
+	auto findByFilename = [&](const fs::path& root, const fs::path& filename) -> fs::path
+		{
+			std::error_code ec;
+			if (root.empty() || !fs::exists(root, ec)) return {};
+			const std::string target = ToLower(filename.string());
+
+			for (fs::recursive_directory_iterator it(root, fs::directory_options::skip_permission_denied, ec), end;
+				!ec && it != end; it.increment(ec))
+			{
+				if (it->is_regular_file(ec) && ToLower(it->path().filename().string()) == target)
+					return it->path();
+			}
+			return {};
+		};
+
 	for (const auto& entry : map)
 	{
 		TextureSlot& slot = mat->Slot(entry.type);
@@ -519,8 +536,16 @@ std::shared_ptr<Material> ModelImporter::ProcessMaterial(const aiScene* scene, c
 				found = alt.string();
 				break;
 			}
+
+			fs::path byName = findByFilename(assetsRoot, path.filename());
+			if (!byName.empty())
+			{
+				found = byName.string();
+				break;
+			}
 		}
 
+		//if (found.empty()) LOG_ERROR("mat '", mat->name, "' slot ", (int)entry.type, ": nothing found");
 		if (found.empty()) found = FindByName(dir, mat->name, entry.suffixes);
 		if (!found.empty()) slot.SetPath(found);
 	}
@@ -550,7 +575,7 @@ std::string ModelImporter::FindByName(const fs::path dir, const std::string& mat
 	for (const auto& folder : { dir, dir / "Textures", dir / "textures", dir / "Materials" })
 	{
 		std::error_code ec;
-		if (fs::exists(folder, ec)) continue;
+		if (!fs::exists(folder, ec)) continue;
 
 		for (const auto& e : fs::directory_iterator(folder, ec))
 		{

@@ -151,21 +151,25 @@ void FileManagerWindow::ImportFile(fs::path path, bool deleteAfter)
 
     if (targetExt == ".model")
     {
-        MainThread::Enqueue([path, &completed, this]() {
+        MainThread::Enqueue([this, path, deleteAfter]() {
             std::vector<std::shared_ptr<Material>> materials;
-            auto newPath = ModelImporter::SerializeModel(path.string(), &materials);
-            completed = !newPath.empty();
-            if (completed)
+            const std::string newPath = ModelImporter::SerializeModel(path.string(), &materials);
+
+            if (newPath.empty()) error = "Could not import file \"" + FileSystem::ToUtf8(path) + "\"";
+            else
             {
-                CreateImportedMaterial(materials, current);
+                CreateImportedMaterial(materials, MaterialManager::ModelMaterialsFolder(newPath));
                 CreateImported3DModel(newPath);
+
+                std::error_code ec;
+                if (deleteAfter && FileSystem::Exists(path, ec)) toDelete.push_back(path);
             }
-            else error = "Could not import file \"" + FileSystem::ToUtf8(path) + "\"";
-        });
+            Reload();
+            SetLoading(false);
+            });
+        return;
     }
 
-    std::error_code ec;
-    if (completed && deleteAfter && FileSystem::Exists(path, ec)) toDelete.push_back(path);
     Reload();
     SetLoading(false);
 }
@@ -362,6 +366,7 @@ void FileManagerWindow::ShowRenamePopup(fs::path path)
                 std::error_code ec;
                 ec = FileSystem::Rename(path, name);
                 if (ec) error = "Could not rename file to \"" + name + "\": " + ec.message();
+                else MaterialManager::Get().OnAssetMoved(path, path.parent_path() / name);
                 EditorIcons::Get().Invalidate(path);
 
                 ImGui::CloseCurrentPopup();
@@ -377,8 +382,16 @@ void FileManagerWindow::ShowRenamePopup(fs::path path)
 
 void FileManagerWindow::CopyOrCutFile(fs::path sourcePath, fs::path destinationPath, bool cut)
 {
+    if (sourcePath.empty()) return;
+
     if (cut) FileSystem::Cut(sourcePath, destinationPath);
-    else FileSystem::Copy(sourcePath, destinationPath);
+    else     FileSystem::Copy(sourcePath, destinationPath);
+
+    std::error_code e;
+    if (!FileSystem::Exists(destinationPath, e)) return;
+
+    if (cut) MaterialManager::Get().OnAssetMoved(sourcePath, destinationPath);
+    else     MaterialManager::Get().OnAssetCopied(destinationPath);
 }
 
 void FileManagerWindow::OpenFolder(fs::path path)
@@ -1054,39 +1067,39 @@ void FileManagerWindow::CreateMaterial()
     ImGui::CloseCurrentPopup();
 }
 
+
 void FileManagerWindow::CreateImported3DModel(fs::path path)
 {
     auto model = ModelImporter::Get().DeserializeModel(path.string());
-    if (model)
-    {
-        auto gameObject = SceneManager::Get().InstantiateNodeGameObject(model, model->node);
-        gameObject->SetName(model->node.name);
-        SceneManager::Get().GetActiveScene()->AddGameObject(gameObject);
-    }
+    if (!model) return;
+
+    auto gameObject = SceneManager::InstantiateModel(model);
+    gameObject->SetName(model->node.name);
+    SceneManager::Get().GetActiveScene()->AddGameObject(gameObject);
 }
 
 void FileManagerWindow::CreateImportedMaterial(const std::vector<std::shared_ptr<Material>>& materials, const fs::path& folder)
 {
     std::error_code ec;
-    fs::path dir = folder;
 
     for (const auto& src : materials)
     {
         if (!src) continue;
 
-        fs::path materialFile = FileSystem::UniqueName(dir, FileSystem::SanitizeFileName(src->name) + ".mat");
+        const fs::path materialFile = folder / (FileSystem::SanitizeFileName(src->name) + ".mat");
+        if (FileSystem::Exists(materialFile, ec)) continue;
 
         auto material = MaterialManager::Get().CreateMaterial(materialFile);
         if (!material) continue;
 
         material->name = src->name;
         material->baseColor = src->baseColor;
+        material->metallic = src->metallic;
+        material->roughness = src->roughness;
 
         for (int i = 0; i < TextureTypeLength; ++i)
-        {
-            if (src->textures[i].path.empty())
+            if (!src->textures[i].path.empty())
                 material->textures[i].SetPath(src->textures[i].path);
-        }
 
         material->Save();
         FileSystem::AddMetaFile(materialFile, ec);

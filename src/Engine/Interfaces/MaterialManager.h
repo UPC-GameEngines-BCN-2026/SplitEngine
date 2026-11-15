@@ -5,6 +5,7 @@
 #include <unordered_map>
 
 #include <Utility/FileSystem.h>
+#include <Geometry/Model.h>
 
 class Material;
 
@@ -20,18 +21,28 @@ public:
 	MaterialManager();
 
 	void Init() override;
+	void Update(float dt) override;
 	void Destroy() override;
 
 	std::shared_ptr<Material> CreateMaterial(const fs::path path);
-	fs::path SaveMaterial(const Material& material, const fs::path path);
+	fs::path SaveMaterial(Material& material, const fs::path path, bool updateLibrary = true);
 
-	// To find the materials in the project folder (Assets)
 	void FindMaterials();
 	std::shared_ptr<Material> LoadMaterial(uint64_t id);
 	std::shared_ptr<Material> LoadMaterialFromPath(const fs::path& path);
+	void BindModelMaterials(const std::shared_ptr<Model>& model, const fs::path& folder);
+	
+	static fs::path ModelMaterialsFolder(const fs::path& modelPath);
+	void OnAssetMoved(const fs::path& from, const fs::path& to);
+	void OnAssetCopied(const fs::path& to);
+
+private:
+	void UpdateLibrary(const Material& material);
+	void PollChanges(float dt);
 
 private:
 	std::unordered_map<uint64_t, std::filesystem::path> materialPaths;
 	std::unordered_map<uint64_t, std::weak_ptr<Material>> materialCache;
 	std::shared_ptr<Material> defaultMaterial;
+	float pollTimer = 0.0f;
 };

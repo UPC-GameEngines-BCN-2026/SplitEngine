@@ -14,6 +14,7 @@
 #include <Primitives/2DObjects/Shape2D.h>
 #include <Primitives/3DObjects/Shape3D.h>
 #include <Input/Input.h>
+#include <Components/MaterialComponent.h>
 
 Hierarchy::Hierarchy() 
 {
@@ -104,28 +105,14 @@ void Hierarchy::DrawWindow()
         {
             if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_PATH"))
             {
-                if (!selection.empty())
-                {
+                const fs::path dropped((const char*)payload->Data);
+                std::shared_ptr<Material> material;
+                if (dropped.extension() == ".mat") material = MaterialManager::Get().LoadMaterialFromPath(dropped);
+
+                if (material)
                     for (auto& s : selection)
-                    {
-                        // Hardcoded (temporal)
-                        /*auto& renderer = s->GetComponent<MeshRenderer>();
-                        auto& material = MaterialManager::Get().LoadMaterialFromPath((char*)payload->Data);
-                        renderer->materials.push_back(material);*/
-
-                        // Delete current material if there is one
-                        auto* prevMaterial = s->TryGetComponent<Material>();
-                        auto material = MaterialManager::Get().LoadMaterialFromPath((char*)payload->Data);
-
-                        if (!material) return;
-                        if (prevMaterial && prevMaterial->GetId() == material->GetId()) return;
-
-                        if (prevMaterial) s->DeleteComponent(prevMaterial->GetId());
-                        if (auto& renderer = s->GetComponent<MeshRenderer>()) renderer->materials.push_back(material);
-
-                        s->AddComponent<Material>(material);
-                    }
-                }
+                        if (auto renderer = s->GetComponent<MeshRenderer>())
+                            renderer->AssignMaterialToAll(material);
             }
             ImGui::EndDragDropTarget();
         }
