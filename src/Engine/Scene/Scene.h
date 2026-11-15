@@ -82,6 +82,9 @@ private:
 	std::vector<std::shared_ptr<GameObject>> gameObjectsToInitialize;
 	std::vector<std::shared_ptr<GameObject>> destroyQueue;
 	DrawMode drawMode;
+
+	std::vector<std::shared_ptr<GameObject>> cameras;
+	bool newCamera = false;
 };
 
 template<class T>

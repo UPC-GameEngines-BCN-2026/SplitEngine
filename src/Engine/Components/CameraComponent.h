@@ -22,6 +22,9 @@ public:
 
     void UpdateFrsutum(const Matrix4x4& view, const Matrix4x4& projection);
 
+    float viewportX = 1.0f, viewportY = 1.0f, viewportW = 0.0f, viewportH = 0.0f;
+    bool isMainCamera = false;
+
 private:
     Frustum frustum;
 };

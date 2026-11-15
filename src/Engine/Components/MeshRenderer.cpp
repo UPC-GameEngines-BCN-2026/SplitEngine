@@ -59,6 +59,7 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection, co
 	else
 	{
 		glBindVertexArray(VAO);
+		glLineWidth(1);
 		glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 		glDrawElements(GL_TRIANGLES, NUM_INDICES, GL_UNSIGNED_INT, 0);
 

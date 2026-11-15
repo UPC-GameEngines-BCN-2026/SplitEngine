@@ -31,5 +31,12 @@ private:
 	FrameBufferObject fbo;
 
 	Vector2 gameWindowSize = { 1920, 1080 };
+	Vector2 previousGameWindowSize = { 1920, 1080 };
 	bool shouldRefresh = false;
+	float ratio = 1.0f;
+	float ratioX = 1.0f;
+	float ratioY = 1.0f;
+	float ratioWindow = 1.0f;
+	float verticalMarginWindow = 0.0f;
+	float horizontalMarginWindow = 0.0f;
 };

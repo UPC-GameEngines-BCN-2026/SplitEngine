@@ -54,7 +54,7 @@ void WindowsManagerSystem::EndFrame()
         scene->Render(sceneWindow->GetView(), sceneWindow->GetProjection(), gameWindow->mainCamera->GetFrustum()); //we can pass the "gameWindow->mainCamera->GetFrustum()" to check the frustum from the scene
         sceneWindow->EndRender();
 
-
+        //for cameras in scene
         gameWindow->BeginRender();
         if (gameWindow->HasCamera()) scene->Render(gameWindow->GetView(), gameWindow->GetProjection() ,gameWindow->mainCamera->GetFrustum());
         gameWindow->EndRender();

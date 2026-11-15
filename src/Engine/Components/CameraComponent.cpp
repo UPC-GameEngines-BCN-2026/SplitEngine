@@ -1,4 +1,5 @@
 ﻿#include "CameraComponent.h"
+#include <Scene/SceneManager.h>
 #include "GameObject/GameObject.h"
 #include "Component/ComponentRegistry.h"
 #include <imgui.h>
@@ -33,6 +34,20 @@ void CameraComponent::DrawInspectorFields()
     clipChanged |= ImGui::DragFloat("Far Plane", &farPlane, 1.0f, nearPlane + 0.01f, 100000.0f, "%.1f");
 
     if (clipChanged) camera.SetClipPlanes(nearPlane, farPlane);
+
+    ImGui::Text("Viweport Rectangle");
+    ImGui::PushItemWidth(ImGui::GetWindowWidth() * 0.2);
+    ImGui::DragFloat("X", &viewportX, 0.01f,0.0f,1.0f, "%.2f"); ImGui::SameLine(); ImGui::DragFloat("Y", &viewportY, 0.01f, 0.0f, 1.0f, "%.2f");
+    ImGui::DragFloat("W", &viewportW, 0.01f, 0.0f, 1.0f, "%.2f"); ImGui::SameLine(); ImGui::DragFloat("H", &viewportH, 0.01f, 0.0f, 1.0f, "%.2f");
+    ImGui::PopItemWidth();
+
+    if (ImGui::Button("Set Main Camera")) {
+        std::vector<std::shared_ptr<CameraComponent>> cameraComponentVec = GameObject::FindAnyObjectsByType<CameraComponent>();
+        for (auto& cam : cameraComponentVec) {
+            cam->isMainCamera = false;
+        }
+        isMainCamera = true;
+    }
 }
 
 Matrix4x4 CameraComponent::GetViewMatrix() const
