@@ -155,6 +155,9 @@ void GameObject::Render(const Matrix4x4& view, const Matrix4x4& projection, cons
 {
 	for (auto& c : components) if (c.second->IsActive()) c.second->Render(view, projection, frustum);
 	for (auto& o : children)   if (o.second->IsActive()) o.second->Render(view, projection, frustum);
+
+	auto& selections = SelectionManager::Get().GetSelection();
+	for (auto& s : selections) if (s->active) for (auto& c : s->components) c.second->OnDrawGizmosSelected();
 }
 
 void GameObject::Enable()
@@ -190,7 +193,7 @@ void GameObject::Destroy()
 
 #pragma region Hierarchy
 
-void GameObject::SetParent(std::shared_ptr<GameObject> newParent)
+void GameObject::SetParent(const std::shared_ptr<GameObject> newParent)
 {
 	auto self = shared_from_this();
 
@@ -204,7 +207,7 @@ void GameObject::SetParent(std::shared_ptr<GameObject> newParent)
 	if (newParent) newParent->children.emplace_back(id, self);
 }
 
-void GameObject::SetParentInPosition(std::shared_ptr<GameObject> newParent, int i)
+void GameObject::SetParentInPosition(const std::shared_ptr<GameObject> newParent, const int i)
 {
 	auto self = shared_from_this();
 
@@ -250,7 +253,7 @@ std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> GameObject::GetChi
 	return result;
 }
 
-std::shared_ptr<GameObject> GameObject::GetChild(uint64_t id) const
+std::shared_ptr<GameObject> GameObject::GetChild(const uint64_t id) const
 {
 	for (int i = 0; i < children.size(); i++) { 
 		if (children[i].first == id) {
@@ -260,7 +263,7 @@ std::shared_ptr<GameObject> GameObject::GetChild(uint64_t id) const
 	return nullptr;
 }
 
-int GameObject::GetChildPosition(uint64_t id) const
+int GameObject::GetChildPosition(const uint64_t id) const
 {
 	for (int i = 0; i < children.size(); i++) {
 		if (children[i].first == id) {
@@ -270,13 +273,13 @@ int GameObject::GetChildPosition(uint64_t id) const
 	return -1;
 }
 
-void GameObject::AddChild(std::shared_ptr<GameObject> gameObject)
+void GameObject::AddChild(const std::shared_ptr<GameObject> gameObject)
 {
 	if (!gameObject) return;
 	gameObject->SetParent(shared_from_this());
 }
 
-void GameObject::AddChildInPosition(std::shared_ptr<GameObject> gameObject,int i)
+void GameObject::AddChildInPosition(const std::shared_ptr<GameObject> gameObject, const int i)
 {
 	if (!gameObject) return;
 	gameObject->SetParentInPosition(shared_from_this(),i);
@@ -305,7 +308,7 @@ void GameObject::DeleteChildren(const std::unordered_set<uint64_t>& ids)
 	for (auto id : ids) DeleteChild(id);
 }
 
-std::shared_ptr<GameObject> GameObject::RemoveChild(uint64_t id)
+std::shared_ptr<GameObject> GameObject::RemoveChild(const uint64_t id)
 {
 	for (int i = 0; i < children.size(); i++) {
 		if (children[i].first == id) {
@@ -318,7 +321,7 @@ std::shared_ptr<GameObject> GameObject::RemoveChild(uint64_t id)
 	return nullptr;
 }
 
-std::shared_ptr<GameObject> GameObject::RemoveChildInPosition(int i)
+std::shared_ptr<GameObject> GameObject::RemoveChildInPosition(const int i)
 {
 	auto child = children[i].second;
 	children.erase(children.begin() + i);
@@ -345,7 +348,7 @@ std::shared_ptr<GameObject> GameObject::FindChildByName(const std::string& child
 	return nullptr;
 }
 
-std::shared_ptr<GameObject> GameObject::FindChildById(uint64_t childId) const
+std::shared_ptr<GameObject> GameObject::FindChildById(const uint64_t childId) const
 {
 	for (const auto& o : children) {
 		if (o.second->GetId() == childId) return o.second;
@@ -354,7 +357,7 @@ std::shared_ptr<GameObject> GameObject::FindChildById(uint64_t childId) const
 	return nullptr;
 }
 
-bool GameObject::HasChild(uint64_t childId) const
+bool GameObject::HasChild(const uint64_t childId) const
 {
 	for (const auto& o : children) {
 		if (o.second->GetId() == childId) return true;
@@ -382,13 +385,13 @@ std::unordered_map<uint64_t, std::shared_ptr<Component>> GameObject::GetComponen
 	return result;
 }
 
-std::shared_ptr<Component> GameObject::GetComponent(uint64_t id) const
+std::shared_ptr<Component> GameObject::GetComponent(const uint64_t id) const
 {
 	auto it = components.find(id);
 	return it != components.end() ? it->second : nullptr;
 }
 
-void GameObject::DeleteComponent(uint64_t id)
+void GameObject::DeleteComponent(const uint64_t id)
 {
 	auto it = components.find(id);
 	if (it == components.end()) return;
@@ -406,14 +409,14 @@ std::string GameObject::GetLayerName() const
 	return *LayerManager::Get().GetLayer(layer);
 }
 
-uint64_t GameObject::SetTagByName(std::string name)
+uint64_t GameObject::SetTagByName(const std::string name)
 {
 	uint64_t id = TagManager::Get().GetTagId(name);
 	if (id != (uint64_t)-1) tag = id;
 	return tag;
 }
 
-uint64_t GameObject::SetLayerByName(std::string name)
+uint64_t GameObject::SetLayerByName(const std::string name)
 {
 	uint64_t id = LayerManager::Get().GetLayerId(name);
 	if (id != (uint64_t)-1) layer = id;
@@ -426,12 +429,12 @@ void GameObject::SetSelected(bool b)
 	return;
 }
 
-bool GameObject::CompareTag(std::shared_ptr<GameObject> other) const
+bool GameObject::CompareTag(const std::shared_ptr<GameObject> other) const
 {
 	return tag == other->tag;
 }
 
-bool GameObject::CanCollide(std::shared_ptr<GameObject> other) const
+bool GameObject::CanCollide(const std::shared_ptr<GameObject> other) const
 {
 	return LayerManager::Get().GetCollisionMatrix().CanCollide(layer, other->layer);
 }

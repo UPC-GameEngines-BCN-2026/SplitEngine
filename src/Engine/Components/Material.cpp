@@ -1,12 +1,21 @@
 #include "Material.h"
 #include "Component/ComponentRegistry.h"
 #include <imgui.h>
+#include "MeshRenderer.h"
 
 REGISTER_COMPONENT(Material);
 
 Material::Material()
 {
 	name = "NewMaterial",
+	typeId = GetTypeId<Material>();
+	checkerPath = "Assets/Meshes/Checker.png";
+	transparentPath = "Assets/Meshes/transparent.png";
+}
+
+Material::Material(std::string name)
+{
+	this->name = name,
 	typeId = GetTypeId<Material>();
 	checkerPath = "Assets/Meshes/Checker.png";
 	transparentPath = "Assets/Meshes/transparent.png";
@@ -80,8 +89,9 @@ void Material::AddSelector(const char* name, TextureType slot) {
 	ImGui::Spacing();
 
 	AssetSelector::AssetAction onSelect = [this, slot](fs::path p) {
-		Slot(slot).SetPath(p.string());
-		if (slot == TextureType::Diffuse) albedoPath = p.string();
+		std::error_code ec;
+		Slot(slot).SetPath(FileSystem::Relative(p, ec).string());
+		if (slot == TextureType::Diffuse) albedoPath = FileSystem::Relative(p, ec).string();
 	};
 
 	AssetSelector::AssetAction onDeselect = [this, slot](fs::path p) {
@@ -98,6 +108,11 @@ bool Material::Init()
 {
 	albedoPath = textures[0].path;
 	return true;
+}
+
+void TextureSlot::SetTexture(std::shared_ptr<Texture> texture)
+{
+	this->texture = texture;
 }
 
 void TextureSlot::SetPath(const std::string& newPath)
@@ -174,4 +189,25 @@ void Material::ToggleCheckersTexture(bool checkers)
 void Material::ToggleTransparentTexture(bool transparent)
 {
 	textures[0].SetPath(transparent ? transparentPath : albedoPath); // transparency not implemented, just shows black texture
+}
+
+void Material::Destroy()
+{
+	std::shared_ptr<GameObject> parent = gameObject.lock();
+	if (!parent) return;
+
+	MeshRenderer* renderer = parent->TryGetComponent<MeshRenderer>();
+	if (!renderer) return;
+
+	for (int i = 0; i < renderer->meshes.size(); i++) {
+		auto& mesh = renderer->meshes[i];
+		if (mesh->GetMaterialIndex() != -1 && renderer->materials[mesh->GetMaterialIndex()]->GetId() == GetId()) {
+			mesh->SetMaterialIndex(-1);
+			mesh->materialPath = "";
+		}
+	}
+		
+	for (int i = 0; i < renderer->materials.size(); i++)
+		if (renderer->materials[i]->GetId() == GetId())
+			renderer->materials.erase(renderer->materials.begin() + i);
 }

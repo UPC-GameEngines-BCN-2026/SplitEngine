@@ -2,6 +2,7 @@
 #include <Scene/SceneManager.h>
 #include "GameObject/GameObject.h"
 #include "Component/ComponentRegistry.h"
+#include <Utility/Gizmos.h>
 #include <imgui.h>
 
 REGISTER_COMPONENT_WITH_NAME(CameraComponent, Camera);
@@ -48,6 +49,12 @@ void CameraComponent::DrawInspectorFields()
         }
         isMainCamera = true;
     }
+}
+
+void CameraComponent::OnDrawGizmos()
+{
+    Gizmos::color = Color::white;
+    Gizmos::DrawFrustum(gameObject.lock().get()->transform->position, camera.GetFieldOfView(), camera.GetNearPlane(), camera.GetFarPlane(), camera.GetAspectRatio());
 }
 
 Matrix4x4 CameraComponent::GetViewMatrix() const

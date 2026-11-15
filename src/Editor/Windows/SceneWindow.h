@@ -36,9 +36,9 @@ public:
 	void SceneMenuBar();
 
 	void BeginRender();
-	void EndRender();
+	void EndRender() const;
 
-	void DrawGrid();
+	void DrawGrid() const;
 
 	bool IsInsideWindow(Vector2 pos) override;
 
@@ -55,9 +55,6 @@ private:
 
 	void SetDrawMode(DrawMode drawMode);
 	void ToggleProjectionType();
-
-
-	//void CreateFBO(int width, int height);
 
 private:
 	FrameBufferObject fbo;
@@ -88,6 +85,7 @@ private:
 	bool checkers = false;
 
 	bool showLight = true;
+	bool showGizmos = true;
 
 	CameraInput input;
 

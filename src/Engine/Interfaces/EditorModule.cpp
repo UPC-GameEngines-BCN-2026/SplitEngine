@@ -45,6 +45,7 @@ bool EditorModule::Init()
     LOG("ImGui backend for OpenGL initialized successfully.");
 
     FontLoader::LoadFonts();
+    icon = ICON_FA_PLAY;
 
     return true;
 }
@@ -165,5 +166,43 @@ void EditorModule::DrawMainMenuBar()
 
         ImGui::EndMainMenuBar();
     }
-    else LOG("Failed to create menu bar");
+
+    ImGuiViewport* viewport = ImGui::GetMainViewport();
+    float toolbarHeight = 20.0f;
+
+    ImGui::SetNextWindowPos(ImVec2(viewport->Pos.x, viewport->Pos.y + toolbarHeight + 2));
+    ImGui::SetNextWindowSize(ImVec2(viewport->Size.x, toolbarHeight + 2));
+    ImGui::SetNextWindowViewport(viewport->ID);
+
+    ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration |
+                            ImGuiWindowFlags_NoMove |
+                            ImGuiWindowFlags_NoScrollWithMouse |
+                            ImGuiWindowFlags_NoSavedSettings |
+                            ImGuiWindowFlags_NoBringToFrontOnFocus;
+
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 4));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.0f);
+
+    if (ImGui::BeginViewportSideBar("##Toolbar", nullptr, ImGuiDir_Up, toolbarHeight + 7, flags))
+    {
+        ImGui::PopStyleVar(3);
+
+        float buttonWidth = 30;
+        ImGui::SetCursorPosX((ImGui::GetWindowWidth() - buttonWidth) / 2 - buttonWidth);
+        icon = playMode ? ICON_FA_STOP : ICON_FA_PLAY;
+        if (ImGui::Button(icon, ImVec2(buttonWidth, toolbarHeight)))
+        {
+            playMode = !playMode;
+        }
+
+        ImGui::SameLine();
+
+        if (ImGui::Button(ICON_FA_PAUSE, ImVec2(buttonWidth, toolbarHeight)))
+        {
+
+        }
+
+        ImGui::End();
+    }
 }

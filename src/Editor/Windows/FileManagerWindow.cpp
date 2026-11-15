@@ -18,6 +18,7 @@
 #include <Utility/MainThread.h>
 #include <PrintLog/Log.h>
 #include <Utility/AssetRegistry.h>
+#include <Font/EditorIcons.h>
 
 FileManagerWindow::FileManagerWindow()
 {
@@ -25,16 +26,20 @@ FileManagerWindow::FileManagerWindow()
     DropHandler::Get().AddDropHandler(name, [this](DropContext ctx) { HandleDroppedFile(ctx.path); });
     DropHandler::Get().AddHoverHandler(name, [this](DropContext ctx) { hovered = true; });
     std::error_code ec;
-    fs::path currentPath = FileSystem::CurrentPath(ec);
+    fs::path currentPath = FileSystem::BasePath(ec);
     if (ec) error = "Could not access Assets folder: " + ec.message();
     else if (!Navigate(currentPath / FileSystem::ASSETS_FOLDER_NAME)) Navigate(currentPath);
+
+    assetsPath = FileSystem::AssetsPath(ec);
 }
 
 void FileManagerWindow::DrawWindow()
 {
+    EditorIcons::Get().Update();
+
     if (!showWindow) return;
 
-    bool open = false;
+    openFile = false;
 
     ImGui::SetNextWindowSize(ImVec2(760, 500), ImGuiCond_FirstUseEver);
     if (!ImGui::Begin("Assets manager", &showWindow))
@@ -50,291 +55,25 @@ void FileManagerWindow::DrawWindow()
     position = ImGui::GetWindowPos();
     size = ImGui::GetWindowSize();
 
-    fs::path pendingDir;
-    std::error_code ec;
+    ec.clear();
 
-    if (loading) 
-    {
-        ImGui::OpenPopup("LoadingFile");
+    LoadingDeletingPopUp();
+    WindowSetUp();
 
-        ImGui::BeginPopup("LoadingFile");
-        ImGui::ProgressBar(-1.0f * (float)ImGui::GetTime(), ImVec2(0.0f, 0.0f), loadingMessage.c_str());
-        ImGui::EndPopup();
-    }
-
-    if (shouldShowDeleteOriginalPopup)
-    {
-        ImGui::OpenPopup("Delete original file");
-        ShowDeleteOriginalPopup(selected);
-    }
-
-    {
-        ImGui::BeginChild("ChildL", ImVec2(ImGui::GetContentRegionAvail().x * 0.7f, 0), ImGuiChildFlags_None | ImGuiChildFlags_ResizeX, ImGuiWindowFlags_HorizontalScrollbar);
-
-        if (ImGui::Button(ICON_FA_ARROW_UP)) pendingDir = FileSystem::ParentOf(current);
-        ImGui::SetItemTooltip("Navigate up");
-        ImGui::SameLine();
-        if (ImGui::Button(ICON_FA_ARROW_ROTATE_RIGHT)) Reload();
-        ImGui::SetItemTooltip("Refresh");
-        ImGui::SameLine();
-
-        ImGui::SetNextItemWidth(-80.0f);
-        if (ImGui::InputText("##path", pathBuf, sizeof(pathBuf), ImGuiInputTextFlags_EnterReturnsTrue)) pendingDir = FileSystem::FromUtf8(pathBuf);
-
-        ImGui::SameLine();
-        if (ImGui::Button(ICON_FA_HOUSE, ImVec2(20, 20)))
-        {
-            std::error_code ec;
-            if (ec) error = "Could not access Assets folder: " + ec.message();
-            else Navigate(FileSystem::CurrentPath(ec) / FileSystem::ASSETS_FOLDER_NAME);
-        }
-        ImGui::SetItemTooltip("Go to Assets");
-
-        ImGui::SameLine();
-        if (ImGui::Button(ICON_FA_FOLDER_OPEN, ImVec2(20, 20))) OpenFolder(current);
-        ImGui::SetItemTooltip("Open folder in explorer");
-
-        ImGui::SetNextItemWidth(220.0f);
-        if (ImGui::InputTextWithHint("##filter", "Filter by name...", filterBuf, sizeof(filterBuf))) Filter();
-        ImGui::SameLine();
-        if (ImGui::Checkbox("Hidden", &filter.showHidden)) Filter();
-
-        if (!error.empty()) ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "%s", error.c_str());
-
-        const float footerHeight = ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y;
-        const ImGuiTableFlags tableFlags =
-            ImGuiTableFlags_Sortable | ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg | ImGuiTableFlags_ContextMenuInBody |
-            ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersV | ImGuiTableFlags_SizingStretchProp;
-
-        if (ImGui::BeginTable("##files", 3, tableFlags, ImVec2(0.0f, -footerHeight)))
-        {
-            if (Input::GetMouseButtonDown(SDL_BUTTON_LEFT) && ImGui::IsWindowHovered() && SelectionManager::Get().GetSelectionType() != SelectionType::None) 
-                SelectionManager::Get().ClearSelection();
-
-            ImGui::TableSetupScrollFreeze(0, 1);
-            ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_DefaultSort | ImGuiTableColumnFlags_WidthStretch,
-                3.0f, static_cast<ImGuiID>(SortColumn::Name));
-            ImGui::TableSetupColumn("Size", ImGuiTableColumnFlags_WidthStretch,
-                1.0f, static_cast<ImGuiID>(SortColumn::Size));
-            ImGui::TableSetupColumn("Modified", ImGuiTableColumnFlags_WidthStretch,
-                1.5f, static_cast<ImGuiID>(SortColumn::Modified));
-            ImGui::TableHeadersRow();
-
-            if (ImGuiTableSortSpecs* specs = ImGui::TableGetSortSpecs())
-            {
-                if (specs->SpecsDirty && specs->SpecsCount > 0)
-                {
-                    sortColumn = static_cast<SortColumn>(specs->Specs[0].ColumnUserID);
-                    sortAscending = specs->Specs[0].SortDirection == ImGuiSortDirection_Ascending;
-                    Sort();
-                    specs->SpecsDirty = false;
-                }
-            }
-
-            ImGuiListClipper clipper;
-            clipper.Begin(visible.size());
-            while (clipper.Step())
-            {
-                for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row)
-                {
-                    const FileEntry& e = entries[visible[row]];
-                    ImGui::TableNextRow();
-                    ImGui::TableNextColumn();
-
-                    ImGui::PushID(row);
-                    const std::string label = GetFileLabel(e);
-                    //const std::string label = (e.isDir ? ICON_FA_FOLDER " " : ICON_FA_FILE " ") + e.name;
-                    const bool isSelected = (e.path == selected);
-
-                    if (ImGui::Selectable(label.c_str(), isSelected, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowDoubleClick))
-                    {
-                        if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
-                        {
-                            if (e.isDir) pendingDir = e.path;
-                            else if (e.path.extension() == ".scene")
-                            {
-                                SceneManager::Get().ChangeActiveScene(e.path);
-                            }
-                            else
-                            {
-                                selected = e.path;
-                                if (!AssetRegistry::Get().CanShowInInspector(e.path)) open = true; // Opens the file only if cannot be shown in inspector
-                            }
-                        }
-                        else if (!e.isDir)
-                        {
-                            selected = e.path;
-                            if (AssetRegistry::Get().CanShowInInspector(e.path))
-                                SelectionManager::Get().SelectAsset(AssetRegistry::Get().Load(e.path));
-                        }
-                    }
-
-                    if (ImGui::BeginDragDropSource())
-                    {
-                        const std::string src = FileSystem::ToUtf8(e.path);
-                        ImGui::SetDragDropPayload("ASSET_PATH", src.c_str(), src.size() + 1);
-                        ImGui::TextUnformatted(label.c_str());
-                        ImGui::EndDragDropSource();
-                    }
-
-                    if (e.isDir && ImGui::BeginDragDropTarget())
-                    {
-                        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_PATH"))
-                        {
-                            fs::path src = FileSystem::FromUtf8(static_cast<const char*>(payload->Data));
-                            fs::path dst = e.path / src.filename();
-
-                            if (src != dst) toMove.emplace(src, dst);
-                        }
-                        ImGui::EndDragDropTarget();
-                    }
-
-                    ImGui::OpenPopupOnItemClick("##TableItemPopup", ImGuiPopupFlags_MouseButtonRight);
-                    auto ctxRes = ShowContextMenu(e.path, e.isDir);
-                    switch (ctxRes)
-                    {
-                    case OPEN:
-                        open = true;
-                        break;
-                    case DEL:
-                        ImGui::OpenPopup("Confirm delete");
-                        break;
-                    case RENAME:
-                        ImGui::OpenPopup("Rename item");
-                        break;
-                    case NONE:
-                    default:
-                        break;
-                    }
-
-                    if (!ShowDeletePopup(e.path)) ShowRenamePopup(e.path);
-
-                    ImGui::PopID();
-
-                    ImGui::TableNextColumn();
-                    if (!e.isDir) ImGui::TextUnformatted(FileSystem::FormatSize(e.size).c_str());
-
-                    ImGui::TableNextColumn();
-                    ImGui::TextUnformatted(FileSystem::FormatTime(e.modified).c_str());
-                }
-            }
-            ImGui::EndTable();
-
-            if (!ImGui::IsAnyItemHovered()) ImGui::OpenPopupOnItemClick("##TableEmptyPopup", ImGuiPopupFlags_MouseButtonRight);
-
-            ShowContextMenu(current, true, true);
-        }
-
-        ImGui::EndChild();
-    }
+    if (!selected.empty() && Input::GetKeyDown(SDL_SCANCODE_DELETE))
+        ImGui::OpenPopup("Confirm delete");
+    ShowDeletePopup(selected);
 
 	ImGui::SameLine();
-
-    {
-		ImGui::BeginChild("ChildR", ImVec2(0, 0), ImGuiChildFlags_Borders, ImGuiWindowFlags_None);
-        
-        const std::string selName = selected.empty() ? "No file selected" : FileSystem::ToUtf8(selected.filename());
-        ImGui::SeparatorText(selName.c_str());
-        
-        if (!selected.empty())
-        {
-            const auto extension = selected.extension();
-            if (!extension.empty())
-            {
-                ImGui::Text("Extension: %s", FileSystem::ToUtf8(extension).c_str());
-                if (ImportableFormat::IsImportable(extension.string()))
-                {
-                    ImGui::SameLine();
-					
-                    std::string targetExt = ImportableFormat::GetImportExtension(extension.string());
-                    char buf[64];
-                    std::snprintf(buf, sizeof(buf), ICON_FA_FILE_IMPORT "Import as %s", targetExt.c_str());
-
-                    if (ImGui::Button(buf)) ImGui::OpenPopup("Delete original file");
-                }
-            }
-
-            ImGui::Separator();
-
-            bool exists = FileSystem::IsFile(selected, ec);
-            if (exists && !ec)
-            {
-                const auto size = FileSystem::GetSize(selected, ec);
-                if (ec) error = "Error accessing size of \n" + FileSystem::ToUtf8(selected) + "\n: " + ec.message();
-                else ImGui::Text("Size: %s | %lld B", FileSystem::FormatSize(size).c_str(), static_cast<long long>(size));
-            }
-            else if (ec) error = "Error accessing \n" + FileSystem::ToUtf8(selected) + "\n: " + ec.message();
-
-            ImGui::Separator();
-
-            const std::string fullPath = FileSystem::ToUtf8(FileSystem::GetAbsolute(selected, ec));
-            if (fullPath.empty() || ec) error = "Error resolving absolute path of \"" + FileSystem::ToUtf8(selected) + "\"" + (ec ? ": " + ec.message() : "");
-            else 
-            {
-                ImGui::Text("Path:");
-                ImGui::TextWrapped("%s", fullPath.c_str());
-            }
-        }
-
-        ImGui::Spacing();
-        ImGui::Spacing();
-
-        ImGui::BeginDisabled(selected.empty() || !FileSystem::Exists(selected, ec));
-
-        if (ImGui::Button(ICON_FA_FILE_PEN, ImVec2(-1.0f, 0.0f))) open = true;
-        ImGui::SetItemTooltip("Open the file");
-
-        ImGui::Spacing();
-
-        if (ImGui::Button(ICON_FA_FOLDER_OPEN, ImVec2(-1.0f, 0.0f))) OpenFolder(selected);
-        ImGui::SetItemTooltip("Find the file in explorer");
-
-        ImGui::Spacing();
-
-        if (ImGui::Button(ICON_FA_TRASH, ImVec2(-1.0f, 0.0f)) || Input::GetKeyDown(SDL_SCANCODE_DELETE)) ImGui::OpenPopup("Confirm delete");
-        ImGui::SetItemTooltip("Delete the file");
-
-        ImGui::EndDisabled();
-
-        if (!ShowDeletePopup(selected)) ShowDeleteOriginalPopup(selected);
-
-		ImGui::EndChild();
-    }
-
     ImGui::End();
 
     if (!pendingDir.empty()) Navigate(pendingDir);
 
-    if (open && !selected.empty())
+    if (openFile && !selected.empty())
         if (ec = FileSystem::Open(selected, false))
             error = "Cannot open \"" + FileSystem::ToUtf8(selected) + "\": " + ec.message();
     
-    if (!toDelete.empty())
-    {
-        std::vector<std::error_code> errors;
-        for (const auto& f : toDelete)
-        {
-            if (auto& asset = SelectionManager::Get().GetAssetSelection())
-            {
-                std::error_code ec;
-                if (fs::equivalent(asset->GetPath(), f, ec)) SelectionManager::Get().ClearSelection();
-            }
-            ec = FileSystem::Delete(f);
-            if (ec) errors.push_back(ec);
-        }
-        MaterialManager::Get().FindMaterials();
-        if (!errors.empty()) 
-        {
-            std::string err = "Error deleting the file: ";
-            for (const auto& e : errors) {
-                err.append(e.message());
-                if (e != errors.back()) err.append("\n");
-            }
-        }
-        toDelete.clear();
-        Reload();
-    }
-
+    DeleteFiles();
     MoveFiles();
 }
 
@@ -358,7 +97,16 @@ bool FileManagerWindow::Navigate(const fs::path& dir)
 
     current = std::move(resolved);
     selected.clear();
-    std::snprintf(pathBuf, sizeof(pathBuf), "%s", FileSystem::ToUtf8(current).c_str());
+
+    fs::path relativePath = current.lexically_relative(assetsPath);
+    std::string displayPath = "Assets";
+
+    if (!relativePath.empty() && relativePath != ".")
+        displayPath += "/" + relativePath.string();
+
+    std::snprintf(pathBuf, sizeof(pathBuf), "%s", displayPath.c_str());
+
+    pendingDir.clear();
     Reload();
     return true;
 }
@@ -387,69 +135,32 @@ void FileManagerWindow::HandleDroppedFile(fs::path path)
 void FileManagerWindow::ImportFile(fs::path path, bool deleteAfter)
 {
 	std::string ext = path.extension().string();
-	char buf[32];
-	std::snprintf(buf, sizeof(buf), "Importing %s file...", ext.c_str());
-	SetLoading(true, buf);
-    fs::path newPath = current / path.filename();
-    std::error_code ec;
-
-    fs::path imported = newPath;
-    
+	
     if (!ImportableFormat::IsImportable(ext)) {
         error = "Unsupported file format: " + ext;
-        SetLoading(false);
         return;
     }
-
+    
+    char buf[32];
+	std::snprintf(buf, sizeof(buf), "Importing %s file...", ext.c_str());
+	SetLoading(true, buf);
+    
     std::string targetExt = ImportableFormat::GetImportExtension(ext);
     
-    if (targetExt == ".sem") // Mesh
-    {
-        auto model = ModelImporter::Get().Load(path.string());
-        if (!model)
-		{
-            error = "Could not import file \"" + FileSystem::ToUtf8(path) + "\"";
-			SetLoading(false);
-			return;
-		}
-        CreateImported3DModel(path);
-        imported.replace_extension(targetExt);
-        Json::Save(imported.string().c_str(), *model);
-    }
-	else if (targetExt == ".set") // Texture
-    {
-        auto texture = Texture();
+    bool completed = false;
 
-        MainThread::Enqueue([path, this]()
-            {
-                if (!TextureManager::Get(path.string()))
-                {
-                    error = "Could not import file \"" + FileSystem::ToUtf8(path) + "\"";
-                    SetLoading(false);
-                    return;
-                }
-                auto& selectedObjects = SelectionManager::Get().GetSelection();
-                for (auto& o : selectedObjects)
-                {
-                    if (MeshRenderer* renderer = o->TryGetComponent<MeshRenderer>())
-                    {
-                        renderer->materials[0]->Slot(TextureType::Diffuse).SetPath(path.string());
-                    }
-                }
-            });
-        imported.replace_extension(targetExt);
-        Json::Save(imported.string().c_str(), texture);
+    if (targetExt == ".model")
+    {
+        MainThread::Enqueue([path, &completed, this]() {
+            auto newPath = ModelImporter::Get().SerializeModel(path.string());
+            completed = !newPath.empty();
+            if (completed) CreateImported3DModel(newPath);
+            else error = "Could not import file \"" + FileSystem::ToUtf8(path) + "\"";
+        });
     }
 
-    if (!FileSystem::Exists(imported, ec) || !FileSystem::IsFile(imported, ec))
-    {
-        SetLoading(false);
-        return;
-    }
-    if (deleteAfter && FileSystem::Exists(newPath, ec)) toDelete.push_back(newPath);
-    //if (deleteAfter && FileSystem::Exists(newPath, ec)) ec = FileSystem::Delete(newPath);
-    //if (ec) error = "Could not delete file \"" + FileSystem::ToUtf8(newPath) + "\": " + ec.message();
-    selected = imported;
+    std::error_code ec;
+    if (completed && deleteAfter && FileSystem::Exists(path, ec)) toDelete.push_back(path);
     Reload();
     SetLoading(false);
 }
@@ -498,19 +209,32 @@ ContextMenuResult FileManagerWindow::ShowContextMenu(fs::path path, bool isDir, 
 
         if (clickedOnEmpty) 
         {
-            if (ImGui::MenuItem(ICON_FA_FOLDER_PLUS "Create folder"))
+            if (ImGui::BeginMenu("Create"))
             {
-                CreateFolder();
+                if (ImGui::Button(ICON_FA_FOLDER_PLUS "Create folder"))
+                {
+                    CreateFolder();
+                    ImGui::CloseCurrentPopup();
+                }
+
+                if (ImGui::Button(ICON_FA_CLAPPERBOARD "Create Scene"))
+                {
+                    CreateScene();
+                    ImGui::CloseCurrentPopup();
+                }
+
+                if (ImGui::Button(ICON_FA_PALETTE "Create material"))
+                {
+                    CreateMaterial();
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::EndMenu();
             }
 
-            if (ImGui::MenuItem(ICON_FA_CLAPPERBOARD "Create Scene"))
+            if (ImGui::Button("Import New Asset"))
             {
-                CreateScene();
-            }
-
-            if (ImGui::MenuItem(ICON_FA_PALETTE "Create material"))
-            {
-                CreateMaterial();
+                // Create windows that returns a path and copy that file to the current folder
+                ImportFile(FileSystem::SelectAsset(), false);
             }
         }
         else
@@ -590,14 +314,14 @@ void FileManagerWindow::ShowDeleteOriginalPopup(fs::path path)
         ImGui::Separator();
 
         if (ImGui::Button("Don't keep", ImVec2(120, 0))) {
-            ImportFileTask(path, true);
+            ImportFile(path, true);
             ImGui::CloseCurrentPopup();
             shouldShowDeleteOriginalPopup = false;
             Reload();
         }
         ImGui::SameLine();
         if (ImGui::Button("Keep", ImVec2(120, 0))) {
-            ImportFileTask(path, false);
+            ImportFile(path, false);
             ImGui::CloseCurrentPopup();
             shouldShowDeleteOriginalPopup = false;
             Reload();
@@ -633,6 +357,7 @@ void FileManagerWindow::ShowRenamePopup(fs::path path)
                 std::error_code ec;
                 ec = FileSystem::Rename(path, name);
                 if (ec) error = "Could not rename file to \"" + name + "\": " + ec.message();
+                EditorIcons::Get().Invalidate(path);
 
                 ImGui::CloseCurrentPopup();
                 Reload();
@@ -960,11 +685,18 @@ const std::string FileManagerWindow::GetFileLabel(const FileEntry& entry)
 
 }
 
+void FileManagerWindow::WindowSetUp()
+{
+    TreeChild();
+    ImGui::SameLine();
+    FilesChild();
+}
+
 void FileManagerWindow::Reload()
 {
     error.clear();
     std::error_code ec;
-    entries = FileSystem::ListDirectory(current, ec);
+    entries = FileSystem::ListDirectory(current, ec, { ".meta" });
     if (ec) error = "Cannot read directory: " + ec.message();
     if (!FileSystem::Exists(selected, ec)) selected.clear();
     Sort();
@@ -984,13 +716,294 @@ void FileManagerWindow::Filter()
 
 void FileManagerWindow::MoveFiles()
 {
-    if (!toMove.empty());
+    if (toMove.empty()) return;
 
     for (auto& [src, dst] : toMove)
+    {
         CopyOrCutFile(src, dst, true);
+        EditorIcons::Get().Invalidate(src);
+    }
 
     toMove.clear();
     Reload();
+}
+
+void FileManagerWindow::DeleteFiles()
+{
+    if (!toDelete.empty())
+    {
+        std::vector<std::error_code> errors;
+        for (const auto& f : toDelete)
+        {
+            if (auto& asset = SelectionManager::Get().GetAssetSelection())
+            {
+                std::error_code ec;
+                if (fs::equivalent(asset->GetPath(), f, ec)) SelectionManager::Get().ClearSelection();
+            }
+            ec = FileSystem::Delete(f);
+            if (ec) errors.push_back(ec);
+            EditorIcons::Get().Invalidate(f);
+        }
+        MaterialManager::Get().FindMaterials();
+        if (!errors.empty())
+        {
+            std::string err = "Error deleting the file: ";
+            for (const auto& e : errors) {
+                err.append(e.message());
+                if (e != errors.back()) err.append("\n");
+            }
+        }
+        toDelete.clear();
+        Reload();
+    }
+}
+
+void FileManagerWindow::LoadingDeletingPopUp()
+{
+    if (loading)
+    {
+        ImGui::OpenPopup("LoadingFile");
+
+        ImGui::BeginPopup("LoadingFile");
+        ImGui::ProgressBar(-1.0f * (float)ImGui::GetTime(), ImVec2(0.0f, 0.0f), loadingMessage.c_str());
+        ImGui::EndPopup();
+    }
+
+    if (shouldShowDeleteOriginalPopup)
+    {
+        ImGui::OpenPopup("Delete original file");
+        ShowDeleteOriginalPopup(selected);
+    }
+}
+
+void FileManagerWindow::FilesChild()
+{
+    if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && Input::GetKeyDown(SDL_SCANCODE_F5))
+    {
+        EditorIcons::Get().ClearThumbnails();
+        Reload();
+    }
+
+    ImGui::BeginChild("ChildR", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
+
+    DrawToolbar();
+    ImGui::Separator();
+
+    if (!error.empty()) ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "%s", error.c_str());
+
+    ImGui::BeginChild("##content", ImVec2(0, 0), ImGuiChildFlags_None);
+
+    if (Input::GetMouseButtonDown(SDL_BUTTON_LEFT) && ImGui::IsWindowHovered() && SelectionManager::Get().GetSelectionType() != SelectionType::None)
+        SelectionManager::Get().ClearSelection();
+    
+    DrawFiles();
+
+    if (ImGui::IsWindowHovered() && !ImGui::IsAnyItemHovered() && Input::GetMouseButtonUp(SDL_BUTTON_RIGHT))
+        ImGui::OpenPopup("##TableEmptyPopup");
+
+    ShowContextMenu(current, true, true);
+
+    ImGui::EndChild();
+    ImGui::EndChild();
+}
+
+void FileManagerWindow::TreeChild()
+{
+    ImGui::BeginChild("ChildL", ImVec2(ImGui::GetContentRegionAvail().x * 0.7f, 0), ImGuiChildFlags_None | ImGuiChildFlags_ResizeX, ImGuiWindowFlags_HorizontalScrollbar);
+    ProjectFolderTree(assetsPath);
+    ImGui::EndChild();
+}
+
+void FileManagerWindow::DrawToolbar()
+{
+    DrawBreadcrumb();
+
+    ImGui::SetNextItemWidth(200.0f);
+    
+    if (ImGui::InputTextWithHint("##filter", "Filter by name...", filterBuf, sizeof(filterBuf))) Filter();
+}
+
+void FileManagerWindow::DrawBreadcrumb()
+{
+    ImGui::PushID("breadcrumb");
+
+    if (ImGui::SmallButton("Assets")) pendingDir = assetsPath;
+
+    const fs::path relative = current.lexically_relative(assetsPath);
+    if (!relative.empty() && relative != ".")
+    {
+        fs::path display = assetsPath;
+        for (const auto& r : relative)
+        {
+            display /= r;
+
+            ImGui::SameLine(0.0f, 2.0f);
+            ImGui::TextUnformatted(">");
+            ImGui::SameLine(0.0f, 2.0f);
+
+            ImGui::PushID(FileSystem::ToUtf8(display).c_str());
+            if (ImGui::SmallButton(FileSystem::ToUtf8(r).c_str())) pendingDir = display;
+            ImGui::PopID();
+        }
+    }
+    ImGui::PopID();
+}
+
+void FileManagerWindow::DrawFiles()
+{
+    if (ImGui::IsWindowHovered() && Input::GetKey(SDL_SCANCODE_LCTRL) && Input::GetMouseWheel() != 0.0f)
+        iconFileSize = std::clamp(iconFileSize + Input::GetMouseWheel() * 6.0f, 40.0f, 160.0f);
+
+    const ImGuiStyle& style = ImGui::GetStyle();
+    const float cellW = iconFileSize + style.ItemSpacing.x;
+    const float cellH = iconFileSize + ImGui::GetTextLineHeight() + 4.0f + style.ItemSpacing.y;
+
+    const int count = visible.size();
+    const int columns = std::max(1, (int)ImGui::GetContentRegionAvail().x / (int)cellW);
+    const int rows = (count + columns - 1) / columns;
+
+    ImGuiListClipper clipper;
+    clipper.Begin(rows, cellH);
+
+    while (clipper.Step())
+    {
+        for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row)
+        {
+            for (int column = 0; column < columns; ++column)
+            {
+                const int i = row * columns + column;
+                if (i >= count) break;
+                if (column > 0) ImGui::SameLine();
+                DrawFile(entries[visible[i]], i);
+            }
+        }
+    }
+}
+
+void FileManagerWindow::DrawFile(const FileEntry& entry, int index)
+{
+    ImGui::PushID(index);
+
+    const float textH = ImGui::GetTextLineHeight();
+    const ImVec2 cellSize(iconFileSize, iconFileSize + textH + 4.0f);
+    const bool isSelected = entry.path == selected;
+
+    if (ImGui::Selectable("##cell", isSelected, ImGuiSelectableFlags_AllowDoubleClick, cellSize))
+    {
+        if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) ActivateEntry(entry);
+        else SelectEntry(entry);
+    }
+    if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) SelectEntry(entry);
+
+    const ImVec2 min = ImGui::GetItemRectMin();
+    ImDrawList* drawList = ImGui::GetWindowDrawList();
+    
+    IconTexture tex = EditorIcons::Get().GetIcon(entry);
+    if (!entry.isDir)
+    {
+        IconTexture thumb = EditorIcons::Get().GetThumbnail(entry.path);
+        if (thumb.textureId) tex = thumb;
+    }
+    
+    if (tex.textureId)
+    {
+        const float pad = iconFileSize * 0.12f;
+        const float box = iconFileSize - pad * 2.0f;
+        const float aspect = (tex.width > 0 && tex.height > 0) ? (float)tex.width / (float)tex.height : 1.0f;
+        const ImVec2 imgSize = aspect >= 1.0f ? ImVec2(box, box / aspect) : ImVec2(box * aspect, box);
+        const ImVec2 p0(min.x + (iconFileSize - imgSize.x) * 0.5f, min.y + (iconFileSize - imgSize.y) * 0.5f);
+        drawList->AddImage((ImTextureID)(intptr_t)tex.textureId, p0, ImVec2(p0.x + imgSize.x, p0.y + imgSize.y));
+    }
+
+    const ImVec2 textDimension = ImGui::CalcTextSize(entry.name.c_str());
+    const float textX = min.x + std::max(2.0f, (iconFileSize - textDimension.x) * 0.7f);
+    drawList->PushClipRect(ImVec2(min.x, min.y + iconFileSize), ImVec2(min.x + iconFileSize, min.y + cellSize.y), true);
+    drawList->AddText(ImVec2(textX, min.y + iconFileSize + 2.0f), ImGui::GetColorU32(ImGuiCol_Text), entry.name.c_str());
+    drawList->PopClipRect();
+
+    if (ImGui::BeginDragDropSource())
+    {
+        const std::string src = FileSystem::ToUtf8(entry.path);
+        const std::string label = GetFileLabel(entry);
+
+        ImGui::SetDragDropPayload("ASSET_PATH", src.c_str(), src.size() + 1);
+        ImGui::TextUnformatted(label.c_str());
+        ImGui::EndDragDropSource();
+    }
+    
+    if (entry.isDir) AcceptMoveDrop(entry.path);
+
+    if (isSelected && Input::GetKeyDown(SDL_SCANCODE_F2) && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows))
+        ImGui::OpenPopup("Rename item");
+
+    ImGui::OpenPopupOnItemClick("##TableItemPopup", ImGuiPopupFlags_MouseButtonRight);
+    auto ctxRes = ShowContextMenu(entry.path, entry.isDir);
+    switch (ctxRes)
+    {
+    case OPEN:   openFile = true; break;
+    case DEL:    ImGui::OpenPopup("Confirm delete"); break;
+    case RENAME: ImGui::OpenPopup("Rename item");break;
+    case NONE:   break;
+    default:     break;
+    }
+
+    if (!ShowDeletePopup(entry.path)) ShowRenamePopup(entry.path);
+
+    ImGui::PopID();
+}
+
+void FileManagerWindow::ProjectFolderTree(const fs::path& path)
+{
+    ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick | ImGuiTreeNodeFlags_SpanAvailWidth;
+    if (current == path) flags |= ImGuiTreeNodeFlags_Selected;
+    if (path == assetsPath) flags |= ImGuiTreeNodeFlags_DefaultOpen;
+    
+    const std::string id = FileSystem::ToUtf8(path);
+    const std::string name = FileSystem::ToUtf8(path.filename());
+    const bool opened = ImGui::TreeNodeEx(id.c_str(), flags, "%s %s", ICON_FA_FOLDER, name.c_str());
+
+    if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen())
+        pendingDir = path;
+
+    if (opened)
+    {
+        std::error_code ec;
+        for (fs::directory_iterator it(path, ec), end; !ec && it != end; it.increment(ec))
+            if (it->is_directory(ec)) ProjectFolderTree(it->path());
+        ImGui::TreePop();
+    }
+}
+
+void FileManagerWindow::SelectEntry(const FileEntry& entry)
+{
+    selected = entry.path;
+    if (!entry.isDir && AssetRegistry::Get().CanShowInInspector(entry.path))
+        SelectionManager::Get().SelectAsset(AssetRegistry::Get().Load(entry.path));
+}
+
+void FileManagerWindow::ActivateEntry(const FileEntry& entry)
+{
+    if (entry.isDir) pendingDir = entry.path;
+    else if (entry.path.extension() == ".scene")
+        SceneManager::Get().ChangeActiveScene(entry.path);
+    else
+    {
+        selected = entry.path;
+        if (!AssetRegistry::Get().CanShowInInspector(entry.path)) openFile = true;
+    }
+}
+
+void FileManagerWindow::AcceptMoveDrop(const fs::path& destinationFolder)
+{
+    if (!ImGui::BeginDragDropTarget()) return;
+
+    if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_PATH"))
+    {
+        fs::path src = FileSystem::FromUtf8((const char*)payload->Data);
+        fs::path dst = destinationFolder / src.filename();
+        if (src != dst && src != destinationFolder) toMove.emplace(src, dst);
+    }
+    ImGui::EndDragDropTarget();
 }
 
 void FileManagerWindow::CreateFolder()
@@ -1005,6 +1018,7 @@ void FileManagerWindow::CreateFolder()
 void FileManagerWindow::CreateScene()
 {
     fs::path sceneFile = FileSystem::UniqueName(current, "NewScene.scene");
+    selected = sceneFile;
 
     std::ofstream file(sceneFile);
 
@@ -1028,13 +1042,16 @@ void FileManagerWindow::CreateMaterial()
     selected = materialFile;
     SelectionManager::Get().SelectAsset(material);
 
+    std::error_code ec;
+    FileSystem::AddMetaFile(materialFile, ec);
+
     Reload();
     ImGui::CloseCurrentPopup();
 }
 
 void FileManagerWindow::CreateImported3DModel(fs::path path)
 {
-    auto model = ModelImporter::Get().Load(path.string());
+    auto model = ModelImporter::Get().DeserializeModel(path.string());
     if (model && !model->meshes.empty())
     {
         std::string name = path.stem().string();
@@ -1055,10 +1072,9 @@ void FileManagerWindow::CreateImported3DModel(fs::path path)
         for (auto& m : model->materials)
             renderer->materials.push_back(std::make_shared<Material>(*m));
 
-        for (int i = 0; i < renderer->materials.size(); ++i)
-        {
+        for (int i = 0; i < renderer->materials.size(); ++i) 
             gameObject->AddComponent(renderer->materials[i]);
-        }
+
         SceneManager::GetActiveScene()->AddGameObject(gameObject);
     }
 }

@@ -4,6 +4,7 @@
 #include "Component/ComponentRegistry.h"
 /*Engine should not include Editor classes*/ #include "../Editor/Windows/Config.h"
 #include <PrintLog/Log.h>
+#include <Geometry/ModelImporter.h>
 
 REGISTER_COMPONENT(MeshRenderer);
 
@@ -19,6 +20,53 @@ MeshRenderer::MeshRenderer()
 
 void MeshRenderer::DrawInspectorFields()
 {
+	AssetSelector::AssetAction onSelectModel = [this](fs::path p) {
+		AddModel(p);
+	};
+
+	AssetSelector::AssetAction onDeselectModel = [this](fs::path p) {
+		DeleteModel();
+	};
+
+	AssetSelector::Show("Model", { ".model" }, onSelectModel, onDeselectModel, fs::path(modelPath), false);
+}
+
+void MeshRenderer::AddModel(const fs::path& path) {
+	DeleteModel();
+
+	std::string mPath = path.string();
+	if (path.extension() == ".fbx") mPath = ModelImporter::SerializeModel(path.string());
+
+	auto& model = ModelImporter::DeserializeModel(mPath);
+	std::shared_ptr<GameObject> parent = gameObject.lock();
+	if (!parent) return;
+
+	meshes = model->meshes;
+	for (int i = 0; i < model->meshes.size(); ++i)
+	{
+		parent->AddComponent(meshes[i]);
+		meshes[i]->Init();
+	}
+	for (auto& m : model->materials) materials.push_back(std::make_shared<Material>(*m));
+	for (int i = 0; i < materials.size(); ++i)
+	{
+		parent->AddComponent(materials[i]);
+		materials[i]->Init();
+	}
+
+	modelPath = mPath;
+}
+
+void MeshRenderer::DeleteModel() {
+	std::unordered_map<uint64_t, std::shared_ptr<Mesh>> meshComponents;
+	std::shared_ptr<GameObject> parent = gameObject.lock();
+	if (parent) {
+		meshComponents = parent->GetComponents<Mesh>();
+		for (auto& [id, mesh] : meshComponents) parent->DeleteComponent(id);
+	}
+	for (auto& mesh : meshes) if (mesh) mesh->Destroy();
+	meshes.clear();
+	modelPath = "";
 }
 
 void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum)
@@ -48,7 +96,7 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection, co
 		{
 			if (frustum!=nullptr && !frustum->IsInFrustum(mesh->GetAABB())) continue;
 			const unsigned int index = mesh->GetMaterialIndex();
-			const Material& material = (index < materials.size() && materials[index]) ? *materials[index] : fallback;
+			const Material& material = (index >= 0 && index < materials.size() && materials[index]) ? *materials[index] : fallback;
 
 			material.Bind(uniforms.material);
 			mesh->Draw();
@@ -233,4 +281,5 @@ void MeshRenderer::Destroy()
 	if (VAO) { glDeleteVertexArrays(1, &VAO); VAO = 0; }
 	if (VBO) { glDeleteBuffers(1, &VBO); VBO = 0; }
 	if (EBO) { glDeleteBuffers(1, &EBO); EBO = 0; }
+	DeleteModel(); // TODO: not working
 }

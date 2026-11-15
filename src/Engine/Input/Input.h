@@ -53,8 +53,13 @@ public:
 
     static float GetAxisValue(SDL_Scancode negative, SDL_Scancode positive, bool clampResult = true);
 
+    // Holding
     static bool GetMouseButton(Uint8 button);
+
+    // Unpressed
     static bool GetMouseButtonUp(Uint8 button);
+
+    // Was pressed this frame
     static bool GetMouseButtonDown(Uint8 button);
     static float GetMouseWheel();
 

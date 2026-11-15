@@ -6,7 +6,10 @@
 #include <glad/glad.h>
 #include <SDL3/SDL.h>
 
-#include "ImGuizmo.h"
+#include "Font/IconsMaterialDesign.h"
+
+#include <Utility/Gizmos.h>
+#include "GizmoWindow.h"
 #include <Input/Input.h>
 
 GameWindow::GameWindow()
@@ -23,6 +26,7 @@ void GameWindow::DrawWindow()
 
     if (ImGui::Begin("Game", nullptr, flags)) 
     {
+        DrawGameMenuBar();
         UpdateCamera();
 
         // If there is no camera, black screen with a text
@@ -108,6 +112,11 @@ void GameWindow::BeginRender()
 void GameWindow::EndRender()
 {
     glDisable(GL_STENCIL_TEST);
+    if (showGizmos)
+    {
+        SceneManager::Get().GetActiveScene()->DrawGizmos();
+        Gizmos::Flush(mainCamera->GetViewMatrix(), mainCamera->GetProjectionMatrix());
+    }
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
@@ -137,6 +146,20 @@ Matrix4x4 GameWindow::GetView() const
 Matrix4x4 GameWindow::GetProjection() const
 {
     return mainCamera ? mainCamera->GetProjectionMatrix() : Matrix4x4::identity;
+}
+
+void GameWindow::DrawGameMenuBar()
+{
+    if (ImGui::BeginMenuBar())
+    {
+        const ImGuiStyle& style = ImGui::GetStyle();
+        float iconW = ImGui::CalcTextSize("GIZMOS").x;
+        ImGui::SetCursorPosX(ImGui::GetWindowWidth() - iconW - style.ItemSpacing.x * 2.0f - style.WindowPadding.x);
+
+        ImGui::MenuItem("GIZMOS", nullptr, &showGizmos);
+
+        ImGui::EndMenuBar();
+    }
 }
 
 // Auto-registration of the GameWindow in the WindowRegistry

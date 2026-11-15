@@ -1,6 +1,9 @@
 #include "MaterialManager.h"
 #include <Components/Material.h>
 #include <Utility/AssetRegistry.h>
+#include <Geometry/ModelImporter.h>
+#include <Scene/SceneManager.h>
+#include <Components/MeshRenderer.h>
 
 MaterialManager::MaterialManager()
 {
@@ -35,22 +38,35 @@ void MaterialManager::Destroy()
 
 std::shared_ptr<Material> MaterialManager::CreateMaterial(const fs::path path)
 {
-	auto material = std::make_shared<Material>();
+	auto material = std::make_shared<Material>(path.stem().string());
 	material->SetAssetPath(path);
 	SaveMaterial(*material, path);
 	materialCache[material->GetId()] = material;
-
+	ModelImporter::SerializeMaterial(material);
 	return material;
 }
 
-void MaterialManager::SaveMaterial(const Material& material, const fs::path path)
+fs::path MaterialManager::SaveMaterial(const Material& material, const fs::path path)
 {
-	if (path.empty()) return;
+	if (path.empty()) return "";
 
 	std::filesystem::create_directories(path.parent_path());
 	std::ofstream file(path);
 	file << json(material).dump(3);
 	materialPaths[material.GetId()] = path;
+	std::string newPath = ModelImporter::SerializeMaterial(std::make_shared<Material>(material));
+	for (auto& obj : SceneManager::GetActiveScene()->GetGameObjects()) {
+		MeshRenderer* renderer = obj.second->TryGetComponent<MeshRenderer>();
+		if (!renderer) continue;
+		for (auto& mat : renderer->materials) {
+			if (mat->name == material.name) {
+				mat->Destroy();
+				mat = nullptr;
+				mat = std::make_shared<Material>(material);
+			}
+		}
+	}
+	return newPath;
 }
 
 void MaterialManager::FindMaterials()
@@ -95,7 +111,7 @@ std::shared_ptr<Material> MaterialManager::LoadMaterial(uint64_t id)
 	if (j.is_discarded()) return defaultMaterial;
 
 	// Make start from Assets folder and not from C:\ etc.
-	auto material = std::make_shared<Material>();
+	auto material = std::make_shared<Material>(path->second.stem().string());
 	material->SetAssetPath(path->second);
 	j.get_to(*material);
 	materialCache[id] = material;

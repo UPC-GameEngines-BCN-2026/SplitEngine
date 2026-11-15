@@ -21,9 +21,13 @@ public:
 	Matrix4x4 GetView() const;
 	Matrix4x4 GetProjection() const;
 
-	bool HasCamera() const { return mainCamera != nullptr && mainCamera->active && mainCamera->GetGameObject()->active; }
+	bool HasCamera() const { return mainCamera && mainCamera->active && mainCamera->GetGameObject() && mainCamera->GetGameObject()->active; }
 	void UpdateCamera();
 
+private:
+	void DrawGameMenuBar();
+
+private:
 	std::shared_ptr<CameraComponent> mainCamera;
 
 private:
@@ -39,4 +43,5 @@ private:
 	float ratioWindow = 1.0f;
 	float verticalMarginWindow = 0.0f;
 	float horizontalMarginWindow = 0.0f;
+	bool showGizmos = false;
 };

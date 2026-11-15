@@ -16,4 +16,6 @@ private:
 	void DrawMainMenuBar();
 
 	bool showDemoWindow = false;
+	char* icon;
+	bool playMode = false;
 };

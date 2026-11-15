@@ -2,6 +2,7 @@
 #include "Vector3.h"
 #include "Vector4.h"
 #include "Quaternion.h"
+#include "Utility/Json.h"
 
 class Matrix4x4
 {
@@ -41,3 +42,24 @@ public:
     // Output stream operator
     friend std::ostream& operator<<(std::ostream& os, const Matrix4x4& vec);
 };
+
+inline void to_json(nlohmann::json& j, const Matrix4x4& matrix)
+{
+	j = nlohmann::json::array();
+	for (int row = 0; row < 4; ++row)
+	{
+		nlohmann::json rowArray = nlohmann::json::array();
+		for (int col = 0; col < 4; ++col) rowArray.push_back(matrix.m[row][col]);
+		j.push_back(rowArray);
+	}
+}
+
+inline void from_json(const nlohmann::json& j, Matrix4x4& matrix)
+{
+	if (!j.is_array() || j.size() != 4) throw std::runtime_error("Invalid Matrix4x4 JSON: expected 4 rows.");
+	for (int row = 0; row < 4; ++row)
+	{
+		if (!j[row].is_array() || j[row].size() != 4) throw std::runtime_error("Invalid Matrix4x4 JSON: expected 4 columns per row.");
+		for (int col = 0; col < 4; ++col) matrix.m[row][col] = j[row][col].get<float>();
+	}
+}
