@@ -157,16 +157,16 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection, co
 }
 
 void MeshRenderer::RenderColor() {
-	glUseProgram(colorProgram);
-	cUniforms = colorUniforms;
-	if (!cUniforms.cached) cUniforms.CacheUniforms(colorProgram);
-	glUniformMatrix4fv(cUniforms.modelViewProj, 1, GL_FALSE, modelViewProj.data());
-	for (const std::shared_ptr<Mesh>& mesh : meshes)
-	{
-		Vector3 pickingColor = mesh->pickingColor;
-		glUniform3f(cUniforms.pickingColor, pickingColor.x, pickingColor.y, pickingColor.z);
-		mesh->DrawColor();
-	}
+	//glUseProgram(colorProgram);
+	//cUniforms = colorUniforms;
+	//if (!cUniforms.cached) cUniforms.CacheUniforms(colorProgram);
+	//glUniformMatrix4fv(cUniforms.modelViewProj, 1, GL_FALSE, modelViewProj.data());
+	//for (const std::shared_ptr<Mesh>& mesh : meshes)
+	//{
+	//	Vector3 pickingColor = mesh->pickingColor;
+	//	glUniform3f(cUniforms.pickingColor, pickingColor.x, pickingColor.y, pickingColor.z);
+	//	mesh->DrawColor();
+	//}
 }
 
 void MeshRenderer::RenderWireframe(const Matrix4x4& view, const Matrix4x4& projection) {
@@ -248,21 +248,12 @@ void MeshRenderer::RenderNormals(const Matrix4x4& view, const Matrix4x4& project
 
 void MeshRenderer::RenderBoundingBox(const Matrix4x4& view, const Matrix4x4& projection) {
 	isModel = !meshes.empty();
-	const GLuint program = isModel ? meshProgram : shaderProgram;
-
-	if (program == 0 || (!isModel && VAO == 0)) return;
-
-	uniforms = isModel ? meshUniforms : primitiveUniforms;
-	if (!uniforms.cached) uniforms.CacheUniforms(program);
-
-	Matrix4x4 worldMatrix = GetGameObject()->transform->GetWorldMatrix();
-
+	glUseProgram(colorProgram);
+	cUniforms = colorUniforms;
+	if (!cUniforms.cached) cUniforms.CacheUniforms(colorProgram);
 	modelViewProj = projection * view;
-
-	glUseProgram(program);
-	glUniformMatrix4fv(uniforms.modelViewProj, 1, GL_FALSE, modelViewProj.data());
-	glUniform1f(uniforms.isOutline, 0);
-
+	glUniformMatrix4fv(cUniforms.modelViewProj, 1, GL_FALSE, modelViewProj.data());
+	glUniform3f(cUniforms.pickingColor, 0.35f, 0.3f, 0.3f);
 	if (isModel) {
 		static const Material fallback{};
 		for (const std::shared_ptr<Mesh>& mesh : meshes)

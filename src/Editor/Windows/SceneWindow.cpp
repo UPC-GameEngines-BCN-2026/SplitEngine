@@ -5,6 +5,7 @@
 #include "Components/MeshRenderer.h"
 #include "PrintLog/Log.h"
 #include "Utility/SelectionManager.h"
+#include "Utility/Raycast.h"
 #include "Input/Input.h"
 
 #include "imgui.h"
@@ -136,11 +137,11 @@ void SceneWindow::DrawWindow()
             }
             else if (gizmoActive){
                 gizmoActive = false;
-                if (gizmoType == ImGuizmo::OPERATION::ROTATE) {
+              /*  if (gizmoType == ImGuizmo::OPERATION::ROTATE) {*/
                     for (const auto& obj : selection)
                     {
                         UpdateAABB(obj);
-                    }
+                /*    }*/
                 }
             }
         }
@@ -304,36 +305,11 @@ void SceneWindow::DrawGrid() const
 
 void SceneWindow::PickingPhase() //testing 
 {
-    glFlush();
-    glFinish();
-
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-
-    unsigned char data[4];
-    glReadPixels(1024 / 2, 768 / 2, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, data);
-
-    int pickedID =
-        data[0] +
-        data[1] * 256 +
-        data[2] * 256 * 256;
-
-    //look for ids in scene == pickedID
-
-
-       /* float x = (2.0f * ImGui::GetMousePos().x) / sceneWindowSize.x - 1.0f;
-    float y = 1.0f - (2.0f * ImGui::GetMousePos().y) / sceneWindowSize.y;
-    float z = 1.0f;
-    Vector3 rayNds = Vector3(x, y, z);
-
-    Vector4 rayClip = Vector4(rayNds.x, rayNds.y, -1.0, 1.0);
-
-    Vector4 rayEye = projectionMatrix.Inverse().MultiplyVector4(rayClip);
-
-    rayEye = Vector4(rayEye.x, rayEye.y, -1.0, 0.0);
-
-    Vector4 rayWor4 = viewMatrix.Inverse().MultiplyVector4(rayEye);
-    Vector3 rayWor = Vector3(rayWor4.x, rayWor4.y, rayWor4.z);
-    rayWor = rayWor.normalized();   */
+    Raycast raycast = Raycast(ImGui::GetMousePos(), sceneWindowSize, sceneCamera.GetPosition(), projectionMatrix, viewMatrix);
+    std::vector<std::shared_ptr<Mesh>> meshVec = GameObject::FindAnyObjectsByType<Mesh>(); //should use frustum/octree (?)
+    for (auto& mesh : meshVec) {
+        if (raycast.IntersectRayAABB(mesh->GetAABB().GetMin(), mesh->GetAABB().GetMax())) SelectionManager::Get().Select(mesh->GetGameObject());
+    }
 }
 
 void SceneWindow::SetDrawMode(DrawMode drawMode) {

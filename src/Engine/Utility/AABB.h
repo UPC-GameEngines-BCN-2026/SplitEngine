@@ -10,6 +10,8 @@ public:
 	std::vector<uint32_t> GetIndices() const { return indices; }
     void SetVertices(std::vector<Vector3> _vertices)  { vertices = _vertices; }
 	void SetIndices(std::vector<uint32_t> _indices)  {  indices = _indices; }
+	Vector3 GetMin() { return vertices[0]; }
+	Vector3 GetMax() { return vertices[6]; }
 
 
 private:

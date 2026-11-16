@@ -60,10 +60,12 @@ void Mesh::Draw() const
 	if (VAO == 0) return;
 
 	glBindVertexArray(VAO);
+	glEnable(GL_DEPTH_TEST);
 
 	glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 	glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, 0);
 
+	glDisable(GL_DEPTH_TEST);
 	glBindVertexArray(0);
 }
 
@@ -114,7 +116,7 @@ void Mesh::DrawBoundingBox() const
 	if (VAOb == 0) return;
 	glBindVertexArray(VAOb);
 
-	glLineWidth(4);
+	glLineWidth(3);
 
 	//glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
 	//glStencilMask(0x00);
@@ -259,7 +261,7 @@ void Mesh::Upload()
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 
 
-
+	glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE);
 
 
 	//uint64_t id = GetGameObject()->GetId();			//color buffer for mouse picking

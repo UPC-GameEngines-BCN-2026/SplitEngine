@@ -17,6 +17,15 @@ uniform float isOutline = 0.0f;
 
 out vec4 FragColor;
 
+float near = 0.1f; //should get the values from uniform
+float far = 1000.0f;
+
+float linearizeDepth(float depth)
+{
+	return (2.0 * near * far) / (far + near - (depth * 2.0 - 1.0) * (far - near));
+}
+	
+
 void main()
 {
 	//vec3 ambient = ambientStrength * lightColor;
@@ -30,6 +39,9 @@ void main()
 
 	//FragColor = vec4(result, 1.0);
 
-	vec3 color = (hasDiffuse == 1) ? texture(diffuseMap, vUV).rgb : baseColor;
-	FragColor = isOutline == 0.0f ? vec4(color * brightness * ambientStrength , 1.0f) : vec4(vec3(0.3f,0.7f,1.0f)* brightness,1.0f);  
+
+	vec3 color = (hasDiffuse == 1) ? texture(diffuseMap, vUV).rgb : baseColor; 
+	float depth = linearizeDepth(gl_FragCoord.z) / far;
+
+	FragColor = isOutline == 0.0f ? vec4(color * brightness * ambientStrength * (1.0f-depth), 1.0f) : vec4(vec3(0.3f,0.7f,1.0f)* brightness,1.0f);  //need to fix z-fighting
 }
