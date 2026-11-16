@@ -58,6 +58,8 @@ public:
 	void RenderWireframe(const Matrix4x4& view, const Matrix4x4& projection);
 	void RenderNormals(const Matrix4x4& view, const Matrix4x4& projection);
 	void RenderBoundingBox(const Matrix4x4& view, const Matrix4x4& projection);
+
+	std::vector<std::shared_ptr<Mesh>> GetMeshes() { return meshes; }
 	
 	void UpdateAABB();
 	virtual void Destroy() override;

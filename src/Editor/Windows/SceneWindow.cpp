@@ -40,6 +40,7 @@ void SceneWindow::DrawWindow()
     ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_MenuBar;
     if (ImGuizmo::IsOver() || ImGuizmo::IsUsing()) flags |= ImGuiWindowFlags_NoMove;
 
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.f, 0.f));
     // Creates the scene window
     if (ImGui::Begin("Scene", nullptr, flags))
     {
@@ -89,7 +90,7 @@ void SceneWindow::DrawWindow()
         sceneCamera.Update(input, Time::unscaledTime);
 
         // Select Object
-        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGuizmo::IsUsing()) PickingPhase();   
+        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGuizmo::IsOver() && ImGui::IsWindowHovered() && !isOrbiting) PickingPhase();
 
         // Get the current cursor position and the available content region size for the scene window
         ImVec2 cursorScreenPos = ImGui::GetCursorScreenPos();
@@ -148,6 +149,7 @@ void SceneWindow::DrawWindow()
         glEnable(GL_DEPTH_TEST);
     }
     ImGui::End();
+    ImGui::PopStyleVar();
 }
 
 void SceneWindow::UpdateTransform(std::shared_ptr<GameObject> obj) {
@@ -302,11 +304,21 @@ void SceneWindow::DrawGrid() const
 
 void SceneWindow::PickingPhase() //testing 
 {
-    Raycast raycast = Raycast(ImGui::GetMousePos(), sceneWindowSize, sceneCamera.GetPosition(), projectionMatrix, viewMatrix);
-    std::vector<std::shared_ptr<Mesh>> meshVec = GameObject::FindAnyObjectsByType<Mesh>(); //should use frustum/octree (?)
-    for (auto& mesh : meshVec) {
-        if (raycast.IntersectRayAABB(mesh->GetAABB().GetMin(), mesh->GetAABB().GetMax())) SelectionManager::Get().Select(mesh->GetGameObject());
+    Raycast raycast;
+    raycast = Raycast(ImVec2(ImGui::GetMousePos().x - ImGui::GetWindowPos().x , ImGui::GetMousePos().y - ImGui::GetWindowPos().y-30) , sceneWindowSize, sceneCamera.GetPosition(), projectionMatrix, viewMatrix);
+    std::vector<std::shared_ptr<MeshRenderer>> meshRenVec = GameObject::FindAnyObjectsByType<MeshRenderer>(); //should use frustum/octree (?)
+
+    bool selected = false;
+    for (auto& meshRenderer : meshRenVec) {
+        for (auto& mesh : meshRenderer->GetMeshes())
+            if (raycast.IntersectRayAABB(mesh->GetAABB().GetMin(), mesh->GetAABB().GetMax())) {
+                SelectionManager::Get().ClearSelection();
+                SelectionManager::Get().Select(mesh->GetGameObject()); 
+                selected = true;
+                break;
+            }
     }
+    if (selected == false)  SelectionManager::Get().ClearSelection();
 }
 
 void SceneWindow::SetDrawMode(DrawMode drawMode) {
