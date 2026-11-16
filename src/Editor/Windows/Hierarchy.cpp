@@ -209,8 +209,8 @@ std::shared_ptr<GameObject> Hierarchy::CreateGameObject(std::string name)
 {
     std::shared_ptr<GameObject> emptyGameObject = std::make_shared<GameObject>();
 	if (!name.empty()) emptyGameObject->SetName(name);
-    emptyGameObject->transform->position = { 0.0f, 0.0f, 0.0f };
-    emptyGameObject->transform->scale = { 1.0f, 1.0f, 1.0f };
+    emptyGameObject->transform->localPosition = { 0.0f, 0.0f, 0.0f };
+    emptyGameObject->transform->localScale = { 1.0f, 1.0f, 1.0f };
     scene->AddGameObject(emptyGameObject);
     return emptyGameObject;
 }

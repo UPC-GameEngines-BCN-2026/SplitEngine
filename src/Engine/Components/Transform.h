@@ -20,11 +20,17 @@ public:
 	Matrix4x4 GetWorldMatrix() const;	// Matrix in world space
 
 	// Rotation as quaternion
-	Quaternion GetRotation() const;
-	void SetRotation(const Quaternion& q);
+	Quaternion GetLocalRotation() const;
+	void SetLocalRotation(const Quaternion& q);
 
 	// World
 	Vector3 GetWorldPosition() const;
+	void SetWorldPosition(const Vector3 pos);
+	Quaternion GetWorldRotation() const;
+	void SetWorldRotation(const Quaternion& q);
+	Vector3 GetWorldScale() const;
+	void SetWorldScale(const Vector3 scale);
+
 	Vector3 Forward() const;
 	Vector3 Right() const;
 	Vector3 Up() const;
@@ -40,6 +46,11 @@ public:
 	Vector3 position	= { 0.0f,0.0f,0.0f };
 	Vector3 rotation	= { 0.0f,0.0f,0.0f };
 	Vector3 scale		= { 1.0f,1.0f,1.0f };
+
+	Vector3 localPosition	= { 0.0f,0.0f,0.0f };
+	Vector3 localRotation	= { 0.0f,0.0f,0.0f };
+	Vector3 localScale		= { 1.0f,1.0f,1.0f };
+
 };
 
 inline void to_json(json& j, const Transform& transform)

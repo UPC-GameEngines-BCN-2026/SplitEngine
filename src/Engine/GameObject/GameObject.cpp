@@ -31,6 +31,7 @@ std::shared_ptr<GameObject> GameObject::Initialize(const std::string& name, std:
 
 	if (parent) parent->AddChild(go);
 	else if (auto scene = SceneManager::GetActiveScene()) scene->AddGameObject(go);
+	go->transform->SetGameObject(go);
 
 	return go;
 }
@@ -80,8 +81,8 @@ json GameObject::SaveObjectsJSON()
 	j["tag"] = tag;
 	j["layer"] = layer;
 
-	j["transform"]["position"] = transform->position;
-	j["transform"]["rotation"] = transform->rotation;
+	j["transform"]["position"] = transform->localPosition;
+	j["transform"]["rotation"] = transform->localRotation;
 	j["transform"]["scale"] = transform->scale;
 
 	auto& registry = ComponentRegistry::Get();
@@ -195,6 +196,8 @@ void GameObject::Destroy()
 
 void GameObject::SetParent(const std::shared_ptr<GameObject> newParent)
 {
+	if (!newParent) return;
+
 	auto self = shared_from_this();
 
 	if (newParent == self) return;
@@ -204,6 +207,7 @@ void GameObject::SetParent(const std::shared_ptr<GameObject> newParent)
 	if (oldParent && oldParent != newParent) oldParent->RemoveChild(id);
 
 	parent = newParent;
+	transform->parent = newParent->transform;
 	if (newParent) newParent->children.emplace_back(id, self);
 }
 

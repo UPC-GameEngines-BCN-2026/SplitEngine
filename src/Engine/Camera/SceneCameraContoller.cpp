@@ -55,8 +55,8 @@ void SceneCameraController::FocusOnTarget(const std::vector<std::shared_ptr<Game
 	{
 		for (auto& s : selection)
 		{
-			targetPosition += s->transform->position;
-			averageScale += s->transform->scale;
+			targetPosition += s->transform->localPosition;
+			averageScale += s->transform->localScale;
 		}
 		targetPosition /= selection.size();
 

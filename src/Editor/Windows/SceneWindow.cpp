@@ -150,15 +150,18 @@ void SceneWindow::DrawWindow()
 }
 
 void SceneWindow::UpdateTransform(std::shared_ptr<GameObject> obj) {
+    Transform* transform = obj->transform;
+
+    Matrix4x4 newWorld = delta * transform->GetWorldMatrix();
+    Matrix4x4 newLocal = transform->parent ? transform->parent->GetWorldMatrix().Inverse() * newWorld : newWorld;
+
     Vector3 position, scale;
     Quaternion rotation;
     (delta * obj->transform->GetLocalMatrix()).Decompose(position, rotation, scale);
 
     obj->transform->position = position;
     obj->transform->scale = scale;
-    obj->transform->SetRotation(rotation);
-
-    for (const auto& child : obj->GetChildren()) UpdateTransform(child.second);
+    obj->transform->SetLocalRotation(rotation);
 }
 
 void SceneWindow::UpdateAABB(std::shared_ptr<GameObject> obj) {
