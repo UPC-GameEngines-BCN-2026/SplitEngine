@@ -7,6 +7,7 @@
 #include "ModelImporter.h"
 #include "GameObject/GameObject.h"
 #include "Components/MeshRenderer.h"
+#include <Interfaces/MaterialManager.h>
 
 REGISTER_COMPONENT(Mesh);
 
@@ -14,67 +15,36 @@ void Mesh::DrawInspectorFields()
 {
 	ImGui::SeparatorText("Mesh");
 
-	/*
-	AssetSelector::AssetAction onSelectMesh = [this](fs::path p) {
-		auto& mesh = ModelImporter::DeserializeMesh(p.string());
-		std::shared_ptr<MeshRenderer> renderer = nullptr;
-		std::shared_ptr<GameObject> parent = gameObject.lock();
-		if (!parent) return;
-
-		renderer = parent->GetComponent<MeshRenderer>();
-		if (!renderer) return;
-
-		renderer->meshes.push_back(mesh);
-		meshPath = p.string();
-	};
-
-	AssetSelector::AssetAction onDeselectMesh = [this](fs::path p) {
-		std::shared_ptr<MeshRenderer> renderer = nullptr;
-		std::shared_ptr<GameObject> parent = gameObject.lock();
-		if (parent) renderer = parent->GetComponent<MeshRenderer>();
-		if (renderer) {
-			int index = -1;
-			for (int i = 0; i < renderer->meshes.size(); i++) 
-				if (renderer->meshes[i]->GetName() == meshName) 
-					index = i;
-
-			if (index >= 0 && index < renderer->materials.size())
-				renderer->materials.erase(renderer->materials.begin() + index);
-		}
-		meshPath = "";
-	};
-
-	AssetSelector::Show("Mesh", { ".mesh" }, onSelectMesh, onDeselectMesh, fs::path(meshPath), false);
-	*/
-
 	ImGui::Text("Mesh name: %s", meshName.c_str());
-	ImGui::Text("Number of vertices: %d", vertices.size());
-	ImGui::Text("Number of indices: %d", indices.size());
+	ImGui::Text("Number of vertices: %d", (int)vertices.size());
+	ImGui::Text("Number of indices: %d", (int)indices.size());
 	ImGui::Text("Number of faces: %d", numberOfFaces);
 	ImGui::Checkbox("Draw normals from vertices", &drawNormalsVertices);
 	ImGui::Checkbox("Draw normals from triangles", &drawNormalsTriangles);
 
 	ImGui::SeparatorText("Material");
 
-	AssetSelector::AssetAction onSelectMat = [this](fs::path p) {
-		AddMaterial(p);
-	};
+	fs::path current;
+	if (auto go = gameObject.lock())
+		if (auto* r = go->TryGetComponent<MeshRenderer>())
+		{
+			const int i = GetMaterialIndex();
+			if (i >= 0 && i < (int)r->materials.size() && r->materials[i]) current = r->materials[i]->GetPath();
+		}
 
-	AssetSelector::AssetAction onDeselectMat = [this](fs::path p) {
-		DeleteMaterial();
-	};
+	AssetSelector::AssetAction onSelectMat = [this](fs::path p) { AddMaterial(p); };
+	AssetSelector::AssetAction onDeselectMat = [this](fs::path) { DeleteMaterial(); };
 
-	AssetSelector::Show("Material", { ".material" }, onSelectMat, onDeselectMat, fs::path(materialPath), false);
+	AssetSelector::Show("Material", { ".mat" }, onSelectMat, onDeselectMat, current, false);
 }
 
-Mesh::Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex, int numberOfFaces, std::string name, std::vector<Vector3> bbox, VertexLayoutType type)
+Mesh::Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex, int numberOfFaces, std::string name, VertexLayoutType type)
 {
 	this->vertices		= std::move(vertices);
 	this->indices		= std::move(indices);
 	this->materialIndex = materialIndex;
 	this->numberOfFaces = numberOfFaces;
 	this->meshName		= name;
-	this->bbox			= bbox;
 	m_vertexLayout		= Vertex::MakeLayout(type);
 }
 
@@ -156,7 +126,84 @@ void Mesh::DrawBoundingBox() const
 }
 
 
-bool Mesh::Init() { Upload(); return true; }
+bool Mesh::Init() { CreateAABB(); Upload();  return true; }
+
+void Mesh::CreateAABB() {
+	Matrix4x4 worldMatrix = GetGameObject()->transform->GetWorldMatrix();
+	Vector3 v;
+	v = worldMatrix.MultiplyPoint(vertices[0].position);
+	float bbMinX = v.x, bbMinY = v.y, bbMinZ = v.z, bbMaxX =v.x, bbMaxY = v.y, bbMaxZ = v.z;
+
+	for (unsigned int i = 1; i < vertices.size(); ++i)
+	{
+		v = worldMatrix.MultiplyPoint(vertices[i].position);
+		//bounding box calculation
+		if (v.x < bbMinX) bbMinX = v.x;
+		if (v.x > bbMaxX) bbMaxX = v.x;
+
+		if (v.y < bbMinY) bbMinY = v.y;
+		if (v.y > bbMaxY) bbMaxY = v.y;
+
+		if (v.z < bbMinZ) bbMinZ = v.z;
+		if (v.z > bbMaxZ) bbMaxZ = v.z;
+	}
+
+	//bounding box vertices
+	std::vector<Vector3> bVertices(8);
+
+	bVertices[0] = Vector3(bbMinX, bbMinY, bbMinZ);
+	bVertices[1] = Vector3(bbMaxX, bbMinY, bbMinZ);
+	bVertices[2] = Vector3(bbMaxX, bbMaxY, bbMinZ);
+	bVertices[3] = Vector3(bbMinX, bbMaxY, bbMinZ);
+	bVertices[4] = Vector3(bbMinX, bbMinY, bbMaxZ);
+	bVertices[5] = Vector3(bbMaxX, bbMinY, bbMaxZ);
+	bVertices[6] = Vector3(bbMaxX, bbMaxY, bbMaxZ);
+	bVertices[7] = Vector3(bbMinX, bbMaxY, bbMaxZ);
+
+	aabb.SetVertices(bVertices);
+}
+
+void Mesh::UpdateAABB() { //not working
+	CreateAABB();
+	/*Vector3 v;
+	float bbMinX = 0, bbMinY = 0, bbMinZ = 0, bbMaxX = 0, bbMaxY = 0, bbMaxZ = 0;
+	std::vector<Vector3> bVerticesCurrent= aabb.GetVertices();
+	for (unsigned int i = 0; i < bVerticesCurrent.size(); ++i)
+	{
+		v = modelMatrix.MultiplyVector(bVerticesCurrent[i]);
+		if (v.x < bbMinX) bbMinX = v.x;
+		if (v.x > bbMaxX) bbMaxX = v.x;
+
+		if (v.y < bbMinY) bbMinY = v.y;
+		if (v.y > bbMaxY) bbMaxY = v.y;
+
+		if (v.z < bbMinZ) bbMinZ = v.z;
+		if (v.z > bbMaxZ) bbMaxZ = v.z;
+	}
+
+	std::vector<Vector3> bVerticesNew(8);
+
+	bVerticesNew[0] = Vector3(bbMinX, bbMinY, bbMinZ);
+	bVerticesNew[1] = Vector3(bbMaxX, bbMinY, bbMinZ);
+	bVerticesNew[2] = Vector3(bbMaxX, bbMaxY, bbMinZ);
+	bVerticesNew[3] = Vector3(bbMinX, bbMaxY, bbMinZ);
+	bVerticesNew[4] = Vector3(bbMinX, bbMinY, bbMaxZ);
+	bVerticesNew[5] = Vector3(bbMaxX, bbMinY, bbMaxZ);
+	bVerticesNew[6] = Vector3(bbMaxX, bbMaxY, bbMaxZ);
+	bVerticesNew[7] = Vector3(bbMinX, bbMaxY, bbMaxZ);
+
+	aabb.SetVertices(bVerticesNew);*/
+}
+
+void Mesh::UpdateAABBVBO() {
+	// append new vertex 
+	glBindBuffer(GL_ARRAY_BUFFER, VBOb);
+	glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(Vector3) * 8, aabb.GetVertices().data());
+
+	// Link GL_ELEMENT_ARRAY_BUFFER to indices data
+	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBOb);
+	glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(uint32_t) * 36, aabb.GetIndices().data(), GL_STATIC_DRAW);
+}
 
 void Mesh::Upload()
 {
@@ -188,29 +235,7 @@ void Mesh::Upload()
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 
 
-	bboxIndicesList =
-	{
-		// Top face
-		2, 3, 6,
-		7, 6, 3,
-		// Bottom face
-		0, 1, 5,
-		5, 4, 0,
-		// Left face
-		0, 4, 7,
-		7, 3, 0,
-		// Right face
-		5, 1, 6,
-		2, 6, 1,
-		// Back face
-		1, 0, 2,
-		3, 2, 0,
-		// Front face
-		4, 5, 6,
-		6, 7, 4,
-	};
-	bboxIndexCount = bboxIndicesList.size();
-
+	//bounding box
 	glGenVertexArrays(1, &VAOb);
 	glGenBuffers(1, &VBOb);
 	glGenBuffers(1, &EBOb);
@@ -220,11 +245,11 @@ void Mesh::Upload()
 
 	// Link GL_ARRAY_BUFFER to vertices data
 	glBindBuffer(GL_ARRAY_BUFFER, VBOb);
-	glBufferData(GL_ARRAY_BUFFER, sizeof(Vector3) * bbox.size(), bbox.data(), GL_STATIC_DRAW);
+	glBufferData(GL_ARRAY_BUFFER, sizeof(Vector3) * 8, aabb.GetVertices().data(), GL_STATIC_DRAW);
 
 	// Link GL_ELEMENT_ARRAY_BUFFER to indices data
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBOb);
-	glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(uint32_t) * bboxIndicesList.size(), bboxIndicesList.data(), GL_STATIC_DRAW);
+	glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(uint32_t) * 36, aabb.GetIndices().data(), GL_STATIC_DRAW);
 
 	glEnableVertexAttribArray(0);
 	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vector3), (void*)0);
@@ -270,46 +295,15 @@ void Mesh::Upload()
 
 void Mesh::AddMaterial(fs::path path)
 {
-	DeleteMaterial();
+	auto material	= MaterialManager::Get().LoadMaterialFromPath(path);
+	auto parent		= gameObject.lock();
+	if (!material || !parent) return;
 
-	auto& material = ModelImporter::DeserializeMaterial(path.string());
-	std::shared_ptr<MeshRenderer> renderer = nullptr;
-	std::shared_ptr<GameObject> parent = gameObject.lock();
-	if (!parent) return;
-
-	renderer = parent->GetComponent<MeshRenderer>();
-	if (!renderer) return;
-
-	int index = -1;
-
-	for (int i = 0; i < renderer->materials.size(); i++)
-		if (renderer->materials[i]->name == material->name)
-			index = i;
-
-	if (index == -1) {
-		renderer->materials.push_back(material);
-		index = renderer->materials.size() - 1;
-		parent->AddComponent(material);
-	}
-
-	SetMaterialIndex(index);
-	materialPath = path.string();
+	if (auto* r = parent->TryGetComponent<MeshRenderer>()) r->AssignMaterialToMesh(*this, material);
 }
 
-void Mesh::DeleteMaterial() {
-	// remove the material from the renderer's list and decrement material indices
-	/*std::shared_ptr<MeshRenderer> renderer = nullptr;
-	std::shared_ptr<GameObject> parent = gameObject.lock();
-	if (parent) renderer = parent->GetComponent<MeshRenderer>();
-	if (renderer) {
-		int index = GetMaterialIndex();
-		if (index >= 0 && index < renderer->materials.size())
-			renderer->materials.erase(renderer->materials.begin() + index);
-		for (auto& mesh : renderer->meshes) {
-			int index = mesh->GetMaterialIndex();
-			if (index != -1) mesh->SetMaterialIndex(index-1);
-		}
-	}*/
+void Mesh::DeleteMaterial()
+{
 	SetMaterialIndex(-1);
 	materialPath = "";
 }

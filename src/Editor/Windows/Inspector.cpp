@@ -134,7 +134,7 @@ void Inspector::DrawAsset(std::shared_ptr<IAsset> asset)
 
     asset->DrawInspector();
 
-    if (ImGui::Button("Apply")) asset->Save();
+    //if (ImGui::Button("Apply")) asset->Save();
 }
 
 void Inspector::DrawGameObject(std::shared_ptr<GameObject> object)

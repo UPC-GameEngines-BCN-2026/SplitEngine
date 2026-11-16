@@ -23,7 +23,7 @@ public:
 	float GetFarPlane() const					{ return farPlane; }
 	float GetOrthographicSize() const			{ return orthographicSize; }
 	float GetAspectRatio() const				{ return aspectRatio; }
-
+	
 	const Matrix4x4 GetProjectionMatrix() const; // Returns the projection matrix and rebuilds it if necessary
 
 	// Returns the view matrix from a given transform matrix, used to positioning & orientate the camera 

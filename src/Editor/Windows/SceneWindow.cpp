@@ -2,6 +2,7 @@
 #include "SceneWindow.h"
 #include "WindowRegistry.h"
 #include "Camera/SceneCameraContoller.h"
+#include "Components/MeshRenderer.h"
 #include "PrintLog/Log.h"
 #include "Utility/SelectionManager.h"
 #include "Input/Input.h"
@@ -136,12 +137,22 @@ void SceneWindow::DrawWindow()
 
             if (ImGuizmo::IsUsing())
             {
+                gizmoActive = true;
                 delta = gizmoMat * before.Inverse();
 
                 for (const auto& obj : selection)
                 {
                     UpdateTransform(obj);
                    
+                }
+            }
+            else if (gizmoActive){
+                gizmoActive = false;
+                if (gizmoType == ImGuizmo::OPERATION::ROTATE) {
+                    for (const auto& obj : selection)
+                    {
+                        UpdateAABB(obj);
+                    }
                 }
             }
         }
@@ -160,6 +171,15 @@ void SceneWindow::UpdateTransform(std::shared_ptr<GameObject> obj) {
     obj->transform->SetRotation(rotation);
 
     for (const auto& child : obj->GetChildren()) UpdateTransform(child.second);
+}
+
+void SceneWindow::UpdateAABB(std::shared_ptr<GameObject> obj) {
+    if (MeshRenderer* renderer = obj->TryGetComponent<MeshRenderer>())
+    {
+        renderer->UpdateAABB();
+    }
+
+    for (const auto& child : obj->GetChildren()) UpdateAABB(child.second);
 }
 
 void SceneWindow::SceneMenuBar()

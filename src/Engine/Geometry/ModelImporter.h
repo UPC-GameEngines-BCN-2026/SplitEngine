@@ -75,7 +75,7 @@ public:
 		uint8_t channels = 4;
 	};
 
-	static std::string SerializeModel(const std::string& path);
+	static std::string SerializeModel(const std::string& path, std::vector<std::shared_ptr<Material>>* materials = nullptr);
 	static std::shared_ptr<Model> DeserializeModel(const std::string& path);
 
 	static std::string SerializeMaterial(std::shared_ptr<Material> material);
@@ -101,6 +101,9 @@ private:
 	// Search the material of the model
 	static std::shared_ptr<Material> ProcessMaterial(const aiScene* scene, const aiMaterial* material, const std::filesystem::path&);
 	static Matrix4x4 ToMatrix(const aiMatrix4x4& matrix);
+
+	static std::string ToLower(std::string s);
+	static std::string FindByName(const fs::path dir, const std::string& materialName, const std::vector<std::string>& suffixes);
 };
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ModelImporter::lTextures, albedo, normal, metallic, roughness, ambient, emissive);

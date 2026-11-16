@@ -5,6 +5,7 @@
 /*Engine should not include Editor classes*/ #include "../Editor/Windows/Config.h"
 #include <PrintLog/Log.h>
 #include <Geometry/ModelImporter.h>
+#include "MaterialComponent.h"
 
 REGISTER_COMPONENT(MeshRenderer);
 
@@ -33,43 +34,82 @@ void MeshRenderer::DrawInspectorFields()
 
 void MeshRenderer::AddModel(const fs::path& path) {
 	DeleteModel();
-
+	
 	std::string mPath = path.string();
 	if (path.extension() == ".fbx") mPath = ModelImporter::SerializeModel(path.string());
+	if (mPath.empty()) return;
 
-	auto& model = ModelImporter::DeserializeModel(mPath);
-	std::shared_ptr<GameObject> parent = gameObject.lock();
-	if (!parent) return;
+	auto model = ModelImporter::DeserializeModel(mPath);
+	auto parent = gameObject.lock();
+	if (!model || !parent) return;
+
+	MaterialManager::Get().BindModelMaterials(model, MaterialManager::ModelMaterialsFolder(model->path));
 
 	meshes = model->meshes;
-	for (int i = 0; i < model->meshes.size(); ++i)
-	{
-		parent->AddComponent(meshes[i]);
-		meshes[i]->Init();
-	}
-	for (auto& m : model->materials) materials.push_back(std::make_shared<Material>(*m));
-	for (int i = 0; i < materials.size(); ++i)
-	{
-		parent->AddComponent(materials[i]);
-		materials[i]->Init();
-	}
+	for (auto& m : meshes) { parent->AddComponent(m); m->Init(); }
+
+	materials = model->materials;
+	for (int i = 0; i < (int)materials.size(); ++i)
+		parent->AddComponent<MaterialComponent>(materials[i], i);
 
 	modelPath = mPath;
 }
 
-void MeshRenderer::DeleteModel() {
-	std::unordered_map<uint64_t, std::shared_ptr<Mesh>> meshComponents;
-	std::shared_ptr<GameObject> parent = gameObject.lock();
-	if (parent) {
-		meshComponents = parent->GetComponents<Mesh>();
-		for (auto& [id, mesh] : meshComponents) parent->DeleteComponent(id);
+void MeshRenderer::DeleteModel()
+{
+	if (auto parent = gameObject.lock())
+	{
+		for (auto& [id, mesh] : parent->GetComponents<Mesh>())              parent->DeleteComponent(id);
+		for (auto& [id, mat]  : parent->GetComponents<MaterialComponent>()) parent->DeleteComponent(id);
 	}
 	for (auto& mesh : meshes) if (mesh) mesh->Destroy();
 	meshes.clear();
+	materials.clear();
 	modelPath = "";
 }
 
-void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
+int MeshRenderer::AddMaterial(const std::shared_ptr<Material>& m)
+{
+	auto it = std::find(materials.begin(), materials.end(), m);
+	if (it != materials.end()) return int(it - materials.begin());
+
+	materials.push_back(m);
+	const int slot = int(materials.size()) - 1;
+	if (auto go = gameObject.lock()) go->AddComponent<MaterialComponent>(m, slot);
+	return slot;
+}
+
+
+
+void MeshRenderer::ReplaceMaterial(int slot, const std::shared_ptr<Material>& m)
+{
+	if (slot < 0) return;
+	if (slot >= (int)materials.size()) materials.resize(slot + 1);
+	materials[slot] = m;
+
+	if (auto go = gameObject.lock())
+		for (auto& [id, mc] : go->GetComponents<MaterialComponent>())
+			if (mc->slot == slot) mc->asset = m;
+}
+
+void MeshRenderer::AssignMaterialToAll(const std::shared_ptr<Material>& m)
+{
+	if (!m || meshes.empty()) return;
+
+	if (materials.empty()) AddMaterial(m);
+	for (int i = 0; i < (int)materials.size(); ++i) ReplaceMaterial(i, m);
+	for (auto& mesh : meshes)
+		if (mesh && mesh->GetMaterialIndex() < 0) mesh->SetMaterialIndex(0);
+}
+
+void MeshRenderer::AssignMaterialToMesh(Mesh& mesh, const std::shared_ptr<Material>& m)
+{
+	if (!m) return;
+	mesh.SetMaterialIndex(AddMaterial(m));
+	mesh.materialPath = m->GetPath().string();
+}
+
+void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum)
 {
 	if (!verticesList.empty()) BindVAO();
 	isModel = !meshes.empty();
@@ -94,7 +134,8 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 
 		for (const std::shared_ptr<Mesh>& mesh : meshes)
 		{
-			const unsigned int index = mesh->GetMaterialIndex();
+			if (frustum != nullptr && !frustum->IsInFrustum(mesh->GetAABB())) continue;
+			const int index = mesh->GetMaterialIndex();
 			const Material& material = (index >= 0 && index < materials.size() && materials[index]) ? *materials[index] : fallback;
 
 			material.Bind(uniforms.material);
@@ -106,6 +147,7 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 	else
 	{
 		glBindVertexArray(VAO);
+		glLineWidth(1);
 		glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 		glDrawElements(GL_TRIANGLES, NUM_INDICES, GL_UNSIGNED_INT, 0);
 
@@ -213,7 +255,9 @@ void MeshRenderer::RenderBoundingBox(const Matrix4x4& view, const Matrix4x4& pro
 	uniforms = isModel ? meshUniforms : primitiveUniforms;
 	if (!uniforms.cached) uniforms.CacheUniforms(program);
 
-	modelViewProj = projection * view * GetGameObject()->transform->GetWorldMatrix();
+	Matrix4x4 worldMatrix = GetGameObject()->transform->GetWorldMatrix();
+
+	modelViewProj = projection * view;
 
 	glUseProgram(program);
 	glUniformMatrix4fv(uniforms.modelViewProj, 1, GL_FALSE, modelViewProj.data());
@@ -228,6 +272,14 @@ void MeshRenderer::RenderBoundingBox(const Matrix4x4& view, const Matrix4x4& pro
 	}
 	else {
 
+	}
+}
+
+void MeshRenderer::UpdateAABB() {
+	for (const std::shared_ptr<Mesh>& mesh : meshes)
+	{
+		mesh->UpdateAABB();
+		mesh->UpdateAABBVBO();
 	}
 }
 

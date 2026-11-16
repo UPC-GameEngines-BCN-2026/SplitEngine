@@ -18,6 +18,7 @@ public:
 	}
 
 	bool Init() override;
+	void Update(float dt) override;
 	void Destroy() override;
 
 private:

@@ -2,6 +2,7 @@
 
 #include <glm/glm.hpp>
 #include "Math/Matrix4x4.h"
+#include "Camera/Frustum.h"
 
 class Module
 {
@@ -13,7 +14,7 @@ public:
 	virtual void Update(float dt) {};
 	virtual void PostUpdate(float dt) {};
 
-	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection) {};
+	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum>  frustum = nullptr) {};
 	virtual void EndFrame() {}
 
 	virtual void Enable() {};

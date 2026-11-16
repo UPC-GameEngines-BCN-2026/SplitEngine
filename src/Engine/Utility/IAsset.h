@@ -15,6 +15,6 @@ public:
 	const fs::path& GetPath() const { return assetPath; }
 	void SetAssetPath(const fs::path& path) { assetPath = path; }
 
-protected:
+public:
 	fs::path assetPath;
 };

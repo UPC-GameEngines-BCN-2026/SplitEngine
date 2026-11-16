@@ -13,6 +13,8 @@
 #include <Primitives/2DObjects/Shape2D.h>
 #include <Primitives/3DObjects/Shape3D.h>
 #include <Input/Input.h>
+#include <Components/MaterialComponent.h>
+#include <Utility/MetaFiles/Meta.h>
 
 Hierarchy::Hierarchy() 
 {
@@ -40,10 +42,7 @@ void Hierarchy::DrawWindow()
         ImGui::End();
         return;
     }
-
-    auto& selection = SelectionManager::Get().GetSelection();
     
-
     ImGui::Text(scene->GetName().c_str());
 
     if (hovered) {
@@ -98,6 +97,7 @@ void Hierarchy::DrawWindow()
 
     ImGui::PushItemFlag(ImGuiItemFlags_AllowDuplicateId, true);
 
+    auto& selection = SelectionManager::Get().GetSelection();
     if (IsInsideWindow(Input::GetMouseScreenPos())) SetAssetDropTarget(selection);
 
     if (Input::GetKey(SDL_SCANCODE_DELETE)) DeleteGameObject();

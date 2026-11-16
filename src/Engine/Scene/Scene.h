@@ -8,6 +8,7 @@
 
 #include "Utility/FileSystem.h"
 #include "GameObject/GameObject.h"
+#include "Camera/Frustum.h"
 
 class CameraComponent;
 
@@ -36,7 +37,7 @@ public:
 	void PreUpdate(float dt) override;
 	void Update(float dt) override;
 	void PostUpdate(float dt) override;
-	void Render(const Matrix4x4& view, const Matrix4x4& projection) override;
+	void Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum>  frustum = nullptr) override;
 	void Enable() override;
 	void Disable() override;
 	void Destroy() override;
@@ -72,6 +73,7 @@ public:
 
 private:
 	void DestroyQueue();
+	bool IsInFrustum(const Frustum& frustrum, const Transform& transform) const;
 
 public:
 	const char* scenePath = "";
@@ -83,6 +85,9 @@ private:
 	std::vector<std::shared_ptr<GameObject>> gameObjectsToInitialize;
 	std::vector<std::shared_ptr<GameObject>> destroyQueue;
 	DrawMode drawMode;
+
+	std::vector<std::shared_ptr<GameObject>> cameras;
+	bool newCamera = false;
 };
 
 template<class T>

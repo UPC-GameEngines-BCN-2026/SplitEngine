@@ -10,6 +10,8 @@
 #include <Math/Vector3.h>
 #include <Math/Quaternion.h>
 #include "Utility/SelectionManager.h"
+#include <Components/MaterialComponent.h>
+#include <set>
 
 using json = nlohmann::json;
 
@@ -44,14 +46,14 @@ void SceneManager::PostUpdate(float dt)
 	if (Input::SaveEngineKey() && !SaveActiveScene()) LOG_ERROR("Could not save the current scene");
 }
 
-void SceneManager::Render(const Matrix4x4& view, const Matrix4x4& projection)
+void SceneManager::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum)
 {
 	if (activeScene) activeScene->Render(view, projection);
 }
 
 void SceneManager::PickingPhase() {
 	if (activeScene) {
-		if (!ImGui::IsKeyDown(ImGuiKey::ImGuiKey_LeftCtrl)) SelectionManager::Get().ClearSelection();
+		if (!Input::GetKey(SDL_SCANCODE_LCTRL)) SelectionManager::Get().ClearSelection();
 	}	
 }
 
@@ -106,26 +108,24 @@ bool SceneManager::LoadSceneJSON(const char* sceneFile, bool first)
 
 void SceneManager::LoadPredefinedScene()
 {
-	auto& scene = std::make_shared<Scene>();
+	auto scene = std::make_shared<Scene>();
 	Get().AddScene(scene);
 	Get().ChangeCurrentScene(scene->GetId());
 
-	// Creation of the GameObject Main Camera 
-	auto& cameraGO = std::make_shared<GameObject>();
+	auto cameraGO = std::make_shared<GameObject>();
 	cameraGO->SetName("MainCamera");
 	cameraGO->transform->position = { 0.0f, 1.0f, 10.0f };
 	cameraGO->AddComponent<CameraComponent>();
 	Get().GetActiveScene()->AddGameObject(cameraGO);
 
-	// Creation of the fbx (temporal - hardcoded)
-	auto& model = ModelImporter::Load("Assets/Meshes/Street/Street environment_V01.fbx");
+	auto model = ModelImporter::Load("Assets/Meshes/Street/Street environment_V02.fbx");
 	if (model)
 	{
-		auto gameObject = InstantiateNodeGameObject(model, model->node);
-		gameObject->SetName(model->node.name);
+		auto gameObject = InstantiateModel(model);
+		gameObject->SetName(model->name);
 		Get().GetActiveScene()->AddGameObject(gameObject);
 	}
-	
+
 	activeScene = Get().GetActiveScene();
 }
 
@@ -154,6 +154,16 @@ std::shared_ptr<GameObject> SceneManager::InstantiateNodeGameObject(const std::s
 			}
 		}
 		renderer->materials = model->materials;
+
+		std::set<int> used;
+		for (auto& mesh : renderer->meshes)
+		{
+			const int materialIndex = mesh->GetMaterialIndex();
+			if (materialIndex >= 0 && materialIndex < (int)renderer->materials.size()) used.insert(materialIndex);
+		}
+
+		for (int i : used)
+			go->AddComponent<MaterialComponent>(renderer->materials[i], i);
 	}
 
 	for (const auto& childNode : node.children)
@@ -163,6 +173,14 @@ std::shared_ptr<GameObject> SceneManager::InstantiateNodeGameObject(const std::s
 	}
 
 	return go;
+}
+
+
+std::shared_ptr<GameObject> SceneManager::InstantiateModel(const std::shared_ptr<Model>& model)
+{
+	if (!model) return nullptr;
+	MaterialManager::Get().BindModelMaterials(model, MaterialManager::ModelMaterialsFolder(model->path));
+	return InstantiateNodeGameObject(model, model->node);
 }
 
 void SceneManager::Enable()

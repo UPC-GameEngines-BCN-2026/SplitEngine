@@ -1,14 +1,9 @@
 #include "Material.h"
-#include "Component/ComponentRegistry.h"
 #include <imgui.h>
-#include "MeshRenderer.h"
-
-REGISTER_COMPONENT(Material);
 
 Material::Material()
 {
 	name = "NewMaterial",
-	typeId = GetTypeId<Material>();
 	checkerPath = "Assets/Meshes/Checker.png";
 	transparentPath = "Assets/Meshes/transparent.png";
 }
@@ -16,13 +11,14 @@ Material::Material()
 Material::Material(std::string name)
 {
 	this->name = name,
-	typeId = GetTypeId<Material>();
 	checkerPath = "Assets/Meshes/Checker.png";
 	transparentPath = "Assets/Meshes/transparent.png";
 }
 
-void Material::DrawInspectorFields()
+bool Material::DrawInspectorFields()
 {
+	bool changed = false;
+
 	ImGui::SeparatorText(("Material Name: " + name).c_str());
 	ImGui::Spacing();
 	ImGui::Spacing();
@@ -34,54 +30,11 @@ void Material::DrawInspectorFields()
 	AddSelector("Ambient Map", TextureType::Ambient);
 	AddSelector("Emissive Map", TextureType::Emissive);
 
-	/*
-	if (textures[0].texture)
-	{
-		ImGui::SeparatorText("Albedo Map");
-		ImGui::Text("Path: %s", textures[0].path.c_str());
-		ImGui::Text("Size: %d/%d", textures[0].texture->width, textures[0].texture->height);
-	}
-
-	if (textures[1].texture)
-	{
-		ImGui::SeparatorText("Normal Map");
-		ImGui::Text("Path: %s", textures[1].path.c_str());
-		ImGui::Text("Size: %d/%d", textures[1].texture->width, textures[1].texture->height);
-	}
-
-	if (textures[2].texture)
-	{
-		ImGui::SeparatorText("Metallic Map");
-		ImGui::Text("Path: %s", textures[2].path.c_str());
-		ImGui::Text("Size: %d/%d", textures[2].texture->width, textures[2].texture->height);
-	}
-
-	if (textures[3].texture)
-	{
-		ImGui::SeparatorText("Roughness Map");
-		ImGui::Text("Path: %s", textures[3].path.c_str());
-		ImGui::Text("Size: %d/%d", textures[3].texture->width, textures[3].texture->height);
-	}
-
-	if (textures[4].texture)
-	{
-		ImGui::SeparatorText("Ambient Map");
-		ImGui::Text("Path: %s", textures[4].path.c_str());
-		ImGui::Text("Size: %d/%d", textures[4].texture->width, textures[4].texture->height);
-	}
-
-	if (textures[5].texture)
-	{
-		ImGui::SeparatorText("Emissive Map");
-		ImGui::Text("Path: %s", textures[5].path.c_str());
-		ImGui::Text("Size: %d/%d", textures[5].texture->width, textures[5].texture->height);
-	}
-	*/
-
 	if (ImGui::Checkbox("Activate Checkers Texture", &drawCheckerTexture))
-	{
 		ToggleCheckersTexture(drawCheckerTexture);
-	}
+
+	if (changed) MarkDirty();
+	return changed;
 }
 
 void Material::AddSelector(const char* name, TextureType slot) {
@@ -92,22 +45,17 @@ void Material::AddSelector(const char* name, TextureType slot) {
 		std::error_code ec;
 		Slot(slot).SetPath(FileSystem::Relative(p, ec).string());
 		if (slot == TextureType::Diffuse) albedoPath = FileSystem::Relative(p, ec).string();
+		Save();
 	};
-
 	AssetSelector::AssetAction onDeselect = [this, slot](fs::path p) {
 		Slot(slot).SetPath("");
 		if (slot == TextureType::Diffuse) albedoPath = "";
+		Save();
 	};
 
 	AssetSelector::Show(name, textureExtensions, onSelect, onDeselect, fs::path(Slot(slot).path));
 
 	ImGui::Spacing();
-}
-
-bool Material::Init()
-{
-	albedoPath = textures[0].path;
-	return true;
 }
 
 void TextureSlot::SetTexture(std::shared_ptr<Texture> texture)
@@ -181,33 +129,39 @@ void Material::Bind(const MaterialUniforms& uniforms) const
 	glUniform3f(uniforms.baseColor, baseColor.r, baseColor.g, baseColor.b);
 }
 
-void Material::ToggleCheckersTexture(bool checkers)
+void Material::Save()
 {
-	textures[0].SetPath(checkers ? checkerPath : albedoPath);
+	MaterialManager::Get().SaveMaterial(*this, assetPath, true);
+}
+
+bool Material::Reload()
+{
+	if (assetPath.empty()) return false;
+
+	std::ifstream in(assetPath);
+	json j = json::parse(in, nullptr, false);
+	if (j.is_discarded()) return false;
+
+	from_json(j, *this);
+	drawCheckerTexture = false;
+	albedoPath = textures[0].path;
+
+	std::error_code ec;
+	lastWrite = fs::last_write_time(assetPath, ec);
+	return true;
+}
+
+void Material::ToggleCheckersTexture(bool on)
+{
+	if (on) 
+	{
+		if (textures[0].path != checkerPath) albedoPath = textures[0].path;
+		textures[0].SetPath(checkerPath);
+	}
+	else textures[0].SetPath(albedoPath);
 }
 
 void Material::ToggleTransparentTexture(bool transparent)
 {
 	textures[0].SetPath(transparent ? transparentPath : albedoPath); // transparency not implemented, just shows black texture
-}
-
-void Material::Destroy()
-{
-	std::shared_ptr<GameObject> parent = gameObject.lock();
-	if (!parent) return;
-
-	MeshRenderer* renderer = parent->TryGetComponent<MeshRenderer>();
-	if (!renderer) return;
-
-	for (int i = 0; i < renderer->meshes.size(); i++) {
-		auto& mesh = renderer->meshes[i];
-		if (mesh->GetMaterialIndex() != -1 && renderer->materials[mesh->GetMaterialIndex()]->GetId() == GetId()) {
-			mesh->SetMaterialIndex(-1);
-			mesh->materialPath = "";
-		}
-	}
-		
-	for (int i = 0; i < renderer->materials.size(); i++)
-		if (renderer->materials[i]->GetId() == GetId())
-			renderer->materials.erase(renderer->materials.begin() + i);
 }
