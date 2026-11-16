@@ -354,6 +354,7 @@ std::shared_ptr<Model> ModelImporter::Load(const std::string& meshPath)
 		return nullptr;
 	}
 	std::shared_ptr<Model> model = std::make_shared<Model>();
+	model->name = fs::path(meshPath).stem().string();
 	model->path = meshPath;
 
 	// Temporal to detect temporally de textures inside this same folder

@@ -52,7 +52,7 @@ void SceneManager::Render(const Matrix4x4& view, const Matrix4x4& projection, co
 
 void SceneManager::PickingPhase() {
 	if (activeScene) {
-		if (!ImGui::IsKeyDown(ImGuiKey::ImGuiKey_LeftCtrl)) SelectionManager::Get().ClearSelection();
+		if (!Input::GetKey(SDL_SCANCODE_LCTRL)) SelectionManager::Get().ClearSelection();
 	}	
 }
 
@@ -117,11 +117,11 @@ void SceneManager::LoadPredefinedScene()
 	cameraGO->AddComponent<CameraComponent>();
 	Get().GetActiveScene()->AddGameObject(cameraGO);
 
-	auto model = ModelImporter::Load("Assets/Meshes/Street/Street environment_V01.fbx");
+	auto model = ModelImporter::Load("Assets/Meshes/Street/Street environment_V02.fbx");
 	if (model)
 	{
 		auto gameObject = InstantiateModel(model);
-		gameObject->SetName(model->node.name);
+		gameObject->SetName(model->name);
 		Get().GetActiveScene()->AddGameObject(gameObject);
 	}
 
