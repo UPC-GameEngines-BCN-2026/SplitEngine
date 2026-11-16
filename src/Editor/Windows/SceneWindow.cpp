@@ -136,11 +136,11 @@ void SceneWindow::DrawWindow()
             }
             else if (gizmoActive){
                 gizmoActive = false;
-                if (gizmoType == ImGuizmo::OPERATION::ROTATE) {
+              /*  if (gizmoType == ImGuizmo::OPERATION::ROTATE) {*/
                     for (const auto& obj : selection)
                     {
                         UpdateAABB(obj);
-                    }
+                /*    }*/
                 }
             }
         }
