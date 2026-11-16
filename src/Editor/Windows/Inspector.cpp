@@ -168,7 +168,7 @@ void Inspector::DrawGameObject(std::shared_ptr<GameObject> object)
     ImGui::SeparatorText("Components");
 
     DrawComponent(object->transform, false);
-    for (auto& component : object->GetComponents()) DrawComponent(component.second.get(), component.second->CanBeDisabled());
+    for (auto& component : object->GetComponents()) DrawComponent(component.second, component.second->CanBeDisabled());
 
     ImGui::Spacing();
     ImGui::Separator();
@@ -196,9 +196,9 @@ void Inspector::DrawGameObject(std::shared_ptr<GameObject> object)
     }
 }
 
-void Inspector::DrawComponent(Component* component, bool canBeDisabled)
+void Inspector::DrawComponent(std::shared_ptr<Component> component, bool canBeDisabled)
 {
-    ImGui::PushID(component);
+    ImGui::PushID(component.get());
 
     ImGui::BeginChild(
         "ComponentFrame",
@@ -229,7 +229,7 @@ void Inspector::DrawComponent(Component* component, bool canBeDisabled)
     if (canBeDisabled) ImGui::Checkbox("##Active", &component->active);
 
     ImGui::SameLine();
-	ImGui::Text(ComponentRegistry::Get().GetName(component).c_str());
+	ImGui::Text(ComponentRegistry::Get().GetName(component.get()).c_str());
 
     if (compOpen) {
         component->DrawInspectorFields();

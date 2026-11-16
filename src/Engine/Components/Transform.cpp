@@ -12,9 +12,6 @@ void Transform::DrawInspectorFields()
 	ImGui::InputFloat3("Position", &position.x);
 	ImGui::InputFloat3("Rotation", &rotation.x);
 	ImGui::InputFloat3("Scale", &scale.x);
-    ObjectSelector<GameObject>::ObjectAction select = [&](std::shared_ptr<GameObject> go) { LOG_ERROR("Object '%s' selected", go->GetName()); this->go = go; };
-    ObjectSelector<GameObject>::ObjectAction deselect = [&](std::shared_ptr<GameObject> go) { LOG_ERROR("Object '%s' deselected", go->GetName()); this->go = nullptr; };
-    ObjectSelector<GameObject>::Show("Test", select, deselect, go ? go->GetId() : -1);
 }
 
 Quaternion Transform::GetRotation() const

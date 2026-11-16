@@ -104,6 +104,7 @@ inline void ObjectSelector<T>::Show(const char* name, ObjectAction selectAction,
         objectsFromScene = GetObjects();
         for (SelectableObject<T> obj : objectsFromScene) if (obj.id == current) currentObject = new SelectableObject<T>(obj);
     }
+    else if (!hasCurrentAsset) currentObject = nullptr;
     hasCurrentAsset = currentObject;
 
     if (!hasCurrentAsset) ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));

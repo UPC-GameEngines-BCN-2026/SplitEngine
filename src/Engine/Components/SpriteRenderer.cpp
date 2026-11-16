@@ -71,7 +71,7 @@ void SpriteRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection)
 
 	CacheUniforms();
 
-	Transform* transform = GetGameObject()->transform;
+	std::shared_ptr<Transform> transform = GetGameObject()->transform;
 
 	glUseProgram(shaderProgram);
 

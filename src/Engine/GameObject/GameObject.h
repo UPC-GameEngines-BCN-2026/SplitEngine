@@ -85,6 +85,7 @@ public:
 
 	// Components
 	const std::unordered_map<uint64_t, std::shared_ptr<Component>>& GetComponents() const;
+	const std::unordered_map<uint64_t, std::shared_ptr<Component>> GetAllComponents() const;
 	std::unordered_map<uint64_t, std::shared_ptr<Component>> GetComponents(const std::unordered_set<uint64_t>& ids) const;
 	std::shared_ptr<Component> GetComponent(const uint64_t id) const;
 
@@ -137,7 +138,7 @@ private:
 public:
 	std::string name;
 	bool selected = false;
-	Transform* transform;
+	std::shared_ptr<Transform> transform;
 	bool active = true;
 
 	int tag = 0;
@@ -185,7 +186,7 @@ std::shared_ptr<T> GameObject::GetComponent() const
 {
 	static_assert(std::is_base_of_v<Component, T>, "T must derive from Component");
 
-	for (const auto& c : components)
+	for (const auto& c : GetAllComponents())
 		if (c.second->GetType() == GetTypeId<T>())
 			return std::static_pointer_cast<T>(c.second);
 	return nullptr;
@@ -197,7 +198,7 @@ std::unordered_map<uint64_t, std::shared_ptr<T>> GameObject::GetComponents() con
 	static_assert(std::is_base_of_v<Component, T>, "T must derive from Component");
 
 	std::unordered_map<uint64_t, std::shared_ptr<T>> result;
-	for (const auto& c : components)
+	for (const auto& c : GetAllComponents())
 		if (c.second->GetType() == GetTypeId<T>())
 			result.emplace(c.first, std::static_pointer_cast<T>(c.second));
 	return result;
@@ -208,7 +209,7 @@ T* GameObject::TryGetComponent() const
 {
 	static_assert(std::is_base_of_v<Component, T>, "T must derive from Component");
 
-	for (const auto& c : components)
+	for (const auto& c : GetAllComponents())
 	{
 		if (c.second->GetType() == GetTypeId<T>())
 		{
@@ -226,7 +227,7 @@ std::unordered_map<uint64_t, T*> GameObject::TryGetComponents() const
 
 	std::unordered_map<uint64_t, T*> results;
 
-	for (const auto& c : components)
+	for (const auto& c : GetAllComponents())
 	{
 		if (c.second->GetType() == GetTypeId<T>())
 		{

@@ -62,7 +62,7 @@ public:
 	std::vector<std::shared_ptr<T>> FindAnyObjectsByType(bool findInactive = false) const;
 
 	const std::unordered_map<uint64_t, std::shared_ptr<GameObject>>& Scene::GetGameObjects() const;
-	const std::unordered_map<uint64_t, std::shared_ptr<GameObject>>& Scene::GetAllGameObjects(std::unordered_map<uint64_t, std::shared_ptr<GameObject>> objects = {}) const;
+	const std::unordered_map<uint64_t, std::shared_ptr<GameObject>> Scene::GetAllGameObjects(std::unordered_map<uint64_t, std::shared_ptr<GameObject>> objects = {}) const;
 
 	void SetCurrentObject(uint64_t id); //set as current object the selected object from the hierarchy
 	void DeleteSelectedObject(uint64_t id);

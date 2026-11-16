@@ -14,7 +14,7 @@ public:
 
     void DrawAsset(std::shared_ptr<IAsset> asset);
     void DrawGameObject(std::shared_ptr<GameObject> object);
-    void DrawComponent(Component* component, bool canBeDisabled = true);
+    void DrawComponent(std::shared_ptr<Component> component, bool canBeDisabled = true);
     void SetAssetDropTarget(std::shared_ptr<GameObject> object);
 
 private:

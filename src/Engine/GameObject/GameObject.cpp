@@ -382,9 +382,17 @@ const std::unordered_map<uint64_t, std::shared_ptr<Component>>& GameObject::GetC
 	return components;
 }
 
+const std::unordered_map<uint64_t, std::shared_ptr<Component>> GameObject::GetAllComponents() const
+{
+	std::unordered_map<uint64_t, std::shared_ptr<Component>> components = this->components;
+	components.emplace(transform->GetId(), transform);
+	return components;
+}
+
 std::unordered_map<uint64_t, std::shared_ptr<Component>> GameObject::GetComponents(const std::unordered_set<uint64_t>& ids) const
 {
 	std::unordered_map<uint64_t, std::shared_ptr<Component>> result;
+	if (ids.count(transform->GetId())) result.emplace(transform->GetId(), transform);
 	for (auto id : ids)
 	{
 		auto it = components.find(id);
@@ -395,6 +403,7 @@ std::unordered_map<uint64_t, std::shared_ptr<Component>> GameObject::GetComponen
 
 std::shared_ptr<Component> GameObject::GetComponent(const uint64_t id) const
 {
+	if (transform->GetId() == id) return transform;
 	auto it = components.find(id);
 	return it != components.end() ? it->second : nullptr;
 }

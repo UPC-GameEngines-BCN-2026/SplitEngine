@@ -213,15 +213,15 @@ const std::unordered_map<uint64_t, std::shared_ptr<GameObject>>& Scene::GetGameO
 	return gameObjects;
 }
 
-const std::unordered_map<uint64_t, std::shared_ptr<GameObject>>& Scene::GetAllGameObjects(std::unordered_map<uint64_t, std::shared_ptr<GameObject>> objects) const
+const std::unordered_map<uint64_t, std::shared_ptr<GameObject>> Scene::GetAllGameObjects(std::unordered_map<uint64_t, std::shared_ptr<GameObject>> objects) const
 {
 	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> allGameObjects;
 	if (objects.empty()) objects = gameObjects;
 	for (auto& [id, go] : objects) {
 		auto& children = go->GetChildrenMap();
 		if (!children.empty()) 
-			for (auto& [id, child] : GetAllGameObjects(children)) 
-				allGameObjects.emplace(id, child);
+			for (auto& [idChild, child] : GetAllGameObjects(children)) 
+				allGameObjects.emplace(idChild, child);
 		allGameObjects.emplace(id, go);
 	}
 	return allGameObjects;
