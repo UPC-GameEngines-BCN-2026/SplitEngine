@@ -9,6 +9,7 @@
 #include <Geometry/ModelImporter.h>
 #include <Utility/MetaFiles/Meta.h>
 #include <Components/MeshRenderer.h>
+#include <Components/MaterialComponent.h>
 #include <Scene/SceneManager.h>
 
 enum class SelectionType
@@ -177,12 +178,15 @@ public:
 
 		std::shared_ptr<GameObject> gameObject = object ? object : CreateGameObject(name);
 
+		//auto& material = MaterialManager::Get().LoadMaterialFromPath(path);
+		auto& material = ModelImporter::DeserializeMaterial(path.string());
+		if (!material) return gameObject;
+
 		auto* renderer = gameObject->TryGetComponent<MeshRenderer>();
-		if (renderer) for (auto& m : renderer->meshes) m->AddMaterial(path);
+		if (renderer) for (auto& m : renderer->meshes) m->AddMaterial(material);
 		else {
-			auto& material = ModelImporter::DeserializeMaterial(path.string());
-			if (!material) return gameObject;
-			gameObject->AddComponent<Material>(material);
+			auto& matComp = gameObject->AddComponent<MaterialComponent>(material);
+			matComp->SetAsset(material);
 		}
 
 		/*

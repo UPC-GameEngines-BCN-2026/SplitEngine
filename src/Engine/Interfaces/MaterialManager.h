@@ -37,7 +37,7 @@ public:
 	void OnAssetCopied(const fs::path& to);
 
 private:
-	void UpdateLibrary(const Material& material);
+	fs::path UpdateLibrary(const Material& material);
 	void PollChanges(float dt);
 
 private:

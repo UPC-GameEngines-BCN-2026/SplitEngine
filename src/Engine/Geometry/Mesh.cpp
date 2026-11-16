@@ -302,6 +302,14 @@ void Mesh::AddMaterial(fs::path path)
 	if (auto* r = parent->TryGetComponent<MeshRenderer>()) r->AssignMaterialToMesh(*this, material);
 }
 
+void Mesh::AddMaterial(std::shared_ptr<Material> material)
+{
+	auto parent = gameObject.lock();
+	if (!material || !parent) return;
+
+	if (auto* r = parent->TryGetComponent<MeshRenderer>()) r->AssignMaterialToMesh(*this, material);
+}
+
 void Mesh::DeleteMaterial()
 {
 	SetMaterialIndex(-1);

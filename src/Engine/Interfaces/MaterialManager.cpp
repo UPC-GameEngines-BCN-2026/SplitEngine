@@ -67,7 +67,7 @@ fs::path MaterialManager::SaveMaterial(Material& material, const fs::path path, 
 		if (auto live = it->second.lock(); live && live.get() != &material)
 			if (!live->Reload()) LOG_WARNING("Could not load live material with id: ", material.GetId());
 
-	if (updateLibrary) UpdateLibrary(material);
+	if (updateLibrary) return UpdateLibrary(material);
 
 	return path;
 }
@@ -256,7 +256,7 @@ void MaterialManager::OnAssetCopied(const fs::path& to)
 	else newId(to);
 }
 
-void MaterialManager::UpdateLibrary(const Material& material)
+fs::path MaterialManager::UpdateLibrary(const Material& material)
 {
-	ModelImporter::SerializeMaterial(std::make_shared<Material>(material));
+	return ModelImporter::SerializeMaterial(std::make_shared<Material>(material));
 }

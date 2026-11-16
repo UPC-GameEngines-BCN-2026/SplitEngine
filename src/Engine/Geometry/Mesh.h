@@ -7,6 +7,8 @@
 #include "Component/Component.h"
 #include "Utility/AABB.h"
 
+class Material;
+
 class Mesh : public Component
 {
 public:
@@ -41,6 +43,7 @@ public:
 	void SetMaterialIndex(int index) { materialIndex = index; }
 
 	void AddMaterial(fs::path path);
+	void AddMaterial(std::shared_ptr<Material> material);
 	void DeleteMaterial();
 
 	bool drawNormalsVertices = false;
