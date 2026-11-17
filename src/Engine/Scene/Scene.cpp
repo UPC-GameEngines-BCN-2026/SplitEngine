@@ -80,15 +80,18 @@ void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection, const std
 				if (o.second->GetComponent<MeshRenderer>() != NULL) o.second->GetComponent<MeshRenderer>()->RenderWireframe(view, projection);
 				break;
 			}
+			if (o.second->GetSelected() && o.second->GetComponent<MeshRenderer>() != nullptr)
+			{
+				o.second->GetComponent<MeshRenderer>()->RenderOutline(view, projection);
+			}
+			glClear(GL_STENCIL_BUFFER_BIT);
 		}
 	}
-	const auto& selection = SelectionManager::Get().GetSelection();
-	glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
-	glStencilMask(0x00);
-	for (const auto& o : selection)
-	{
-		if (o->IsActive() && o->GetComponent<MeshRenderer>() != nullptr)o->GetComponent<MeshRenderer>()->RenderOutline(view, projection);
-	}
+	//const auto& selection = SelectionManager::Get().GetSelection();
+	//for (const auto& o : selection)
+	//{
+	//	if (o->IsActive() && o->GetComponent<MeshRenderer>() != nullptr)o->GetComponent<MeshRenderer>()->RenderOutline(view, projection);
+	//}
 }
 
 void Scene::Enable()
