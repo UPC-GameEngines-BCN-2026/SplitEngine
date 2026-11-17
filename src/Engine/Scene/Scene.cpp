@@ -117,25 +117,28 @@ void Scene::DrawGizmos()
 	Gizmos::active = true;
 	const auto& selection = SelectionManager::Get().GetSelection();
 
-	for (auto& go : gameObjects)
-	{
-		if (!go.second->active) continue;
-		bool selected = std::find(selection.begin(), selection.end(), go.second) != selection.end();
-
-		for (auto& [id, component] : go.second->GetComponents())
+	std::function<void(const std::shared_ptr<GameObject>&)> draw =
+		[&](const std::shared_ptr<GameObject>& go)
 		{
-			Gizmos::color = Color::white;
-			Gizmos::matrix = Matrix4x4::identity;
-			component->OnDrawGizmos();
+			if (!go->active) return;
+			const bool selected = std::find(selection.begin(), selection.end(), go) != selection.end();
 
-			if (selected)
+			for (auto& [id, component] : go->GetComponents())
 			{
 				Gizmos::color = Color::white;
 				Gizmos::matrix = Matrix4x4::identity;
-				component->OnDrawGizmosSelected();
+				component->OnDrawGizmos();
+				if (selected)
+				{
+					Gizmos::color = Color::white;
+					Gizmos::matrix = Matrix4x4::identity;
+					component->OnDrawGizmosSelected();
+				}
 			}
-		}
-	}
+			for (const auto& child : go->GetChildren()) draw(child.second);
+		};
+
+	for (auto& go : gameObjects) draw(go.second);
 	Gizmos::active = false;
 }
 
@@ -152,9 +155,9 @@ void Scene::AddGameObject(std::shared_ptr<GameObject> gameObject)
 
 void Scene::DeleteGameObject(std::shared_ptr<GameObject> gameObject)
 {
-	uint64_t id = gameObject->GetId();
-	SelectionManager::Get().DeleteGameObject(id);
-	if (gameObject) DeleteGameObject(id);
+	if (!gameObject) return;
+	SelectionManager::Get().DeleteGameObject(gameObject->GetId());
+	DeleteGameObject(gameObject->GetId());
 }
 
 void Scene::DeleteGameObject(uint64_t id)
@@ -221,9 +224,6 @@ void Scene::DeleteSelectedObject(uint64_t id)
 	if (!gameObject || gameObject->IsPendingDestroy() || gameObject->IsDestroyed()) return;
 
 	SelectionManager::Get().DeleteGameObject(gameObject->GetId());
-
-	gameObjects.erase(id);
-
 	GameObject::Delete(gameObject);
 }
 

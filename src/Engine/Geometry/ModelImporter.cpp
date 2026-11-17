@@ -1,7 +1,70 @@
 #include "ModelImporter.h"
 #include <PrintLog/Log.h>
+#include <cfloat>
 
-Assimp::Importer importer;
+static void CountMeshUsers(const aiNode* n, std::vector<int>& uses)
+{
+	for (unsigned i = 0; i < n->mNumMeshes; ++i) ++uses[n->mMeshes[i]];
+	for (unsigned i = 0; i < n->mNumChildren; ++i) CountMeshUsers(n->mChildren[i], uses);
+}
+
+static void CenterPivots(const aiScene* scene, aiNode* node, const std::vector<int>& uses)
+{
+	bool canCenter = node->mNumMeshes > 0;
+	for (unsigned i = 0; i < node->mNumMeshes; ++i)
+		if (uses[node->mMeshes[i]] != 1) canCenter = false;
+
+	if (canCenter)
+	{
+		aiVector3D mn(FLT_MAX, FLT_MAX, FLT_MAX), mx(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+		for (unsigned i = 0; i < node->mNumMeshes; ++i)
+		{
+			const aiMesh* mesh = scene->mMeshes[node->mMeshes[i]];
+			for (unsigned v = 0; v < mesh->mNumVertices; ++v)
+			{
+				const aiVector3D& p = mesh->mVertices[v];
+				mn.x = std::min(mn.x, p.x); mn.y = std::min(mn.y, p.y); mn.z = std::min(mn.z, p.z);
+				mx.x = std::max(mx.x, p.x); mx.y = std::max(mx.y, p.y); mx.z = std::max(mx.z, p.z);
+			}
+		}
+
+		if (mn.x <= 0 && mx.x >= 0 && mn.y <= 0 && mx.y >= 0 && mn.z <= 0 && mx.z >= 0) canCenter = false;
+		aiVector3D c = (mn + mx) * 0.5f;
+
+		if (canCenter && c.SquareLength() > 1e-12f)
+		{
+			for (unsigned i = 0; i < node->mNumMeshes; ++i)
+			{
+				aiMesh* mesh = scene->mMeshes[node->mMeshes[i]];
+				for (unsigned v = 0; v < mesh->mNumVertices; ++v) mesh->mVertices[v] -= c;
+			}
+
+			aiMatrix4x4 t, tInv;
+			aiMatrix4x4::Translation(c, t);
+			aiMatrix4x4::Translation(-c, tInv);
+
+			node->mTransformation = node->mTransformation * t;
+			for (unsigned i = 0; i < node->mNumChildren; ++i)
+				node->mChildren[i]->mTransformation = tInv * node->mChildren[i]->mTransformation;
+		}
+	}
+
+	for (unsigned i = 0; i < node->mNumChildren; ++i)
+		CenterPivots(scene, node->mChildren[i], uses);
+}
+
+static Matrix4x4 StripUnitScale(const Matrix4x4& m)
+{
+	Vector3 p, s; Quaternion r;
+	m.Decompose(p, r, s);
+
+	const bool unitFactor = std::abs(s.x - 100.f) < 1e-2f && std::abs(s.y - 100.f) < 1e-2f && std::abs(s.z - 100.f) < 1e-2f;
+	if (!unitFactor) return m;
+
+	return Matrix4x4::TRS(p, r, { 1.f, 1.f, 1.f });
+}
+
+static Assimp::Importer importer;
 
 ModelImporter::~ModelImporter() {}
 
@@ -215,7 +278,8 @@ std::string ModelImporter::SerializeMesh(std::shared_ptr<Mesh> mesh) {
 	return newPath.string();
 }
 
-std::shared_ptr<Mesh> ModelImporter::DeserializeMesh(const std::string& path) {
+std::shared_ptr<Mesh> ModelImporter::DeserializeMesh(const std::string& path)
+{
 	std::ifstream file(path, std::ios::binary);
 	if (!file.is_open()) return nullptr;
 
@@ -232,11 +296,14 @@ std::shared_ptr<Mesh> ModelImporter::DeserializeMesh(const std::string& path) {
 		if (!Binary::Read(file, vertex.position.x)) return nullptr;
 		if (!Binary::Read(file, vertex.position.y)) return nullptr;
 		if (!Binary::Read(file, vertex.position.z)) return nullptr;
+
 		if (!Binary::Read(file, vertex.normal.x)) return nullptr;
 		if (!Binary::Read(file, vertex.normal.y)) return nullptr;
 		if (!Binary::Read(file, vertex.normal.z)) return nullptr;
+
 		if (!Binary::Read(file, vertex.uv.x)) return nullptr;
 		if (!Binary::Read(file, vertex.uv.y)) return nullptr;
+
 		if (!Binary::Read(file, vertex.tangent.x)) return nullptr;
 		if (!Binary::Read(file, vertex.tangent.y)) return nullptr;
 		if (!Binary::Read(file, vertex.tangent.z)) return nullptr;
@@ -244,14 +311,7 @@ std::shared_ptr<Mesh> ModelImporter::DeserializeMesh(const std::string& path) {
 
 	std::vector<uint32_t> indices(header.indexCount);
 	if (!indices.empty()) if (!Binary::ReadArray(file, indices.data(), indices.size())) return nullptr;
-
 	for (uint32_t index : indices) if (index >= vertices.size()) return nullptr;
-
-	for (unsigned int i = 0; i < header.vertexCount; ++i)
-	{
-		Vertex v = vertices[i];
-		vertices.push_back(v);
-	}
 
 	return std::make_shared<Mesh>(std::move(vertices), std::move(indices), header.materialIndex, header.numberOfFaces, fs::path(path).stem().string());
 }
@@ -357,8 +417,12 @@ std::shared_ptr<Model> ModelImporter::Load(const std::string& meshPath)
 	model->name = fs::path(meshPath).stem().string();
 	model->path = meshPath;
 
-	// Temporal to detect temporally de textures inside this same folder
+	// To detect the textures inside this same folder
 	const fs::path dir = fs::path(meshPath).parent_path();
+
+	std::vector<int> uses(scene->mNumMeshes, 0);
+	CountMeshUsers(scene->mRootNode, uses);
+	CenterPivots(scene, const_cast<aiNode*>(scene->mRootNode), uses);
 
 	for (unsigned int i = 0; i < scene->mNumMeshes; ++i)
 		model->meshes.push_back(ProcessMesh(scene->mMeshes[i]));
@@ -377,12 +441,12 @@ ModelNode ModelImporter::ProcessNode(const aiNode* node)
 {
 	ModelNode modelNode;
 	modelNode.name = node->mName.C_Str();
-	modelNode.transform = ToMatrix(node->mTransformation);
+	modelNode.transform = StripUnitScale(ToMatrix(node->mTransformation));
 
-	for (unsigned int i = 0; i < node->mNumMeshes; ++i)
+	for (unsigned i = 0; i < node->mNumMeshes; ++i)
 		modelNode.meshIndices.push_back(static_cast<int>(node->mMeshes[i]));
 
-	for (unsigned int i = 0; i < node->mNumChildren; ++i)
+	for (unsigned i = 0; i < node->mNumChildren; ++i)
 		modelNode.children.push_back(ProcessNode(node->mChildren[i]));
 
 	return modelNode;
@@ -533,7 +597,7 @@ std::string ModelImporter::ToLower(std::string s)
 
 std::string ModelImporter::FindByName(const fs::path dir, const std::string& materialName, const std::vector<std::string>& suffixes)
 {
-	static const char* extensions[] = { ".png", ".jpg", ".tga", "jepg", ".bmp"};
+	static const char* extensions[] = { ".png", ".jpg", ".tga", ".jpeg", ".bmp"};
 	const std::string lowerMaterial = ToLower(materialName);
 
 	for (const auto& folder : { dir, dir / "Textures", dir / "textures", dir / "Materials" })

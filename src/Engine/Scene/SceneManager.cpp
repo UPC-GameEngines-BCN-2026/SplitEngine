@@ -111,35 +111,31 @@ void SceneManager::LoadPredefinedScene()
 	Get().AddScene(scene);
 	Get().ChangeCurrentScene(scene->GetId());
 
-	auto cameraGO = std::make_shared<GameObject>();
-	cameraGO->SetName("MainCamera");
-	cameraGO->transform->position = { 0.0f, 1.0f, 10.0f };
+	auto cameraGO = GameObject::Initialize("MainCamera");
+	cameraGO->transform->localPosition = { 0.0f, 1.0f, 10.0f };
 	cameraGO->AddComponent<CameraComponent>();
-	Get().GetActiveScene()->AddGameObject(cameraGO);
 
 	auto model = ModelImporter::Load("Assets/Meshes/Street/Street environment_V02.fbx");
 	if (model)
 	{
 		auto gameObject = InstantiateModel(model);
 		gameObject->SetName(model->name);
-		Get().GetActiveScene()->AddGameObject(gameObject);
 	}
 
 	activeScene = Get().GetActiveScene();
 }
 
-std::shared_ptr<GameObject> SceneManager::InstantiateNodeGameObject(const std::shared_ptr<Model>& model, const ModelNode& node)
+std::shared_ptr<GameObject> SceneManager::InstantiateNodeGameObject(const std::shared_ptr<Model>& model, const ModelNode& node, std::shared_ptr<GameObject> parent)
 {
-	auto go = std::make_shared<GameObject>();
-	go->SetName(node.name);
+	auto go = GameObject::Initialize(node.name, parent);
 
 	Vector3 position, scale;
 	Quaternion rotation;
 	node.transform.Decompose(position, rotation, scale);
 
-	go->transform->position = position;
-	go->transform->scale = scale;
-	go->transform->SetRotation(rotation);
+	go->transform->localPosition = position;
+	go->transform->localScale = scale;
+	go->transform->SetLocalRotation(rotation);
 
 	if (!node.meshIndices.empty())
 	{
@@ -166,10 +162,7 @@ std::shared_ptr<GameObject> SceneManager::InstantiateNodeGameObject(const std::s
 	}
 
 	for (const auto& childNode : node.children)
-	{
-		auto childGO = InstantiateNodeGameObject(model, childNode);
-		go->AddChild(childGO);
-	}
+		auto childGO = InstantiateNodeGameObject(model, childNode, go);
 
 	return go;
 }

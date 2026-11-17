@@ -87,14 +87,14 @@ void SpriteRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection, 
 		glGetIntegerv(GL_VIEWPORT, vp);
 
 		glUniform1i(screenModeLocation, 1);
-		glUniform2f(screenPosLocation, transform->position.x, transform->position.y);
-		glUniform2f(screenSizeLocation, sprite.GetWidth() * transform->scale.x, sprite.GetHeight() * transform->scale.y);
+		glUniform2f(screenPosLocation, transform->localPosition.x, transform->localPosition.y);
+		glUniform2f(screenSizeLocation, sprite.GetWidth() * transform->localScale.x, sprite.GetHeight() * transform->localScale.y);
 		glUniform2f(viewportSizeLocation, (float)vp[2], (float)vp[3]);
 	}
 
 	glUniform4f(colorLocation, color.r, color.g, color.b, color.a);
 	glUniform4f(uvRectLocation, uvRect.x, uvRect.y, uvRect.z, uvRect.w);
-	glUniform2f(screenSizeLocation, sprite.GetWidth() * transform->scale.x, sprite.GetHeight() * transform->scale.y);
+	glUniform2f(screenSizeLocation, sprite.GetWidth() * transform->localScale.x, sprite.GetHeight() * transform->localScale.y);
 
 	sprite.texture->Bind(0);
 	glUniform1i(textureLocation, 0);

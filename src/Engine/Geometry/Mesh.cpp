@@ -48,11 +48,19 @@ Mesh::Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int mate
 	m_vertexLayout		= Vertex::MakeLayout(type);
 }
 
-Mesh::~Mesh() 
+Mesh::~Mesh()
 {
-	if (VAO) glDeleteVertexArrays(1, &VAO);
-	if (VBO) glDeleteBuffers(1, &VBO);
-	if (EBO) glDeleteBuffers(1, &EBO);
+	if (VAO)  glDeleteVertexArrays(1, &VAO);
+	if (VBO)  glDeleteBuffers(1, &VBO);
+	if (EBO)  glDeleteBuffers(1, &EBO);
+
+	if (VAOb) glDeleteVertexArrays(1, &VAOb);
+	if (VBOb) glDeleteBuffers(1, &VBOb);
+	if (EBOb) glDeleteBuffers(1, &EBOb);
+
+	if (VAOc) glDeleteVertexArrays(1, &VAOc);
+	if (VBOc) glDeleteBuffers(1, &VBOc);
+	if (EBOc) glDeleteBuffers(1, &EBOc);
 }
 
 void Mesh::Draw() const
@@ -136,9 +144,25 @@ void Mesh::DrawOutline() const
 }
 
 
-bool Mesh::Init() { CreateAABB(); Upload();  return true; }
+bool Mesh::Init()
+{
+	if (vertices.empty() || indices.empty()) 
+		return false;
 
-void Mesh::CreateAABB() {
+	CreateAABB();
+	Upload();
+
+	return true;
+}
+
+void Mesh::CreateAABB() 
+{
+	if (vertices.empty())
+	{
+		aabb.SetVertices({});
+		return;
+	}
+
 	Matrix4x4 worldMatrix = GetGameObject()->transform->GetWorldMatrix();
 	Vector3 v;
 	v = worldMatrix.MultiplyPoint(vertices[0].position);

@@ -56,8 +56,8 @@ public:
 	virtual void Destroy() override;
 
 	// Hierarchy
-	void SetParent(const std::shared_ptr<GameObject> newParent);
-	void SetParentInPosition(const std::shared_ptr<GameObject> newParent, const int i);
+	void SetParent(std::shared_ptr<GameObject> newParent, bool worldPositionStays = true);
+	void SetParentInPosition(std::shared_ptr<GameObject> newParent, int i, bool worldPositionStays = true);
 	std::shared_ptr<GameObject> GetParent() const;
 	bool IsDescendantOf(const std::shared_ptr<GameObject>& other) const;
 
@@ -66,8 +66,8 @@ public:
 	std::shared_ptr<GameObject> GetChild(uint64_t id) const;
 	int GetChildPosition(uint64_t id) const;
 
-	void AddChild(std::shared_ptr<GameObject> gameObject);
-	void AddChildInPosition(std::shared_ptr<GameObject> gameObject, int i);
+	void AddChild(std::shared_ptr<GameObject> go, bool worldPositionStays = true);
+	void AddChildInPosition(std::shared_ptr<GameObject> go, int i, bool worldPositionStays = true);
 	void AddChildren(const std::list<std::shared_ptr<GameObject>>& gameObjects);
 
 	// Delete destroys the child
@@ -75,7 +75,7 @@ public:
 	void DeleteChild(uint64_t id);
 	void DeleteChildren(const std::unordered_set<uint64_t>& ids);
 	std::shared_ptr<GameObject> RemoveChild(const uint64_t id);
-	std::shared_ptr<GameObject> RemoveChildInPosition(const int i);
+	std::shared_ptr<GameObject> RemoveChildInPosition(const uint64_t  i);
 	std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> RemoveChildren(const std::unordered_set<uint64_t>& ids);
 
 	std::shared_ptr<GameObject> FindChildByName(const std::string& name) const;
@@ -128,6 +128,7 @@ public:
 	void SetName(std::string name);
 
 private:
+	std::shared_ptr<GameObject> DetachChildAt(int index, bool keepWorld);
 	void UpdatePendingComponents();
 	void RegisterComponent(const std::shared_ptr<Component>& component);
 

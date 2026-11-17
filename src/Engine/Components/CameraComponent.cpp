@@ -54,7 +54,7 @@ void CameraComponent::DrawInspectorFields()
 void CameraComponent::OnDrawGizmos()
 {
     Gizmos::color = Color::white;
-    Gizmos::DrawFrustum(gameObject.lock().get()->transform->position, camera.GetFieldOfView(), camera.GetNearPlane(), camera.GetFarPlane(), camera.GetAspectRatio());
+    Gizmos::DrawFrustum(GetGameObject()->transform->GetWorldPosition(), camera.GetFieldOfView(), camera.GetNearPlane(), camera.GetFarPlane(), camera.GetAspectRatio());
 }
 
 Matrix4x4 CameraComponent::GetViewMatrix() const
