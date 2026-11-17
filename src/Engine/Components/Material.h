@@ -84,6 +84,12 @@ public:
 
 private:
 	uint64_t id = ID::GetID();
+	AssetSelector albedoSelector;
+	AssetSelector normalSelector;
+	AssetSelector metallicSelector;
+	AssetSelector roughnessSelector;
+	AssetSelector ambientSelector;
+	AssetSelector emissiveSelector;
 
 private:
 	const std::unordered_set<fs::path> textureExtensions = { ".png", ".jpg", ".jpeg", ".dds", ".tga", ".bmp"};

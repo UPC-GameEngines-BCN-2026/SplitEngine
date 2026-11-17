@@ -18,23 +18,23 @@ class AssetSelector
 public:
     using AssetAction = std::function<void(const fs::path&)>;
 
-    static void Show(const char* name, const std::unordered_set<fs::path>& extensions, AssetAction selectAction, AssetAction deselectAction, fs::path& currentAsset = fs::path(), bool showExtension = true);
+    void Show(const char* name, const std::unordered_set<fs::path>& extensions, AssetAction selectAction, AssetAction deselectAction, fs::path& currentAsset = fs::path(), bool showExtension = true);
 
 private:
-    static bool AssetSelectorList(const std::vector<Asset>& assets, const char* filter);
+    bool AssetSelectorList(const std::vector<Asset>& assets, const char* filter);
 
-    static std::vector<int> GetVisibleAssets(const std::vector<Asset>& assets, const char* filter);
+    std::vector<int> GetVisibleAssets(const std::vector<Asset>& assets, const char* filter);
 
-    static Asset* FindAsset(const std::vector<Asset>& assets, fs::path& path);
+    Asset* FindAsset(const std::vector<Asset>& assets, fs::path& path);
 
-    inline static bool showingScene = false;
-    inline static bool popupPositionSet = false;
-    inline static char fileFilter[128] = {};
-    inline static char sceneFilter[128] = {};
-    inline static Asset* selected = nullptr;
-    inline static ImVec2 popupPosition = {};
-    inline static std::vector<Asset> assetsFromFiles;
-    inline static std::vector<Asset> assetsFromScene;
+    bool showingScene = false;
+    bool popupPositionSet = false;
+    char fileFilter[128] = {};
+    char sceneFilter[128] = {};
+    Asset* selected = nullptr;
+    ImVec2 popupPosition = {};
+    std::vector<Asset> assetsFromFiles;
+    std::vector<Asset> assetsFromScene;
 };
 
 

@@ -53,7 +53,29 @@ void Material::AddSelector(const char* name, TextureType slot) {
 		Save();
 	};
 
-	AssetSelector::Show(name, textureExtensions, onSelect, onDeselect, fs::path(Slot(slot).path));
+	switch (slot)
+	{
+	case TextureType::Diffuse: 
+		albedoSelector.Show(name, textureExtensions, onSelect, onDeselect, fs::path(Slot(slot).path));
+		break;
+	case TextureType::Normal:
+		normalSelector.Show(name, textureExtensions, onSelect, onDeselect, fs::path(Slot(slot).path));
+		break;
+	case TextureType::Metallic:
+		metallicSelector.Show(name, textureExtensions, onSelect, onDeselect, fs::path(Slot(slot).path));
+		break;
+	case TextureType::Roughness:
+		roughnessSelector.Show(name, textureExtensions, onSelect, onDeselect, fs::path(Slot(slot).path));
+		break;
+	case TextureType::Ambient:
+		ambientSelector.Show(name, textureExtensions, onSelect, onDeselect, fs::path(Slot(slot).path));
+		break;
+	case TextureType::Emissive:
+		emissiveSelector.Show(name, textureExtensions, onSelect, onDeselect, fs::path(Slot(slot).path));
+		break;
+	default:
+		break;
+	}
 
 	ImGui::Spacing();
 }

@@ -201,64 +201,6 @@ void Hierarchy::MoveObject(int pos, uint64_t id, std::shared_ptr<GameObject> gam
     }
 }
 
-std::shared_ptr<GameObject> Hierarchy::CreateGameObject(std::string name)
-{
-    std::shared_ptr<GameObject> emptyGameObject = std::make_shared<GameObject>();
-	if (!name.empty()) emptyGameObject->SetName(name);
-    emptyGameObject->transform->localPosition = { 0.0f, 0.0f, 0.0f };
-    emptyGameObject->transform->localScale = { 1.0f, 1.0f, 1.0f };
-    scene->AddGameObject(emptyGameObject);
-    return emptyGameObject;
-}
-
-void Hierarchy::AddAssetToObject(fs::path path, std::shared_ptr<GameObject> object)
-{
-    if (path.extension() == ".mat") { AddMaterial(path, object); return; }
-
-    std::error_code ec;
-    fs::path metaPath = "";
-    if (FileSystem::HasValidMetaFile(path, ec)) metaPath = FileSystem::GetMetaPath(path, ec);
-    else metaPath = FileSystem::AddMetaFile(path, ec);
-    if (metaPath.empty()) return;
-
-    Meta metaInfo = Json::Load<Meta>(metaPath.string().c_str());
-    if (metaInfo.libPath.empty()) return;
-
-    switch (metaInfo.type)
-    {
-    case MetaType::MODEL:
-        Add3DModel(metaInfo.libPath, object);
-        break;
-    default:
-        break;
-    }
-}
-
-void Hierarchy::Add3DModel(fs::path path, std::shared_ptr<GameObject> object)
-{
-    std::string name = path.stem().string();
-
-    std::shared_ptr<GameObject> gameObject = object ? object : CreateGameObject(name);
-    
-    auto& renderer = gameObject->AddComponent<MeshRenderer>();
-	if (renderer) renderer->AddModel(path);
-    
-    SelectionManager::Get().Select(gameObject);
-}
-
-void Hierarchy::AddMaterial(fs::path path, std::shared_ptr<GameObject> object)
-{
-    if (!object) return;
-
-    auto material = MaterialManager::Get().LoadMaterialFromPath(path);
-    if (!material) return;
-
-    if (auto renderer = object->GetComponent<MeshRenderer>())
-        renderer->AssignMaterialToAll(material);
-        
-    SelectionManager::Get().Select(object);
-}
-
 void Hierarchy::SelectObjects() //iterates the parentobjects vector in selection manager
 {
     gameObjects = SelectionManager::Get().parentObjects;

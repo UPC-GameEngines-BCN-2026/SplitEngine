@@ -121,6 +121,7 @@ std::shared_ptr<Model> ModelImporter::DeserializeModel(const std::string& path) 
 	lmodel = Json::Load<lModel>(path.c_str());
 
 	auto model = std::make_shared<Model>();
+	model->name = lmodel.name;
 	model->path = path;
 	model->node = lmodel.node;
 	std::error_code ec;
@@ -165,6 +166,7 @@ std::string ModelImporter::SerializeMaterial(std::shared_ptr<Material> material)
 	fs::path newPath = directory / (material->name + ".material");
 
 	lMaterial lmaterial;
+	lmaterial.id = material->GetId();
 	lmaterial.version = 1;
 	lmaterial.shader = material->shader;
 	lmaterial.baseColor = material->baseColor;
@@ -206,6 +208,7 @@ std::shared_ptr<Material> ModelImporter::DeserializeMaterial(const std::string& 
 	lmaterial = Json::Load<lMaterial>(path.c_str());
 
 	auto material = std::make_shared<Material>();
+	material->SetID(lmaterial.id);
 	material->shader = lmaterial.shader;
 	material->baseColor = lmaterial.baseColor;
 	material->metallic = lmaterial.metallic;

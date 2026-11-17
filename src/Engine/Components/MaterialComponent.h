@@ -3,6 +3,7 @@
 #include <Components/Material.h>
 #include <Interfaces/MaterialManager.h>
 #include <Utility/Json.h>
+/*Engine should not include Editor classes*/ #include "../Editor/Widgets/AssetSelector.h"
 
 class MaterialComponent : public Component
 {
@@ -21,6 +22,7 @@ public:
 
 	std::shared_ptr<Material> asset;
 	int slot = 0;
+	AssetSelector materialSelector;
 };
 
 inline void to_json(json& j, const MaterialComponent& c)

@@ -30,7 +30,7 @@ void MeshRenderer::DrawInspectorFields()
 		DeleteModel();
 	};
 
-	AssetSelector::Show("Model", { ".model" }, onSelectModel, onDeselectModel, fs::path(modelPath), false);
+	modelSelector.Show("Model", { ".model" }, onSelectModel, onDeselectModel, fs::path(modelPath), false);
 }
 
 

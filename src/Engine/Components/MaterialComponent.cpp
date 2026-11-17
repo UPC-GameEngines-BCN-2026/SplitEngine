@@ -15,7 +15,7 @@ void MaterialComponent::DrawInspectorFields()
 	AssetSelector::AssetAction onDeselect = [](fs::path) {};
 
 	fs::path current = asset ? asset->GetPath() : fs::path();
-	AssetSelector::Show("Material", { ".mat" }, onSelect, onDeselect, current, false);
+	materialSelector.Show("Material", { ".mat" }, onSelect, onDeselect, current, false);
 
 	if (asset) { ImGui::Separator(); asset->DrawInspectorFields(); }
 	else ImGui::TextDisabled("No Material");

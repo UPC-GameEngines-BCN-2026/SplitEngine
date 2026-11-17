@@ -37,7 +37,6 @@ std::shared_ptr<Material> MaterialManager::CreateMaterial(const fs::path path)
 	material->SetAssetPath(path);
 	SaveMaterial(*material, path, true);
 	materialCache[material->GetId()] = material;
-	ModelImporter::SerializeMaterial(material);
 	return material;
 }
 
@@ -67,8 +66,11 @@ fs::path MaterialManager::SaveMaterial(Material& material, const fs::path path, 
 		if (auto live = it->second.lock(); live && live.get() != &material)
 			if (!live->Reload()) LOG_WARNING("Could not load live material with id: ", material.GetId());
 
-	if (updateLibrary) return UpdateLibrary(material);
-
+	if (updateLibrary) {
+		fs::path libPath = UpdateLibrary(material);
+		materialPaths[material.GetId()] = libPath;
+		return libPath;
+	}
 	return path;
 }
 
@@ -107,16 +109,17 @@ std::shared_ptr<Material> MaterialManager::LoadMaterial(uint64_t id)
 		if (auto material = it->second.lock()) return material;
 
 	auto path = materialPaths.find(id);
-	if (path == materialPaths.end() || path->second.extension() != ".mat") return defaultMaterial;
+	if (path == materialPaths.end() || path->second.extension() != ".material") return defaultMaterial;
 
 	std::ifstream file(path->second);
 	json j = json::parse(file, nullptr, false);
 	if (j.is_discarded()) return defaultMaterial;
 
 	std::error_code ec;
-	auto material = std::make_shared<Material>(path->second.stem().string());
+	//auto material = std::make_shared<Material>(path->second.stem().string());
+	auto material = ModelImporter::DeserializeMaterial(path->second.string());
 	material->SetAssetPath(path->second);
-	j.get_to(*material);
+	//j.get_to(*material);
 	material->lastWrite = fs::last_write_time(path->second, ec);
 	materialCache[id] = material;
 

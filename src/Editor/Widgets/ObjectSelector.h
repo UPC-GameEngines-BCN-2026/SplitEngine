@@ -28,24 +28,24 @@ class ObjectSelector
 public:
     using ObjectAction = std::function<void(std::shared_ptr<T>)>;
 
-    static void Show(const char* name, ObjectAction selectAction, ObjectAction deselectAction, uint64_t current = -1);
+    void Show(const char* name, ObjectAction selectAction, ObjectAction deselectAction, uint64_t current = -1);
 
 private:
     
-    static bool ObjectSelectorList(const std::vector<SelectableObject<T>>& objects, const char* filter);
+    bool ObjectSelectorList(const std::vector<SelectableObject<T>>& objects, const char* filter);
 
-    static std::vector<int> GetVisibleObjects(const std::vector<SelectableObject<T>>& objects, const char* filter);
+    std::vector<int> GetVisibleObjects(const std::vector<SelectableObject<T>>& objects, const char* filter);
 
-    static std::vector<SelectableObject<T>> GetObjects();
+    std::vector<SelectableObject<T>> GetObjects();
 
-    inline static bool showingScene = false;
-    inline static bool popupPositionSet = false;
-    inline static char fileFilter[128] = {};
-    inline static char sceneFilter[128] = {};
-    inline static SelectableObject<T>* selected = nullptr;
-    inline static SelectableObject<T>* currentObject = nullptr;
-    inline static ImVec2 popupPosition = {};
-    inline static std::vector<SelectableObject<T>> objectsFromScene;
+    bool showingScene = false;
+    bool popupPositionSet = false;
+    char fileFilter[128] = {};
+    char sceneFilter[128] = {};
+    SelectableObject<T>* selected = nullptr;
+    SelectableObject<T>* currentObject = nullptr;
+    ImVec2 popupPosition = {};
+    std::vector<SelectableObject<T>> objectsFromScene;
 };
 
 template<class T>

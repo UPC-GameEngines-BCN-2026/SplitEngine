@@ -6,6 +6,7 @@
 #include "Utility/FileSystem.h"
 #include "Component/Component.h"
 #include "Utility/AABB.h"
+/*Engine should not include Editor classes*/ #include "../Editor/Widgets/AssetSelector.h"
 
 class Material;
 
@@ -73,6 +74,8 @@ private:
 	int materialIndex = -1;
 	int numberOfFaces = 0;
 	std::vector<Vector3> bbox;
+
+	AssetSelector materialSelector;
 };
 
 inline void to_json(json& j, const Mesh& mesh)

@@ -116,7 +116,8 @@ void SceneManager::LoadPredefinedScene()
 	cameraGO->transform->localPosition = { 0.0f, 1.0f, 10.0f };
 	cameraGO->AddComponent<CameraComponent>();
 
-	auto model = ModelImporter::Load("Assets/Meshes/Street/Street environment_V02.fbx");
+	auto model = ModelImporter::Load("Assets/Meshes/Street/Street environment_V02.fbx"); // loads materials & textures correctly
+	//auto model = ModelImporter::DeserializeModel("Library/Models/Street environment_V02.model"); // doesnt load materials & textures correctly
 	if (model)
 	{
 		auto gameObject = InstantiateModel(model);

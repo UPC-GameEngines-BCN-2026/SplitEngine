@@ -20,7 +20,7 @@ GameObject::GameObject(Transform transform, std::shared_ptr<GameObject> parent) 
 GameObject::GameObject(std::string name, Transform transform, std::shared_ptr<GameObject> parent) : id(ID::GetID()), name(std::move(name)), transform(new Transform(transform)), parent(parent) 
 {
 	ID::Reserve(id);
-	if (parent) this->transform->parent = parent->transform;
+	if (parent) this->transform->parent = parent->transform.get();
 }
 
 #pragma endregion
@@ -221,7 +221,7 @@ void GameObject::SetParentInPosition(std::shared_ptr<GameObject> newParent, int 
 	i = std::clamp(i, 0, (int)newParent->children.size());
 
 	parent = newParent;
-	transform->parent = newParent->transform;
+	transform->parent = newParent->transform.get();
 	newParent->children.insert(newParent->children.begin() + i, std::make_pair(id, self));
 
 	if (worldPositionStays) transform->SetWorldMatrix(world);

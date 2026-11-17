@@ -9,6 +9,7 @@
 #include <Components/Material.h>
 #include <Utility/Json.h>
 #include <Interfaces/MaterialManager.h>
+/*Engine should not include Editor classes*/ #include "../Editor/Widgets/AssetSelector.h"
 
 struct RenderUniforms
 {
@@ -66,6 +67,8 @@ public:
 
 private:
 	std::shared_ptr<GameObject> importedRoot;
+
+	AssetSelector modelSelector;
 
 public:
 	std::string modelPath = "";

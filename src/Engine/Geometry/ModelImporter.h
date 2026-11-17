@@ -36,6 +36,7 @@ public:
 	};
 
 	struct lMaterial {
+		uint64_t id;
 		int version = 1;
 		std::string shader = "";
 		Color baseColor = Color::white;
@@ -107,6 +108,6 @@ private:
 };
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ModelImporter::lTextures, albedo, normal, metallic, roughness, ambient, emissive);
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ModelImporter::lMaterial, version, shader, baseColor, metallic, roughness, textures);
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ModelImporter::lMaterial, id, version, shader, baseColor, metallic, roughness, textures);
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ModelImporter::lMesh, mesh, material);
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ModelImporter::lModel, version, name, meshes, node);
