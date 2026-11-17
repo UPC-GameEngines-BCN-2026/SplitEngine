@@ -16,6 +16,7 @@ MeshRenderer::MeshRenderer()
 	shaderProgram = Config::shaderProgram;
 	meshProgram = Config::meshShaderProgram;
 	normalsProgram = Config::normalsShaderProgram;
+	outlineProgram = Config::outlineShaderProgram;
 	colorProgram = Config::colorShaderProgram;
 }
 
@@ -259,6 +260,28 @@ void MeshRenderer::RenderBoundingBox(const Matrix4x4& view, const Matrix4x4& pro
 		for (const std::shared_ptr<Mesh>& mesh : meshes)
 		{
 			mesh->DrawBoundingBox();
+		}
+	}
+	else {
+
+	}
+}
+
+void MeshRenderer::RenderOutline(const Matrix4x4& view, const Matrix4x4& projection) {
+	isModel = !meshes.empty();
+	glUseProgram(colorProgram);
+	cUniforms = colorUniforms;
+	if (!cUniforms.cached) cUniforms.CacheUniforms(colorProgram);
+
+	modelViewProj = projection * view * GetGameObject()->transform->GetWorldMatrix() * modelMatrix.Scale(Vector3(1.1f, 1.1f, 1.1f));
+
+	glUniformMatrix4fv(cUniforms.modelViewProj, 1, GL_FALSE, modelViewProj.data());
+	glUniform3f(cUniforms.pickingColor, 0.2f, 0.7f, 0.7f);
+	if (isModel) {
+		static const Material fallback{};
+		for (const std::shared_ptr<Mesh>& mesh : meshes)
+		{
+			mesh->DrawOutline();
 		}
 	}
 	else {

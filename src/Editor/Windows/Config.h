@@ -11,5 +11,6 @@ public:
 	inline static GLuint meshShaderProgram;
 	inline static GLuint normalsShaderProgram;
 	inline static GLuint colorShaderProgram;
+	inline static GLuint outlineShaderProgram;
 	inline static GLuint gridShaderProgram;
 };

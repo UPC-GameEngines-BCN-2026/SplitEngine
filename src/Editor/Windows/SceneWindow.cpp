@@ -72,7 +72,7 @@ void SceneWindow::DrawWindow()
         if (ImGui::IsWindowHovered())
         {
             if (Input::GetMouseButton(SDL_BUTTON_RIGHT) && !isRotating && !isOrbiting) isRotating = true;
-            if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetMouseButton(SDL_BUTTON_LEFT) && !isOrbiting && !isRotating) isOrbiting = true;
+            if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetMouseButton(SDL_BUTTON_LEFT) && !isOrbiting && !isRotating && !ImGuizmo::IsOver()) isOrbiting = true;
             input.wheel = Input::GetMouseWheel();
         }
         else input.wheel = 0.0f;
@@ -242,7 +242,8 @@ void SceneWindow::BeginRender()
     glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 
-    glStencilFunc(GL_ALWAYS, 0, 0xFF);
+    glStencilFunc(GL_ALWAYS, 1, 0xFF);
+    glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
     if (showGrid) DrawGrid();
 }
 
@@ -287,6 +288,7 @@ void SceneWindow::DrawGrid() const
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LESS);
     glDepthMask(GL_FALSE);
+    glStencilMask(GL_FALSE);
 
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -298,6 +300,7 @@ void SceneWindow::DrawGrid() const
     glBindVertexArray(0);
 
     glDepthMask(GL_TRUE);
+    glStencilMask(GL_TRUE);
     glDisable(GL_BLEND);
     glEnable(GL_CULL_FACE);
 }

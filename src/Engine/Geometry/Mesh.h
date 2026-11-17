@@ -23,10 +23,11 @@ public:
 	virtual bool Init() override;
 
 	void Draw() const;
-	void DrawBoundingBox() const;
 	void DrawColor() const;
 	void DrawNormals() const;
 	void DrawWireframe() const;
+	void DrawBoundingBox() const;
+	void DrawOutline() const;
 
 	const std::vector<Vertex>& GetVertices() const { return vertices; }
 	const std::vector<uint32_t>& GetIndices() const { return indices; }

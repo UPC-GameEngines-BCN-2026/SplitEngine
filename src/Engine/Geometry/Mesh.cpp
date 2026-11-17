@@ -97,9 +97,6 @@ void Mesh::DrawWireframe() const
 
 	glLineWidth(1);
 
-	//glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
-	//glStencilMask(0x00);
-
 	glEnable(GL_POLYGON_OFFSET_LINE);
 	glPolygonOffset(0,-1000);
 
@@ -123,6 +120,17 @@ void Mesh::DrawBoundingBox() const
 
 	glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 	glDrawElements(GL_TRIANGLES, bboxIndexCount, GL_UNSIGNED_INT, 0);
+
+	glBindVertexArray(0);
+}
+
+void Mesh::DrawOutline() const
+{
+	if (VAO == 0) return;
+	glBindVertexArray(VAO);
+
+	glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+	glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, 0);
 
 	glBindVertexArray(0);
 }
