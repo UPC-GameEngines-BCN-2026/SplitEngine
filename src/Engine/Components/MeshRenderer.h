@@ -64,6 +64,9 @@ public:
 
 	void BindVAO();
 
+private:
+	std::shared_ptr<GameObject> importedRoot;
+
 public:
 	std::string modelPath = "";
 

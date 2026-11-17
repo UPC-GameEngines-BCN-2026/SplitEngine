@@ -1,10 +1,11 @@
-#include "Utility/Time.h"
+﻿#include "Utility/Time.h"
 #include "SceneWindow.h"
 #include "WindowRegistry.h"
 #include "Camera/SceneCameraContoller.h"
 #include "Components/MeshRenderer.h"
 #include "PrintLog/Log.h"
 #include "Utility/SelectionManager.h"
+#include "Utility/Raycast.h"
 #include "Input/Input.h"
 
 #include "imgui.h"
@@ -117,16 +118,12 @@ void SceneWindow::DrawWindow()
             ImGuizmo::SetDrawlist();
 
             Matrix4x4 gizmoMat;
-            if (selection.size() == 1)
-            {
-				// TODO: If has parent, the gizmo will have to work with GetWorldMatrix() instead of GetLocalMatrix()
-                gizmoMat = selection[0]->transform->GetLocalMatrix();
-            }
+            if (selection.size() == 1) gizmoMat = selection[0]->transform->GetWorldMatrix();
             else
             {
                 Vector3 center = Vector3::zero;
-                for (const auto& obj : selection)
-                    center += obj->transform->position;
+                for (const auto& obj : selection) 
+                    center += obj->transform->GetWorldPosition();
 
                 gizmoMat = Matrix4x4::Translate(center / static_cast<float>(selection.size()));
             }
@@ -141,18 +138,16 @@ void SceneWindow::DrawWindow()
                 delta = gizmoMat * before.Inverse();
 
                 for (const auto& obj : selection)
-                {
-                    UpdateTransform(obj);
-                   
-                }
+                    if (!HasSelectedAncestor(obj, selection))
+                        UpdateTransform(obj);
             }
             else if (gizmoActive){
                 gizmoActive = false;
-                if (gizmoType == ImGuizmo::OPERATION::ROTATE) {
+              /*  if (gizmoType == ImGuizmo::OPERATION::ROTATE) {*/
                     for (const auto& obj : selection)
                     {
                         UpdateAABB(obj);
-                    }
+                /*    }*/
                 }
             }
         }
@@ -162,15 +157,15 @@ void SceneWindow::DrawWindow()
 }
 
 void SceneWindow::UpdateTransform(std::shared_ptr<GameObject> obj) {
-    Vector3 position, scale;
-    Quaternion rotation;
-    (delta * obj->transform->GetLocalMatrix()).Decompose(position, rotation, scale);
+    obj->transform->SetWorldMatrix(delta * obj->transform->GetWorldMatrix());
+}
 
-    obj->transform->position = position;
-    obj->transform->scale = scale;
-    obj->transform->SetRotation(rotation);
-
-    for (const auto& child : obj->GetChildren()) UpdateTransform(child.second);
+bool SceneWindow::HasSelectedAncestor(const std::shared_ptr<GameObject>& obj, const std::vector<std::shared_ptr<GameObject>>& selection)
+{
+    for (auto p = obj->GetParent(); p; p = p->GetParent())
+        for (const auto& s : selection)
+            if (s == p) return true;
+    return false;
 }
 
 void SceneWindow::UpdateAABB(std::shared_ptr<GameObject> obj) {
@@ -313,36 +308,11 @@ void SceneWindow::DrawGrid() const
 
 void SceneWindow::PickingPhase() //testing 
 {
-    glFlush();
-    glFinish();
-
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-
-    unsigned char data[4];
-    glReadPixels(1024 / 2, 768 / 2, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, data);
-
-    int pickedID =
-        data[0] +
-        data[1] * 256 +
-        data[2] * 256 * 256;
-
-    //look for ids in scene == pickedID
-
-
-       /* float x = (2.0f * ImGui::GetMousePos().x) / sceneWindowSize.x - 1.0f;
-    float y = 1.0f - (2.0f * ImGui::GetMousePos().y) / sceneWindowSize.y;
-    float z = 1.0f;
-    Vector3 rayNds = Vector3(x, y, z);
-
-    Vector4 rayClip = Vector4(rayNds.x, rayNds.y, -1.0, 1.0);
-
-    Vector4 rayEye = projectionMatrix.Inverse().MultiplyVector4(rayClip);
-
-    rayEye = Vector4(rayEye.x, rayEye.y, -1.0, 0.0);
-
-    Vector4 rayWor4 = viewMatrix.Inverse().MultiplyVector4(rayEye);
-    Vector3 rayWor = Vector3(rayWor4.x, rayWor4.y, rayWor4.z);
-    rayWor = rayWor.normalized();   */
+    Raycast raycast = Raycast(ImGui::GetMousePos(), sceneWindowSize, sceneCamera.GetPosition(), projectionMatrix, viewMatrix);
+    std::vector<std::shared_ptr<Mesh>> meshVec = GameObject::FindAnyObjectsByType<Mesh>(); //should use frustum/octree (?)
+    for (auto& mesh : meshVec) {
+        if (raycast.IntersectRayAABB(mesh->GetAABB().GetMin(), mesh->GetAABB().GetMax())) SelectionManager::Get().Select(mesh->GetGameObject());
+    }
 }
 
 void SceneWindow::SetDrawMode(DrawMode drawMode) {

@@ -48,11 +48,19 @@ Mesh::Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int mate
 	m_vertexLayout		= Vertex::MakeLayout(type);
 }
 
-Mesh::~Mesh() 
+Mesh::~Mesh()
 {
-	if (VAO) glDeleteVertexArrays(1, &VAO);
-	if (VBO) glDeleteBuffers(1, &VBO);
-	if (EBO) glDeleteBuffers(1, &EBO);
+	if (VAO)  glDeleteVertexArrays(1, &VAO);
+	if (VBO)  glDeleteBuffers(1, &VBO);
+	if (EBO)  glDeleteBuffers(1, &EBO);
+
+	if (VAOb) glDeleteVertexArrays(1, &VAOb);
+	if (VBOb) glDeleteBuffers(1, &VBOb);
+	if (EBOb) glDeleteBuffers(1, &EBOb);
+
+	if (VAOc) glDeleteVertexArrays(1, &VAOc);
+	if (VBOc) glDeleteBuffers(1, &VBOc);
+	if (EBOc) glDeleteBuffers(1, &EBOc);
 }
 
 void Mesh::Draw() const
@@ -60,10 +68,12 @@ void Mesh::Draw() const
 	if (VAO == 0) return;
 
 	glBindVertexArray(VAO);
+	glEnable(GL_DEPTH_TEST);
 
 	glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 	glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, 0);
 
+	glDisable(GL_DEPTH_TEST);
 	glBindVertexArray(0);
 }
 
@@ -114,7 +124,7 @@ void Mesh::DrawBoundingBox() const
 	if (VAOb == 0) return;
 	glBindVertexArray(VAOb);
 
-	glLineWidth(4);
+	glLineWidth(3);
 
 	//glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
 	//glStencilMask(0x00);
@@ -126,9 +136,25 @@ void Mesh::DrawBoundingBox() const
 }
 
 
-bool Mesh::Init() { CreateAABB(); Upload();  return true; }
+bool Mesh::Init()
+{
+	if (vertices.empty() || indices.empty()) 
+		return false;
 
-void Mesh::CreateAABB() {
+	CreateAABB();
+	Upload();
+
+	return true;
+}
+
+void Mesh::CreateAABB() 
+{
+	if (vertices.empty())
+	{
+		aabb.SetVertices({});
+		return;
+	}
+
 	Matrix4x4 worldMatrix = GetGameObject()->transform->GetWorldMatrix();
 	Vector3 v;
 	v = worldMatrix.MultiplyPoint(vertices[0].position);
@@ -259,7 +285,7 @@ void Mesh::Upload()
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 
 
-
+	glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE);
 
 
 	//uint64_t id = GetGameObject()->GetId();			//color buffer for mouse picking

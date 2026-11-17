@@ -55,8 +55,8 @@ void SceneCameraController::FocusOnTarget(const std::vector<std::shared_ptr<Game
 	{
 		for (auto& s : selection)
 		{
-			targetPosition += s->transform->position;
-			averageScale += s->transform->scale;
+			targetPosition += s->transform->GetWorldPosition();
+			averageScale += s->transform->GetWorldScale();
 		}
 		targetPosition /= selection.size();
 
@@ -96,7 +96,7 @@ void SceneCameraController::MoveWASD(float dt)
 
 	if (dir.LengthSquared() < 0.0001f) return;
 
-	float speed = moveSpeed * Input::GetKey(SDL_SCANCODE_LSHIFT) ? moveMultiplier : 1.0f;
+	float speed = moveSpeed * (Input::GetKey(SDL_SCANCODE_LSHIFT) ? moveMultiplier : 1.0f);
 
 	position += dir.normalized() * speed * dt;
 	UpdateTargetFromPosition();

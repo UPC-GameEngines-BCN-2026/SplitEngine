@@ -6,6 +6,7 @@
 #include <PrintLog/Log.h>
 #include <Geometry/ModelImporter.h>
 #include "MaterialComponent.h"
+#include <Scene/SceneManager.h>
 
 REGISTER_COMPONENT(MeshRenderer);
 
@@ -32,9 +33,11 @@ void MeshRenderer::DrawInspectorFields()
 	AssetSelector::Show("Model", { ".model" }, onSelectModel, onDeselectModel, fs::path(modelPath), false);
 }
 
-void MeshRenderer::AddModel(const fs::path& path) {
+
+void MeshRenderer::AddModel(const fs::path& path)
+{
 	DeleteModel();
-	
+
 	std::string mPath = path.string();
 	if (path.extension() == ".fbx") mPath = ModelImporter::SerializeModel(path.string());
 	if (mPath.empty()) return;
@@ -45,28 +48,30 @@ void MeshRenderer::AddModel(const fs::path& path) {
 
 	MaterialManager::Get().BindModelMaterials(model, MaterialManager::ModelMaterialsFolder(model->path));
 
-	meshes = model->meshes;
-	for (auto& m : meshes) { parent->AddComponent(m); m->Init(); }
+	importedRoot = SceneManager::InstantiateNodeGameObject(model, model->node, parent);
+	if (!importedRoot) return;
 
-	materials = model->materials;
-	for (int i = 0; i < (int)materials.size(); ++i)
-		parent->AddComponent<MaterialComponent>(materials[i], i);
+	importedRoot->Init();
 
 	modelPath = mPath;
 }
 
 void MeshRenderer::DeleteModel()
 {
-	if (auto parent = gameObject.lock())
+	if (importedRoot)
 	{
-		for (auto& [id, mesh] : parent->GetComponents<Mesh>())              parent->DeleteComponent(id);
-		for (auto& [id, mat]  : parent->GetComponents<MaterialComponent>()) parent->DeleteComponent(id);
+		auto root = std::move(importedRoot);
+		auto owner = gameObject.lock();
+
+		if (owner && !owner->IsPendingDestroy() && !owner->IsDestroyed())
+			GameObject::Delete(root);
 	}
-	for (auto& mesh : meshes) if (mesh) mesh->Destroy();
+
 	meshes.clear();
 	materials.clear();
 	modelPath = "";
 }
+
 
 int MeshRenderer::AddMaterial(const std::shared_ptr<Material>& m)
 {
@@ -157,16 +162,16 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection, co
 }
 
 void MeshRenderer::RenderColor() {
-	glUseProgram(colorProgram);
-	cUniforms = colorUniforms;
-	if (!cUniforms.cached) cUniforms.CacheUniforms(colorProgram);
-	glUniformMatrix4fv(cUniforms.modelViewProj, 1, GL_FALSE, modelViewProj.data());
-	for (const std::shared_ptr<Mesh>& mesh : meshes)
-	{
-		Vector3 pickingColor = mesh->pickingColor;
-		glUniform3f(cUniforms.pickingColor, pickingColor.x, pickingColor.y, pickingColor.z);
-		mesh->DrawColor();
-	}
+	//glUseProgram(colorProgram);
+	//cUniforms = colorUniforms;
+	//if (!cUniforms.cached) cUniforms.CacheUniforms(colorProgram);
+	//glUniformMatrix4fv(cUniforms.modelViewProj, 1, GL_FALSE, modelViewProj.data());
+	//for (const std::shared_ptr<Mesh>& mesh : meshes)
+	//{
+	//	Vector3 pickingColor = mesh->pickingColor;
+	//	glUniform3f(cUniforms.pickingColor, pickingColor.x, pickingColor.y, pickingColor.z);
+	//	mesh->DrawColor();
+	//}
 }
 
 void MeshRenderer::RenderWireframe(const Matrix4x4& view, const Matrix4x4& projection) {
@@ -248,21 +253,12 @@ void MeshRenderer::RenderNormals(const Matrix4x4& view, const Matrix4x4& project
 
 void MeshRenderer::RenderBoundingBox(const Matrix4x4& view, const Matrix4x4& projection) {
 	isModel = !meshes.empty();
-	const GLuint program = isModel ? meshProgram : shaderProgram;
-
-	if (program == 0 || (!isModel && VAO == 0)) return;
-
-	uniforms = isModel ? meshUniforms : primitiveUniforms;
-	if (!uniforms.cached) uniforms.CacheUniforms(program);
-
-	Matrix4x4 worldMatrix = GetGameObject()->transform->GetWorldMatrix();
-
+	glUseProgram(colorProgram);
+	cUniforms = colorUniforms;
+	if (!cUniforms.cached) cUniforms.CacheUniforms(colorProgram);
 	modelViewProj = projection * view;
-
-	glUseProgram(program);
-	glUniformMatrix4fv(uniforms.modelViewProj, 1, GL_FALSE, modelViewProj.data());
-	glUniform1f(uniforms.isOutline, 0);
-
+	glUniformMatrix4fv(cUniforms.modelViewProj, 1, GL_FALSE, modelViewProj.data());
+	glUniform3f(cUniforms.pickingColor, 0.35f, 0.3f, 0.3f);
 	if (isModel) {
 		static const Material fallback{};
 		for (const std::shared_ptr<Mesh>& mesh : meshes)
@@ -323,5 +319,6 @@ void MeshRenderer::Destroy()
 	if (VAO) { glDeleteVertexArrays(1, &VAO); VAO = 0; }
 	if (VBO) { glDeleteBuffers(1, &VBO); VBO = 0; }
 	if (EBO) { glDeleteBuffers(1, &EBO); EBO = 0; }
-	DeleteModel(); // TODO: not working
+
+	DeleteModel();
 }
