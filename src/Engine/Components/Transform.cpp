@@ -8,9 +8,9 @@ REGISTER_COMPONENT(Transform);
 
 void Transform::DrawInspectorFields()
 {
-    ImGui::InputFloat3("Position", &localPosition.x);
-    ImGui::InputFloat3("Rotation", &localRotation.x);
-    ImGui::InputFloat3("Scale", &localScale.x);
+    ImGui::DragFloat3("Position",   &localPosition.x, 0.05f);
+    ImGui::DragFloat3("Rotation",   &localRotation.x, 0.5f);
+    ImGui::DragFloat3("Scale",      &localScale.x, 0.01f);
 }
 
 Quaternion Transform::GetLocalRotation() const
@@ -25,7 +25,7 @@ void Transform::SetLocalRotation(const Quaternion& q)
 
 Matrix4x4 Transform::GetLocalMatrix() const
 {
-    return Matrix4x4::TRS(position, GetLocalRotation(), scale);
+	return Matrix4x4::TRS(localPosition, GetLocalRotation(), localScale); // Change {1,1,1} to localScale when it works correctly with the parent scale
 }
 
 Matrix4x4 Transform::GetWorldMatrix() const
@@ -34,19 +34,44 @@ Matrix4x4 Transform::GetWorldMatrix() const
     return parent ? parent->GetWorldMatrix() * local : local;
 }
 
+void Transform::SetLocalMatrix(const Matrix4x4& matrix)
+{
+    Vector3 position, scale;
+    Quaternion rotation;
+
+    matrix.Decompose(position, rotation, scale);
+
+    localPosition = position;
+    localScale = scale;
+    SetLocalRotation(rotation);
+}
+
+void Transform::SetWorldMatrix(const Matrix4x4& world)
+{
+    Matrix4x4 local = parent ? parent->GetWorldMatrix().Inverse() * world : world;
+
+    Vector3 p, s;
+    Quaternion r;
+    local.Decompose(p, r, s);
+
+    localPosition = p;
+    localScale = s;
+    SetLocalRotation(r);
+}
+
 Vector3 Transform::GetWorldPosition() const
 {
     return GetWorldMatrix().GetPosition();
 }
 
-void Transform::SetWorldPosition(const Vector3 pos)
+void Transform::SetWorldPosition(const Vector3 p)
 {
     if (!parent)
     {
-        localPosition = pos;
+        localPosition = p;
         return;
     }
-    localPosition = parent->GetWorldMatrix().Inverse().MultiplyPoint(pos);
+    localPosition = parent->GetWorldMatrix().Inverse().MultiplyPoint(p);
 }
 
 Quaternion Transform::GetWorldRotation() const
@@ -68,18 +93,18 @@ void Transform::SetWorldRotation(const Quaternion& rotation)
 Vector3 Transform::GetWorldScale() const
 {
     Matrix4x4 m = GetWorldMatrix();
-    return { m.GetColumn3(0).LengthSquared(), m.GetColumn3(1).LengthSquared(), m.GetColumn3(2).LengthSquared() };
+    return { m.GetColumn3(0).magnitude(), m.GetColumn3(1).magnitude(), m.GetColumn3(2).magnitude() };
 }
 
-void Transform::SetWorldScale(const Vector3 scale)
+void Transform::SetWorldScale(const Vector3 s)
 {
-    if (!parent)
-    {
-        localScale = scale;
-        return;
+    if (!parent) 
+    { 
+        localScale = s; 
+        return; 
     }
-    Vector3 pScale = parent->GetWorldScale();
-    localPosition = scale / pScale;
+    Vector3 p = parent->GetWorldScale();
+    localScale = { p.x != 0 ? s.x / p.x : s.x, p.y != 0 ? s.y / p.y : s.y, p.z != 0 ? s.z / p.z : s.z };
 }
 
 Vector3 Transform::Forward() const
@@ -99,7 +124,7 @@ Vector3 Transform::Up() const
 
 void Transform::Translate(const Vector3& delta)
 {
-    position += GetLocalRotation() * delta;
+    localPosition += GetLocalRotation() * delta;
 }
 
 void Transform::Rotate(const Vector3& axis, float degrees)

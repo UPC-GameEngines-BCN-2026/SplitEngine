@@ -18,6 +18,8 @@ public:
 
 	Matrix4x4 GetLocalMatrix() const;	// Matrix relative to the parent
 	Matrix4x4 GetWorldMatrix() const;	// Matrix in world space
+	void SetLocalMatrix(const Matrix4x4& matrix);
+	void SetWorldMatrix(const Matrix4x4& world);
 
 	// Rotation as quaternion
 	Quaternion GetLocalRotation() const;
@@ -25,11 +27,11 @@ public:
 
 	// World
 	Vector3 GetWorldPosition() const;
-	void SetWorldPosition(const Vector3 pos);
+	void SetWorldPosition(const Vector3 p);
 	Quaternion GetWorldRotation() const;
 	void SetWorldRotation(const Quaternion& q);
 	Vector3 GetWorldScale() const;
-	void SetWorldScale(const Vector3 scale);
+	void SetWorldScale(const Vector3 s);
 
 	Vector3 Forward() const;
 	Vector3 Right() const;
@@ -43,10 +45,6 @@ public:
 public:
 	const Transform* parent = nullptr;	// If null it does not have a parent, and is in world space
 
-	Vector3 position	= { 0.0f,0.0f,0.0f };
-	Vector3 rotation	= { 0.0f,0.0f,0.0f };
-	Vector3 scale		= { 1.0f,1.0f,1.0f };
-
 	Vector3 localPosition	= { 0.0f,0.0f,0.0f };
 	Vector3 localRotation	= { 0.0f,0.0f,0.0f };
 	Vector3 localScale		= { 1.0f,1.0f,1.0f };
@@ -55,12 +53,12 @@ public:
 
 inline void to_json(json& j, const Transform& transform)
 {
-	j = json{ {"position", transform.position}, {"rotation", transform.rotation}, {"scale", transform.scale} };
+	j = json{ {"position", transform.localPosition}, {"rotation", transform.localRotation}, {"scale", transform.localScale} };
 }
 
 inline void from_json(const json& j, Transform& transform)
 {
-	transform.position = j["position"];
-	transform.rotation = j["rotation"];
-	transform.scale = j["scale"];
+	transform.localPosition = j["position"];
+	transform.localRotation = j["rotation"];
+	transform.localScale = j["scale"];
 }

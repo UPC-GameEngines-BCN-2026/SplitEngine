@@ -19,6 +19,7 @@ GameObject::GameObject(Transform transform, std::shared_ptr<GameObject> parent) 
 GameObject::GameObject(std::string name, Transform transform, std::shared_ptr<GameObject> parent) : id(ID::GetID()), name(std::move(name)), transform(new Transform(transform)), parent(parent) 
 {
 	ID::Reserve(id);
+	if (parent) this->transform->parent = parent->transform;
 }
 
 #pragma endregion
@@ -29,7 +30,7 @@ std::shared_ptr<GameObject> GameObject::Initialize(const std::string& name, std:
 {
 	auto go = std::make_shared<GameObject>(name, parent);
 
-	if (parent) parent->AddChild(go);
+	if (parent) parent->AddChild(go, false);
 	else if (auto scene = SceneManager::GetActiveScene()) scene->AddGameObject(go);
 	go->transform->SetGameObject(go);
 
@@ -81,9 +82,7 @@ json GameObject::SaveObjectsJSON()
 	j["tag"] = tag;
 	j["layer"] = layer;
 
-	j["transform"]["position"] = transform->localPosition;
-	j["transform"]["rotation"] = transform->localRotation;
-	j["transform"]["scale"] = transform->scale;
+	j["transform"] = *transform;
 
 	auto& registry = ComponentRegistry::Get();
 	for (auto& c : components)
@@ -156,9 +155,6 @@ void GameObject::Render(const Matrix4x4& view, const Matrix4x4& projection, cons
 {
 	for (auto& c : components) if (c.second->IsActive()) c.second->Render(view, projection, frustum);
 	for (auto& o : children)   if (o.second->IsActive()) o.second->Render(view, projection, frustum);
-
-	auto& selections = SelectionManager::Get().GetSelection();
-	for (auto& s : selections) if (s->active) for (auto& c : s->components) c.second->OnDrawGizmosSelected();
 }
 
 void GameObject::Enable()
@@ -188,41 +184,46 @@ void GameObject::Destroy()
 	components.clear();
 	children.clear();
 	parent.reset();
+	transform->parent = nullptr;
 }
 
 #pragma endregion
 
 #pragma region Hierarchy
 
-void GameObject::SetParent(const std::shared_ptr<GameObject> newParent)
+void GameObject::SetParent(std::shared_ptr<GameObject> newParent, bool worldPositionStays)
 {
 	if (!newParent) return;
+	SetParentInPosition(newParent, (int)newParent->children.size(), worldPositionStays);
+}
 
+void GameObject::SetParentInPosition(std::shared_ptr<GameObject> newParent, int i, bool worldPositionStays)
+{
+	if (!newParent) return;
 	auto self = shared_from_this();
 
 	if (newParent == self) return;
-	if (newParent && newParent->IsDescendantOf(self)) return;
+	if (newParent->IsDescendantOf(self)) return;
 
-	auto oldParent = parent.lock();
-	if (oldParent && oldParent != newParent) oldParent->RemoveChild(id);
+	const Matrix4x4 world = transform->GetWorldMatrix();
+
+	if (auto oldParent = parent.lock())
+	{
+		int oldIndex = oldParent->GetChildPosition(id);
+		if (oldIndex >= 0)
+		{
+			oldParent->DetachChildAt(oldIndex, worldPositionStays);
+			if (oldParent == newParent && oldIndex < i) --i;
+		}
+	}
+
+	i = std::clamp(i, 0, (int)newParent->children.size());
 
 	parent = newParent;
 	transform->parent = newParent->transform;
-	if (newParent) newParent->children.emplace_back(id, self);
-}
+	newParent->children.insert(newParent->children.begin() + i, std::make_pair(id, self));
 
-void GameObject::SetParentInPosition(const std::shared_ptr<GameObject> newParent, const int i)
-{
-	auto self = shared_from_this();
-
-	if (newParent == self) return;
-	if (newParent && newParent->IsDescendantOf(self)) return;
-
-	auto oldParent = parent.lock();
-	if (oldParent && oldParent != newParent) oldParent->RemoveChild(id);
-
-	parent = newParent;
-	if (newParent) newParent->children.insert(newParent->children.begin()+i, std::make_pair(id, self));
+	if (worldPositionStays) transform->SetWorldMatrix(world);
 }
 
 std::shared_ptr<GameObject> GameObject::GetParent() const
@@ -277,16 +278,16 @@ int GameObject::GetChildPosition(const uint64_t id) const
 	return -1;
 }
 
-void GameObject::AddChild(const std::shared_ptr<GameObject> gameObject)
+void GameObject::AddChild(const std::shared_ptr<GameObject> go, bool worldPositionStays)
 {
-	if (!gameObject) return;
-	gameObject->SetParent(shared_from_this());
+	if (!go) return;
+	go->SetParent(shared_from_this(), worldPositionStays);
 }
 
-void GameObject::AddChildInPosition(const std::shared_ptr<GameObject> gameObject, const int i)
+void GameObject::AddChildInPosition(const std::shared_ptr<GameObject> go, const int i, bool worldPositionStays)
 {
-	if (!gameObject) return;
-	gameObject->SetParentInPosition(shared_from_this(),i);
+	if (!go) return;
+	go->SetParentInPosition(shared_from_this(), i, worldPositionStays);
 }
 
 void GameObject::AddChildren(const std::list<std::shared_ptr<GameObject>>& gameObjects)
@@ -296,15 +297,12 @@ void GameObject::AddChildren(const std::list<std::shared_ptr<GameObject>>& gameO
 
 void GameObject::DeleteChild(uint64_t id)
 {
-	for (int i = 0; i < children.size(); i++) {
-		if (children[i].first == id) {
-			auto child = children[i].second;
-			children.erase(children.begin() + i);
-			child->parent.reset();
-			child->Destroy();
-		}
-	}
-	return;
+	const int i = GetChildPosition(id);
+	if (i < 0) return;
+	auto child = children[i].second;
+	children.erase(children.begin() + i);
+	child->parent.reset();
+	child->Destroy();
 }
 
 void GameObject::DeleteChildren(const std::unordered_set<uint64_t>& ids)
@@ -314,24 +312,12 @@ void GameObject::DeleteChildren(const std::unordered_set<uint64_t>& ids)
 
 std::shared_ptr<GameObject> GameObject::RemoveChild(const uint64_t id)
 {
-	for (int i = 0; i < children.size(); i++) {
-		if (children[i].first == id) {
-			auto child = children[i].second;
-			children.erase(children.begin()+i);
-			child->parent.reset();
-			return child;
-		}
-	}
-	return nullptr;
+	return DetachChildAt(GetChildPosition(id), true);
 }
 
-std::shared_ptr<GameObject> GameObject::RemoveChildInPosition(const int i)
+std::shared_ptr<GameObject> GameObject::RemoveChildInPosition(const uint64_t i)
 {
-	auto child = children[i].second;
-	children.erase(children.begin() + i);
-	child->parent.reset();
-	return child;
-	return nullptr;
+	return DetachChildAt(static_cast<int>(i), true);
 }
 
 std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> GameObject::RemoveChildren(const std::unordered_set<uint64_t>& ids)
@@ -340,6 +326,21 @@ std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> GameObject::Remove
 	for (auto id : ids)
 		if (auto child = RemoveChild(id)) removed.emplace_back(id, child);
 	return removed;
+}
+
+std::shared_ptr<GameObject> GameObject::DetachChildAt(int index, bool keepWorld)
+{
+	if (index < 0 || index >= (int)children.size()) return nullptr;
+
+	auto child = children[index].second;
+	const Matrix4x4 world = child->transform->GetWorldMatrix();
+
+	children.erase(children.begin() + index);
+	child->parent.reset();
+	child->transform->parent = nullptr;
+
+	if (keepWorld) child->transform->SetWorldMatrix(world);
+	return child;
 }
 
 std::shared_ptr<GameObject> GameObject::FindChildByName(const std::string& childName) const

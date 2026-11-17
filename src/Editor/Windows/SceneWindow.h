@@ -50,6 +50,7 @@ public:
 
 private:
 	void PickingPhase(); //testing
+	bool HasSelectedAncestor(const std::shared_ptr<GameObject>& obj, const std::vector<std::shared_ptr<GameObject>>& selection);
 	void UpdateTransform(std::shared_ptr<GameObject> obj);
 	void UpdateAABB(std::shared_ptr<GameObject> obj);
 
