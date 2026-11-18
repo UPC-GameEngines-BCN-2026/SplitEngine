@@ -2,7 +2,7 @@
 
 #include "Utility/ID.h"
 #include "Utility/SelectionManager.h"
-#include <Geometry/Mesh.h>
+#include <Components/Mesh.h>
 #include <PrintLog/Log.h>
 #include <Utility/MainThread.h>
 #include "Components/MeshRenderer.h"
@@ -143,7 +143,7 @@ void Scene::DrawGizmos()
 // GameObjects management
 void Scene::AddGameObject(std::shared_ptr<GameObject> gameObject)
 {
-	if (!gameObject) return;
+	if (!gameObject || gameObjects.find(gameObject->GetId()) != gameObjects.end()) return;
 	gameObjects.emplace(gameObject->GetId(), gameObject);
 	gameObjectsToInitialize.push_back(gameObject);
 

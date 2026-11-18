@@ -1,12 +1,12 @@
 #include "Mesh.h"
 #include <PrintLog/Log.h>
 #include <imgui.h>
-#include "Component/ComponentRegistry.h"
+#include <Component/ComponentRegistry.h>
 #include <Input/Input.h>
 /*Engine should not include Editor classes*/ #include "../Editor/Widgets/AssetSelector.h"
-#include "ModelImporter.h"
-#include "GameObject/GameObject.h"
-#include "Components/MeshRenderer.h"
+#include <Geometry/ModelImporter.h>
+#include <GameObject/GameObject.h>
+#include <Components/MeshRenderer.h>
 #include <Interfaces/MaterialManager.h>
 
 REGISTER_COMPONENT(Mesh);

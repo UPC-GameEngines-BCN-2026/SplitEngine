@@ -8,7 +8,7 @@
 
 #include "Vertex.h"
 #include "Model.h"
-#include "Mesh.h"
+#include <Components/Mesh.h>
 #include <Components/Material.h>
 #include <Utility/Json.h>
 #include <Utility/Binary.h>

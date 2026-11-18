@@ -1,6 +1,6 @@
 #pragma once
 #include <vector>
-#include "Vertex.h"
+#include <Geometry/Vertex.h>
 #include <glad/glad.h>
 #include "Utility/Json.h"
 #include "Utility/FileSystem.h"

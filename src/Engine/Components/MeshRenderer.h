@@ -1,7 +1,7 @@
 #pragma once
 #include "Component/Component.h"
 #include "Math/Matrix4x4.h"
-#include "Geometry/Mesh.h"
+#include <Components/Mesh.h>
 #include "SubComponents/Texture.h"
 #include <glad/glad.h>
 #include <SDL3/SDL.h>

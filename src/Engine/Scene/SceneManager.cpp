@@ -1,6 +1,6 @@
-#include "SceneManager.h"
+﻿#include "SceneManager.h"
 #include <Geometry/ModelImporter.h>
-#include <Geometry/Mesh.h>
+#include <Components/Mesh.h>
 #include "Components/CameraComponent.h"
 #include <Components/MeshRenderer.h>
 #include <GameObject/GameObject.h>
@@ -11,6 +11,7 @@
 #include <Math/Quaternion.h>
 #include <Components/MaterialComponent.h>
 #include <set>
+#include <queue>
 
 using json = nlohmann::json;
 
@@ -66,6 +67,7 @@ bool SceneManager::SaveActiveScene()
 	j["scene"]["id"] = Get().GetActiveScene()->GetId();
 
 	j["scene"]["gameObjects"] = json::array();
+
 	for (auto& g : Get().GetActiveScene()->GetGameObjects())
 		j["scene"]["gameObjects"].push_back(g.second->SaveObjectsJSON());
 
@@ -80,7 +82,7 @@ bool SceneManager::SaveActiveScene()
 bool SceneManager::LoadSceneJSON(const char* sceneFile, bool first)
 {
 	// Temporal
-	if (first) return true;
+	//if (first) return true;
 
 	if (!Json::Exists(sceneFile)) return false;
 
@@ -97,12 +99,38 @@ bool SceneManager::LoadSceneJSON(const char* sceneFile, bool first)
 	Get().AddScene(scene);
 	Get().ChangeCurrentScene(scene->GetId());
 
-	for (auto& oj : j["scene"]["gameObjects"])
-		GameObject::CreateObjectsJSON(oj);
-
+	CreateParentBeforeChilds(j);
 	activeScene = Get().GetActiveScene();
 
 	return true;
+}
+
+void SceneManager::CreateParentBeforeChilds(const json j)
+{
+	if (!j.contains("scene") || !j["scene"].contains("gameObjects")) return;
+
+	auto& objects = j["scene"]["gameObjects"];
+
+	std::unordered_map<int, size_t> idToIndex;
+	for (size_t i = 0; i < objects.size(); ++i)
+		idToIndex[objects[i]["id"]] = i;
+
+	std::unordered_map<int, std::vector<size_t>> children;
+	std::queue<size_t> ready;
+
+	for (size_t i = 0; i < objects.size(); ++i) {
+		int parent = objects[i].value("parent", -1);
+		if (parent == -1) ready.push(i);
+		else children[parent].push_back(i);
+	}
+
+	while (!ready.empty()) {
+		size_t i = ready.front(); ready.pop();
+		int id = objects[i]["id"];
+		GameObject::CreateObjectsJSON(objects[i]);
+		for (size_t child : children[id])
+			ready.push(child);
+	}
 }
 
 void SceneManager::LoadPredefinedScene()
