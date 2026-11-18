@@ -73,7 +73,7 @@ private:
 	bool SaveActiveScene();
 	bool LoadSceneJSON(const char* sceneFile, bool first);
 
-	void CreateParentBeforeChilds(const json j);
+	void CreateParentBeforeChilds(const json& j);
 	void LoadPredefinedScene(); // Temporal function
 
 private:

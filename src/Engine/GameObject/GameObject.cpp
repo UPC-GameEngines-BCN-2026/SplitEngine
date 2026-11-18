@@ -64,9 +64,9 @@ std::shared_ptr<GameObject> GameObject::FindById(uint64_t id)
 void GameObject::CreateObjectsJSON(const json& oj)
 {
 	auto gameObject = InitializeFromJson(oj["name"], (oj["parent"] != -1) ? FindById(oj["parent"]) : nullptr, oj["id"]);
-	gameObject->active = oj["active"];
-	gameObject->layer = oj["layer"];
-	gameObject->tag = oj["tag"];
+	gameObject->active	= oj["active"];
+	gameObject->layer	= oj["layer"];
+	gameObject->tag		= oj["tag"];
 
 	if (oj.contains("transform")) oj["transform"].get_to(*gameObject->transform);
 

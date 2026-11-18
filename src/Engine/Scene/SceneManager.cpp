@@ -20,7 +20,7 @@ SceneManager::SceneManager() {}
 // Game loop
 bool SceneManager::Init()
 {
-	LoadPredefinedScene();
+	//LoadPredefinedScene();
 	if (LoadSceneJSON(sceneSaveFile, true)) activeScene->Init();
 	return true;
 }
@@ -91,7 +91,7 @@ bool SceneManager::LoadSceneJSON(const char* sceneFile, bool first)
 
 	if (j.is_discarded()) return false;
 
-	Get().GetActiveScene()->Destroy();
+	if (auto prevScene = Get().GetActiveScene()) prevScene->Destroy();
 
 	auto& scene = std::make_shared<Scene>(j["scene"]["name"], j["scene"]["id"]);
 	scene->scenePath = sceneFile;
@@ -105,31 +105,31 @@ bool SceneManager::LoadSceneJSON(const char* sceneFile, bool first)
 	return true;
 }
 
-void SceneManager::CreateParentBeforeChilds(const json j)
+void SceneManager::CreateParentBeforeChilds(const json& j)
 {
 	if (!j.contains("scene") || !j["scene"].contains("gameObjects")) return;
+	const auto& objects = j["scene"]["gameObjects"];
 
-	auto& objects = j["scene"]["gameObjects"];
+	std::unordered_set<uint64_t> ids;
+	for (const auto& o : objects) ids.insert(o["id"].get<uint64_t>());
 
-	std::unordered_map<int, size_t> idToIndex;
-	for (size_t i = 0; i < objects.size(); ++i)
-		idToIndex[objects[i]["id"]] = i;
-
-	std::unordered_map<int, std::vector<size_t>> children;
+	std::unordered_map<uint64_t, std::vector<size_t>> children;
 	std::queue<size_t> ready;
 
-	for (size_t i = 0; i < objects.size(); ++i) {
-		int parent = objects[i].value("parent", -1);
-		if (parent == -1) ready.push(i);
+	for (size_t i = 0; i < objects.size(); ++i)
+	{
+		uint64_t parent = objects[i].value("parent", 0ull);
+		if (parent == 0 || !ids.count(parent)) ready.push(i);
 		else children[parent].push_back(i);
 	}
 
-	while (!ready.empty()) {
-		size_t i = ready.front(); ready.pop();
-		int id = objects[i]["id"];
+	while (!ready.empty())
+	{
+		size_t i = ready.front(); 
+		ready.pop();
 		GameObject::CreateObjectsJSON(objects[i]);
-		for (size_t child : children[id])
-			ready.push(child);
+		for (size_t c : children[objects[i]["id"].get<uint64_t>()]) 
+			ready.push(c);
 	}
 }
 
@@ -144,12 +144,9 @@ void SceneManager::LoadPredefinedScene()
 	cameraGO->transform->localPosition = { 0.0f, 1.0f, 10.0f };
 	cameraGO->AddComponent<CameraComponent>();
 
-	auto model = ModelImporter::Load("Assets/Meshes/Street/Street environment_V02.fbx");
-	if (model)
-	{
-		auto gameObject = InstantiateModel(model);
-		gameObject->SetName(model->name);
-	}
+	auto model = GameObject::Initialize("Street environment");
+	auto renderer = model->AddComponent<MeshRenderer>();
+	renderer->AddModel("Assets/Meshes/Street/Street environment_V02.fbx");
 
 	activeScene = Get().GetActiveScene();
 }
@@ -223,7 +220,7 @@ void SceneManager::Destroy()
 
 void SceneManager::ChangeActiveScene(fs::path path)
 {
-	Get().LoadSceneJSON(path.string().c_str(), false);
+	if (Get().LoadSceneJSON(path.string().c_str(), false)) Get().activeScene->Init();
 }
 
 // Scenes management

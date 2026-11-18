@@ -34,6 +34,7 @@ public:
 	const std::string& GetName() const { return meshName; }
 	int GetNumberOfFaces() const { return numberOfFaces; }
 	int GetMaterialIndex() const { return materialIndex; }
+	VertexLayoutType GetLayoutType() const { return layoutType; }
 	AABB GetAABB() const { return aabb; }
 	void CreateAABB();
 	void UpdateAABB();
@@ -43,16 +44,21 @@ public:
 	void AddMaterial(fs::path path);
 	void DeleteMaterial();
 
+	bool LoadFromLibrary();
+	void SetData(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex, int numberOfFaces, std::string name, VertexLayoutType type);
+
 	bool drawNormalsVertices = false;
 	bool drawNormalsTriangles = false;
 	Vector3 pickingColor;
 	std::string materialPath;
+	std::string meshPath;
 
 private:
 	void Upload();
 
 private:
 	VertexLayout m_vertexLayout{};
+	VertexLayoutType layoutType = VertexLayoutType::Pos;
 
 	std::vector<Vertex> vertices;
 	std::vector<uint32_t> indices;
@@ -72,12 +78,14 @@ private:
 	std::vector<Vector3> bbox;
 };
 
-inline void to_json(json& j, const Mesh& mesh)
+inline void to_json(json& j, const Mesh& m)
 {
-
+	j = json{ {"id", m.GetId()}, {"meshPath", m.meshPath}, {"materialIndex", m.GetMaterialIndex()} };
 }
 
-inline void from_json(const json& j, Mesh& mesh)
+inline void from_json(const json& j, Mesh& m)
 {
-
+	m.SetID(j["id"]);
+	m.meshPath = j.value("meshPath", "");
+	m.SetMaterialIndex(j.value("materialIndex", -1));
 }

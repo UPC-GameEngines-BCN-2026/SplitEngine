@@ -33,6 +33,26 @@ void MeshRenderer::DrawInspectorFields()
 	AssetSelector::Show("Model", { ".model" }, onSelectModel, onDeselectModel, fs::path(modelPath), false);
 }
 
+bool MeshRenderer::Init()
+{
+	auto go = gameObject.lock();
+	if (!go) return false;
+
+	if (importedRootId != 0 && !importedRoot)
+		importedRoot = SceneManager::GetActiveScene()->FindGameObjectById(importedRootId);
+
+	if (meshes.empty())
+		for (auto& [id, mesh] : go->GetComponents<Mesh>()) meshes.push_back(mesh);
+
+	if (materials.empty())
+		for (auto& [id, mc] : go->GetComponents<MaterialComponent>())
+		{
+			if (mc->slot < 0) continue;
+			if (mc->slot >= (int)materials.size()) materials.resize(mc->slot + 1);
+			materials[mc->slot] = mc->asset;
+		}
+	return true;
+}
 
 void MeshRenderer::AddModel(const fs::path& path)
 {
@@ -139,7 +159,9 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection, co
 
 		for (const std::shared_ptr<Mesh>& mesh : meshes)
 		{
-			if (frustum != nullptr && !frustum->IsInFrustum(mesh->GetAABB())) continue;
+			if (!mesh) continue;
+			if (frustum && !frustum->IsInFrustum(mesh->GetAABB())) continue;
+
 			const int index = mesh->GetMaterialIndex();
 			const Material& material = (index >= 0 && index < materials.size() && materials[index]) ? *materials[index] : fallback;
 
