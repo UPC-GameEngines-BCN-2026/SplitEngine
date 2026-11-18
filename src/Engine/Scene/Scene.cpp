@@ -77,14 +77,21 @@ void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection, const std
 			case TEXTURED_WIREFRAME:
 			case WIREFRAME:
 				o.second->Render(view, projection, frustum);
-				if (o.second->GetComponent<MeshRenderer>() != NULL) o.second->GetComponent<MeshRenderer>()->RenderWireframe(view, projection);
+				if (o.second->GetComponent<MeshRenderer>() != NULL)	o.second->GetComponent<MeshRenderer>()->RenderWireframe(view, projection);
 				break;
 			}
-			if (o.second->GetSelected() && o.second->GetComponent<MeshRenderer>() != nullptr)
+			if (o.second->GetSelected() && o.second->GetComponent<MeshRenderer>() != NULL)
 			{
+				glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
+				glStencilMask(0x00);
+				glDepthMask(GL_FALSE);
 				o.second->GetComponent<MeshRenderer>()->RenderOutline(view, projection);
-			}
-			glClear(GL_STENCIL_BUFFER_BIT);
+				glDepthMask(GL_TRUE);
+			
+				glStencilFunc(GL_EQUAL, 1, 0xFF);
+				glStencilMask(0xFF);
+			}	
+			//glClear(GL_STENCIL_BUFFER_BIT);
 		}
 	}
 	//const auto& selection = SelectionManager::Get().GetSelection();

@@ -244,6 +244,7 @@ void SceneWindow::BeginRender()
 void SceneWindow::EndRender() const
 {
     glDisable(GL_STENCIL_TEST);
+    glDisable(GL_DEPTH_TEST);
 
     if (showGizmos)
     {
@@ -311,6 +312,7 @@ void SceneWindow::PickingPhase() //testing
             if (raycast.IntersectRayAABB(mesh->GetAABB().GetMin(), mesh->GetAABB().GetMax())) {
                 SelectionManager::Get().ClearSelection();
                 SelectionManager::Get().Select(mesh->GetGameObject()); 
+                mesh->GetGameObject()->SetSelected(true);
                 selected = true;
                 break;
             }
