@@ -117,7 +117,12 @@ std::shared_ptr<Material> MaterialManager::LoadMaterial(uint64_t id)
 
 	std::error_code ec;
 	//auto material = std::make_shared<Material>(path->second.stem().string());
-	auto material = ModelImporter::DeserializeMaterial(path->second.string());
+	fs::path metaPath;
+	if (FileSystem::HasValidMetaFile(path->second, ec)) metaPath = FileSystem::GetMetaPath(path->second, ec);
+	else metaPath = FileSystem::AddMetaFile(path->second, ec);
+	
+	fs::path libPath = Json::Load<Meta>(metaPath.string().c_str()).libPath;
+	auto material = ModelImporter::DeserializeMaterial(libPath.string());
 	material->SetAssetPath(path->second);
 	//j.get_to(*material);
 	material->lastWrite = fs::last_write_time(path->second, ec);
