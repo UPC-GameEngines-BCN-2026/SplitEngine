@@ -209,6 +209,7 @@ std::shared_ptr<Material> ModelImporter::DeserializeMaterial(const std::string& 
 
 	auto material = std::make_shared<Material>();
 	material->SetID(lmaterial.id);
+	material->name = fs::path(path).stem().string();
 	material->shader = lmaterial.shader;
 	material->baseColor = lmaterial.baseColor;
 	material->metallic = lmaterial.metallic;

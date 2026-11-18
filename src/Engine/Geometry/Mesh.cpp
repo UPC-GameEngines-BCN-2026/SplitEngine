@@ -35,7 +35,7 @@ void Mesh::DrawInspectorFields()
 	AssetSelector::AssetAction onSelectMat = [this](fs::path p) { AddMaterial(p); };
 	AssetSelector::AssetAction onDeselectMat = [this](fs::path) { DeleteMaterial(); };
 
-	materialSelector.Show("Material", { ".material" }, onSelectMat, onDeselectMat, current, false);
+	materialSelector.Show("Material", { ".mat" }, onSelectMat, onDeselectMat, current, false);
 }
 
 Mesh::Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex, int numberOfFaces, std::string name, VertexLayoutType type)
