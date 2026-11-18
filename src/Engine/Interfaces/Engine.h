@@ -116,8 +116,6 @@ public:
 private:
 	std::list<std::shared_ptr<Module>> moduleList;
 
-	const char* sceneSaveFile;
-
 	RenderSettings renderSettings;
 	EditorSettings editorSettings;
 

@@ -265,40 +265,40 @@ void Hierarchy::AddMaterial(fs::path path, std::shared_ptr<GameObject> object)
 
 void Hierarchy::SelectObjects() //iterates the parentobjects vector in selection manager
 {
-    gameObjects = SelectionManager::Get().parentObjects;
-    uint64_t id;
-    int n;
-    for (n = 0; n < gameObjects.size(); n++)
+    gameObjects.assign(SceneManager::Get().GetActiveScene()->GetGameObjects().begin(), SceneManager::Get().GetActiveScene()->GetGameObjects().end());
+    uint64_t id = 0;
+    int n = 0;
+    for (auto& [id, go] : gameObjects)
     {
-        //if (gameObjects[n].second->GetParent() != nullptr) continue;
-        id = AddSeparator();
-        if (id != -1) MoveObject(n,id, nullptr);
+        if (go->GetParent()) continue;
 
-        ObjectSelection(gameObjects[n].first, gameObjects[n].second);
+        id = AddSeparator();
+        if (id != -1) MoveObject(n, id, nullptr);
+
+        ObjectSelection(id, go);
+        n++;
     }
     id = AddSeparator();
-    if (id != -1) 
-        MoveObject(n, id, nullptr);
+    if (id != -1) MoveObject(n, id, nullptr);
 }
 
 
-void Hierarchy::ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObject) { //recursively draws each of the tree nodes
+void Hierarchy::ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObject) //recursively draws each of the tree nodes
+{
     ImGuiTreeNodeFlags node_flags = base_flags;
-    static bool hasChildren = false;
-    if (gameObject->GetChildren().size() == 0) {
-        node_flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen; // ImGuiTreeNodeFlags_Bullet
-        hasChildren = false;
-    }
-    else hasChildren = true;
+    const bool hasChildren = gameObject->GetChildren().size() != 0;
+
+    if (!hasChildren) node_flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
 
     if (gameObject->GetSelected()) node_flags |= ImGuiTreeNodeFlags_Selected;
     std::string s = gameObject->GetName();
 
     bool is_open = ImGui::TreeNodeEx((void*)(intptr_t)id, node_flags, s.data(), id);
-    if (ImGui::IsItemClicked(0)|| ImGui::IsItemClicked(1)) {
-        if (SelectionManager::Get().GetLockInspector()) return;
+
+    if (ImGui::IsItemClicked(0)|| ImGui::IsItemClicked(1)) 
+    {
         gameObject->SetSelected(true);
-        SelectionManager::Get().Select(scene->FindGameObjectById(id));
+        SelectionManager::Get().Select(scene->FindGameObjectById(gameObject->GetId()));
     }
 
     if (ImGui::IsItemHovered() && gameObject->GetSelected()) isItemHoveredAndSelected = true;
@@ -328,9 +328,9 @@ void Hierarchy::ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObj
     SetAssetDropTarget({ gameObject });
     if (is_open && hasChildren)
     {
-        std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> children = gameObject->GetChildren();
-        int i;
-        for (i = 0; i < children.size(); i++) {
+        auto children = gameObject->GetChildren();
+        int i = 0;
+        for (; i < children.size(); i++) {
             id = AddSeparator();
             if (id != -1) MoveObject(i, id, gameObject);   
             ObjectSelection(children[i].first, children[i].second);
@@ -342,7 +342,7 @@ void Hierarchy::ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObj
 }
 
 
-uint64_t Hierarchy::AddSeparator() { 
+uint64_t Hierarchy::AddSeparator() const { 
     uint64_t id = -1;
     //ImGui::SetNextItemAllowOverlap();
     ImGuiTreeNodeFlags node_flags = ImGuiTreeNodeFlags_FramePadding | ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_SpanAvailWidth;

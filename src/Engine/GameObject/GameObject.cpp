@@ -31,7 +31,7 @@ std::shared_ptr<GameObject> GameObject::Initialize(const std::string& name, std:
 	auto go = std::make_shared<GameObject>(name, parent);
 
 	if (parent) parent->AddChild(go, false);
-	else if (auto scene = SceneManager::GetActiveScene()) scene->AddGameObject(go);
+	if (auto scene = SceneManager::Get().GetActiveScene()) SceneManager::Get().GetActiveScene()->AddGameObject(go);
 	go->transform->SetGameObject(go);
 
 	return go;

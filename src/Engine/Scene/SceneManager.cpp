@@ -58,7 +58,7 @@ void SceneManager::PickingPhase() {
 
 bool SceneManager::SaveActiveScene()
 {
-	auto& sceneFile = Get().activeScene->scenePath;
+	auto& sceneFile = Get().GetActiveScene()->scenePath;
 
 	json j;
 	j["scene"];
@@ -73,7 +73,7 @@ bool SceneManager::SaveActiveScene()
 	if (!outFile.good()) return false;
 	outFile << j.dump(3);
 
-	LOG("Scene saved without errors");
+	LOG("Scene saved without errors at: ", sceneFile);
 	return true;
 }
 
@@ -107,7 +107,8 @@ bool SceneManager::LoadSceneJSON(const char* sceneFile, bool first)
 
 void SceneManager::LoadPredefinedScene()
 {
-	auto scene = std::make_shared<Scene>();
+	auto& scene = std::make_shared<Scene>();
+	scene->scenePath = sceneSaveFile;
 	Get().AddScene(scene);
 	Get().ChangeCurrentScene(scene->GetId());
 
