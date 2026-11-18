@@ -265,7 +265,7 @@ void Hierarchy::AddMaterial(fs::path path, std::shared_ptr<GameObject> object)
 
 void Hierarchy::SelectObjects() //iterates the parentobjects vector in selection manager
 {
-    gameObjects = SelectionManager::Get().parentObjects;
+    gameObjects.assign(SceneManager::Get().GetActiveScene()->GetGameObjects().begin(), SceneManager::Get().GetActiveScene()->GetGameObjects().end());
     uint64_t id;
     int n;
     for (n = 0; n < gameObjects.size(); n++)
@@ -342,7 +342,7 @@ void Hierarchy::ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObj
 }
 
 
-uint64_t Hierarchy::AddSeparator() { 
+uint64_t Hierarchy::AddSeparator() const { 
     uint64_t id = -1;
     //ImGui::SetNextItemAllowOverlap();
     ImGuiTreeNodeFlags node_flags = ImGuiTreeNodeFlags_FramePadding | ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_SpanAvailWidth;

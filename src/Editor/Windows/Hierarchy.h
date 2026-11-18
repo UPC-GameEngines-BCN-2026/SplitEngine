@@ -32,7 +32,7 @@ private:
     void SelectObjects();
     void MoveObject(int pos, uint64_t id, std::shared_ptr<GameObject> gameObject);
     void ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObject);
-    uint64_t AddSeparator();
+    uint64_t AddSeparator() const;
     void DeleteGameObject();
     void SetAssetDropTarget(std::vector<std::shared_ptr<GameObject>> objects);
 

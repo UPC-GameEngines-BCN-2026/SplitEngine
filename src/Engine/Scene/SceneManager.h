@@ -79,5 +79,5 @@ private:
 	std::shared_ptr<Scene> activeScene;
 	std::unordered_map<uint64_t, std::shared_ptr<Scene>> scenes;
 
-	const char* sceneSaveFile;
+	const char* sceneSaveFile = "Assets/NewScene.scene";
 };

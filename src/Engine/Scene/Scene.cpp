@@ -26,7 +26,7 @@ void Scene::SetName(std::string newName) { if (!newName.empty()) name = std::mov
 // Game loop
 bool Scene::Init()
 {
-	scenePath = "Data/SceneFile.json";
+	if (!scenePath) scenePath = "Assets/SceneFile.scene";
 
 	for (auto& o : gameObjects) if (o.second->IsActive()) o.second->Init();
 	gameObjectsToInitialize.clear();
@@ -145,9 +145,6 @@ void Scene::AddGameObject(std::shared_ptr<GameObject> gameObject)
 {
 	if (!gameObject) return;
 	gameObjects.emplace(gameObject->GetId(), gameObject);
-
-	SelectionManager::Get().parentObjects.push_back(std::make_pair(gameObject->GetId(), gameObject));
-
 	gameObjectsToInitialize.push_back(gameObject);
 }
 
@@ -216,7 +213,7 @@ const std::unordered_map<uint64_t, std::shared_ptr<GameObject>>& Scene::GetGameO
 	return gameObjects;
 }
 
-void Scene::DeleteSelectedObject(uint64_t id)
+void Scene::DeleteSelectedObject(uint64_t id) const
 {
 	auto& gameObject = FindGameObjectById(id);
 	if (!gameObject || gameObject->IsPendingDestroy() || gameObject->IsDestroyed()) return;
