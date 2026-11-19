@@ -1,12 +1,12 @@
 #include "Mesh.h"
 #include <PrintLog/Log.h>
 #include <imgui.h>
-#include "Component/ComponentRegistry.h"
+#include <Component/ComponentRegistry.h>
 #include <Input/Input.h>
 /*Engine should not include Editor classes*/ #include "../Editor/Widgets/AssetSelector.h"
-#include "ModelImporter.h"
-#include "GameObject/GameObject.h"
-#include "Components/MeshRenderer.h"
+#include <Geometry/ModelImporter.h>
+#include <GameObject/GameObject.h>
+#include <Components/MeshRenderer.h>
 #include <Interfaces/MaterialManager.h>
 
 REGISTER_COMPONENT(Mesh);
@@ -40,12 +40,7 @@ void Mesh::DrawInspectorFields()
 
 Mesh::Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex, int numberOfFaces, std::string name, VertexLayoutType type)
 {
-	this->vertices		= std::move(vertices);
-	this->indices		= std::move(indices);
-	this->materialIndex = materialIndex;
-	this->numberOfFaces = numberOfFaces;
-	this->meshName		= name;
-	m_vertexLayout		= Vertex::MakeLayout(type);
+	SetData(std::move(vertices), std::move(indices), materialIndex, numberOfFaces, std::move(name), type);
 }
 
 Mesh::~Mesh()
@@ -61,6 +56,23 @@ Mesh::~Mesh()
 	if (VAOc) glDeleteVertexArrays(1, &VAOc);
 	if (VBOc) glDeleteBuffers(1, &VBOc);
 	if (EBOc) glDeleteBuffers(1, &EBOc);
+}
+
+bool Mesh::Init()
+{
+	if (vertices.empty())
+	{
+		if (meshPath.empty() || !LoadFromLibrary())
+		{
+			LOG_ERROR("Could not load mesh file: ", meshPath);
+			return false;
+		}
+	}
+
+	CreateAABB();
+	if (VAO == 0) Upload();
+	else UpdateAABBVBO();
+	return true;
 }
 
 void Mesh::Draw() const
@@ -133,18 +145,6 @@ void Mesh::DrawBoundingBox() const
 	glDrawElements(GL_TRIANGLES, bboxIndexCount, GL_UNSIGNED_INT, 0);
 
 	glBindVertexArray(0);
-}
-
-
-bool Mesh::Init()
-{
-	if (vertices.empty() || indices.empty()) 
-		return false;
-
-	CreateAABB();
-	Upload();
-
-	return true;
 }
 
 void Mesh::CreateAABB() 
@@ -340,4 +340,27 @@ void Mesh::DeleteMaterial()
 {
 	SetMaterialIndex(-1);
 	materialPath = "";
+}
+
+bool Mesh::LoadFromLibrary()
+{
+	std::error_code ec;
+	fs::path library = FileSystem::LibraryPath(ec);
+	if (ec || meshPath.empty()) return false;
+
+	ModelImporter::MeshData d;
+	if (!ModelImporter::ReadMeshFile((library / meshPath).string(), d)) return false;
+	SetData(std::move(d.vertices), std::move(d.indices), materialIndex, d.numberOfFaces, std::move(d.name), d.type);
+	return true;
+}
+
+void Mesh::SetData(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex, int numberOfFaces, std::string name, VertexLayoutType type)
+{
+	this->vertices = std::move(vertices);
+	this->indices = std::move(indices);
+	this->materialIndex = materialIndex;
+	this->numberOfFaces = numberOfFaces;
+	meshName = std::move(name);
+	layoutType = type;
+	m_vertexLayout = Vertex::MakeLayout(type);
 }

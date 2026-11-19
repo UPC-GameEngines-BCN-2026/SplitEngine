@@ -2,7 +2,7 @@
 
 #include "Utility/ID.h"
 #include "Utility/SelectionManager.h"
-#include <Geometry/Mesh.h>
+#include <Components/Mesh.h>
 #include <PrintLog/Log.h>
 #include <Utility/MainThread.h>
 #include "Components/MeshRenderer.h"
@@ -26,7 +26,7 @@ void Scene::SetName(std::string newName) { if (!newName.empty()) name = std::mov
 // Game loop
 bool Scene::Init()
 {
-	scenePath = "Data/SceneFile.json";
+	if (!scenePath) scenePath = "Assets/SceneFile.scene";
 
 	for (auto& o : gameObjects) if (o.second->IsActive()) o.second->Init();
 	gameObjectsToInitialize.clear();
@@ -143,12 +143,11 @@ void Scene::DrawGizmos()
 // GameObjects management
 void Scene::AddGameObject(std::shared_ptr<GameObject> gameObject)
 {
-	if (!gameObject) return;
+	if (!gameObject || gameObjects.find(gameObject->GetId()) != gameObjects.end()) return;
 	gameObjects.emplace(gameObject->GetId(), gameObject);
+	gameObjectsToInitialize.push_back(gameObject);
 
 	SelectionManager::Get().parentObjects.push_back(std::make_pair(gameObject->GetId(), gameObject));
-
-	gameObjectsToInitialize.push_back(gameObject);
 }
 
 void Scene::DeleteGameObject(std::shared_ptr<GameObject> gameObject)
@@ -230,7 +229,7 @@ const std::unordered_map<uint64_t, std::shared_ptr<GameObject>> Scene::GetAllGam
 	return allGameObjects;
 }
 
-void Scene::DeleteSelectedObject(uint64_t id)
+void Scene::DeleteSelectedObject(uint64_t id) const
 {
 	auto& gameObject = FindGameObjectById(id);
 	if (!gameObject || gameObject->IsPendingDestroy() || gameObject->IsDestroyed()) return;

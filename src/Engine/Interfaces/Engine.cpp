@@ -209,8 +209,6 @@ bool Engine::LoadSettings()
     const char* rendConfigPath = "Data/render_settings.json";
     const char* editConfigPath = "Data/editor_settings.json";
 
-    sceneSaveFile = "Data/SceneFile.json";
-
     if (!Json::Exists(rendConfigPath)) {
         auto& newRenderSettings = RenderSettings();
         Json::Save(rendConfigPath, newRenderSettings);

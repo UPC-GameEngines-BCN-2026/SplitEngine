@@ -18,8 +18,7 @@ private:
 
 private:
 	SDL_Window* window = nullptr;
-
-	SceneWindow* sceneWindow;
+	SceneWindow* sceneWindow = nullptr;
 
 	bool isTranslate = true;
 	bool isRotate = false;

@@ -75,6 +75,8 @@ void Inspector::DrawWindow()
 
         for (auto& object : selection)
         {
+            if (object != selection[0]) continue; // Temporal because multiselection inspector is not done
+
             if (!object) continue;
 
             if (flags == 0)

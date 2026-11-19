@@ -8,7 +8,7 @@
 
 #include "Vertex.h"
 #include "Model.h"
-#include "Mesh.h"
+#include <Components/Mesh.h>
 #include <Components/Material.h>
 #include <Utility/Json.h>
 #include <Utility/Binary.h>
@@ -60,11 +60,13 @@ public:
 	struct MeshHeader
 	{
 		char identifier[4] = { 'L', 'M', 'S', 'H' };
-		uint32_t version = 1;
+		uint32_t version = 2;
 		uint32_t vertexCount = 0;
 		uint32_t indexCount = 0;
 		int32_t materialIndex = 0;
 		int32_t numberOfFaces = 0;
+		uint32_t layoutType = 0;
+		uint32_t nameLength = 0;
 	};
 
 	struct TextureHeader
@@ -76,14 +78,24 @@ public:
 		uint8_t channels = 4;
 	};
 
+	struct MeshData 
+	{
+		std::vector<Vertex> vertices; std::vector<uint32_t> indices;
+		int materialIndex = -1;
+		int numberOfFaces = 0; 
+		std::string name; 
+		VertexLayoutType type = VertexLayoutType::Pos;
+	};
+
 	static std::string SerializeModel(const std::string& path, std::vector<std::shared_ptr<Material>>* materials = nullptr);
 	static std::shared_ptr<Model> DeserializeModel(const std::string& path);
 
 	static std::string SerializeMaterial(std::shared_ptr<Material> material);
 	static std::shared_ptr<Material> DeserializeMaterial(const std::string& path);
 
-	static std::string SerializeMesh(std::shared_ptr<Mesh> mesh);
+	static std::string SerializeMesh(std::shared_ptr<Mesh> mesh, const std::string& fileName);
 	static std::shared_ptr<Mesh> DeserializeMesh(const std::string& path);
+	static bool ReadMeshFile(const std::string& path, MeshData& out);
 
 	static std::string SerializeTexture(std::shared_ptr<Texture> texture);
 	static std::shared_ptr<Texture> DeserializeTexture(const std::string& path);

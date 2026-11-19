@@ -72,11 +72,12 @@ private:
 	bool SaveActiveScene();
 	bool LoadSceneJSON(const char* sceneFile, bool first);
 
+	void CreateParentBeforeChilds(const json& j);
 	void LoadPredefinedScene(); // Temporal function
 
 private:
 	std::shared_ptr<Scene> activeScene;
 	std::unordered_map<uint64_t, std::shared_ptr<Scene>> scenes;
 
-	const char* sceneSaveFile;
+	const char* sceneSaveFile = "Assets/NewScene.scene";
 };

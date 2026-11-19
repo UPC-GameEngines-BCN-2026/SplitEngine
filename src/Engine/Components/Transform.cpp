@@ -26,7 +26,7 @@ void Transform::SetLocalRotation(const Quaternion& q)
 
 Matrix4x4 Transform::GetLocalMatrix() const
 {
-	return Matrix4x4::TRS(localPosition, GetLocalRotation(), localScale); // Change {1,1,1} to localScale when it works correctly with the parent scale
+	return Matrix4x4::TRS(localPosition, GetLocalRotation(), localScale);
 }
 
 Matrix4x4 Transform::GetWorldMatrix() const

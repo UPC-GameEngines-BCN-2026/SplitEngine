@@ -21,6 +21,8 @@ class GameObject : public Module, public std::enable_shared_from_this<GameObject
 {
 public:
 	// Constructor
+	GameObject(uint64_t id, std::string name, Transform transform, std::shared_ptr<GameObject> parent = nullptr);
+
 	GameObject(std::shared_ptr<GameObject> parent = nullptr);
 	GameObject(std::string name, std::shared_ptr<GameObject> parent = nullptr);
 	GameObject(Transform transform, std::shared_ptr<GameObject> parent = nullptr);
@@ -30,6 +32,7 @@ public:
 
 	// Static funtions
 	static std::shared_ptr<GameObject> Initialize(const std::string& name = "New object", std::shared_ptr<GameObject> parent = nullptr);
+	static std::shared_ptr<GameObject> InitializeFromJson(const std::string& name = "New object", std::shared_ptr<GameObject> parent = nullptr, uint64_t id = -1);
 	static std::shared_ptr<GameObject> Find(const std::string& name);
 	static std::shared_ptr<GameObject> FindById(uint64_t id);
 

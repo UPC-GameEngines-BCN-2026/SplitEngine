@@ -1,6 +1,6 @@
-#include "SceneManager.h"
+﻿#include "SceneManager.h"
 #include <Geometry/ModelImporter.h>
-#include <Geometry/Mesh.h>
+#include <Components/Mesh.h>
 #include "Components/CameraComponent.h"
 #include <Components/MeshRenderer.h>
 #include <GameObject/GameObject.h>
@@ -12,6 +12,7 @@
 #include "Utility/SelectionManager.h"
 #include <Components/MaterialComponent.h>
 #include <set>
+#include <queue>
 
 using json = nlohmann::json;
 
@@ -25,7 +26,7 @@ bool SceneManager::Init()
 
 void SceneManager::Start()
 {
-	LoadPredefinedScene();
+	//LoadPredefinedScene();
 	if (LoadSceneJSON(sceneSaveFile, true)) activeScene->Init();
 	if (activeScene) activeScene->Start();
 }
@@ -59,7 +60,7 @@ void SceneManager::PickingPhase() {
 
 bool SceneManager::SaveActiveScene()
 {
-	auto& sceneFile = Get().activeScene->scenePath;
+	auto& sceneFile = Get().GetActiveScene()->scenePath;
 
 	json j;
 	j["scene"];
@@ -67,6 +68,7 @@ bool SceneManager::SaveActiveScene()
 	j["scene"]["id"] = Get().GetActiveScene()->GetId();
 
 	j["scene"]["gameObjects"] = json::array();
+
 	for (auto& g : Get().GetActiveScene()->GetGameObjects())
 		j["scene"]["gameObjects"].push_back(g.second->SaveObjectsJSON());
 
@@ -74,14 +76,14 @@ bool SceneManager::SaveActiveScene()
 	if (!outFile.good()) return false;
 	outFile << j.dump(3);
 
-	LOG("Scene saved without errors");
+	LOG("Scene saved without errors at: ", sceneFile);
 	return true;
 }
 
 bool SceneManager::LoadSceneJSON(const char* sceneFile, bool first)
 {
 	// Temporal
-	if (first) return true;
+	//if (first) return true;
 
 	if (!Json::Exists(sceneFile)) return false;
 
@@ -90,25 +92,52 @@ bool SceneManager::LoadSceneJSON(const char* sceneFile, bool first)
 
 	if (j.is_discarded()) return false;
 
-	Get().GetActiveScene()->Destroy();
+	if (auto prevScene = Get().GetActiveScene()) prevScene->Destroy();
 
-	auto& scene = std::make_shared<Scene>(j["scene"]["name"], j["scene"]["id"]);
+	auto scene = std::make_shared<Scene>(j["scene"]["name"], j["scene"]["id"]);
 	scene->scenePath = sceneFile;
 
 	Get().AddScene(scene);
 	Get().ChangeCurrentScene(scene->GetId());
 
-	for (auto& oj : j["scene"]["gameObjects"])
-		GameObject::CreateObjectsJSON(oj);
-
+	CreateParentBeforeChilds(j);
 	activeScene = Get().GetActiveScene();
 
 	return true;
 }
 
+void SceneManager::CreateParentBeforeChilds(const json& j)
+{
+	if (!j.contains("scene") || !j["scene"].contains("gameObjects")) return;
+	const auto& objects = j["scene"]["gameObjects"];
+
+	std::unordered_set<uint64_t> ids;
+	for (const auto& o : objects) ids.insert(o["id"].get<uint64_t>());
+
+	std::unordered_map<uint64_t, std::vector<size_t>> children;
+	std::queue<size_t> ready;
+
+	for (size_t i = 0; i < objects.size(); ++i)
+	{
+		uint64_t parent = objects[i].value("parent", 0ull);
+		if (parent == 0 || !ids.count(parent)) ready.push(i);
+		else children[parent].push_back(i);
+	}
+
+	while (!ready.empty())
+	{
+		size_t i = ready.front(); 
+		ready.pop();
+		GameObject::CreateObjectsJSON(objects[i]);
+		for (size_t c : children[objects[i]["id"].get<uint64_t>()]) 
+			ready.push(c);
+	}
+}
+
 void SceneManager::LoadPredefinedScene()
 {
-	auto scene = std::make_shared<Scene>();
+	auto& scene = std::make_shared<Scene>();
+	scene->scenePath = sceneSaveFile;
 	Get().AddScene(scene);
 	Get().ChangeCurrentScene(scene->GetId());
 
@@ -116,13 +145,9 @@ void SceneManager::LoadPredefinedScene()
 	cameraGO->transform->localPosition = { 0.0f, 1.0f, 10.0f };
 	cameraGO->AddComponent<CameraComponent>();
 
-	//auto model = ModelImporter::Load("Assets/Meshes/Street/Street environment_V02.fbx"); // loads materials & textures correctly
-	auto model = ModelImporter::DeserializeModel("Library/Models/Street environment_V02.model"); // doesnt load materials & textures correctly
-	if (model)
-	{
-		auto gameObject = InstantiateModel(model);
-		gameObject->SetName(model->name);
-	}
+	auto model = GameObject::Initialize("Street environment");
+	auto renderer = model->AddComponent<MeshRenderer>();
+	renderer->AddModel("Assets/Meshes/Street/Street environment_V02.fbx");
 
 	activeScene = Get().GetActiveScene();
 }
@@ -196,7 +221,7 @@ void SceneManager::Destroy()
 
 void SceneManager::ChangeActiveScene(fs::path path)
 {
-	Get().LoadSceneJSON(path.string().c_str(), false);
+	if (Get().LoadSceneJSON(path.string().c_str(), false)) Get().activeScene->Init();
 }
 
 // Scenes management
