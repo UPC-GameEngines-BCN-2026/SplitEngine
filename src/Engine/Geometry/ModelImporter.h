@@ -37,6 +37,7 @@ public:
 
 	struct lMaterial {
 		int version = 1;
+		std::string name = "";
 		std::string shader = "";
 		Color baseColor = Color::white;
 		float metallic = 0.f;
@@ -86,10 +87,10 @@ public:
 		VertexLayoutType type = VertexLayoutType::Pos;
 	};
 
-	static std::string SerializeModel(const std::string& path, std::vector<std::shared_ptr<Material>>* materials = nullptr);
+	static std::string SerializeModel(const std::string& path, const std::string& guid, std::vector<std::shared_ptr<Material>>* materials = nullptr);
 	static std::shared_ptr<Model> DeserializeModel(const std::string& path);
 
-	static std::string SerializeMaterial(std::shared_ptr<Material> material);
+	static std::string SerializeMaterial(std::shared_ptr<Material> material, const std::string& filePath);
 	static std::shared_ptr<Material> DeserializeMaterial(const std::string& path);
 
 	static std::string SerializeMesh(std::shared_ptr<Mesh> mesh, const std::string& fileName);
@@ -119,6 +120,6 @@ private:
 };
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ModelImporter::lTextures, albedo, normal, metallic, roughness, ambient, emissive);
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ModelImporter::lMaterial, version, shader, baseColor, metallic, roughness, textures);
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ModelImporter::lMaterial, version, name, shader, baseColor, metallic, roughness, textures);
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ModelImporter::lMesh, mesh, material);
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ModelImporter::lModel, version, name, meshes, node);

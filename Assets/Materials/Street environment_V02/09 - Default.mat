@@ -1,0 +1,15 @@
+{
+   "baseColor": {
+      "a": 1.0,
+      "b": 0.5882353186607361,
+      "g": 0.5882353186607361,
+      "r": 0.5882353186607361
+   },
+   "id": 52,
+   "metallic": 0.0,
+   "name": "09 - Default",
+   "roughness": 0.6000000238418579,
+   "textures": {
+      "0": "Assets\\Meshes\\Textures\\building05 _c.tga"
+   }
+}

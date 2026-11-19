@@ -25,6 +25,7 @@ public:
 	void Destroy() override;
 
 	std::shared_ptr<Material> CreateMaterial(const fs::path path);
+	void CreateModelMaterials(const std::vector<std::shared_ptr<Material>>& materials, const fs::path& folder);
 	fs::path SaveMaterial(Material& material, const fs::path path, bool updateLibrary = true);
 
 	void FindMaterials();
@@ -35,6 +36,8 @@ public:
 	static fs::path ModelMaterialsFolder(const fs::path& modelPath);
 	void OnAssetMoved(const fs::path& from, const fs::path& to);
 	void OnAssetCopied(const fs::path& to);
+
+	std::shared_ptr<Material> GetDefaultMaterial() const { return defaultMaterial; }
 
 private:
 	void UpdateLibrary(const Material& material);

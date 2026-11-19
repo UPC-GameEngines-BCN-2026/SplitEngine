@@ -19,6 +19,7 @@
 #include <PrintLog/Log.h>
 #include <Utility/AssetRegistry.h>
 #include <Font/EditorIcons.h>
+#include <Utility/MetaFiles/Meta.h>
 
 FileManagerWindow::FileManagerWindow()
 {
@@ -132,51 +133,35 @@ void FileManagerWindow::HandleDroppedFile(fs::path path)
     else Reload();
 }
 
-void FileManagerWindow::ImportFile(fs::path path, bool deleteAfter)
+void FileManagerWindow::ImportFile(fs::path path)
 {
-	std::string ext = path.extension().string();
-	
-    if (!ImportableFormat::IsImportable(ext)) {
-        error = "Unsupported file format: " + ext;
-        return;
+    const std::string ext = path.extension().string();
+    if (!ImportableFormat::IsImportable(ext)) 
+    { 
+        error = "Unsupported file format: " + ext; 
+        return; 
     }
-    
-    char buf[32];
-	std::snprintf(buf, sizeof(buf), "Importing %s file...", ext.c_str());
-	SetLoading(true, buf);
-    
-    std::string targetExt = ImportableFormat::GetImportExtension(ext);
-    
-    bool completed = false;
 
-    if (targetExt == ".model")
+    char buf[64];
+    std::snprintf(buf, sizeof(buf), "Importing %s file...", ext.c_str());
+    SetLoading(true, buf);
+
+    MainThread::Enqueue([this, path]() 
     {
-        MainThread::Enqueue([this, path, deleteAfter]() {
-            std::vector<std::shared_ptr<Material>> materials;
-            const std::string newPath = ModelImporter::SerializeModel(path.string(), &materials);
+        std::error_code ec;
+        fs::path meta = FileSystem::HasValidMetaFile(path, ec) ? FileSystem::GetMetaPath(path, ec) : FileSystem::AddMetaFile(path, ec);
 
-            if (newPath.empty()) error = "Could not import file \"" + FileSystem::ToUtf8(path) + "\"";
-            else
-            {
-                CreateImportedMaterial(materials, MaterialManager::ModelMaterialsFolder(newPath));
-                CreateImported3DModel(newPath);
+        if (meta.empty()) error = "Could not import file \"" + FileSystem::ToUtf8(path) + "\"";
+        else CreateImported3DModel(Json::Load<Meta>(meta.string().c_str()).libPath);
 
-                std::error_code ec;
-                if (deleteAfter && FileSystem::Exists(path, ec)) toDelete.push_back(path);
-            }
-            Reload();
-            SetLoading(false);
-            });
-        return;
-    }
-
-    Reload();
-    SetLoading(false);
+        Reload();
+        SetLoading(false);
+    });
 }
 
 void FileManagerWindow::ImportFileTask(fs::path path, bool deleteAfter)
 {
-    std::thread task([this, path, deleteAfter] { ImportFile(path, deleteAfter); });
+    std::thread task([this, path, deleteAfter] { ImportFile(path); });
     if (task.joinable()) task.detach();
 }
 
@@ -243,7 +228,7 @@ ContextMenuResult FileManagerWindow::ShowContextMenu(fs::path path, bool isDir, 
             if (ImGui::Button("Import New Asset"))
             {
                 // Create windows that returns a path and copy that file to the current folder
-                ImportFile(FileSystem::SelectAsset(), false);
+                ImportFile(FileSystem::SelectAsset());
             }
         }
         else
@@ -323,14 +308,14 @@ void FileManagerWindow::ShowDeleteOriginalPopup(fs::path path)
         ImGui::Separator();
 
         if (ImGui::Button("Don't keep", ImVec2(120, 0))) {
-            ImportFile(path, true);
+            ImportFile(path);
             ImGui::CloseCurrentPopup();
             shouldShowDeleteOriginalPopup = false;
             Reload();
         }
         ImGui::SameLine();
         if (ImGui::Button("Keep", ImVec2(120, 0))) {
-            ImportFile(path, false);
+            ImportFile(path);
             ImGui::CloseCurrentPopup();
             shouldShowDeleteOriginalPopup = false;
             Reload();
@@ -1074,7 +1059,7 @@ void FileManagerWindow::CreateImported3DModel(fs::path path)
     if (!model) return;
 
     auto gameObject = SceneManager::InstantiateModel(model);
-    gameObject->SetName(model->node.name);
+    gameObject->SetName(model->name);
     SceneManager::Get().GetActiveScene()->AddGameObject(gameObject);
 }
 

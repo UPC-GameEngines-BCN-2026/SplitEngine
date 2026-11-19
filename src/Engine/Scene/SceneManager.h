@@ -52,6 +52,8 @@ public:
 	static std::shared_ptr<GameObject> InstantiateNodeGameObject(const std::shared_ptr<Model>& model, const ModelNode& node, std::shared_ptr<GameObject> parent = nullptr);
 	static std::shared_ptr<GameObject> InstantiateModel(const std::shared_ptr<Model>& model);
 
+	bool LoadInitialScene();
+
 private:
 	SceneManager(const SceneManager&) = delete;
 	SceneManager& operator=(const SceneManager&) = delete;

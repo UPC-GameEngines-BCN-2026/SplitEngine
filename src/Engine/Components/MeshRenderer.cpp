@@ -7,6 +7,7 @@
 #include <Geometry/ModelImporter.h>
 #include "MaterialComponent.h"
 #include <Scene/SceneManager.h>
+#include <Utility/MetaFiles/Meta.h>
 
 REGISTER_COMPONENT(MeshRenderer);
 
@@ -58,9 +59,16 @@ void MeshRenderer::AddModel(const fs::path& path)
 {
 	DeleteModel();
 
+	std::error_code ec;
 	std::string mPath = path.string();
-	if (path.extension() == ".fbx") mPath = ModelImporter::SerializeModel(path.string());
+	if (FileSystem::ToLower(path.extension().string()) == ".fbx")
+	{
+		fs::path meta = FileSystem::HasValidMetaFile(path, ec) ? FileSystem::GetMetaPath(path, ec) : FileSystem::AddMetaFile(path, ec);
+		if (meta.empty()) return;
+		mPath = Json::Load<Meta>(meta.string().c_str()).libPath;
+	}
 	if (mPath.empty()) return;
+	mPath = FileSystem::GetAbsolute(mPath, ec).string();
 
 	auto model = ModelImporter::DeserializeModel(mPath);
 	auto parent = gameObject.lock();
