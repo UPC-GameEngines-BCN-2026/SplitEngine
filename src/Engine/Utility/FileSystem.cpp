@@ -350,6 +350,7 @@ std::error_code FileSystem::Delete(const fs::path& path)
 
 std::error_code FileSystem::Copy(const fs::path& origin, const fs::path& destination)
 {
+    if (fs::equivalent(origin, destination)) return std::make_error_code(std::errc::bad_address);
     std::error_code ec;
     if (!Exists(origin, ec)) return std::make_error_code(std::errc::bad_address);
     std::ifstream src(origin, std::ios::binary);
