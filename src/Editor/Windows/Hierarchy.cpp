@@ -280,7 +280,7 @@ void Hierarchy::ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObj
     }
 }
 
-uint64_t Hierarchy::AddSeparator(int index, std::shared_ptr<GameObject> parent) const {
+uint64_t Hierarchy::AddSeparator(int index, std::shared_ptr<GameObject> parent) {
     uint64_t id = -1;
     //ImGui::SetNextItemAllowOverlap();
     ImGuiTreeNodeFlags node_flags = ImGuiTreeNodeFlags_FramePadding | ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_SpanAvailWidth;
