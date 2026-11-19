@@ -9,6 +9,5 @@ float outlineSize = 1.0f;
 
 void main()
 {
-	vec3 offsetPosition = aPosition + aNormal * outlineSize;  
-	gl_Position = modelViewProj * vec4(offsetPosition, 1);
+	gl_Position = modelViewProj * vec4(aPosition, 1) + vec4(aNormal * outlineSize, 1);
 }

@@ -93,6 +93,7 @@ void Mesh::DrawNormals() const {
 
 	glBindVertexArray(VAO);
 
+	glLineWidth(1);
 	glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, 0);
 
 	glBindVertexArray(0);
@@ -121,7 +122,7 @@ void Mesh::DrawBoundingBox() const
 	if (VAOb == 0) return;
 	glBindVertexArray(VAOb);
 
-	glLineWidth(3);
+	glLineWidth(2);
 
 	//glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
 	//glStencilMask(0x00);

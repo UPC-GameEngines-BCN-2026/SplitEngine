@@ -259,7 +259,7 @@ void MeshRenderer::RenderBoundingBox(const Matrix4x4& view, const Matrix4x4& pro
 	if (!cUniforms.cached) cUniforms.CacheUniforms(colorProgram);
 	modelViewProj = projection * view;
 	glUniformMatrix4fv(cUniforms.modelViewProj, 1, GL_FALSE, modelViewProj.data());
-	glUniform3f(cUniforms.pickingColor, 0.35f, 0.3f, 0.3f);
+	glUniform3f(cUniforms.pickingColor, 0.8f, 0.6f, 0.4f);
 	if (isModel) {
 		static const Material fallback{};
 		for (const std::shared_ptr<Mesh>& mesh : meshes)
@@ -278,10 +278,10 @@ void MeshRenderer::RenderOutline(const Matrix4x4& view, const Matrix4x4& project
 	cUniforms = colorUniforms;
 	if (!cUniforms.cached) cUniforms.CacheUniforms(outlineProgram);
 
-	modelViewProj = projection * view * GetGameObject()->transform->GetWorldMatrix() /** modelMatrix.Scale(Vector3(1.1f, 1.1f, 1.1f))*/;
+	modelViewProj = projection * view * GetGameObject()->transform->GetWorldMatrix() * modelMatrix.Scale(Vector3(1.1f, 1.1f, 1.1f));
 
 	glUniformMatrix4fv(cUniforms.modelViewProj, 1, GL_FALSE, modelViewProj.data());
-	glUniform3f(cUniforms.pickingColor, 0.2f, 0.7f, 0.7f);
+	glUniform3f(cUniforms.pickingColor, 0.2f, 0.9f, 0.7f);
 	if (isModel) {
 		static const Material fallback{};
 		for (const std::shared_ptr<Mesh>& mesh : meshes)

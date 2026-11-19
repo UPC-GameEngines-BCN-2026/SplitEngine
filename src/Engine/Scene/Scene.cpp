@@ -84,14 +84,14 @@ void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection, const std
 			{
 				glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
 				glStencilMask(0x00);
-				glDepthMask(GL_FALSE);
+				glDisable(GL_DEPTH_TEST);
 				o.second->GetComponent<MeshRenderer>()->RenderOutline(view, projection);
-				glDepthMask(GL_TRUE);
-			
-				glStencilFunc(GL_EQUAL, 1, 0xFF);
+				glEnable(GL_DEPTH_TEST);			
+				glStencilOp(GL_KEEP, GL_REPLACE, GL_REPLACE);
+				glStencilFunc(GL_ALWAYS, 1, 0xFF);
 				glStencilMask(0xFF);
 			}	
-			//glClear(GL_STENCIL_BUFFER_BIT);
+			glClear(GL_STENCIL_BUFFER_BIT);
 		}
 	}
 	//const auto& selection = SelectionManager::Get().GetSelection();
