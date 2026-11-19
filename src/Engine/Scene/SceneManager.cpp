@@ -93,7 +93,7 @@ bool SceneManager::LoadSceneJSON(const char* sceneFile, bool first)
 
 	if (auto prevScene = Get().GetActiveScene()) prevScene->Destroy();
 
-	auto& scene = std::make_shared<Scene>(j["scene"]["name"], j["scene"]["id"]);
+	auto scene = std::make_shared<Scene>(j["scene"]["name"], j["scene"]["id"]);
 	scene->scenePath = sceneFile;
 
 	Get().AddScene(scene);
