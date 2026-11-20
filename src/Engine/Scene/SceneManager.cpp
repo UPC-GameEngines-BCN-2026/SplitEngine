@@ -15,7 +15,8 @@
 
 using json = nlohmann::json;
 
-SceneManager::SceneManager() {}
+SceneManager::SceneManager() { Instance = this; }
+SceneManager::~SceneManager() { if (Instance == this) Instance = nullptr; }
 
 // Game loop
 bool SceneManager::Init()
@@ -27,48 +28,48 @@ bool SceneManager::Init()
 
 void SceneManager::Start()
 {
-	if (Get().activeScene) Get().activeScene->Start();
+	if (activeScene) activeScene->Start();
 }
 
 void SceneManager::PreUpdate(float dt)
 {
-	if (Get().activeScene) Get().activeScene->PreUpdate(dt);
+	if (activeScene) activeScene->PreUpdate(dt);
 }
 
 void SceneManager::Update(float dt)
 {
-	if (Get().activeScene) Get().activeScene->Update(dt);
+	if (activeScene) activeScene->Update(dt);
 }
 
 void SceneManager::PostUpdate(float dt)
 {
-	if (Get().activeScene) Get().activeScene->PostUpdate(dt);
+	if (activeScene) activeScene->PostUpdate(dt);
 	if (Input::SaveEngineKey() && !SaveActiveScene()) LOG_ERROR("Could not save the current scene");
 }
 
 void SceneManager::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum)
 {
-	if (Get().activeScene) Get().activeScene->Render(view, projection);
+	if (activeScene) activeScene->Render(view, projection);
 }
 
 void SceneManager::PickingPhase() {
-	if (Get().activeScene) {
+	if (activeScene) {
 		if (!Input::GetKey(SDL_SCANCODE_LCTRL)) SelectionManager::Get().ClearSelection();
 	}	
 }
 
 bool SceneManager::SaveActiveScene()
 {
-	auto& sceneFile = Get().GetActiveScene()->scenePath;
+	auto& sceneFile = GetActiveScene()->scenePath;
 
 	json j;
 	j["scene"];
-	j["scene"]["name"] = Get().GetActiveScene()->GetName();
-	j["scene"]["id"] = Get().GetActiveScene()->GetId();
+	j["scene"]["name"] = GetActiveScene()->GetName();
+	j["scene"]["id"] = GetActiveScene()->GetId();
 
 	j["scene"]["gameObjects"] = json::array();
 
-	for (auto& g : Get().GetActiveScene()->GetGameObjects())
+	for (auto& g : GetActiveScene()->GetGameObjects())
 		j["scene"]["gameObjects"].push_back(g.second->SaveObjectsJSON());
 
 	std::ofstream outFile(sceneFile, std::ofstream::trunc);
@@ -97,16 +98,16 @@ bool SceneManager::LoadSceneJSON(const char* sceneFile, bool first)
 
 	if (j.is_discarded()) return false;
 
-	if (auto prevScene = Get().GetActiveScene()) prevScene->Destroy();
+	if (auto prevScene = GetActiveScene()) prevScene->Destroy();
 
 	auto scene = std::make_shared<Scene>(j["scene"]["name"], j["scene"]["id"]);
 	scene->scenePath = sceneFile;
 
-	Get().AddScene(scene);
-	Get().ChangeCurrentScene(scene->GetId());
+	AddScene(scene);
+	ChangeCurrentScene(scene->GetId());
 
 	CreateParentBeforeChilds(j);
-	activeScene = Get().GetActiveScene();
+	activeScene = GetActiveScene();
 
 	return true;
 }
@@ -143,8 +144,8 @@ void SceneManager::LoadPredefinedScene()
 {
 	auto& scene = std::make_shared<Scene>();
 	scene->scenePath = sceneSaveFile;
-	Get().AddScene(scene);
-	Get().ChangeCurrentScene(scene->GetId());
+	AddScene(scene);
+	ChangeCurrentScene(scene->GetId());
 
 	auto cameraGO = GameObject::Initialize("MainCamera");
 	cameraGO->transform->localPosition = { 0.0f, 1.0f, 10.0f };
@@ -154,7 +155,7 @@ void SceneManager::LoadPredefinedScene()
 	auto renderer = model->AddComponent<MeshRenderer>();
 	renderer->AddModel("Assets/Meshes/Street/Street environment_V02.fbx");
 
-	activeScene = Get().GetActiveScene();
+	activeScene = GetActiveScene();
 }
 
 std::shared_ptr<GameObject> SceneManager::InstantiateNodeGameObject(const std::shared_ptr<Model>& model, const ModelNode& node, std::shared_ptr<GameObject> parent)

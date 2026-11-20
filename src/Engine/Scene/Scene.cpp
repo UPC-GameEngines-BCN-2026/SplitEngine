@@ -185,7 +185,7 @@ void Scene::DestroyQueue()
 		if (go->IsDestroyed()) continue;
 
 		if (auto parent = go->GetParent()) parent->DeleteChild(go->GetId());
-		else DeleteGameObject(go->GetId());
+		DeleteGameObject(go->GetId());
 	}
 }
 
@@ -221,16 +221,15 @@ void Scene::DeleteSelectedObject(uint64_t id) const
 	if (!gameObject || gameObject->IsPendingDestroy() || gameObject->IsDestroyed()) return;
 
 	SelectionManager::Get().DeleteGameObject(gameObject->GetId());
-	GameObject::Delete(gameObject);
 }
 
 void Scene::SetDrawMode(DrawMode drawMode)
 {
 	bool wasWireframe = this->drawMode == DrawMode::WIREFRAME;
 	bool wasCheckers = this->drawMode == DrawMode::CHECKERS;
-	this->drawMode = drawMode;
 	bool isWireframe = this->drawMode == DrawMode::WIREFRAME;
 	bool isCheckers = this->drawMode == DrawMode::CHECKERS;
+	this->drawMode = drawMode;
 
 	if (wasCheckers || isCheckers) {
 		for (auto& o : gameObjects) {

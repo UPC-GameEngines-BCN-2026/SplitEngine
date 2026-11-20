@@ -9,7 +9,5 @@
    "metallic": 0.0,
    "name": "Material #0",
    "roughness": 0.6000000238418579,
-   "textures": {
-      "0": "Textures\\Building_V01_C.tex"
-   }
+   "textures": {}
 }

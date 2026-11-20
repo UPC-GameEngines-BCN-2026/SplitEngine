@@ -265,7 +265,8 @@ void Hierarchy::AddMaterial(fs::path path, std::shared_ptr<GameObject> object)
 
 void Hierarchy::SelectObjects() //iterates the parentobjects vector in selection manager
 {
-    gameObjects.assign(SceneManager::Get().GetActiveScene()->GetGameObjects().begin(), SceneManager::Get().GetActiveScene()->GetGameObjects().end());
+    gameObjects.assign(SceneManager::GetActiveScene()->GetGameObjects().begin(), SceneManager::Get().GetActiveScene()->GetGameObjects().end());
+
     uint64_t id = 0;
     int n = 0;
     for (auto& [id, go] : gameObjects)
@@ -378,7 +379,15 @@ void Hierarchy::DeleteGameObject()
     SelectionManager::Get().ClearSelection();
 
     for (auto& object : objectsToDelete)
+    {
         SceneManager::GetActiveScene()->DeleteSelectedObject(object->GetId());
+        gameObjects.erase(
+            std::remove_if(
+                gameObjects.begin(), gameObjects.end(), 
+                [&object](const auto& par) 
+                { return par.second == object; }),
+            gameObjects.end());
+    }
 }
 
 void Hierarchy::SetAssetDropTarget(std::vector<std::shared_ptr<GameObject>> objects)

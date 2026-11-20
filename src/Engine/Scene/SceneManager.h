@@ -15,12 +15,10 @@
 class SceneManager : public Module
 {
 public:
-	static SceneManager& Get()
-	{
-		static SceneManager instance;
-		return instance;
-	}
+	static SceneManager& Get() { return *Instance; }
+
 	SceneManager();
+	~SceneManager();
 
 	// Game loop
 	bool Init() override;
@@ -57,6 +55,8 @@ public:
 private:
 	SceneManager(const SceneManager&) = delete;
 	SceneManager& operator=(const SceneManager&) = delete;
+
+	inline static SceneManager* Instance = nullptr;
 
 	void AddSceneByScene(std::shared_ptr<Scene> scene);
 	void DeleteSceneByScene(std::shared_ptr<Scene> scene);
