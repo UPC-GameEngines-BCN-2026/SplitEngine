@@ -77,6 +77,7 @@ public:
 	// Remove removes it without destroying and returns it
 	void DeleteChild(uint64_t id);
 	void DeleteChildren(const std::unordered_set<uint64_t>& ids);
+	void DeleteAllChildren() const;
 	std::shared_ptr<GameObject> RemoveChild(const uint64_t id);
 	std::shared_ptr<GameObject> RemoveChildInPosition(const uint64_t  i);
 	std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> RemoveChildren(const std::unordered_set<uint64_t>& ids);

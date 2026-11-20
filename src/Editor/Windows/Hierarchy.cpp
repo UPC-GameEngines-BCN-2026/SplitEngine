@@ -89,7 +89,7 @@ void Hierarchy::DrawWindow()
         }
 
         if (isSelecting && ImGui::Button("Delete")) {
-            DeleteGameObject();
+            gameObjectsToDelete = SelectionManager::Get().GetSelection();
             ImGui::CloseCurrentPopup(); 
         }
 
@@ -103,9 +103,12 @@ void Hierarchy::DrawWindow()
     auto& selection = SelectionManager::Get().GetSelection();
     if (IsInsideWindow(Input::GetMouseScreenPos())) SetAssetDropTarget(selection);
 
-    if (Input::GetKey(SDL_SCANCODE_DELETE)) DeleteGameObject();
+    if (Input::GetKey(SDL_SCANCODE_DELETE))
+        gameObjectsToDelete = SelectionManager::Get().GetSelection();
 
     SelectObjects();
+
+    DeleteGameObjects();
 
     ImGui::PopItemFlag();
     ImGui::End();
@@ -373,14 +376,30 @@ uint64_t Hierarchy::AddSeparator() const {
     return id;
 }
 
-void Hierarchy::DeleteGameObject()
+void Hierarchy::DeleteGameObjects()
 {
-    auto objectsToDelete = SelectionManager::Get().GetSelection();
+    if (gameObjectsToDelete.empty()) return;
+
     SelectionManager::Get().ClearSelection();
 
-    for (auto& object : objectsToDelete)
+    for (auto& object : gameObjectsToDelete)
     {
+        auto children = object->GetChildren();
+        object->DeleteAllChildren();
+        for (auto& c : children)
+        {
+            SceneManager::GetActiveScene()->DeleteSelectedObject(c.second->GetId());
+
+            gameObjects.erase(
+                std::remove_if(gameObjects.begin(), gameObjects.end(), [&c](const auto& par) {
+                    return par.first == c.first;
+                    }),
+                gameObjects.end()
+            );
+        }
+
         SceneManager::GetActiveScene()->DeleteSelectedObject(object->GetId());
+
         gameObjects.erase(
             std::remove_if(
                 gameObjects.begin(), gameObjects.end(), 
@@ -388,6 +407,7 @@ void Hierarchy::DeleteGameObject()
                 { return par.second == object; }),
             gameObjects.end());
     }
+    gameObjectsToDelete.clear();
 }
 
 void Hierarchy::SetAssetDropTarget(std::vector<std::shared_ptr<GameObject>> objects)
