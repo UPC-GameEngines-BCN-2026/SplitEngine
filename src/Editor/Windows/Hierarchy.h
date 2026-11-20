@@ -35,6 +35,7 @@ private:
     uint64_t AddSeparator() const;
     void DeleteGameObjects();
     void SetAssetDropTarget(std::vector<std::shared_ptr<GameObject>> objects);
+    void GetGameObjectsSons(const std::shared_ptr<GameObject>& go, std::vector<std::shared_ptr<GameObject>>& out);
 
 private:
     SDL_Window* window = nullptr;

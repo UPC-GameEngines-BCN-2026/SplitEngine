@@ -324,7 +324,10 @@ void GameObject::DeleteAllChildren() const
 {
 	auto copy = children;
 	for (auto& [id, c] : copy)
+	{
+		c->DeleteAllChildren();
 		Delete(c);
+	}
 }
 
 std::shared_ptr<GameObject> GameObject::RemoveChild(const uint64_t id)

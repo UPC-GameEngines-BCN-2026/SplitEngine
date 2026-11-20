@@ -58,7 +58,7 @@ void Hierarchy::DrawWindow()
     // Deselect object if window is hovered and pressed left while ctrl is not holding or right mouse button without an object being pressed
     if (ImGui::IsWindowHovered() && ((Input::GetMouseButtonDown(SDL_BUTTON_LEFT) && !Input::GetKey(SDL_SCANCODE_LCTRL)) || Input::GetMouseButtonDown(SDL_BUTTON_RIGHT)) && !isItemHoveredAndSelected) {
         SelectionManager::Get().ClearSelection();
-        scene->ClearSelected ();
+        scene->ClearSelected();
     }
     if (Input::GetMouseButtonUp(SDL_BUTTON_LEFT)) isDragging = false;
 
@@ -384,28 +384,25 @@ void Hierarchy::DeleteGameObjects()
 
     for (auto& object : gameObjectsToDelete)
     {
-        auto children = object->GetChildren();
+        std::vector<std::shared_ptr<GameObject>> toRemove;
+        GetGameObjectsSons(object, toRemove);
+        toRemove.push_back(object);
         object->DeleteAllChildren();
-        for (auto& c : children)
-        {
-            SceneManager::GetActiveScene()->DeleteSelectedObject(c.second->GetId());
 
-            gameObjects.erase(
-                std::remove_if(gameObjects.begin(), gameObjects.end(), [&c](const auto& par) {
-                    return par.first == c.first;
-                    }),
-                gameObjects.end()
-            );
+        std::unordered_set<uint64_t> ids;
+        for (auto& go : toRemove)
+        {
+            ids.insert(go->GetId());
+            SceneManager::GetActiveScene()->DeleteSelectedObject(go->GetId());
         }
 
-        SceneManager::GetActiveScene()->DeleteSelectedObject(object->GetId());
-
         gameObjects.erase(
-            std::remove_if(
-                gameObjects.begin(), gameObjects.end(), 
-                [&object](const auto& par) 
-                { return par.second == object; }),
-            gameObjects.end());
+            std::remove_if(gameObjects.begin(), gameObjects.end(), [&ids](const auto& par) {
+                return ids.count(par.first) > 0;
+                }),
+            gameObjects.end()
+        );
+        GameObject::Delete(object);
     }
     gameObjectsToDelete.clear();
 }
@@ -421,6 +418,15 @@ void Hierarchy::SetAssetDropTarget(std::vector<std::shared_ptr<GameObject>> obje
             else for (auto& o : objects) AddAssetToObject(path, o); 
         }
         ImGui::EndDragDropTarget();
+    }
+}
+
+void Hierarchy::GetGameObjectsSons(const std::shared_ptr<GameObject>& go, std::vector<std::shared_ptr<GameObject>>& out)
+{
+    for (const auto& [id, g] : go->GetChildren())
+    {
+        out.push_back(g);
+        GetGameObjectsSons(g, out);
     }
 }
 
