@@ -21,39 +21,39 @@ SceneManager::SceneManager() {}
 // Game loop
 bool SceneManager::Init()
 {
+	/*LoadPredefinedScene();
+	if (LoadSceneJSON(sceneSaveFile, true)) activeScene->Init();*/
 	return true;
 }
 
 void SceneManager::Start()
 {
-	//LoadPredefinedScene();
-	if (LoadSceneJSON(sceneSaveFile, true)) activeScene->Init();
-	if (activeScene) activeScene->Start();
+	if (Get().activeScene) Get().activeScene->Start();
 }
 
 void SceneManager::PreUpdate(float dt)
 {
-	if (activeScene) activeScene->PreUpdate(dt);
+	if (Get().activeScene) Get().activeScene->PreUpdate(dt);
 }
 
 void SceneManager::Update(float dt)
 {
-	if (activeScene) activeScene->Update(dt);
+	if (Get().activeScene) Get().activeScene->Update(dt);
 }
 
 void SceneManager::PostUpdate(float dt)
 {
-	if (activeScene) activeScene->PostUpdate(dt);
+	if (Get().activeScene) Get().activeScene->PostUpdate(dt);
 	if (Input::SaveEngineKey() && !SaveActiveScene()) LOG_ERROR("Could not save the current scene");
 }
 
 void SceneManager::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum)
 {
-	if (activeScene) activeScene->Render(view, projection);
+	if (Get().activeScene) Get().activeScene->Render(view, projection);
 }
 
 void SceneManager::PickingPhase() {
-	if (activeScene) {
+	if (Get().activeScene) {
 		if (!Input::GetKey(SDL_SCANCODE_LCTRL)) SelectionManager::Get().ClearSelection();
 	}	
 }
@@ -77,6 +77,12 @@ bool SceneManager::SaveActiveScene()
 	outFile << j.dump(3);
 
 	LOG("Scene saved without errors at: ", sceneFile);
+	return true;
+}
+
+bool SceneManager::LoadInitialScene()
+{
+	if (LoadSceneJSON(sceneSaveFile, true)) activeScene->Init();
 	return true;
 }
 

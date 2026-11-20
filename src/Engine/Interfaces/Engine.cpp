@@ -86,8 +86,8 @@ bool Engine::Awake()
             return false;
         }
     }
-
     SyncLibrary();
+    sceneManager->Get().LoadInitialScene();
 
     // Log the result of the timer
     LOG("====== Time to Load Engine Awake: ", timer.ReadMSec(), "ms ======");

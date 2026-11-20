@@ -68,7 +68,8 @@ static Assimp::Importer importer;
 
 ModelImporter::~ModelImporter() {}
 
-std::string ModelImporter::SerializeModel(const std::string& path, std::vector<std::shared_ptr<Material>>* materials) {
+std::string ModelImporter::SerializeModel(const std::string& path, const std::string& guid, std::vector<std::shared_ptr<Material>>* materials)
+{
 	auto model = Load(path);
 	if (!model) return "";
 	if (materials) *materials = model->materials;
@@ -78,7 +79,8 @@ std::string ModelImporter::SerializeModel(const std::string& path, std::vector<s
 	fs::path library = FileSystem::LibraryPath(ec);
 	if (ec) return "";
 
-	fs::path directory = library / "Models";
+	fs::path directory = library / guid;
+	fs::remove_all(directory, ec);
 	FileSystem::CrateDirIfNotExists(directory, ec);
 	if (ec) return "";
 
@@ -100,14 +102,14 @@ std::string ModelImporter::SerializeModel(const std::string& path, std::vector<s
 		if (materialIndex >= 0 && materialIndex < static_cast<int>(model->materials.size())) material = model->materials[materialIndex];
 
 		lMesh lmesh;
-		std::string meshPath = SerializeMesh(mesh, lmodel.name + std::to_string(i));
+		std::string meshPath = SerializeMesh(mesh, (directory / ("mesh_" + std::to_string(i) + ".mesh")).string());
 		if (meshPath.empty()) return "";
 		lmesh.mesh = FileSystem::Relative(meshPath, ec, library).string();
 		if (ec) return "";
 
 		if (material)
 		{
-			std::string materialPath = SerializeMaterial(material);
+			std::string materialPath = SerializeMaterial(material, (directory / ("material_" + std::to_string(materialIndex) + ".material")).string());
 			if (materialPath.empty()) return "";
 			lmesh.material = FileSystem::Relative(materialPath, ec, library).string();
 			if (ec) return "";
@@ -125,10 +127,13 @@ std::shared_ptr<Model> ModelImporter::DeserializeModel(const std::string& path) 
 	auto model = std::make_shared<Model>();
 	model->name = lmodel.name;
 	model->path = path;
+	model->name = lmodel.name;
 	model->node = lmodel.node;
 	std::error_code ec;
 	fs::path library = FileSystem::LibraryPath(ec);
 	if (ec) return nullptr;
+
+	std::unordered_map<std::string, int> byPath;
 
 	for (int i = 0; i < lmodel.meshes.size(); ++i) {
 		const lMesh& lmesh = lmodel.meshes[i];
@@ -138,25 +143,28 @@ std::shared_ptr<Model> ModelImporter::DeserializeModel(const std::string& path) 
 		mesh->meshPath = lmesh.mesh;
 		model->meshes.push_back(mesh);
 
-		if (lmesh.material.empty()) {
-			mesh->SetMaterialIndex(-1);
-			continue;
+		if (lmesh.material.empty()) 
+		{ 
+			mesh->SetMaterialIndex(-1); 
+			continue; 
 		}
-		mesh->SetMaterialIndex(model->materials.size());
 
-		auto materialPath = (library / lmesh.material).string();
-		auto material = DeserializeMaterial(materialPath);
-		if (!material) return nullptr;
-
-		mesh->materialPath = materialPath;
-
-		model->materials.push_back(material);
+		auto [it, inserted] = byPath.try_emplace(lmesh.material, (int)model->materials.size());
+		if (inserted)
+		{
+			auto material = DeserializeMaterial((library / lmesh.material).string());
+			if (!material) return nullptr;
+			model->materials.push_back(material);
+		}
+		mesh->SetMaterialIndex(it->second);
+		mesh->materialPath = (library / lmesh.material).string();
 	}
 
 	return model;
 }
 
-std::string ModelImporter::SerializeMaterial(std::shared_ptr<Material> material) {
+std::string ModelImporter::SerializeMaterial(std::shared_ptr<Material> material, const std::string& filePath)
+{
 	if (!material) return "";
 	std::error_code ec;
 	fs::path library = FileSystem::LibraryPath(ec);
@@ -171,6 +179,7 @@ std::string ModelImporter::SerializeMaterial(std::shared_ptr<Material> material)
 	lMaterial lmaterial;
 	lmaterial.id = material->GetId();
 	lmaterial.version = 1;
+	lmaterial.name = material->name;
 	lmaterial.shader = material->shader;
 	lmaterial.baseColor = material->baseColor;
 	lmaterial.metallic = material->metallic;
@@ -212,7 +221,7 @@ std::shared_ptr<Material> ModelImporter::DeserializeMaterial(const std::string& 
 
 	auto material = std::make_shared<Material>();
 	material->SetID(lmaterial.id);
-	material->name = fs::path(path).stem().string();
+	material->name = lmaterial.name;
 	material->shader = lmaterial.shader;
 	material->baseColor = lmaterial.baseColor;
 	material->metallic = lmaterial.metallic;

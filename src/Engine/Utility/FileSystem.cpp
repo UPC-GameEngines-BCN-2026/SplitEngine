@@ -17,6 +17,13 @@
 const fs::path FileSystem::ASSETS_FOLDER_NAME = "Assets";
 const fs::path FileSystem::LIBRARY_FOLDER_NAME = "Library";
 
+static void RemoveLibraryData(const fs::path& metaFile)
+{
+    Meta m = Json::Load<Meta>(metaFile.string().c_str());
+    std::error_code ec;
+    if (m.type == MetaType::MODEL && !m.guid.empty()) fs::remove_all(FileSystem::LibraryPath(ec) / m.guid, ec);
+}
+
 void FileSystem::SetWorkingDirectory(const char* basePath)
 {
     namespace fs = std::filesystem;
@@ -207,7 +214,10 @@ fs::path FileSystem::BasePath(std::error_code& ec)
 
 fs::path FileSystem::Relative(fs::path path, std::error_code& ec, fs::path from)
 {
-	return path.lexically_relative(from.empty() ? BasePath(ec) : from);
+    if (from.empty()) from = BasePath(ec);
+    path = fs::absolute(path, ec).lexically_normal();
+    from = fs::absolute(from, ec).lexically_normal();
+    return path.lexically_relative(from);
 }
 
 fs::path FileSystem::AssetsPath(std::error_code& ec)
@@ -220,61 +230,82 @@ fs::path FileSystem::LibraryPath(std::error_code& ec)
     return fs::current_path(ec) / LIBRARY_FOLDER_NAME;
 }
 
-bool FileSystem::HasValidMetaFile(const fs::path& assetPath, std::error_code& ec) {
+bool FileSystem::HasValidMetaFile(const fs::path& assetPath, std::error_code& ec)
+{
     if (assetPath.extension() == ".meta") return false;
     fs::path metaPath = GetMetaPath(assetPath, ec);
     if (!Exists(metaPath, ec)) return false;
-    Meta metaInfo = Json::Load<Meta>(metaPath.string().c_str());
-    return !metaInfo.libPath.empty() && Exists(metaInfo.libPath, ec) && metaInfo.version == Engine::Get().GetEngineVersion();
+
+    Meta m = Json::Load<Meta>(metaPath.string().c_str());
+    if (m.guid.empty() || m.libPath.empty() || m.version != Engine::Get().GetEngineVersion()) return false;
+    if (!Exists(m.libPath, ec)) return false;
+
+    if (m.type == MetaType::MODEL)
+    {
+        if (GetSize(assetPath, ec) != m.sourceSize) return false;
+        if (fs::last_write_time(assetPath, ec).time_since_epoch().count() != m.sourceTime) return false;
+    }
+    return true;
 }
 
-fs::path FileSystem::GetMetaPath(const fs::path& assetPath, std::error_code& ec) {
+fs::path FileSystem::GetMetaPath(const fs::path& assetPath, std::error_code& ec)
+{
     fs::path metaPath = assetPath;
-    metaPath.replace_extension(".meta");
-    return metaPath;
+    return metaPath += ".meta";
 }
 
-fs::path FileSystem::AddMetaFile(const fs::path& assetPath, std::error_code& ec) {
-    fs::path metaPath = GetMetaPath(assetPath, ec);
-    std::string extension = assetPath.extension().string();
+fs::path FileSystem::AddMetaFile(const fs::path& assetPath, std::error_code& ec)
+{
+    const std::string extension = ToLower(assetPath.extension().string());
+    if (extension == ".meta") return "";
 
-    Meta metaInfo = Meta();
+    fs::path metaPath = GetMetaPath(assetPath, ec);
+
+    Meta metaInfo;
+    if (Exists(metaPath, ec)) metaInfo = Json::Load<Meta>(metaPath.string().c_str());
+    if (metaInfo.guid.empty()) metaInfo.guid = GenerateGuid();
     metaInfo.version = Engine::Get().GetEngineVersion();
 
-    if (extension == ".meta") return "";
-    else if (extension == ".fbx") {
-        metaInfo.libPath = Relative(ModelImporter::SerializeModel(assetPath.string()), ec).string();
+    if (extension == ".fbx")
+    {
+        std::vector<std::shared_ptr<Material>> materials;
+        std::string model = ModelImporter::SerializeModel(assetPath.string(), metaInfo.guid, &materials);
+        if (model.empty()) return "";
+
+        MaterialManager::Get().CreateModelMaterials(materials, MaterialManager::ModelMaterialsFolder(model));
+
+        metaInfo.libPath = Relative(model, ec).string();
         metaInfo.type = MetaType::MODEL;
+        metaInfo.sourceSize = GetSize(assetPath, ec);
+        metaInfo.sourceTime = fs::last_write_time(assetPath, ec).time_since_epoch().count();
     }
-    else if (extension == ".mat") {
-        auto mat = MaterialManager::Get().LoadMaterialFromPath(assetPath);
-        metaInfo.libPath = Relative(MaterialManager::Get().SaveMaterial(*mat, assetPath), ec).string();
+    else if (extension == ".mat")
+    {
+        metaInfo.libPath = Relative(fs::absolute(assetPath, ec), ec).string();
         metaInfo.type = MetaType::MATERIAL;
     }
-    else {
-        // rest of extensions
-    }
+    else return "";
 
     if (metaInfo.libPath.empty()) return "";
     Json::Save(metaPath.string().c_str(), metaInfo);
-
     return metaPath;
 }
 
-void FileSystem::ImportAssetsIntoLibrary(fs::path path, std::error_code& ec) {
-    std::vector<FileEntry> entries = ListDirectory(path, ec);
+void FileSystem::ImportAssetsIntoLibrary(fs::path path, std::error_code& ec)
+{
+    std::vector<FileEntry> entries = ListDirectory(path, ec, { ".meta" });
     if (ec || entries.empty()) return;
 
-    for (auto& entry : entries) {
+    for (auto& entry : entries)
+    {
         std::error_code ecE;
-        if (entry.isDir)
-        {
-            ImportAssetsIntoLibrary(entry.path, ecE);
-            continue;
-        }
+        if (entry.isDir) { ImportAssetsIntoLibrary(entry.path, ecE); continue; }
 
-        if (!HasValidMetaFile(entry.path, ecE)) AddMetaFile(entry.path, ecE);
-        if (ecE) LOG_ERROR("Error importing %s to the /Library folder: %s", ToUtf8(entry.path), ecE.message());
+        const std::string ext = ToLower(entry.path.extension().string());
+        if (ext != ".fbx" && ext != ".mat") continue;
+
+        if (!HasValidMetaFile(entry.path, ecE) && AddMetaFile(entry.path, ecE).empty())
+            LOG_ERROR("Error importing ", ToUtf8(entry.path), " to the /Library folder");
     }
 }
 
@@ -323,26 +354,27 @@ std::error_code FileSystem::Rename(const fs::path& path, const fs::path& newName
     std::error_code ec;
     fs::path newPath = path.parent_path() / newName;
     if (Exists(newPath, ec)) return std::make_error_code(std::errc::file_exists);
+
+    fs::path oldMeta = GetMetaPath(path, ec);
     fs::rename(path, newPath, ec);
+    if (ec) return ec;
 
-    if (HasValidMetaFile(path, ec)) {
-        fs::path metaPath = GetMetaPath(path, ec);
-        fs::path newMetaPath = metaPath.parent_path() / newName;
-        fs::rename(metaPath, newMetaPath, ec);
-    }
-
+    if (Exists(oldMeta, ec)) fs::rename(oldMeta, GetMetaPath(newPath, ec), ec);
     return ec;
-
 }
 
 std::error_code FileSystem::Delete(const fs::path& path)
 {
     std::error_code ec;
-    if (HasValidMetaFile(path, ec)) {
-        fs::path metaPath = GetMetaPath(path, ec);
-        Meta metaInfo = Json::Load<Meta>(metaPath.string().c_str());
-        fs::remove_all(metaInfo.libPath, ec);
-        fs::remove_all(metaPath, ec);
+    if (fs::is_directory(path, ec))
+    {
+        for (const auto& e : fs::recursive_directory_iterator(path, ec))
+            if (e.is_regular_file() && e.path().extension() == ".meta") RemoveLibraryData(e.path());
+    }
+    else
+    {
+        fs::path meta = GetMetaPath(path, ec);
+        if (Exists(meta, ec)) { RemoveLibraryData(meta); fs::remove(meta, ec); }
     }
     fs::remove_all(path, ec);
     return ec;
@@ -351,37 +383,32 @@ std::error_code FileSystem::Delete(const fs::path& path)
 std::error_code FileSystem::Copy(const fs::path& origin, const fs::path& destination)
 {
     std::error_code ec;
-    if (!Exists(origin, ec)) return std::make_error_code(std::errc::bad_address);
+    if (!Exists(origin, ec)) return std::make_error_code(std::errc::no_such_file_or_directory);
     if (Exists(destination, ec) && fs::equivalent(origin, destination)) return std::make_error_code(std::errc::bad_address);
-    std::ifstream src(origin, std::ios::binary);
-    if (!src.good()) return std::make_error_code(std::errc::io_error);
-    std::ofstream dst(destination, std::ios::binary);
-    dst << src.rdbuf();
-    if (!dst.good()) ec = std::make_error_code(std::errc::io_error);
-    src.close();
-    dst.close();
 
-    if (HasValidMetaFile(origin, ec)) {
-        fs::path metaPath = GetMetaPath(origin, ec);
-        fs::path metaDest = GetMetaPath(destination, ec);
-        std::ifstream srcMeta(metaPath, std::ios::binary);
-        if (!srcMeta.good()) return std::make_error_code(std::errc::io_error);
-        std::ofstream dstMeta(metaDest, std::ios::binary);
-        dstMeta << srcMeta.rdbuf();
-        if (!dstMeta.good()) ec = std::make_error_code(std::errc::io_error);
-        srcMeta.close();
-        dstMeta.close();
+    fs::copy(origin, destination, fs::copy_options::recursive, ec);
+    if (ec) return ec;
+
+    if (fs::is_directory(destination, ec))
+    {
+        std::vector<fs::path> metas;
+        for (const auto& e : fs::recursive_directory_iterator(destination, ec))
+            if (e.is_regular_file() && e.path().extension() == ".meta") metas.push_back(e.path());
+        for (const auto& m : metas) fs::remove(m, ec);
     }
-
     return ec;
 }
 
 std::error_code FileSystem::Cut(const fs::path& origin, const fs::path& destination)
 {
     std::error_code ec;
-    ec = Copy(origin, destination);
+    if (!Exists(origin, ec)) return std::make_error_code(std::errc::no_such_file_or_directory);
+    fs::path oldMeta = GetMetaPath(origin, ec);
+
+    fs::rename(origin, destination, ec);
     if (ec) return ec;
-    ec = Delete(origin);
+
+    if (Exists(oldMeta, ec)) fs::rename(oldMeta, GetMetaPath(destination, ec), ec);
     return ec;
 }
 

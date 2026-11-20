@@ -29,8 +29,8 @@ public:
 inline void to_json(json& j, const MaterialComponent& c)
 {
 	std::error_code ec;
-	j["asset"] = c.asset ? c.asset->GetId() : 0;
-	j["path"] = (c.asset && !c.asset->GetPath().empty()) ? FileSystem::Relative(c.asset->GetPath(), ec, FileSystem::AssetsPath(ec)).string() : "";
+	j["asset"] = (c.asset && !c.asset->GetPath().empty()) ? c.asset->GetId() : 0;
+	j["path"] = (c.asset && !c.asset->GetPath().empty()) ? FileSystem::Relative(c.asset->GetPath(), ec, FileSystem::AssetsPath(ec)).generic_string() : "";
 	j["slot"] = c.slot;
 }
 
@@ -49,5 +49,5 @@ inline void from_json(const json& j, MaterialComponent& c)
 			m = byPath;
 	}
 	c.asset = m;
-	if (!c.asset) LOG_ERROR("MaterialComponent: could not load material id ", id, " path '", relative, "'");
+	if (!c.asset) c.asset = MaterialManager::Get().GetDefaultMaterial();
 }

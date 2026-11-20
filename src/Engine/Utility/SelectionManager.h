@@ -74,10 +74,7 @@ public:
 
 	void DeleteGameObject(uint64_t id)
 	{
-		for (size_t i = 0; i < parentObjects.size(); i++) {
-			if (parentObjects[i].first == id)
-				parentObjects.erase(parentObjects.begin() + i);
-		}
+		GameObject::Delete(GameObject::FindById(id));
 		ClearSelection();
 	}
 

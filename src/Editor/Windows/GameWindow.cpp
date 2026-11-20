@@ -26,8 +26,8 @@ void GameWindow::DrawWindow()
 
     if (ImGui::Begin("Game", nullptr, flags)) 
     {
-        DrawGameMenuBar();
         UpdateCamera();
+        DrawGameMenuBar();
 
         // If there is no camera, black screen with a text
         if (!HasCamera())
@@ -41,6 +41,7 @@ void GameWindow::DrawWindow()
             ImGui::Text(noCameraText);
 
             ImGui::End();
+            ImGui::PopStyleVar();
             return;
         }
 
@@ -111,6 +112,8 @@ void GameWindow::BeginRender()
 
 void GameWindow::EndRender()
 {
+    if (!mainCamera) return;
+
     glDisable(GL_STENCIL_TEST);
     if (showGizmos)
     {

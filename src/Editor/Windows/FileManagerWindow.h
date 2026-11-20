@@ -32,7 +32,7 @@ public:
     void SetExtensions(std::vector<std::string> extensions);
 
     void HandleDroppedFile(fs::path path);
-    void ImportFile(fs::path path, bool deleteAfter);
+    void ImportFile(fs::path path);
     void ImportFileTask(fs::path path, bool deleteAfter);
 
     ContextMenuResult ShowContextMenu(fs::path path, bool isDir, bool clickedOnEmpty = false);
