@@ -233,17 +233,19 @@ void Scene::SetDrawMode(DrawMode drawMode)
 
 	if (wasCheckers || isCheckers) {
 		for (auto& o : gameObjects) {
-			if (o.second->GetComponent<MeshRenderer>() != NULL) {
-				auto& materials = o.second->GetComponent<MeshRenderer>()->materials;
-				for (auto& material : materials) material->ToggleCheckersTexture(isCheckers);
+			if (o.second->TryGetComponent<MeshRenderer>() != nullptr) {
+				auto& materials = o.second->TryGetComponent<MeshRenderer>()->materials;
+				for (auto& material : materials) 
+					if (material) material->ToggleCheckersTexture(isCheckers);
 			}
 		}
 	}
 	if (!isCheckers && (wasWireframe || isWireframe)) {
 		for (auto& o : gameObjects) {
-			if (o.second->GetComponent<MeshRenderer>() != NULL) {
-				auto& materials = o.second->GetComponent<MeshRenderer>()->materials;
-				for (auto& material : materials) material->ToggleTransparentTexture(isWireframe);
+			if (o.second->TryGetComponent<MeshRenderer>() != nullptr) {
+				auto& materials = o.second->TryGetComponent<MeshRenderer>()->materials;
+				for (auto& material : materials) 
+					if (material) material->ToggleTransparentTexture(isWireframe);
 			}
 		}
 	}
