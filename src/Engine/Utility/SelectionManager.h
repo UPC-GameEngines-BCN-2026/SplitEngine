@@ -1,7 +1,10 @@
 #pragma once
 
+#include <algorithm>
+#include <string>
 #include <unordered_map>
 #include <memory>
+#include <vector>
 
 #include "GameObject/GameObject.h"
 #include "IAsset.h"
@@ -35,13 +38,13 @@ public:
 		if (lockInspector) return;
 
 		ClearAssetSelection();
-		if (std::find(selection.begin(), selection.end(), go) == selection.end()) 
+		if (std::find(selection.begin(), selection.end(), go) == selection.end())
 			selection.push_back(go);
 		type = SelectionType::GameObject;
 
 		/*for (int i = 0; i < objectIDs.size(); ++i) {
 			if (objectIDs[i].id == go->GetId()) objectIDs[i].selected = true;
-		}*/	
+		}*/
 	}
 
 	// Selects assets
@@ -71,6 +74,16 @@ public:
 	{
 		GameObject::Delete(GameObject::FindById(id));
 		ClearSelection();
+	}
+
+	void RemoveGameObject(uint64_t id)
+	{
+		auto selected = std::find_if(selection.begin(), selection.end(), [id](const std::shared_ptr<GameObject>& go) { return go->GetId() == id; });
+		if (selected != selection.end()) selection.erase(selected);
+		if (selection.empty() && type == SelectionType::GameObject) type = SelectionType::None;
+
+		auto root = std::find_if(parentObjects.begin(), parentObjects.end(), [id](const auto& p) { return p.first == id; });
+		if (root != parentObjects.end()) parentObjects.erase(root);
 	}
 
 	// Clear all selections (gameobjects & assets)

@@ -46,10 +46,8 @@ public:
 
 	// GameObjects management
 	void AddGameObject(std::shared_ptr<GameObject> gameObject);
-	void DeleteGameObject(std::shared_ptr<GameObject> gameObject);
-	void DeleteGameObject(uint64_t id);
-
-	void QueueDestroy(std::shared_ptr<GameObject> gameObject);
+	void DestroyById(uint64_t id) const;
+	void ClearSelected();
 
 	// Search
 	std::shared_ptr<GameObject> FindGameObjectById(uint64_t id) const;
@@ -62,20 +60,22 @@ public:
 	template<class T>
 	std::vector<std::shared_ptr<T>> FindAnyObjectsByType(bool findInactive = false) const;
 
-	const std::unordered_map<uint64_t, std::shared_ptr<GameObject>>& Scene::GetGameObjects() const;
-
-	void SetCurrentObject(uint64_t id); //set as current object the selected object from the hierarchy
-	void DeleteSelectedObject(uint64_t id) const;
-	void ClearSelected();
+	const std::unordered_map<uint64_t, std::shared_ptr<GameObject>>& GetGameObjects() const;
 
 	void SetDrawMode(DrawMode drawMode);
 
-private:
-	void DestroyQueue();
-	bool IsInFrustum(const Frustum& frustrum, const Transform& transform) const;
-
 public:
-	const char* scenePath = "";
+	std::string scenePath;
+
+private:
+	friend class GameObject;
+
+	void QueueDestroy(std::shared_ptr<GameObject> gameObject);
+	void ProcessDestroyQueue();
+	void Unregister(const std::shared_ptr<GameObject>& go);
+
+	template<class F>
+	void ForEachRoot(F&& f) const;
 
 private:
 	uint64_t id = 0;
@@ -83,10 +83,7 @@ private:
 	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> gameObjects; //map of game objects
 	std::vector<std::shared_ptr<GameObject>> gameObjectsToInitialize;
 	std::vector<std::shared_ptr<GameObject>> destroyQueue;
-	DrawMode drawMode;
-
-	std::vector<std::shared_ptr<GameObject>> cameras;
-	bool newCamera = false;
+	DrawMode drawMode = TEXTURED;
 };
 
 template<class T>
@@ -127,4 +124,15 @@ inline std::vector<std::shared_ptr<T>> Scene::FindAnyObjectsByType(bool findInac
 	}
 
 	return result;
+}
+
+template<class F>
+void Scene::ForEachRoot(F&& f) const
+{
+	std::vector<std::shared_ptr<GameObject>> roots;
+	roots.reserve(gameObjects.size());
+	for (const auto& [id, go] : gameObjects)
+		if (!go->GetParent()) roots.push_back(go);
+
+	for (auto& go : roots) f(go);
 }

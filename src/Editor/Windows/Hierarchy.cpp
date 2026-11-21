@@ -393,7 +393,7 @@ void Hierarchy::DeleteGameObjects()
         for (auto& go : toRemove)
         {
             ids.insert(go->GetId());
-            SceneManager::GetActiveScene()->DeleteSelectedObject(go->GetId());
+            GameObject::Delete(go);
         }
 
         gameObjects.erase(
