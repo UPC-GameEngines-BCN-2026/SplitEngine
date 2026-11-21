@@ -32,6 +32,10 @@ void MeshRenderer::DrawInspectorFields()
 	};
 
 	AssetSelector::Show("Model", { ".model" }, onSelectModel, onDeselectModel, fs::path(modelPath), false);
+
+	ImGui::Checkbox("Draw normals from vertices", &drawNormalsVertices);
+	ImGui::Checkbox("Draw normals from triangles", &drawNormalsTriangles);
+	ImGui::Checkbox("Draw AABB", &drawAABB);
 }
 
 
@@ -219,6 +223,8 @@ void MeshRenderer::RenderWireframe(const Matrix4x4& view, const Matrix4x4& proje
 }
 
 void MeshRenderer::RenderNormals(const Matrix4x4& view, const Matrix4x4& projection) {
+	if (!drawNormalsTriangles && !drawNormalsVertices) return;
+	
 	isModel = !meshes.empty();
 
 	if (normalsProgram == 0 || (!isModel && VAO == 0)) return;
@@ -230,21 +236,23 @@ void MeshRenderer::RenderNormals(const Matrix4x4& view, const Matrix4x4& project
 
 	glUseProgram(normalsProgram);
 	glUniformMatrix4fv(nUniforms.modelViewProj, 1, GL_FALSE, modelViewProj.data());
+
 	bool drawNormals = false;
+	if (drawNormalsVertices) {
+		drawNormals = true;
+		glUniform1f(nUniforms.isVertex, 1);
+	}
+	else glUniform1f(nUniforms.isVertex, 0);
+	if (drawNormalsTriangles) {
+		drawNormals = true;
+		glUniform1f(nUniforms.isTriangle, 1);
+	}
+	else glUniform1f(nUniforms.isTriangle, 0);
+	
 	if (isModel) {
 		for (const std::shared_ptr<Mesh>& mesh : meshes)
 		{
-			if (mesh->drawNormalsVertices) {
-				drawNormals = true;
-				glUniform1f(nUniforms.isVertex, 1);
-			}
-			else glUniform1f(nUniforms.isVertex, 0);
-			if (mesh->drawNormalsTriangles){
-				drawNormals = true;
-				glUniform1f(nUniforms.isTriangle, 1);
-			}
-			else glUniform1f(nUniforms.isTriangle, 0);
-			if (drawNormals) mesh->DrawNormals();
+			mesh->DrawNormals();
 		}
 	}
 	else {
@@ -253,13 +261,14 @@ void MeshRenderer::RenderNormals(const Matrix4x4& view, const Matrix4x4& project
 }
 
 void MeshRenderer::RenderBoundingBox(const Matrix4x4& view, const Matrix4x4& projection) {
+	if (!drawAABB) return;
 	isModel = !meshes.empty();
 	glUseProgram(colorProgram);
 	cUniforms = colorUniforms;
 	if (!cUniforms.cached) cUniforms.CacheUniforms(colorProgram);
 	modelViewProj = projection * view;
 	glUniformMatrix4fv(cUniforms.modelViewProj, 1, GL_FALSE, modelViewProj.data());
-	glUniform3f(cUniforms.pickingColor, 0.8f, 0.6f, 0.4f);
+	glUniform3f(cUniforms.pickingColor, 0.8f, 0.8f, 0.6f);
 	if (isModel) {
 		static const Material fallback{};
 		for (const std::shared_ptr<Mesh>& mesh : meshes)

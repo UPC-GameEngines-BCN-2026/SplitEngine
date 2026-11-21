@@ -19,8 +19,6 @@ void Mesh::DrawInspectorFields()
 	ImGui::Text("Number of vertices: %d", (int)vertices.size());
 	ImGui::Text("Number of indices: %d", (int)indices.size());
 	ImGui::Text("Number of faces: %d", numberOfFaces);
-	ImGui::Checkbox("Draw normals from vertices", &drawNormalsVertices);
-	ImGui::Checkbox("Draw normals from triangles", &drawNormalsTriangles);
 
 	ImGui::SeparatorText("Material");
 
@@ -122,7 +120,7 @@ void Mesh::DrawBoundingBox() const
 	if (VAOb == 0) return;
 	glBindVertexArray(VAOb);
 
-	glLineWidth(2);
+	glLineWidth(1.5f);
 
 	//glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
 	//glStencilMask(0x00);

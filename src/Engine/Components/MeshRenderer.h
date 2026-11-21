@@ -70,6 +70,10 @@ public:
 private:
 	std::shared_ptr<GameObject> importedRoot;
 
+	bool drawNormalsVertices = false;
+	bool drawNormalsTriangles = false;
+	bool drawAABB = false;
+
 public:
 	std::string modelPath = "";
 

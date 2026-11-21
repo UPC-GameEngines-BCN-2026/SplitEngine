@@ -113,7 +113,7 @@ void SceneManager::LoadPredefinedScene()
 	Get().ChangeCurrentScene(scene->GetId());
 
 	auto cameraGO = GameObject::Initialize("MainCamera");
-	cameraGO->transform->localPosition = { 0.0f, 1.0f, 10.0f };
+	cameraGO->transform->localPosition = { 0.0f, 1.0f, 100.0f };
 	cameraGO->AddComponent<CameraComponent>();
 
 	auto model = ModelImporter::Load("Assets/Meshes/Street/Street environment_V02.fbx");

@@ -5,7 +5,7 @@ layout (line_strip, max_vertices = 8) out;
 
 uniform mat4 modelViewProj; // Model View Projection Matrix
 
-uniform float length = 0.5;
+uniform float length = 2.0;
 uniform bool isVertex = false;
 uniform bool isTriangle = false;
 

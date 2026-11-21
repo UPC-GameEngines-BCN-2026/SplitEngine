@@ -44,8 +44,6 @@ public:
 	void AddMaterial(fs::path path);
 	void DeleteMaterial();
 
-	bool drawNormalsVertices = false;
-	bool drawNormalsTriangles = false;
 	Vector3 pickingColor;
 	std::string materialPath;
 
