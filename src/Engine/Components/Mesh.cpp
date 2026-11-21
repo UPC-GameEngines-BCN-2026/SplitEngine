@@ -155,18 +155,6 @@ void Mesh::DrawOutline() const
 	glBindVertexArray(0);
 }
 
-
-bool Mesh::Init()
-{
-	if (vertices.empty() || indices.empty()) 
-		return false;
-
-	CreateAABB();
-	Upload();
-
-	return true;
-}
-
 void Mesh::CreateAABB() 
 {
 	if (vertices.empty())
