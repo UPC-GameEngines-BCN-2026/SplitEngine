@@ -2,7 +2,7 @@
 
 #include "Utility/ID.h"
 #include "Utility/SelectionManager.h"
-#include <Geometry/Mesh.h>
+#include <Components/Mesh.h>
 #include <PrintLog/Log.h>
 #include <Utility/MainThread.h>
 #include "Components/MeshRenderer.h"
@@ -155,7 +155,7 @@ void Scene::DrawGizmos()
 // GameObjects management
 void Scene::AddGameObject(std::shared_ptr<GameObject> gameObject)
 {
-	if (!gameObject) return;
+	if (!gameObject || gameObjects.find(gameObject->GetId()) != gameObjects.end()) return;
 	gameObjects.emplace(gameObject->GetId(), gameObject);
 	gameObjectsToInitialize.push_back(gameObject);
 
@@ -197,7 +197,7 @@ void Scene::DestroyQueue()
 		if (go->IsDestroyed()) continue;
 
 		if (auto parent = go->GetParent()) parent->DeleteChild(go->GetId());
-		else DeleteGameObject(go->GetId());
+		DeleteGameObject(go->GetId());
 	}
 }
 
@@ -233,30 +233,31 @@ void Scene::DeleteSelectedObject(uint64_t id) const
 	if (!gameObject || gameObject->IsPendingDestroy() || gameObject->IsDestroyed()) return;
 
 	SelectionManager::Get().DeleteGameObject(gameObject->GetId());
-	GameObject::Delete(gameObject);
 }
 
 void Scene::SetDrawMode(DrawMode drawMode)
 {
 	bool wasWireframe = this->drawMode == DrawMode::WIREFRAME;
 	bool wasCheckers = this->drawMode == DrawMode::CHECKERS;
-	this->drawMode = drawMode;
 	bool isWireframe = this->drawMode == DrawMode::WIREFRAME;
 	bool isCheckers = this->drawMode == DrawMode::CHECKERS;
+	this->drawMode = drawMode;
 
 	if (wasCheckers || isCheckers) {
 		for (auto& o : gameObjects) {
-			if (o.second->GetComponent<MeshRenderer>() != NULL) {
-				auto& materials = o.second->GetComponent<MeshRenderer>()->materials;
-				for (auto& material : materials) material->ToggleCheckersTexture(isCheckers);
+			if (o.second->TryGetComponent<MeshRenderer>() != nullptr) {
+				auto& materials = o.second->TryGetComponent<MeshRenderer>()->materials;
+				for (auto& material : materials) 
+					if (material) material->ToggleCheckersTexture(isCheckers);
 			}
 		}
 	}
 	if (!isCheckers && (wasWireframe || isWireframe)) {
 		for (auto& o : gameObjects) {
-			if (o.second->GetComponent<MeshRenderer>() != NULL) {
-				auto& materials = o.second->GetComponent<MeshRenderer>()->materials;
-				for (auto& material : materials) material->ToggleTransparentTexture(isWireframe);
+			if (o.second->TryGetComponent<MeshRenderer>() != nullptr) {
+				auto& materials = o.second->TryGetComponent<MeshRenderer>()->materials;
+				for (auto& material : materials) 
+					if (material) material->ToggleTransparentTexture(isWireframe);
 			}
 		}
 	}

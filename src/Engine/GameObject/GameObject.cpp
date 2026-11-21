@@ -16,7 +16,8 @@
 GameObject::GameObject(std::shared_ptr<GameObject> parent) : GameObject("New object", Transform(), parent) {}
 GameObject::GameObject(std::string name, std::shared_ptr<GameObject> parent) : GameObject(name, Transform(), parent) {}
 GameObject::GameObject(Transform transform, std::shared_ptr<GameObject> parent) : GameObject("New object", transform, parent) {}
-GameObject::GameObject(std::string name, Transform transform, std::shared_ptr<GameObject> parent) : id(ID::GetID()), name(std::move(name)), transform(new Transform(transform)), parent(parent) 
+GameObject::GameObject(std::string name, Transform transform, std::shared_ptr<GameObject> parent) : GameObject(ID::GetID(), std::move(name), transform, parent) {}
+GameObject::GameObject(uint64_t id, std::string name, Transform transform, std::shared_ptr<GameObject> parent) : id(id), name(std::move(name)), transform(new Transform(transform)), parent(parent) 
 {
 	ID::Reserve(id);
 	if (parent) this->transform->parent = parent->transform;
@@ -29,6 +30,17 @@ GameObject::GameObject(std::string name, Transform transform, std::shared_ptr<Ga
 std::shared_ptr<GameObject> GameObject::Initialize(const std::string& name, std::shared_ptr<GameObject> parent)
 {
 	auto go = std::make_shared<GameObject>(name, parent);
+
+	if (parent) parent->AddChild(go, false);
+	if (auto scene = SceneManager::Get().GetActiveScene()) SceneManager::Get().GetActiveScene()->AddGameObject(go);
+	go->transform->SetGameObject(go);
+
+	return go;
+}
+
+std::shared_ptr<GameObject> GameObject::InitializeFromJson(const std::string& name, std::shared_ptr<GameObject> parent, uint64_t id)
+{
+	auto go = std::make_shared<GameObject>(id, name, Transform(), parent);
 
 	if (parent) parent->AddChild(go, false);
 	if (auto scene = SceneManager::Get().GetActiveScene()) SceneManager::Get().GetActiveScene()->AddGameObject(go);
@@ -51,12 +63,10 @@ std::shared_ptr<GameObject> GameObject::FindById(uint64_t id)
 
 void GameObject::CreateObjectsJSON(const json& oj)
 {
-	auto gameObject = std::make_shared<GameObject>();
-	gameObject->SetName(oj["name"]);
-	gameObject->id = oj["id"];
-	gameObject->active = oj["active"];
-	gameObject->layer = oj["layer"];
-	gameObject->tag = oj["tag"];
+	auto gameObject = InitializeFromJson(oj["name"], (oj["parent"] != -1) ? FindById(oj["parent"]) : nullptr, oj["id"]);
+	gameObject->active	= oj["active"];
+	gameObject->layer	= oj["layer"];
+	gameObject->tag		= oj["tag"];
 
 	if (oj.contains("transform")) oj["transform"].get_to(*gameObject->transform);
 
@@ -70,7 +80,6 @@ void GameObject::CreateObjectsJSON(const json& oj)
 			serializer->load(*gameObject, c);
 		}
 	}
-	SceneManager::Get().GetActiveScene()->AddGameObject(gameObject);
 }
 
 json GameObject::SaveObjectsJSON()
@@ -78,6 +87,7 @@ json GameObject::SaveObjectsJSON()
 	json j;
 	j["id"] = id;
 	j["name"] = name;
+	j["parent"] = parent.lock() ? parent.lock()->GetId() : -1;
 	j["active"] = active;
 	j["tag"] = tag;
 	j["layer"] = layer;
@@ -308,6 +318,16 @@ void GameObject::DeleteChild(uint64_t id)
 void GameObject::DeleteChildren(const std::unordered_set<uint64_t>& ids)
 {
 	for (auto id : ids) DeleteChild(id);
+}
+
+void GameObject::DeleteAllChildren() const
+{
+	auto copy = children;
+	for (auto& [id, c] : copy)
+	{
+		c->DeleteAllChildren();
+		Delete(c);
+	}
 }
 
 std::shared_ptr<GameObject> GameObject::RemoveChild(const uint64_t id)

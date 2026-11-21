@@ -51,13 +51,15 @@ void WindowsManagerSystem::EndFrame()
         if (gameWindow->HasCamera()) gameWindow->GetMainCamera()->UpdateFrsutum(gameWindow->GetView(), gameWindow->GetProjection()); //should only be created on creating camera and when moving the camera
 
         sceneWindow->BeginRender();
-        scene->Render(sceneWindow->GetView(), sceneWindow->GetProjection(), gameWindow->GetMainCamera()->GetFrustum()); //we can pass the "gameWindow->mainCamera->GetFrustum()" to check the frustum from the scene
+        scene->Render(sceneWindow->GetView(), sceneWindow->GetProjection(), gameWindow->HasCamera() ? gameWindow->GetMainCamera()->GetFrustum() : nullptr); //we can pass the "gameWindow->mainCamera->GetFrustum()" to check the frustum from the scene
         sceneWindow->EndRender();
 
-        //for cameras in scene
-        gameWindow->BeginRender();
-        if (gameWindow->HasCamera()) scene->Render(gameWindow->GetView(), gameWindow->GetProjection() ,gameWindow->GetMainCamera()->GetFrustum());
-        gameWindow->EndRender();
+        if (gameWindow->HasCamera())
+        {
+            gameWindow->BeginRender();
+            scene->Render(gameWindow->GetView(), gameWindow->GetProjection(), gameWindow->GetMainCamera()->GetFrustum());
+            gameWindow->EndRender();
+        }
     }
 }
 

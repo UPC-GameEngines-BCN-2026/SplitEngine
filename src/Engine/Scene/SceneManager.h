@@ -15,12 +15,10 @@
 class SceneManager : public Module
 {
 public:
-	static SceneManager& Get()
-	{
-		static SceneManager instance;
-		return instance;
-	}
+	static SceneManager& Get() { return *Instance; }
+
 	SceneManager();
+	~SceneManager();
 
 	// Game loop
 	bool Init() override;
@@ -52,9 +50,13 @@ public:
 	static std::shared_ptr<GameObject> InstantiateNodeGameObject(const std::shared_ptr<Model>& model, const ModelNode& node, std::shared_ptr<GameObject> parent = nullptr);
 	static std::shared_ptr<GameObject> InstantiateModel(const std::shared_ptr<Model>& model);
 
+	bool LoadInitialScene();
+
 private:
 	SceneManager(const SceneManager&) = delete;
 	SceneManager& operator=(const SceneManager&) = delete;
+
+	inline static SceneManager* Instance = nullptr;
 
 	void AddSceneByScene(std::shared_ptr<Scene> scene);
 	void DeleteSceneByScene(std::shared_ptr<Scene> scene);
@@ -73,6 +75,7 @@ private:
 	bool SaveActiveScene();
 	bool LoadSceneJSON(const char* sceneFile, bool first);
 
+	void CreateParentBeforeChilds(const json& j);
 	void LoadPredefinedScene(); // Temporal function
 
 private:

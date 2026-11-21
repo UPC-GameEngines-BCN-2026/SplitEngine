@@ -86,8 +86,8 @@ bool Engine::Awake()
             return false;
         }
     }
-
     SyncLibrary();
+    sceneManager->LoadInitialScene();
 
     // Log the result of the timer
     LOG("====== Time to Load Engine Awake: ", timer.ReadMSec(), "ms ======");
@@ -183,9 +183,6 @@ bool Engine::CleanUp()
     // Iterates the module list and calls Destroy on each module
     for (auto it = moduleList.rbegin(); it != moduleList.rend(); ++it)
         (*it)->Destroy();
-
-    // Cleans all the Game Objects & deletes the Shader Program
-    sceneManager->GetActiveScene()->Destroy();
 
     windowsManagerSystem.reset();
     sceneManager.reset();

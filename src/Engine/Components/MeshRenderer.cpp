@@ -7,6 +7,7 @@
 #include <Geometry/ModelImporter.h>
 #include "MaterialComponent.h"
 #include <Scene/SceneManager.h>
+#include <Utility/MetaFiles/Meta.h>
 
 REGISTER_COMPONENT(MeshRenderer);
 
@@ -38,14 +39,41 @@ void MeshRenderer::DrawInspectorFields()
 	ImGui::Checkbox("Draw AABB", &drawAABB);
 }
 
+bool MeshRenderer::Init()
+{
+	auto go = gameObject.lock();
+	if (!go) return false;
+
+	if (importedRootId != 0 && !importedRoot)
+		importedRoot = SceneManager::GetActiveScene()->FindGameObjectById(importedRootId);
+
+	if (meshes.empty())
+		for (auto& [id, mesh] : go->GetComponents<Mesh>()) meshes.push_back(mesh);
+
+	if (materials.empty())
+		for (auto& [id, mc] : go->GetComponents<MaterialComponent>())
+		{
+			if (mc->slot < 0) continue;
+			if (mc->slot >= (int)materials.size()) materials.resize(mc->slot + 1);
+			materials[mc->slot] = mc->asset;
+		}
+	return true;
+}
 
 void MeshRenderer::AddModel(const fs::path& path)
 {
 	DeleteModel();
 
+	std::error_code ec;
 	std::string mPath = path.string();
-	if (path.extension() == ".fbx") mPath = ModelImporter::SerializeModel(path.string());
+	if (FileSystem::ToLower(path.extension().string()) == ".fbx")
+	{
+		fs::path meta = FileSystem::HasValidMetaFile(path, ec) ? FileSystem::GetMetaPath(path, ec) : FileSystem::AddMetaFile(path, ec);
+		if (meta.empty()) return;
+		mPath = Json::Load<Meta>(meta.string().c_str()).libPath;
+	}
 	if (mPath.empty()) return;
+	mPath = FileSystem::GetAbsolute(mPath, ec).string();
 
 	auto model = ModelImporter::DeserializeModel(mPath);
 	auto parent = gameObject.lock();
@@ -144,7 +172,9 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection, co
 
 		for (const std::shared_ptr<Mesh>& mesh : meshes)
 		{
-			if (frustum != nullptr && !frustum->IsInFrustum(mesh->GetAABB())) continue;
+			if (!mesh) continue;
+			if (frustum && !frustum->IsInFrustum(mesh->GetAABB())) continue;
+
 			const int index = mesh->GetMaterialIndex();
 			const Material& material = (index >= 0 && index < materials.size() && materials[index]) ? *materials[index] : fallback;
 

@@ -33,8 +33,9 @@ private:
     void MoveObject(int pos, uint64_t id, std::shared_ptr<GameObject> gameObject);
     void ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObject);
     uint64_t AddSeparator() const;
-    void DeleteGameObject();
+    void DeleteGameObjects();
     void SetAssetDropTarget(std::vector<std::shared_ptr<GameObject>> objects);
+    void GetGameObjectsSons(const std::shared_ptr<GameObject>& go, std::vector<std::shared_ptr<GameObject>>& out);
 
 private:
     SDL_Window* window = nullptr;
@@ -50,6 +51,7 @@ private:
     bool isItemHoveredAndSelected = false;
     ImGuiTreeNodeFlags base_flags;
     std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> gameObjects;
+    std::vector<std::shared_ptr<GameObject>> gameObjectsToDelete;
 
     ImVec2 position;
     ImVec2 size;

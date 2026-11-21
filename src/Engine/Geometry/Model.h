@@ -1,7 +1,7 @@
 #pragma once
 #include <Components/SubComponents/Texture.h>
 #include "ModelNode.h"
-#include "Mesh.h"
+#include <Components/Mesh.h>
 
 class Material;
 

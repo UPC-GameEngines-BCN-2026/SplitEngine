@@ -1,7 +1,7 @@
 #pragma once
 #include "Component/Component.h"
 #include "Math/Matrix4x4.h"
-#include "Geometry/Mesh.h"
+#include <Components/Mesh.h>
 #include "SubComponents/Texture.h"
 #include <glad/glad.h>
 #include <SDL3/SDL.h>
@@ -9,6 +9,7 @@
 #include <Components/Material.h>
 #include <Utility/Json.h>
 #include <Interfaces/MaterialManager.h>
+#include <GameObject/GameObject.h>
 
 struct RenderUniforms
 {
@@ -45,8 +46,13 @@ public:
 	MeshRenderer();
 
 	virtual void DrawInspectorFields() override;
+
+	bool Init() override;
+
 	void AddModel(const fs::path& path);
 	void DeleteModel();
+
+	uint64_t GetImportedRootId() const { return importedRoot ? importedRoot->GetId() : 0; }
 
 	int  AddMaterial(const std::shared_ptr<Material>& m);
 	void ReplaceMaterial(int slot, const std::shared_ptr<Material>& m);
@@ -115,20 +121,23 @@ public:
 	RenderUniforms& nUniforms = normalUniforms;
 	RenderUniforms& cUniforms = colorUniforms;
 	bool isModel;
+
+	uint64_t importedRootId = 0;
 };
 
-inline void to_json(json& j, const MeshRenderer& meshRenderer)
+inline void to_json(json& j, const MeshRenderer& r)
 {
-	j["materials"] = json::array();
-
-	for (auto& material : meshRenderer.materials)
-		if (material) j["materials"].push_back(material->GetId());
+	std::error_code ec;
+	fs::path library = FileSystem::LibraryPath(ec);
+	j["modelPath"] = r.modelPath.empty() ? "" : FileSystem::Relative(r.modelPath, ec, library).string();
+	j["importedRoot"] = r.GetImportedRootId();
 }
 
-inline void from_json(const json& j, MeshRenderer& meshRenderer)
+inline void from_json(const json& j, MeshRenderer& r)
 {
-	for (auto& mj : j["materials"])
-	{
-		meshRenderer.materials.push_back(MaterialManager::Get().LoadMaterial(mj.get<uint64_t>()));
-	}
+	std::error_code ec;
+	fs::path library = FileSystem::LibraryPath(ec);
+	std::string relative = j.value("modelPath", "");
+	r.modelPath = relative.empty() ? "" : (library / relative).string();
+	r.importedRootId = j.value("importedRoot", 0ull);
 }

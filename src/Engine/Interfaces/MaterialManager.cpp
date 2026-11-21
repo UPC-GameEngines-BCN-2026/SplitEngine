@@ -37,8 +37,30 @@ std::shared_ptr<Material> MaterialManager::CreateMaterial(const fs::path path)
 	material->SetAssetPath(path);
 	SaveMaterial(*material, path, true);
 	materialCache[material->GetId()] = material;
-	ModelImporter::SerializeMaterial(material);
+	ModelImporter::SerializeMaterial(material, path.string());
 	return material;
+}
+
+void MaterialManager::CreateModelMaterials(const std::vector<std::shared_ptr<Material>>& materials, const fs::path& folder)
+{
+	std::error_code ec;
+	for (const auto& src : materials)
+	{
+		if (!src) continue;
+		const fs::path file = folder / (FileSystem::SanitizeFileName(src->name) + ".mat");
+		if (fs::exists(file, ec)) continue;
+
+		auto mat = CreateMaterial(file);
+		if (!mat) continue;
+		mat->name = src->name;
+		mat->baseColor = src->baseColor;
+		mat->metallic = src->metallic;
+		mat->roughness = src->roughness;
+		for (int i = 0; i < TextureTypeLength; ++i)
+			if (!src->textures[i].path.empty()) mat->textures[i].SetPath(src->textures[i].path);
+		mat->Save();
+		FileSystem::AddMetaFile(file, ec);
+	}
 }
 
 fs::path MaterialManager::SaveMaterial(Material& material, const fs::path path, bool updateLibrary)
@@ -168,40 +190,13 @@ void MaterialManager::PollChanges(float dt)
 
 void MaterialManager::BindModelMaterials(const std::shared_ptr<Model>& model, const fs::path& folder)
 {
-	for (const auto& mesh : model->meshes)
-	{
-		const int idx = mesh ? (int)mesh->GetMaterialIndex() : -1;
-		if (idx < 0 || idx >= (int)model->materials.size() || !model->materials[idx]) continue;
-		if (!mesh->materialPath.empty())
-			model->materials[idx]->name = fs::path(mesh->materialPath).stem().string();
-	}
+	CreateModelMaterials(model->materials, folder);
 
 	for (auto& src : model->materials)
 	{
 		if (!src) continue;
-
 		fs::path file = folder / (FileSystem::SanitizeFileName(src->name) + ".mat");
-		std::error_code ec;
-		std::shared_ptr<Material> mat;
-
-		if (fs::exists(file, ec)) mat = LoadMaterialFromPath(file);
-		else
-		{
-			mat = CreateMaterial(file);
-			if (!mat) continue;
-
-			mat->name = src->name;
-			mat->baseColor = src->baseColor;
-			mat->metallic = src->metallic;
-			mat->roughness = src->roughness;
-			for (int i = 0; i < TextureTypeLength; ++i)
-				if (!src->textures[i].path.empty())
-					mat->textures[i].SetPath(src->textures[i].path);
-			mat->Save();
-			FileSystem::AddMetaFile(file, ec);
-		}
-
-		if (mat) src = mat;
+		if (auto mat = LoadMaterialFromPath(file)) src = mat;
 	}
 }
 
@@ -258,5 +253,5 @@ void MaterialManager::OnAssetCopied(const fs::path& to)
 
 void MaterialManager::UpdateLibrary(const Material& material)
 {
-	ModelImporter::SerializeMaterial(std::make_shared<Material>(material));
+	ModelImporter::SerializeMaterial(std::make_shared<Material>(material), material.assetPath.string());
 }
