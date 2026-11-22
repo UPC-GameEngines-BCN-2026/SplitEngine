@@ -64,6 +64,8 @@ public:
 	virtual void Disable() override;
 	virtual void Destroy() override;
 
+	void RenderComponents(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr<Frustum> frustum = nullptr);
+
 	// Hierarchy
 	void SetParent(std::shared_ptr<GameObject> newParent, bool worldPositionStays = true);
 	void SetParentInPosition(std::shared_ptr<GameObject> newParent, int i, bool worldPositionStays = true);

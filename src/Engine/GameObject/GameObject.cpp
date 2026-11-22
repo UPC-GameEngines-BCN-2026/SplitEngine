@@ -194,10 +194,11 @@ void GameObject::PostUpdate(float dt)
 		UpdatePendingComponents();
 }
 
-void GameObject::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum)
+void GameObject::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr<Frustum> frustum)
 {
+	RenderComponents(view, projection, frustum);
+
 	IterationScope scope(iterationDepth);
-	for (auto& c : components) if (c.second->IsActive()) c.second->Render(view, projection, frustum);
 	ForEachActiveChild([&](auto& child) { child->Render(view, projection, frustum); });
 }
 
@@ -231,6 +232,12 @@ void GameObject::Destroy()
 	parent.reset();
 	scene = nullptr;
 	transform->parent = nullptr;
+}
+
+void GameObject::RenderComponents(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr<Frustum> frustum)
+{
+	IterationScope scope(iterationDepth);
+	for (auto& c : components) if (c.second->IsActive()) c.second->Render(view, projection, frustum);
 }
 
 #pragma endregion
