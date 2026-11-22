@@ -40,6 +40,7 @@ void SceneWindow::DrawWindow()
     ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_MenuBar;
     if (ImGuizmo::IsOver() || ImGuizmo::IsUsing()) flags |= ImGuiWindowFlags_NoMove;
 
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.f, 0.f));
     // Creates the scene window
     if (ImGui::Begin("Scene", nullptr, flags))
     {
@@ -71,7 +72,7 @@ void SceneWindow::DrawWindow()
         if (ImGui::IsWindowHovered())
         {
             if (Input::GetMouseButton(SDL_BUTTON_RIGHT) && !isRotating && !isOrbiting) isRotating = true;
-            if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetMouseButton(SDL_BUTTON_LEFT) && !isOrbiting && !isRotating) isOrbiting = true;
+            if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetMouseButton(SDL_BUTTON_LEFT) && !isOrbiting && !isRotating && !ImGuizmo::IsOver()) isOrbiting = true;
             input.wheel = Input::GetMouseWheel();
         }
         else input.wheel = 0.0f;
@@ -89,7 +90,7 @@ void SceneWindow::DrawWindow()
         sceneCamera.Update(input, Time::unscaledTime);
 
         // Select Object
-        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGuizmo::IsUsing()) PickingPhase();   
+        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGuizmo::IsOver() && ImGui::IsWindowHovered() && !isOrbiting) PickingPhase();
 
         // Get the current cursor position and the available content region size for the scene window
         ImVec2 cursorScreenPos = ImGui::GetCursorScreenPos();
@@ -154,6 +155,7 @@ void SceneWindow::DrawWindow()
         glEnable(GL_DEPTH_TEST);
     }
     ImGui::End();
+    ImGui::PopStyleVar();
 }
 
 void SceneWindow::UpdateTransform(std::shared_ptr<GameObject> obj) {
@@ -246,13 +248,15 @@ void SceneWindow::BeginRender()
     glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 
-    glStencilFunc(GL_ALWAYS, 0, 0xFF);
+    glStencilFunc(GL_ALWAYS, 1, 0xFF);
+    glStencilOp(GL_KEEP, GL_REPLACE, GL_REPLACE);
     if (showGrid) DrawGrid();
 }
 
 void SceneWindow::EndRender() const
 {
     glDisable(GL_STENCIL_TEST);
+    glDisable(GL_DEPTH_TEST);
 
     if (showGizmos)
     {
@@ -291,6 +295,7 @@ void SceneWindow::DrawGrid() const
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LESS);
     glDepthMask(GL_FALSE);
+    glStencilMask(GL_FALSE);
 
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -302,17 +307,29 @@ void SceneWindow::DrawGrid() const
     glBindVertexArray(0);
 
     glDepthMask(GL_TRUE);
+    glStencilMask(GL_TRUE);
     glDisable(GL_BLEND);
     glEnable(GL_CULL_FACE);
 }
 
 void SceneWindow::PickingPhase() //testing 
 {
-    Raycast raycast = Raycast(ImGui::GetMousePos(), sceneWindowSize, sceneCamera.GetPosition(), projectionMatrix, viewMatrix);
-    std::vector<std::shared_ptr<Mesh>> meshVec = GameObject::FindAnyObjectsByType<Mesh>(); //should use frustum/octree (?)
-    for (auto& mesh : meshVec) {
-        if (raycast.IntersectRayAABB(mesh->GetAABB().GetMin(), mesh->GetAABB().GetMax())) SelectionManager::Get().Select(mesh->GetGameObject());
+    Raycast raycast;
+    raycast = Raycast(ImVec2(ImGui::GetMousePos().x - ImGui::GetWindowPos().x , ImGui::GetMousePos().y - ImGui::GetWindowPos().y-30) , sceneWindowSize, sceneCamera.GetPosition(), projectionMatrix, viewMatrix);
+    std::vector<std::shared_ptr<MeshRenderer>> meshRenVec = GameObject::FindAnyObjectsByType<MeshRenderer>(); //should use frustum/octree (?)
+
+    bool selected = false;
+    for (auto& meshRenderer : meshRenVec) {
+        for (auto& mesh : meshRenderer->GetMeshes())
+            if (raycast.IntersectRayAABB(mesh->GetAABB().GetMin(), mesh->GetAABB().GetMax())) {
+                SelectionManager::Get().ClearSelection();
+                SelectionManager::Get().Select(mesh->GetGameObject()); 
+                mesh->GetGameObject()->SetSelected(true);
+                selected = true;
+                break;
+            }
     }
+    if (selected == false)  SelectionManager::Get().ClearSelection();
 }
 
 void SceneWindow::SetDrawMode(DrawMode drawMode) {

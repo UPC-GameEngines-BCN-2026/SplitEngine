@@ -1,5 +1,6 @@
 #pragma once
 #include "Math/Vector3.h"
+#include <vector>
 #include "Math/Vector4.h"
 #include "Utility/AABB.h"
 
@@ -14,7 +15,7 @@ class Frustum
 public:
     Frustum () {};
     bool IsInFrustum(AABB aabb) const;
-    bool IsOnPositiveSide(Vector3 point) const;
+    bool IsOnPositiveSide(Vector3 point, Plane plane) const;
 
     void SetTopFace(Vector4 v);
     void SetBottomFace(Vector4 v);
@@ -24,10 +25,11 @@ public:
     void SetNearFace(Vector4 v);
 
 private:
-    Plane topFace;
-    Plane bottomFace;
-    Plane rightFace;
-    Plane leftFace;
-    Plane farFace;
-    Plane nearFace;
+    std::vector <Plane> planes = std::vector <Plane>(6);
+    //Plane topFace;
+    //Plane bottomFace;
+    //Plane rightFace;
+    //Plane leftFace;
+    //Plane farFace;
+    //Plane nearFace;
 };

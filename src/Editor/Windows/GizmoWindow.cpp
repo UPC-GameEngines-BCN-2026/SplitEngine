@@ -15,7 +15,7 @@ GizmoWindow::GizmoWindow()
 void GizmoWindow::DrawWindow()
 {
     if (!showWindow) return;
-    if (sceneWindow == nullptr) sceneWindow = static_cast<SceneWindow*>(WindowsManagerSystem::Get()->GetWindowByName("Scene"));
+    /*if (sceneWindow == nullptr)*/ sceneWindow = static_cast<SceneWindow*>(WindowsManagerSystem::Get()->GetWindowByName("Scene"));
 
     static ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize;
     if (ImGui::Begin(" ", nullptr, flags))

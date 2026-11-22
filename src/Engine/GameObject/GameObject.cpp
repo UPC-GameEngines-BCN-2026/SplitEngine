@@ -328,6 +328,16 @@ void GameObject::DeleteChildren(const std::unordered_set<uint64_t>& ids)
 	for (auto id : ids) DeleteChild(id);
 }
 
+void GameObject::DeleteAllChildren() const
+{
+	auto copy = children;
+	for (auto& [id, c] : copy)
+	{
+		c->DeleteAllChildren();
+		Delete(c);
+	}
+}
+
 std::shared_ptr<GameObject> GameObject::RemoveChild(const uint64_t id)
 {
 	return DetachChildAt(GetChildPosition(id), true);

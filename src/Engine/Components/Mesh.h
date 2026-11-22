@@ -26,10 +26,11 @@ public:
 	virtual bool Init() override;
 
 	void Draw() const;
-	void DrawBoundingBox() const;
 	void DrawColor() const;
 	void DrawNormals() const;
 	void DrawWireframe() const;
+	void DrawBoundingBox() const;
+	void DrawOutline() const;
 
 	const std::vector<Vertex>& GetVertices() const { return vertices; }
 	const std::vector<uint32_t>& GetIndices() const { return indices; }
@@ -50,9 +51,6 @@ public:
 
 	bool LoadFromLibrary();
 	void SetData(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex, int numberOfFaces, std::string name, VertexLayoutType type);
-
-	bool drawNormalsVertices = false;
-	bool drawNormalsTriangles = false;
 	Vector3 pickingColor;
 	std::string materialPath;
 	std::string meshPath;

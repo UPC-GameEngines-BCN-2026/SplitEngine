@@ -10,6 +10,6 @@
    "name": "building_16",
    "roughness": 0.6000000238418579,
    "textures": {
-      "0": "Textures\\building_016_c.tex"
+      "0": "Assets\\Meshes\\Textures\\building_016_c.tga"
    }
 }

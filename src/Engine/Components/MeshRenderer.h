@@ -65,6 +65,9 @@ public:
 	void RenderWireframe(const Matrix4x4& view, const Matrix4x4& projection);
 	void RenderNormals(const Matrix4x4& view, const Matrix4x4& projection);
 	void RenderBoundingBox(const Matrix4x4& view, const Matrix4x4& projection);
+	void RenderOutline(const Matrix4x4& view, const Matrix4x4& projection);
+
+	std::vector<std::shared_ptr<Mesh>> GetMeshes() { return meshes; }
 	
 	void UpdateAABB();
 	virtual void Destroy() override;
@@ -75,6 +78,9 @@ private:
 	std::shared_ptr<GameObject> importedRoot;
 
 	AssetSelector modelSelector;
+	bool drawNormalsVertices = false;
+	bool drawNormalsTriangles = false;
+	bool drawAABB = false;
 
 public:
 	std::string modelPath = "";
@@ -105,6 +111,7 @@ public:
 	GLuint meshProgram = 0;
 	GLuint normalsProgram = 0;
 	GLuint colorProgram = 0;
+	GLuint outlineProgram = 0;
 
 	std::vector<GLfloat> verticesList;
 	std::vector<GLint> indicesList;
