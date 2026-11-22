@@ -137,6 +137,7 @@ private:
 	std::shared_ptr<GameObject> DetachChildAt(int index, bool keepWorld);
 	void UpdatePendingComponents();
 	void RegisterComponent(const std::shared_ptr<Component>& component);
+	void ApplyPending();
 
 	template<class T>
 	void ForEachActiveChild(T&& t);

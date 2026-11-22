@@ -17,5 +17,14 @@ public:
     void DrawComponent(Component* component, bool canBeDisabled = true);
 
 private:
+    void DrawActiveAndName(const std::shared_ptr<GameObject>& object);
+    void CommitObjectEdit(const std::shared_ptr<GameObject>& object, json before);
+    void TrackComponentEdit(Component* component);
+    void PushComponentActiveEdit(Component* component);
+
+private:
     const char* lockLabel = ICON_FA_UNLOCK;
+    json objectEditStart;
+    uint64_t objectEditId = 0;
+    std::unordered_map<uint64_t, json> componentEditStart;
 };

@@ -5,6 +5,7 @@
 #include "Utility/SelectionManager.h"
 #include "Utility/TagManager.h"
 #include "Utility/LayerManager.h"
+#include "Widgets/EditorCommands.h"
 #include <memory>
 #include <imgui.h>
 #include <imgui_stdlib.h>
@@ -39,11 +40,7 @@ void Inspector::DrawWindow()
         if (selection.size() == 1) {
 			auto& object = selection.front();
 
-            ImGui::Checkbox("##Active", &object->active);
-
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(300.0f);
-            ImGui::InputText("##Name", &object->name);
+            DrawActiveAndName(object);
 
             ImGui::SameLine(ImGui::GetContentRegionAvail().x - 15);
 
@@ -90,11 +87,7 @@ void Inspector::DrawWindow()
             );
 
             ImGui::SameLine();
-            ImGui::Checkbox("##Active", &object->active);
-
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(300.0f);
-            ImGui::InputText("##Name", &object->name);
+            DrawActiveAndName(object);
 
             if (treeNodeOpen)
             {
@@ -136,7 +129,8 @@ void Inspector::DrawGameObject(std::shared_ptr<GameObject> object)
 
     for (const auto& [id, name] : tagMap) tags.push_back(name.c_str());
 
-    ImGui::Combo("Tag", &object->tag, tags.data(), (int)tags.size());
+    const json before = ModifyGameObjectCommand::Snapshot(*object);
+    if (ImGui::Combo("Tag", &object->tag, tags.data(), (int)tags.size())) CommitObjectEdit(object, before);
 
     ImGui::SameLine();
     if (ImGui::Button(ICON_FA_GEAR "##Tags")) WindowsManagerSystem::Get()->GetWindowByName("Tags")->showWindow = true;
@@ -150,7 +144,7 @@ void Inspector::DrawGameObject(std::shared_ptr<GameObject> object)
 
     for (const auto& [id, name] : layerMap) layers.push_back(name.c_str());
 
-    ImGui::Combo("Layer", &object->layer, layers.data(), (int)layers.size());
+    if (ImGui::Combo("Layer", &object->layer, layers.data(), (int)layers.size())) CommitObjectEdit(object, before);
 
     ImGui::SameLine();
 	if (ImGui::Button(ICON_FA_GEAR "##Layers")) WindowsManagerSystem::Get()->GetWindowByName("Layers")->showWindow = true;
@@ -214,20 +208,81 @@ void Inspector::DrawComponent(Component* component, bool canBeDisabled)
         ImGui::EndPopup();
     }
 
-	ImGui::SameLine();
-    if (canBeDisabled) ImGui::Checkbox("##Active", &component->active);
+    ImGui::SameLine();
+    if (canBeDisabled)
+        if (ImGui::Checkbox("##Active", &component->active)) 
+            PushComponentActiveEdit(component);
 
     ImGui::SameLine();
-	ImGui::Text(ComponentRegistry::Get().GetName(component).c_str());
+    ImGui::Text(ComponentRegistry::Get().GetName(component).c_str());
 
     if (compOpen) {
+        ImGui::BeginGroup();
         component->DrawInspectorFields();
-		ImGui::TreePop();
+        ImGui::EndGroup();
+        TrackComponentEdit(component);
+        ImGui::TreePop();
     }
 
     ImGui::EndChild();
 
     ImGui::PopID();
+}
+
+void Inspector::DrawActiveAndName(const std::shared_ptr<GameObject>& object)
+{
+    const json before = ModifyGameObjectCommand::Snapshot(*object);
+
+    if (ImGui::Checkbox("##Active", &object->active)) CommitObjectEdit(object, before);
+
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(300.0f);
+    ImGui::InputText("##Name", &object->name);
+
+    if (ImGui::IsItemActivated())
+    {
+        objectEditStart = before;
+        objectEditId = object->GetId();
+    }
+    if (ImGui::IsItemDeactivatedAfterEdit() && objectEditId == object->GetId())
+        CommitObjectEdit(object, objectEditStart);
+}
+
+void Inspector::CommitObjectEdit(const std::shared_ptr<GameObject>& object, json before)
+{
+    json after = ModifyGameObjectCommand::Snapshot(*object);
+    if (before == after) return;
+
+    UndoManager::Get().Push(std::make_unique<ModifyGameObjectCommand>(object->GetId(), std::move(before), std::move(after)));
+}
+
+void Inspector::PushComponentActiveEdit(Component* component)
+{
+    json after = ModifyComponentCommand::Snapshot(*component);
+    json before = after;
+    before["active"] = !component->active;
+
+    UndoManager::Get().Push(std::make_unique<ModifyComponentCommand>(component->GetGameObject()->GetId(), ModifyComponentCommand::Key(*component), std::move(before), std::move(after)));
+}
+
+void Inspector::TrackComponentEdit(Component* component)
+{
+    const uint64_t id = ModifyComponentCommand::Key(*component);
+
+    if (ImGui::IsItemDeactivatedAfterEdit())
+    {
+        auto it = componentEditStart.find(id);
+        if (it != componentEditStart.end())
+        {
+            json after = ModifyComponentCommand::Snapshot(*component);
+            if (it->second != after)
+                UndoManager::Get().Push(std::make_unique<ModifyComponentCommand>(component->GetGameObject()->GetId(), id, std::move(it->second), std::move(after)));
+            componentEditStart.erase(it);
+        }
+    }
+
+    if (ImGui::IsItemActivated())
+        componentEditStart[id] = ModifyComponentCommand::Snapshot(*component);
 }
 
 // Auto-registration of the Hierarchy in the WindowRegistry

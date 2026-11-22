@@ -12,6 +12,7 @@
 #include "ImGuizmo.h"
 
 /*Engine should not include Editor classes*/ #include <../Editor/Font/FontLoader.h>
+/*Engine should not include Editor classes*/ #include <../Editor/Widgets/UndoManager.h>
 #include <implot.h>
 
 bool EditorModule::Init()
@@ -45,7 +46,6 @@ bool EditorModule::Init()
     LOG("ImGui backend for OpenGL initialized successfully.");
 
     FontLoader::LoadFonts();
-    icon = ICON_FA_PLAY;
 
     return true;
 }
@@ -55,6 +55,15 @@ void EditorModule::PreUpdate(float dt)
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
+
+    if (Input::GetKey(SDL_SCANCODE_LCTRL) && !ImGui::IsAnyItemActive())
+    {
+        if (ImGui::IsKeyPressed(ImGuiKey_Z) && !Input::GetKeyDown(SDL_SCANCODE_LSHIFT)) 
+            UndoManager::Get().Undo();
+        if (ImGui::IsKeyPressed(ImGuiKey_Y) || (ImGui::IsKeyPressed(ImGuiKey_Z) && Input::GetKeyDown(SDL_SCANCODE_LSHIFT))) 
+            UndoManager::Get().Redo();
+    }
+
     ImGuizmo::BeginFrame();
 
     BuildDockSpace();
@@ -186,23 +195,21 @@ void EditorModule::DrawMainMenuBar()
 
     if (ImGui::BeginViewportSideBar("##Toolbar", nullptr, ImGuiDir_Up, toolbarHeight + 7, flags))
     {
-        ImGui::PopStyleVar(3);
-
         float buttonWidth = 30;
         ImGui::SetCursorPosX((ImGui::GetWindowWidth() - buttonWidth) / 2 - buttonWidth);
-        icon = playMode ? ICON_FA_STOP : ICON_FA_PLAY;
-        if (ImGui::Button(icon, ImVec2(buttonWidth, toolbarHeight)))
+        const bool inPlayMode = SceneManager::GetState() != GameState::Edit;
+        if (ImGui::Button(inPlayMode ? ICON_FA_STOP : ICON_FA_PLAY, ImVec2(buttonWidth, toolbarHeight)))
         {
-            playMode = !playMode;
+            if (inPlayMode) SceneManager::RequestStop();
+            else SceneManager::RequestPlay();
         }
 
         ImGui::SameLine();
 
         if (ImGui::Button(ICON_FA_PAUSE, ImVec2(buttonWidth, toolbarHeight)))
-        {
-
-        }
+            SceneManager::RequestPause();
 
         ImGui::End();
     }
+    ImGui::PopStyleVar(3);
 }

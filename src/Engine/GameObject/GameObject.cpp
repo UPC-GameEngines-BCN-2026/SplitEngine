@@ -162,6 +162,9 @@ bool GameObject::Init()
 
 void GameObject::Start()
 {
+	if (started) return;
+	started = true;
+
 	IterationScope scope(iterationDepth);
 	for (auto& c : components) if (c.second->IsActive()) c.second->Start();
 	ForEachActiveChild([](auto& child) { child->Start(); });
@@ -471,6 +474,15 @@ void GameObject::RegisterComponent(const std::shared_ptr<Component>& component)
 
 	if (iterationDepth > 0) componentsToAdd.push_back(component);
 	else					components.emplace(component->GetId(), component);
+}
+
+void GameObject::ApplyPending()
+{
+	if (!componentsToDestroy.empty() || !componentsToAdd.empty())
+		UpdatePendingComponents();
+
+	for (size_t i = 0; i < children.size(); ++i)
+		children[i].second->ApplyPending();
 }
 
 #pragma endregion

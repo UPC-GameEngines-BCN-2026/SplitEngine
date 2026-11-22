@@ -47,6 +47,7 @@ public:
 	// GameObjects management
 	void AddGameObject(std::shared_ptr<GameObject> gameObject);
 	void DestroyById(uint64_t id) const;
+	void InitializePending();
 	void ClearSelected();
 
 	// Search

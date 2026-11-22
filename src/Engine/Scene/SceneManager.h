@@ -12,6 +12,9 @@
 
 #include "imgui.h"
 
+enum class GameState { Edit, Play, Pause };
+enum class StateRequest { None, Play, TogglePause, Stop };
+
 class SceneManager : public Module
 {
 public:
@@ -35,6 +38,11 @@ public:
 	static void AddScene(std::shared_ptr<Scene> scene);
 	static void DeleteScene(std::shared_ptr<Scene> scene);
 	static void DeleteScene(uint64_t sceneID);
+
+	static GameState GetState() { return Get().state; }
+	static void RequestPlay()	{ Get().request = StateRequest::Play; }
+	static void RequestPause()	{ Get().request = StateRequest::TogglePause; }
+	static void RequestStop()	{ Get().request = StateRequest::Stop; }
 
 	// Search
 	static std::shared_ptr<Scene> FindSceneById(uint64_t sceneID);
@@ -62,6 +70,12 @@ private:
 
 	// To save the gameObjects of the active scene
 	bool SaveActiveScene();
+
+	void ApplyStateRequest();
+	void EnterPlay();
+	void ExitPlay();
+	json SerializeScene(const Scene& scene) const;
+	bool LoadSceneFromJson(const json& j, const std::string& path);
 	bool LoadSceneJSON(const char* sceneFile);
 
 	void CreateParentBeforeChilds(const json& j);
@@ -70,6 +84,11 @@ private:
 private:
 	std::shared_ptr<Scene> activeScene;
 	std::unordered_map<uint64_t, std::shared_ptr<Scene>> scenes;
+
+	GameState state = GameState::Edit;
+	StateRequest request = StateRequest::None;
+	json playSnapshot;
+	std::vector<uint64_t> selectionBeforePlay;
 
 	const char* sceneSaveFile = "Assets/NewScene.scene";
 };

@@ -11,6 +11,7 @@
 #include "Components/MeshRenderer.h"
 #include "Camera/Frustum.h"
 #include <Utility/Gizmos.h>
+#include "SceneManager.h"
 
 // Constructor
 Scene::Scene() : id(ID::GetID()), name("New Scene") {}
@@ -45,29 +46,24 @@ void Scene::Start()
 void Scene::PreUpdate(float dt)
 {
 	MainThread::Process();
-	if (!gameObjectsToInitialize.empty())
-	{
-		for (auto& o : gameObjectsToInitialize)
-		{
-			if (o->IsActive())
-			{
-				o->Init();
-				o->Start();
-			}
-		}
-		gameObjectsToInitialize.clear();
-	}
-	ForEachRoot([&](auto& go) { if (go->IsActive()) go->PreUpdate(dt); });
+	InitializePending();
+
+	if (SceneManager::GetState() == GameState::Play)
+		ForEachRoot([&](auto& go) { if (go->IsActive()) go->PreUpdate(dt); });
 }
 
 void Scene::Update(float dt)
 {
-	ForEachRoot([&](auto& go) { if (go->IsActive()) go->Update(dt); });
+	if (SceneManager::GetState() == GameState::Play)
+		ForEachRoot([&](auto& go) { if (go->IsActive()) go->Update(dt); });
 }
 
 void Scene::PostUpdate(float dt)
 {
-	ForEachRoot([&](auto& go) { if (go->IsActive()) go->PostUpdate(dt); });
+	if (SceneManager::GetState() == GameState::Play)
+		ForEachRoot([&](auto& go) { if (go->IsActive()) go->PostUpdate(dt); });
+
+	ForEachRoot([](auto& go) { go->ApplyPending(); });
 	ProcessDestroyQueue();
 }
 
@@ -151,6 +147,22 @@ void Scene::AddGameObject(std::shared_ptr<GameObject> gameObject)
 void Scene::DestroyById(uint64_t id) const
 {
 	GameObject::Delete(FindGameObjectById(id));
+}
+
+void Scene::InitializePending()
+{
+	while (!gameObjectsToInitialize.empty())
+	{
+		auto pending = std::move(gameObjectsToInitialize);
+		gameObjectsToInitialize.clear();
+
+		for (auto& o : pending)
+		{
+			if (!o->IsActive() || o->IsPendingDestroy()) continue;
+			o->Init();
+			if (SceneManager::GetState() != GameState::Edit) o->Start();
+		}
+	}
 }
 
 void Scene::QueueDestroy(std::shared_ptr<GameObject> gameObject)

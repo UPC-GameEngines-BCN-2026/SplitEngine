@@ -17,6 +17,7 @@ public:
     {
         std::function<json(const Component&)> save;
         std::function<void(GameObject&, const json&)> load;
+        std::function<void(Component&, const json&)> apply;
     };
 
     static ComponentRegistry& Get()
@@ -39,6 +40,7 @@ public:
         {
             ComponentSerializer serializer;
             serializer.save = [](const Component& component) { return json(static_cast<const T&>(component)); };
+            serializer.apply = [](Component& component, const json& j) { j.get_to(static_cast<T&>(component)); };
             serializer.load = [](GameObject& gameObject, const json& j)
                 {
                     auto component = std::make_shared<T>();

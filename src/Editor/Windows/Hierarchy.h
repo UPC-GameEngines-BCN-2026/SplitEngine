@@ -24,6 +24,7 @@ public:
 private:
     void Create2DShapeButtons();
     void Create3DShapeButtons();
+    void SelectNewGameObject(const std::shared_ptr<GameObject>& go);
 
     std::shared_ptr<GameObject> CreateGameObject(std::string name = "");
     void AddAssetToObject(fs::path path, std::shared_ptr<GameObject> object = nullptr);
