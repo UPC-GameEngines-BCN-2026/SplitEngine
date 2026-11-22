@@ -36,7 +36,7 @@ GameObject::GameObject(uint64_t id, std::string name, Transform transform, std::
 	if (parent) this->transform->parent = parent->transform.get();
 }
 
-GameObject::~GameObject() { delete transform; }
+GameObject::~GameObject() {  }
 
 #pragma endregion
 

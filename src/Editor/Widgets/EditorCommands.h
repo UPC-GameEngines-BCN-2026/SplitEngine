@@ -35,7 +35,7 @@ private:
 		auto go = GameObject::FindById(objectId);
 		if (!go) return;
 
-		Component* component = componentId == 0 ? go->transform : go->GetComponent(componentId).get();
+		std::shared_ptr<Component> component = componentId == 0 ? go->transform : go->GetComponent(componentId);
 		if (!component) return;
 
 		const auto* serializer = ComponentRegistry::Get().GetSerializerByTypeId(component->GetType());

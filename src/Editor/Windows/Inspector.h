@@ -20,8 +20,8 @@ public:
 private:
     void DrawActiveAndName(const std::shared_ptr<GameObject>& object);
     void CommitObjectEdit(const std::shared_ptr<GameObject>& object, json before);
-    void TrackComponentEdit(Component* component);
-    void PushComponentActiveEdit(Component* component);
+    void TrackComponentEdit(std::shared_ptr<Component> component);
+    void PushComponentActiveEdit(std::shared_ptr<Component> component);
 
 private:
     const char* lockLabel = ICON_FA_UNLOCK;

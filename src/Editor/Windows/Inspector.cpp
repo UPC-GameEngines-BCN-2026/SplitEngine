@@ -227,7 +227,7 @@ void Inspector::DrawComponent(std::shared_ptr<Component> component, bool canBeDi
             PushComponentActiveEdit(component);
 
     ImGui::SameLine();
-    ImGui::Text(ComponentRegistry::Get().GetName(component).c_str());
+    ImGui::Text(ComponentRegistry::Get().GetName(component.get()).c_str());
 
     if (compOpen) {
         ImGui::BeginGroup();
@@ -282,7 +282,7 @@ void Inspector::CommitObjectEdit(const std::shared_ptr<GameObject>& object, json
     UndoManager::Get().Push(std::make_unique<ModifyGameObjectCommand>(object->GetId(), std::move(before), std::move(after)));
 }
 
-void Inspector::PushComponentActiveEdit(Component* component)
+void Inspector::PushComponentActiveEdit(std::shared_ptr<Component> component)
 {
     json after = ModifyComponentCommand::Snapshot(*component);
     json before = after;
@@ -291,7 +291,7 @@ void Inspector::PushComponentActiveEdit(Component* component)
     UndoManager::Get().Push(std::make_unique<ModifyComponentCommand>(component->GetGameObject()->GetId(), ModifyComponentCommand::Key(*component), std::move(before), std::move(after)));
 }
 
-void Inspector::TrackComponentEdit(Component* component)
+void Inspector::TrackComponentEdit(std::shared_ptr<Component> component)
 {
     const uint64_t id = ModifyComponentCommand::Key(*component);
 

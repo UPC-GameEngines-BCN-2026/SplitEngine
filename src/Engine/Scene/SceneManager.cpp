@@ -22,8 +22,8 @@ SceneManager::~SceneManager() { if (Instance == this) Instance = nullptr; }
 // Game loop
 bool SceneManager::Init()
 {
-	/*LoadPredefinedScene();
-	if (LoadSceneJSON(sceneSaveFile)) activeScene->Init();*/
+	LoadPredefinedScene();
+	if (LoadSceneJSON(sceneSaveFile)) activeScene->Init();
 	return true;
 }
 
