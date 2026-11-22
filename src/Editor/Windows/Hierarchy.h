@@ -25,6 +25,7 @@ public:
 private:
     void Create2DShapeButtons();
     void Create3DShapeButtons();
+    void SelectNewGameObject(const std::shared_ptr<GameObject>& go);
 
     void SelectObjects();
     void MoveObject(int pos, uint64_t id, std::shared_ptr<GameObject> gameObject);

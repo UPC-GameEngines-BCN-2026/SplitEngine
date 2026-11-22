@@ -11,6 +11,9 @@
 
 #include "imgui.h"
 
+enum class GameState { Edit, Play, Pause };
+enum class StateRequest { None, Play, TogglePause, Stop };
+
 class SceneManager : public Module
 {
 public:
@@ -31,20 +34,25 @@ public:
 	void Destroy() override;
 
 	// Static functions
-	static void AddScene(std::shared_ptr<Scene> scene) 		{ Get().AddSceneByScene(scene); }
-	static void DeleteScene(std::shared_ptr<Scene> scene) 	{ Get().DeleteSceneByScene(scene); }
-	static void DeleteScene(uint64_t sceneID) 				{ Get().DeleteSceneById(sceneID); }
+	static void AddScene(std::shared_ptr<Scene> scene);
+	static void DeleteScene(std::shared_ptr<Scene> scene);
+	static void DeleteScene(uint64_t sceneID);
+
+	static GameState GetState() { return Get().state; }
+	static void RequestPlay()	{ Get().request = StateRequest::Play; }
+	static void RequestPause()	{ Get().request = StateRequest::TogglePause; }
+	static void RequestStop()	{ Get().request = StateRequest::Stop; }
 
 	// Search
-	static std::shared_ptr<Scene> FindSceneById(uint64_t sceneID) 					{ return Get().FindSceneByTheId(sceneID); }
-	static std::shared_ptr<Scene> FindSceneByName(const std::string& name) 			{ return Get().FindSceneByTheName(name); }
-	static const std::unordered_map<uint64_t, std::shared_ptr<Scene>>& GetScenes() 	{ return Get().GetAllScenes(); }
+	static std::shared_ptr<Scene> FindSceneById(uint64_t sceneID);
+	static std::shared_ptr<Scene> FindSceneByName(const std::string& name);
+	static const std::unordered_map<uint64_t, std::shared_ptr<Scene>>& GetScenes() { return Get().scenes; }
 
 	// Active Scene
 	static void ChangeActiveScene(fs::path path);
-	static void ChangeActiveScene(std::shared_ptr<Scene> scene) { Get().ChangeCurrentScene(scene); }
-	static void ChangeActiveScene(uint64_t sceneID) 			{ Get().ChangeCurrentScene(sceneID); }
-	static std::shared_ptr<Scene> GetActiveScene() 				{ return Get().GetCurrentScene(); }
+	static void ChangeActiveScene(std::shared_ptr<Scene> scene);
+	static void ChangeActiveScene(uint64_t sceneID);
+	static std::shared_ptr<Scene> GetActiveScene() { return Get().activeScene; }
 
 	static std::shared_ptr<GameObject> InstantiateNodeGameObject(const std::shared_ptr<Model>& model, const ModelNode& node, std::shared_ptr<GameObject> parent = nullptr);
 	static std::shared_ptr<GameObject> InstantiateModel(const std::shared_ptr<Model>& model);
@@ -57,22 +65,17 @@ private:
 
 	inline static SceneManager* Instance = nullptr;
 
-	void AddSceneByScene(std::shared_ptr<Scene> scene);
-	void DeleteSceneByScene(std::shared_ptr<Scene> scene);
-	void DeleteSceneById(uint64_t sceneID);
-
-	std::shared_ptr<Scene> FindSceneByTheId(uint64_t sceneID) const;
-	std::shared_ptr<Scene> FindSceneByTheName(const std::string& sceneName) const;
-	const std::unordered_map<uint64_t, std::shared_ptr<Scene>>& GetAllScenes() const;
-	void ChangeCurrentScene(std::shared_ptr<Scene> scene);
-	void ChangeCurrentScene(uint64_t sceneID);
-	std::shared_ptr<Scene> GetCurrentScene() const;
-
 	void PickingPhase(); //clicking on the scene
 
 	// To save the gameObjects of the active scene
 	bool SaveActiveScene();
-	bool LoadSceneJSON(const char* sceneFile, bool first);
+
+	void ApplyStateRequest();
+	void EnterPlay();
+	void ExitPlay();
+	json SerializeScene(const Scene& scene) const;
+	bool LoadSceneFromJson(const json& j, const std::string& path);
+	bool LoadSceneJSON(const char* sceneFile);
 
 	void CreateParentBeforeChilds(const json& j);
 	void LoadPredefinedScene(); // Temporal function
@@ -80,6 +83,11 @@ private:
 private:
 	std::shared_ptr<Scene> activeScene;
 	std::unordered_map<uint64_t, std::shared_ptr<Scene>> scenes;
+
+	GameState state = GameState::Edit;
+	StateRequest request = StateRequest::None;
+	json playSnapshot;
+	std::vector<uint64_t> selectionBeforePlay;
 
 	const char* sceneSaveFile = "Assets/NewScene.scene";
 };

@@ -8,6 +8,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <optional>
+#include <vector>
 
 #include "Component/Component.h"
 #include "Components/Transform.h"
@@ -16,6 +17,8 @@
 using json = nlohmann::json;
 
 inline constexpr double PI = 3.1415926535;
+
+class Scene;
 
 class GameObject : public Module, public std::enable_shared_from_this<GameObject>
 {
@@ -28,16 +31,18 @@ public:
 	GameObject(Transform transform, std::shared_ptr<GameObject> parent = nullptr);
 	GameObject(std::string name, Transform transform, std::shared_ptr<GameObject> parent = nullptr);
 
-	virtual ~GameObject() = default;
+	GameObject(const GameObject&) = delete;
+	GameObject& operator=(const GameObject&) = delete;
 
-	// Static funtions
+	virtual ~GameObject();
+
+	// Static functions
 	static std::shared_ptr<GameObject> Initialize(const std::string& name = "New object", std::shared_ptr<GameObject> parent = nullptr);
 	static std::shared_ptr<GameObject> InitializeFromJson(const std::string& name = "New object", std::shared_ptr<GameObject> parent = nullptr, uint64_t id = -1);
+	static void Delete(std::shared_ptr<GameObject> gameObject);
+
 	static std::shared_ptr<GameObject> Find(const std::string& name);
 	static std::shared_ptr<GameObject> FindById(uint64_t id);
-
-	static void CreateObjectsJSON(const json& oj);
-	json SaveObjectsJSON();
 
 	template<class T>
 	static std::shared_ptr<T> FindAnyObjectByType(const bool findInactive = false);
@@ -45,7 +50,8 @@ public:
 	template<class T>
 	static std::vector<std::shared_ptr<T>> FindAnyObjectsByType(const bool findInactive = false);
 
-	static void Delete(std::shared_ptr<GameObject> gameObject);
+	static void CreateObjectsJSON(const json& oj);
+	json SaveObjectsJSON();
 
 	// Game loop
 	virtual bool Init() override;
@@ -57,6 +63,8 @@ public:
 	virtual void Enable() override;
 	virtual void Disable() override;
 	virtual void Destroy() override;
+
+	void RenderComponents(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr<Frustum> frustum = nullptr);
 
 	// Hierarchy
 	void SetParent(std::shared_ptr<GameObject> newParent, bool worldPositionStays = true);
@@ -74,10 +82,6 @@ public:
 	void AddChildInPosition(std::shared_ptr<GameObject> go, int i, bool worldPositionStays = true);
 	void AddChildren(const std::list<std::shared_ptr<GameObject>>& gameObjects);
 
-	// Delete destroys the child
-	// Remove removes it without destroying and returns it
-	void DeleteChild(uint64_t id);
-	void DeleteChildren(const std::unordered_set<uint64_t>& ids);
 	void DeleteAllChildren() const;
 	std::shared_ptr<GameObject> RemoveChild(const uint64_t id);
 	std::shared_ptr<GameObject> RemoveChildInPosition(const uint64_t  i);
@@ -85,7 +89,7 @@ public:
 
 	std::shared_ptr<GameObject> FindChildByName(const std::string& name) const;
 	std::shared_ptr<GameObject> FindChildById(uint64_t id) const;
-	bool GameObject::HasChild(uint64_t childId) const;
+	bool HasChild(uint64_t childId) const;
 
 	// Components
 	const std::unordered_map<uint64_t, std::shared_ptr<Component>>& GetComponents() const;
@@ -109,21 +113,8 @@ public:
 	template<class T>
 	std::shared_ptr<T> AddComponent(std::shared_ptr<T> component);
 
-	void AddComponents();
-
 	void DeleteComponents(const std::unordered_set<uint64_t>& ids);
 	void DeleteComponent(const uint64_t id);
-
-	std::string GetTagName() const;
-	std::string GetLayerName() const;
-	
-	uint64_t SetTagByName(const std::string name);
-	uint64_t SetLayerByName(const std::string name);
-
-	void SetSelected(bool b);
-
-	bool CompareTag(const std::shared_ptr<GameObject> other) const;
-	bool CanCollide(const std::shared_ptr<GameObject> other) const;
 
 	// State and identity
 	bool IsActive() const;
@@ -131,14 +122,31 @@ public:
 	bool IsDestroyed() const;
 	uint64_t GetId() const;
 	std::string GetName() const;
-	bool GameObject::GetSelected() const;
-
 	void SetName(std::string name);
 
+	std::string GetTagName() const;
+	std::string GetLayerName() const;
+	uint64_t SetTagByName(const std::string name);
+	uint64_t SetLayerByName(const std::string name);
+
+	bool CompareTag(const std::shared_ptr<GameObject> other) const;
+	bool CanCollide(const std::shared_ptr<GameObject> other) const;
+
+	bool GetSelected() const;
+	void SetSelected(bool b);
+
 private:
+	friend class Scene;
+
+	void MarkPendingDestroy();
+	void RemoveFromParent();
 	std::shared_ptr<GameObject> DetachChildAt(int index, bool keepWorld);
 	void UpdatePendingComponents();
 	void RegisterComponent(const std::shared_ptr<Component>& component);
+	void ApplyPending();
+
+	template<class T>
+	void ForEachActiveChild(T&& t);
 
 public:
 	std::string name;
@@ -151,11 +159,15 @@ public:
 
 private:
 	uint64_t id;
+	Scene* scene = nullptr;
 	std::weak_ptr<GameObject> parent;
 	std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> children;
 	std::unordered_map<uint64_t, std::shared_ptr<Component>> components;
 	std::vector<std::shared_ptr<Component>> componentsToAdd;
 	std::vector<std::shared_ptr<Component>> componentsToDestroy;
+
+	bool initialized = false;
+	bool started = false;
 
 	int iterationDepth = 0;
 
@@ -241,6 +253,16 @@ std::unordered_map<uint64_t, T*> GameObject::TryGetComponents() const
 	}
 
 	return results;
+}
+	
+template<class T>
+void GameObject::ForEachActiveChild(T&& t)
+{
+	for (size_t i = 0; i < children.size(); ++i)
+	{
+		auto child = children[i].second;
+		if (child->IsActive()) t(child);
+	}
 }
 
 template<class T>

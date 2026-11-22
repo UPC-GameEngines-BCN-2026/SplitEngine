@@ -1,40 +1,43 @@
 #include "Shape3D.h"
+
+#include <cmath>
+#include <string>
+#include <utility>
+
 #include "GameObject/GameObject.h"
 #include <Components/SpriteRenderer.h>
 /*Engine should not include Editor classes*/ #include <../Editor/Windows/Config.h>
 
-void Shape3D::CreateShape3D(const ShapeType& _type)
+std::shared_ptr<GameObject> Shape3D::Create(ShapeType type, std::shared_ptr<GameObject> parent)
 {
-    switch (_type)
+    std::string name;
+    MeshData mesh;
+
+    switch (type)
     {
-    case ShapeType::Cube:
-        CreateCube();
-        break;            
-    case ShapeType::Sphere:
-        CreateSphere();
-        break;
-    case ShapeType::Capsule:
-        CreateCapsule();
-        break;
-    case ShapeType::Cilynder:
-        CreateCilynder();
-        break;
-    case ShapeType::Cone:
-        CreateCone();
-        break;
+    case ShapeType::Cube:     name = "Cube";     mesh = Cube();     break;
+    case ShapeType::Sphere:   name = "Sphere";   mesh = Sphere();   break;
+    case ShapeType::Capsule:  name = "Capsule";  mesh = Capsule();  break;
+    case ShapeType::Cilynder: name = "Cilynder"; mesh = Cilynder(); break;
+    case ShapeType::Cone:     name = "Cone";     mesh = Cone();     break;
+    default: return nullptr;
     }
+
+    auto go = GameObject::Initialize(name, parent);
+
+    auto renderer = go->AddComponent<MeshRenderer>();
+    renderer->verticesList = std::move(mesh.vertices);
+    renderer->indicesList = std::move(mesh.indices);
+    renderer->NUM_INDICES = (unsigned int)renderer->indicesList.size();
+
+    return go;
 }
 
-void Shape3D::CreateCube(float _h, float _w, float _d, std::vector<float> _c)
+Shape3D::MeshData Shape3D::Cube(float h, float w, float d, std::vector<float> c)
 {
-    SetName("Cube");
+    MeshData mesh;
 
-    h = _h; //height
-    w = _w; //width
-    d = _d; //depth
-    c = _c; //color 
-
-    verticesList =
+    mesh.vertices =
     {
         //  Position                      Color
             -0.5f * w, -0.5f * h, -0.5f * d,    c[0], c[1], c[2],
@@ -47,8 +50,7 @@ void Shape3D::CreateCube(float _h, float _w, float _d, std::vector<float> _c)
             -0.5f * w, 0.5f * h, 0.5f * d,      c[0], c[1], c[2],
     };
 
-    NUM_INDICES = 36;
-    indicesList =
+    mesh.indices =
     {
         // Top face
         2, 3, 6,
@@ -70,20 +72,14 @@ void Shape3D::CreateCube(float _h, float _w, float _d, std::vector<float> _c)
         6, 7, 4,
     };
 
-    AddComponent<MeshRenderer>();
-    GetComponent<MeshRenderer>()->verticesList = verticesList;
-    GetComponent<MeshRenderer>()->indicesList = indicesList;
-    GetComponent<MeshRenderer>()->NUM_INDICES = NUM_INDICES;
+    return mesh;
 }
 
-void Shape3D::CreateSphere(int _stackCount, int _sectorCount, float _r, std::vector<float> _c)
+Shape3D::MeshData Shape3D::Sphere(int stackCount, int sectorCount, float r, std::vector<float> c)
 {
-    SetName("Sphere");
-
-    stackCount = _stackCount; //stack
-    sectorCount = _sectorCount; //sectors
-    r = _r; //radius
-    c = _c; //color
+    MeshData mesh;
+    std::vector<GLfloat>& vertices = mesh.vertices;
+    std::vector<GLint>& indices = mesh.indices;
 
     GLfloat x, y, z, xy;                              // vertex position
 
@@ -92,12 +88,12 @@ void Shape3D::CreateSphere(int _stackCount, int _sectorCount, float _r, std::vec
     GLfloat sectorAngle, stackAngle;
 
     //first vertex
-    verticesList.push_back(0.0f);
-    verticesList.push_back(r);
-    verticesList.push_back(0.0f);
-    verticesList.push_back(c[0]);
-    verticesList.push_back(c[1]);
-    verticesList.push_back(c[2]);
+    vertices.push_back(0.0f);
+    vertices.push_back(r);
+    vertices.push_back(0.0f);
+    vertices.push_back(c[0]);
+    vertices.push_back(c[1]);
+    vertices.push_back(c[2]);
 
     for (int i = 1; i < stackCount; ++i)
     {
@@ -114,20 +110,20 @@ void Shape3D::CreateSphere(int _stackCount, int _sectorCount, float _r, std::vec
             // vertex position (x, y, z)
             x = xy * cosf(sectorAngle);             // r * cos(u) * cos(v)
             y = xy * sinf(sectorAngle);             // r * cos(u) * sin(v)
-            verticesList.push_back(y);
-            verticesList.push_back(z);
-            verticesList.push_back(x);
-            verticesList.push_back(c[0]);
-            verticesList.push_back(c[1]);
-            verticesList.push_back(c[2]);
+            vertices.push_back(y);
+            vertices.push_back(z);
+            vertices.push_back(x);
+            vertices.push_back(c[0]);
+            vertices.push_back(c[1]);
+            vertices.push_back(c[2]);
         }
     }
-    verticesList.push_back(0.0f);
-    verticesList.push_back(-r);
-    verticesList.push_back(0.0f);
-    verticesList.push_back(c[0]);
-    verticesList.push_back(c[1]);
-    verticesList.push_back(c[2]);
+    vertices.push_back(0.0f);
+    vertices.push_back(-r);
+    vertices.push_back(0.0f);
+    vertices.push_back(c[0]);
+    vertices.push_back(c[1]);
+    vertices.push_back(c[2]);
 
     int k1 = 0;
     int k2 = 1;
@@ -135,9 +131,9 @@ void Shape3D::CreateSphere(int _stackCount, int _sectorCount, float _r, std::vec
     bool last = false;
 
     for (int i = 0; i < sectorCount; ++i) {
-        indicesList.push_back(k1);
-        indicesList.push_back(k2);
-        indicesList.push_back((k2 % sectorCount) + 1);
+        indices.push_back(k1);
+        indices.push_back(k2);
+        indices.push_back((k2 % sectorCount) + 1);
         ++k2;
     }
 
@@ -150,53 +146,47 @@ void Shape3D::CreateSphere(int _stackCount, int _sectorCount, float _r, std::vec
 
         for (int j = 0; j < sectorCount; ++j)
         {
-            indicesList.push_back(k1);
+            indices.push_back(k1);
             if (k1 == (k2Initial - 1)) last = true;
             if (last) {
-                indicesList.push_back(k2Initial);
-                indicesList.push_back(k1Initial);
+                indices.push_back(k2Initial);
+                indices.push_back(k1Initial);
             }
             else {
-                indicesList.push_back(k2 + 1);
-                indicesList.push_back(k1 + 1);
+                indices.push_back(k2 + 1);
+                indices.push_back(k1 + 1);
             }
 
-            indicesList.push_back(k1);
-            indicesList.push_back(k2);
+            indices.push_back(k1);
+            indices.push_back(k2);
             if (last) {
-                indicesList.push_back(k2Initial);
+                indices.push_back(k2Initial);
                 last = false;
             }
-            else indicesList.push_back(k2 + 1);
+            else indices.push_back(k2 + 1);
 
             ++k1;
             ++k2;
         }
     }
     for (int i = 0; i < sectorCount; ++i) {
-        indicesList.push_back(k1 + i);
-        indicesList.push_back(k2);
+        indices.push_back(k1 + i);
+        indices.push_back(k2);
 
-        indicesList.push_back(k1 + ((i + 1) % sectorCount));
+        indices.push_back(k1 + ((i + 1) % sectorCount));
     }
 
-    NUM_INDICES = indicesList.size();
-
-    AddComponent<MeshRenderer>();
-    GetComponent<MeshRenderer>()->verticesList = verticesList;
-    GetComponent<MeshRenderer>()->indicesList = indicesList;
-    GetComponent<MeshRenderer>()->NUM_INDICES = NUM_INDICES;
+    return mesh;
 }
 
-void Shape3D::CreateCapsule(float _h, float _r, std::vector<float> _c)
+Shape3D::MeshData Shape3D::Capsule(float h, float r, std::vector<float> c)
 {
-    SetName("Capsule");
+    MeshData mesh;
+    std::vector<GLfloat>& vertices = mesh.vertices;
+    std::vector<GLint>& indices = mesh.indices;
 
     int stackCount = 16; //stack
     int sectorCount = 16; //sectors
-    h = _h; //height
-    r = _r; //radius
-    c = _c; //color
 
     GLfloat x, y, z, xy;                              // vertex position
 
@@ -207,12 +197,12 @@ void Shape3D::CreateCapsule(float _h, float _r, std::vector<float> _c)
     float offset = (h - r) / 2;
 
     //first vertex
-    verticesList.push_back(0.0f);
-    verticesList.push_back(offset + r);
-    verticesList.push_back(0.0f);
-    verticesList.push_back(c[0]);
-    verticesList.push_back(c[1]);
-    verticesList.push_back(c[2]);
+    vertices.push_back(0.0f);
+    vertices.push_back(offset + r);
+    vertices.push_back(0.0f);
+    vertices.push_back(c[0]);
+    vertices.push_back(c[1]);
+    vertices.push_back(c[2]);
 
     for (int i = 1; i < stackCount; ++i)
     {
@@ -229,12 +219,12 @@ void Shape3D::CreateCapsule(float _h, float _r, std::vector<float> _c)
             // vertex position (x, y, z)
             x = xy * cosf(sectorAngle);             // r * cos(u) * cos(v)
             y = xy * sinf(sectorAngle);             // r * cos(u) * sin(v)
-            verticesList.push_back(y);
-            verticesList.push_back(z);
-            verticesList.push_back(x);
-            verticesList.push_back(c[0]);
-            verticesList.push_back(c[1]);
-            verticesList.push_back(c[2]);
+            vertices.push_back(y);
+            vertices.push_back(z);
+            vertices.push_back(x);
+            vertices.push_back(c[0]);
+            vertices.push_back(c[1]);
+            vertices.push_back(c[2]);
         }
         if (i == stackCount / 2) {
             offset = -offset;
@@ -245,21 +235,21 @@ void Shape3D::CreateCapsule(float _h, float _r, std::vector<float> _c)
                 // vertex position (x, y, z)
                 x = xy * cosf(sectorAngle);             // r * cos(u) * cos(v)
                 y = xy * sinf(sectorAngle);             // r * cos(u) * sin(v)
-                verticesList.push_back(y);
-                verticesList.push_back(offset);
-                verticesList.push_back(x);
-                verticesList.push_back(c[0]);
-                verticesList.push_back(c[1]);
-                verticesList.push_back(c[2]);
+                vertices.push_back(y);
+                vertices.push_back(offset);
+                vertices.push_back(x);
+                vertices.push_back(c[0]);
+                vertices.push_back(c[1]);
+                vertices.push_back(c[2]);
             }
         }
     }
-    verticesList.push_back(0.0f);
-    verticesList.push_back(-r + offset);
-    verticesList.push_back(0.0f);
-    verticesList.push_back(c[0]);
-    verticesList.push_back(c[1]);
-    verticesList.push_back(c[2]);
+    vertices.push_back(0.0f);
+    vertices.push_back(-r + offset);
+    vertices.push_back(0.0f);
+    vertices.push_back(c[0]);
+    vertices.push_back(c[1]);
+    vertices.push_back(c[2]);
 
     int k1 = 0;
     int k2 = 1;
@@ -267,9 +257,9 @@ void Shape3D::CreateCapsule(float _h, float _r, std::vector<float> _c)
     bool last = false;
 
     for (int i = 0; i < sectorCount; ++i) {
-        indicesList.push_back(k1);
-        indicesList.push_back(k2);
-        indicesList.push_back((k2 % sectorCount) + 1);
+        indices.push_back(k1);
+        indices.push_back(k2);
+        indices.push_back((k2 % sectorCount) + 1);
         ++k2;
     }
 
@@ -283,52 +273,43 @@ void Shape3D::CreateCapsule(float _h, float _r, std::vector<float> _c)
 
         for (int j = 0; j < sectorCount; ++j)
         {
-            indicesList.push_back(k1);
+            indices.push_back(k1);
             if (k1 == (k2Initial - 1)) last = true;
             if (last) {
-                indicesList.push_back(k2Initial);
-                indicesList.push_back(k1Initial);
+                indices.push_back(k2Initial);
+                indices.push_back(k1Initial);
             }
             else {
-                indicesList.push_back(k2 + 1);
-                indicesList.push_back(k1 + 1);
+                indices.push_back(k2 + 1);
+                indices.push_back(k1 + 1);
             }
 
-            indicesList.push_back(k1);
-            indicesList.push_back(k2);
+            indices.push_back(k1);
+            indices.push_back(k2);
             if (last) {
-                indicesList.push_back(k2Initial);
+                indices.push_back(k2Initial);
                 last = false;
             }
-            else indicesList.push_back(k2 + 1);
+            else indices.push_back(k2 + 1);
 
             ++k1;
             ++k2;
         }
     }
     for (int i = 0; i < sectorCount; ++i) {
-        indicesList.push_back(k1 + i);
-        indicesList.push_back(k2);
-        indicesList.push_back(k1 + ((i + 1) % sectorCount));
+        indices.push_back(k1 + i);
+        indices.push_back(k2);
+        indices.push_back(k1 + ((i + 1) % sectorCount));
     }
 
-    NUM_INDICES = indicesList.size();
-
-    AddComponent<MeshRenderer>();
-    GetComponent<MeshRenderer>()->verticesList = verticesList;
-    GetComponent<MeshRenderer>()->indicesList = indicesList;
-    GetComponent<MeshRenderer>()->NUM_INDICES = NUM_INDICES;
+    return mesh;
 }
 
-void Shape3D::CreateCilynder(int _sectorCount, float _rT, float _rB, float _h, std::vector<float> _c)
+Shape3D::MeshData Shape3D::Cilynder(int sectorCount, float rT, float rB, float h, std::vector<float> c)
 {
-    SetName("Cilynder");
-
-    sectorCount = _sectorCount; //sectors
-    rT = _rT; //radius top
-    rB = _rB; //radius base
-    h = _h; //height
-    c = _c; //color
+    MeshData mesh;
+    std::vector<GLfloat>& vertices = mesh.vertices;
+    std::vector<GLint>& indices = mesh.indices;
 
     GLfloat x, y, z;        // vertex position
 
@@ -338,12 +319,12 @@ void Shape3D::CreateCilynder(int _sectorCount, float _rT, float _rB, float _h, s
     z = 0.5f * h;
 
     //first vertex (center top)
-    verticesList.push_back(0.0f);
-    verticesList.push_back(z);
-    verticesList.push_back(0.0f);
-    verticesList.push_back(c[0]);
-    verticesList.push_back(c[1]);
-    verticesList.push_back(c[2]);
+    vertices.push_back(0.0f);
+    vertices.push_back(z);
+    vertices.push_back(0.0f);
+    vertices.push_back(c[0]);
+    vertices.push_back(c[1]);
+    vertices.push_back(c[2]);
 
     for (int j = 0; j < sectorCount; ++j)
     {
@@ -352,12 +333,12 @@ void Shape3D::CreateCilynder(int _sectorCount, float _rT, float _rB, float _h, s
         // vertex position (x, y, z)
         x = rT * cosf(sectorAngle);             // r * cos(u) * cos(v)
         y = rT * sinf(sectorAngle);             // r * cos(u) * sin(v)
-        verticesList.push_back(y);
-        verticesList.push_back(z);
-        verticesList.push_back(x);
-        verticesList.push_back(c[0]);
-        verticesList.push_back(c[1]);
-        verticesList.push_back(c[2]);
+        vertices.push_back(y);
+        vertices.push_back(z);
+        vertices.push_back(x);
+        vertices.push_back(c[0]);
+        vertices.push_back(c[1]);
+        vertices.push_back(c[2]);
     }
 
     z = 0.5f * -h;
@@ -369,21 +350,21 @@ void Shape3D::CreateCilynder(int _sectorCount, float _rT, float _rB, float _h, s
         // vertex position (x, y, z)
         x = rB * cosf(sectorAngle);             // r * cos(u) * cos(v)
         y = rB * sinf(sectorAngle);             // r * cos(u) * sin(v)
-        verticesList.push_back(y);
-        verticesList.push_back(z);
-        verticesList.push_back(x);
-        verticesList.push_back(c[0]);
-        verticesList.push_back(c[1]);
-        verticesList.push_back(c[2]);
+        vertices.push_back(y);
+        vertices.push_back(z);
+        vertices.push_back(x);
+        vertices.push_back(c[0]);
+        vertices.push_back(c[1]);
+        vertices.push_back(c[2]);
     }
 
     //last vertex (center bottom)
-    verticesList.push_back(0.0f);
-    verticesList.push_back(z);
-    verticesList.push_back(0.0f);
-    verticesList.push_back(c[0]);
-    verticesList.push_back(c[1]);
-    verticesList.push_back(c[2]);
+    vertices.push_back(0.0f);
+    vertices.push_back(z);
+    vertices.push_back(0.0f);
+    vertices.push_back(c[0]);
+    vertices.push_back(c[1]);
+    vertices.push_back(c[2]);
 
     int k1 = 0;
     int k2 = 1;
@@ -391,9 +372,9 @@ void Shape3D::CreateCilynder(int _sectorCount, float _rT, float _rB, float _h, s
     bool last = false;
 
     for (int i = 0; i < sectorCount; ++i) {
-        indicesList.push_back(k1);
-        indicesList.push_back(k2);
-        indicesList.push_back((k2 % sectorCount) + 1);
+        indices.push_back(k1);
+        indices.push_back(k2);
+        indices.push_back((k2 % sectorCount) + 1);
         ++k2;
     }
 
@@ -406,51 +387,43 @@ void Shape3D::CreateCilynder(int _sectorCount, float _rT, float _rB, float _h, s
 
     for (int i = 0; i < sectorCount; ++i)
     {
-        indicesList.push_back(k1);
+        indices.push_back(k1);
         if (k1 == (k2Initial - 1)) last = true;
         if (last) {
-            indicesList.push_back(k2Initial);
-            indicesList.push_back(k1Initial);
+            indices.push_back(k2Initial);
+            indices.push_back(k1Initial);
         }
         else {
-            indicesList.push_back(k2 + 1);
-            indicesList.push_back(k1 + 1);
+            indices.push_back(k2 + 1);
+            indices.push_back(k1 + 1);
         }
 
-        indicesList.push_back(k1);
-        indicesList.push_back(k2);
+        indices.push_back(k1);
+        indices.push_back(k2);
         if (last) {
-            indicesList.push_back(k2Initial);
+            indices.push_back(k2Initial);
             last = false;
         }
-        else indicesList.push_back(k2 + 1);
+        else indices.push_back(k2 + 1);
 
         ++k1;
         ++k2;
     }
 
     for (int i = 0; i < sectorCount; ++i) {
-        indicesList.push_back(k1 + i);
-        indicesList.push_back(k2);
-        indicesList.push_back(k1 + ((i + 1) % sectorCount));
+        indices.push_back(k1 + i);
+        indices.push_back(k2);
+        indices.push_back(k1 + ((i + 1) % sectorCount));
     }
 
-    NUM_INDICES = indicesList.size();
-
-    AddComponent<MeshRenderer>();
-    GetComponent<MeshRenderer>()->verticesList = verticesList;
-    GetComponent<MeshRenderer>()->indicesList = indicesList;
-    GetComponent<MeshRenderer>()->NUM_INDICES = NUM_INDICES;
+    return mesh;
 }
 
-void Shape3D::CreateCone(int _sectorCount, float _r, float _h, std::vector<float> _c)
+Shape3D::MeshData Shape3D::Cone(int sectorCount, float r, float h, std::vector<float> c)
 {
-    SetName("Cone");
-
-    sectorCount = _sectorCount; //sectors
-    r = _r; //radius
-    h = _h; //height
-    c = _c; //color
+    MeshData mesh;
+    std::vector<GLfloat>& vertices = mesh.vertices;
+    std::vector<GLint>& indices = mesh.indices;
 
     GLfloat x, y, z;        // vertex position
 
@@ -460,12 +433,12 @@ void Shape3D::CreateCone(int _sectorCount, float _r, float _h, std::vector<float
     z = 0.5f * h;
 
     //first vertex (center top)
-    verticesList.push_back(0.0f);
-    verticesList.push_back(z);
-    verticesList.push_back(0.0f);
-    verticesList.push_back(c[0]);
-    verticesList.push_back(c[1]);
-    verticesList.push_back(c[2]);
+    vertices.push_back(0.0f);
+    vertices.push_back(z);
+    vertices.push_back(0.0f);
+    vertices.push_back(c[0]);
+    vertices.push_back(c[1]);
+    vertices.push_back(c[2]);
 
     z = 0.5f * -h;
 
@@ -476,31 +449,29 @@ void Shape3D::CreateCone(int _sectorCount, float _r, float _h, std::vector<float
         // vertex position (x, y, z)
         x = r * cosf(sectorAngle);             // r * cos(u) * cos(v)
         y = r * sinf(sectorAngle);             // r * cos(u) * sin(v)
-        verticesList.push_back(y);
-        verticesList.push_back(z);
-        verticesList.push_back(x);
-        verticesList.push_back(c[0]);
-        verticesList.push_back(c[1]);
-        verticesList.push_back(c[2]);
+        vertices.push_back(y);
+        vertices.push_back(z);
+        vertices.push_back(x);
+        vertices.push_back(c[0]);
+        vertices.push_back(c[1]);
+        vertices.push_back(c[2]);
     }
 
     //last vertex (center bottom)
-    verticesList.push_back(0.0f);
-    verticesList.push_back(z);
-    verticesList.push_back(0.0f);
-    verticesList.push_back(c[0]);
-    verticesList.push_back(c[1]);
-    verticesList.push_back(c[2]);
+    vertices.push_back(0.0f);
+    vertices.push_back(z);
+    vertices.push_back(0.0f);
+    vertices.push_back(c[0]);
+    vertices.push_back(c[1]);
+    vertices.push_back(c[2]);
 
     int k1 = 0;
     int k2 = 1;
-    int k1Initial, k2Initial;
-    bool last = false;
 
     for (int i = 0; i < sectorCount; ++i) {
-        indicesList.push_back(k1);
-        indicesList.push_back(k2);
-        indicesList.push_back((k2 % sectorCount) + 1);
+        indices.push_back(k1);
+        indices.push_back(k2);
+        indices.push_back((k2 % sectorCount) + 1);
         ++k2;
     }
 
@@ -510,15 +481,10 @@ void Shape3D::CreateCone(int _sectorCount, float _r, float _h, std::vector<float
     k2 = k1 + sectorCount;            // beginning of next stack
 
     for (int i = 0; i < sectorCount; ++i) {
-        indicesList.push_back(k1 + i);
-        indicesList.push_back(k2);
-        indicesList.push_back(k1 + ((i + 1) % sectorCount));
+        indices.push_back(k1 + i);
+        indices.push_back(k2);
+        indices.push_back(k1 + ((i + 1) % sectorCount));
     }
 
-    NUM_INDICES = indicesList.size();
-
-    AddComponent<MeshRenderer>();
-    GetComponent<MeshRenderer>()->verticesList = verticesList;
-    GetComponent<MeshRenderer>()->indicesList = indicesList;
-    GetComponent<MeshRenderer>()->NUM_INDICES = NUM_INDICES;
+    return mesh;
 }

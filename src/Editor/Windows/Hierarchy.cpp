@@ -68,7 +68,7 @@ void Hierarchy::DrawWindow()
 
         if (ImGui::Button("Empty GameObject"))
         {
-            SelectionManager::Get().CreateGameObject();
+			GameObject::Initialize("GameObject");
             SelectionManager::Get().ClearSelection();
             ImGui::CloseCurrentPopup();
         }
@@ -125,47 +125,40 @@ bool Hierarchy::IsInsideWindow(Vector2 pos)
 
 void Hierarchy::Create2DShapeButtons()
 {
-    std::string object = "";
-    if (ImGui::Button("Square"))    object = "Square";
-    if (ImGui::Button("Triangle"))  object = "Triangle";
-    if (ImGui::Button("Circle"))    object = "Circle";
+    std::string shape;
+    if (ImGui::Button("Square"))    shape = "Square";
+    if (ImGui::Button("Triangle"))  shape = "Triangle";
+    if (ImGui::Button("Circle"))    shape = "Circle";
 
-    if (object != "")
-    {
-        std::shared_ptr<Shape2D> shape2D = std::make_shared<Shape2D>();
-        shape2D->CreateShape2D(object);
-        scene->AddGameObject(shape2D);
+    if (shape.empty()) return;
 
-        SelectionManager::Get().ClearSelection();
-        scene->ClearSelected();
-        SelectionManager::Get().Select(shape2D);
-        shape2D->SetSelected(true);
-
-        ImGui::CloseCurrentPopup();
-    }
+    SelectNewGameObject(Shape2D::Create(shape));
+    ImGui::CloseCurrentPopup();
 }
 
 void Hierarchy::Create3DShapeButtons()
 {
-    ShapeType object = ShapeType::Null;
-    if (ImGui::Button("Cube"))      object = ShapeType::Cube;
-    if (ImGui::Button("Sphere"))    object = ShapeType::Sphere;
-    if (ImGui::Button("Capsule"))   object = ShapeType::Capsule;
-    if (ImGui::Button("Cilynder"))  object = ShapeType::Cilynder;
-    if (ImGui::Button("Cone"))      object = ShapeType::Cone;
+    ShapeType type = ShapeType::Null;
+    if (ImGui::Button("Cube"))      type = ShapeType::Cube;
+    if (ImGui::Button("Sphere"))    type = ShapeType::Sphere;
+    if (ImGui::Button("Capsule"))   type = ShapeType::Capsule;
+    if (ImGui::Button("Cilynder"))  type = ShapeType::Cilynder;
+    if (ImGui::Button("Cone"))      type = ShapeType::Cone;
 
-    if (object != ShapeType::Null)
-    {
-        std::shared_ptr<Shape3D> shape3D = std::make_shared<Shape3D>();
-        shape3D->CreateShape3D(object);
-        shape3D->Start();
-        scene->AddGameObject(shape3D);
-        SelectionManager::Get().ClearSelection();
-        scene->ClearSelected();
-        SelectionManager::Get().Select(shape3D);
-        shape3D->SetSelected(true);
-        ImGui::CloseCurrentPopup();
-    }
+    if (type == ShapeType::Null) return;
+
+    SelectNewGameObject(Shape3D::Create(type));
+    ImGui::CloseCurrentPopup();
+}
+
+void Hierarchy::SelectNewGameObject(const std::shared_ptr<GameObject>& go)
+{
+    if (!go) return;
+
+    SelectionManager::Get().ClearSelection();
+    scene->ClearSelected();
+    SelectionManager::Get().Select(go);
+    go->SetSelected(true);
 }
 
 void Hierarchy::MoveObject(int pos, uint64_t id, std::shared_ptr<GameObject> gameObject) {
@@ -338,7 +331,7 @@ void Hierarchy::DeleteGameObjects()
         for (auto& go : toRemove)
         {
             ids.insert(go->GetId());
-            SceneManager::GetActiveScene()->DeleteSelectedObject(go->GetId());
+            GameObject::Delete(go);
         }
 
         gameObjects.erase(

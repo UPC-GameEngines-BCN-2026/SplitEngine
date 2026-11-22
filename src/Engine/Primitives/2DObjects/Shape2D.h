@@ -6,5 +6,5 @@
 class Shape2D : public GameObject
 {
 public:
-	void CreateShape2D(const std::string& fileName = "Square");
+	static std::shared_ptr<GameObject> Create(const std::string& fileName = "Square", std::shared_ptr<GameObject> parent = nullptr);
 };

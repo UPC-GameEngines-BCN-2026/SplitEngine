@@ -23,7 +23,7 @@ SceneManager::~SceneManager() { if (Instance == this) Instance = nullptr; }
 bool SceneManager::Init()
 {
 	/*LoadPredefinedScene();
-	if (LoadSceneJSON(sceneSaveFile, true)) activeScene->Init();*/
+	if (LoadSceneJSON(sceneSaveFile)) activeScene->Init();*/
 	return true;
 }
 
@@ -34,6 +34,7 @@ void SceneManager::Start()
 
 void SceneManager::PreUpdate(float dt)
 {
+	ApplyStateRequest();
 	if (activeScene) activeScene->PreUpdate(dt);
 }
 
@@ -45,7 +46,7 @@ void SceneManager::Update(float dt)
 void SceneManager::PostUpdate(float dt)
 {
 	if (activeScene) activeScene->PostUpdate(dt);
-	if (Input::SaveEngineKey() && !SaveActiveScene()) LOG_ERROR("Could not save the current scene");
+	if (state == GameState::Edit && Input::SaveEngineKey() && !SaveActiveScene()) LOG_ERROR("Could not save the current scene");
 }
 
 void SceneManager::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum)
@@ -53,18 +54,92 @@ void SceneManager::Render(const Matrix4x4& view, const Matrix4x4& projection, co
 	if (activeScene) activeScene->Render(view, projection);
 }
 
-void SceneManager::PickingPhase() {
-	if (activeScene) {
-		if (!Input::GetKey(SDL_SCANCODE_LCTRL)) SelectionManager::Get().ClearSelection();
-	}	
+void SceneManager::Enable()
+{
+	for (auto& s : scenes) s.second->Enable();
+}
+
+void SceneManager::Disable()
+{
+	for (auto& s : scenes) s.second->Disable();
+}
+
+void SceneManager::Destroy()
+{
+	for (auto& s : scenes) s.second->Destroy();
+	scenes.clear();
+	activeScene.reset();
+}
+
+void SceneManager::AddScene(std::shared_ptr<Scene> scene)
+{
+	if (!scene) return;
+	Get().scenes.emplace(scene->GetId(), scene);
+}
+
+void SceneManager::DeleteScene(std::shared_ptr<Scene> scene)
+{
+	if (scene) DeleteScene(scene->GetId());
+}
+
+void SceneManager::DeleteScene(uint64_t sceneID)
+{
+	auto& self = Get();
+
+	auto it = self.scenes.find(sceneID);
+	if (it == self.scenes.end()) return;
+
+	auto scene = it->second;
+	self.scenes.erase(it);
+
+	if (self.activeScene == scene) self.activeScene.reset();
+	scene->Destroy();
+}
+
+std::shared_ptr<Scene> SceneManager::FindSceneById(uint64_t sceneID)
+{
+	const auto& scenes = Get().scenes;
+	auto it = scenes.find(sceneID);
+	return it != scenes.end() ? it->second : nullptr;
+}
+
+std::shared_ptr<Scene> SceneManager::FindSceneByName(const std::string& sceneName)
+{
+	for (const auto& s : Get().scenes)
+		if (s.second->GetName() == sceneName)
+			return s.second;
+	return nullptr;
+}
+
+void SceneManager::ChangeActiveScene(fs::path path)
+{
+	if (Get().LoadSceneJSON(path.string().c_str())) Get().activeScene->Init();
+}
+
+void SceneManager::ChangeActiveScene(std::shared_ptr<Scene> scene)
+{
+	if (!scene) return;
+
+	auto& self = Get();
+	self.scenes.try_emplace(scene->GetId(), scene);
+	self.activeScene = scene;
+}
+
+void SceneManager::ChangeActiveScene(uint64_t sceneID)
+{
+	SelectionManager::Get().ClearSelection();
+
+	auto& self = Get();
+	auto it = self.scenes.find(sceneID);
+	if (it == self.scenes.end()) return;
+	self.activeScene = it->second;
 }
 
 bool SceneManager::SaveActiveScene()
 {
-	auto& sceneFile = GetActiveScene()->scenePath;
+	const auto& sceneFile = GetActiveScene()->scenePath;
 
 	json j;
-	j["scene"];
 	j["scene"]["name"] = GetActiveScene()->GetName();
 	j["scene"]["id"] = GetActiveScene()->GetId();
 
@@ -81,36 +156,108 @@ bool SceneManager::SaveActiveScene()
 	return true;
 }
 
+void SceneManager::ApplyStateRequest()
+{
+	switch (request)
+	{
+	case StateRequest::Play:
+		if (state == GameState::Edit) EnterPlay();
+		break;
+	case StateRequest::TogglePause:
+		if (state == GameState::Play) state = GameState::Pause;
+		else if (state == GameState::Pause) state = GameState::Play;
+		break;
+	case StateRequest::Stop:
+		if (state != GameState::Edit) ExitPlay();
+		break;
+	default:
+		break;
+	}
+	request = StateRequest::None;
+}
+
+void SceneManager::EnterPlay()
+{
+	if (!activeScene) return;
+
+	activeScene->InitializePending();
+	playSnapshot = SerializeScene(*activeScene);
+
+	selectionBeforePlay.clear();
+	for (const auto& go : SelectionManager::Get().GetSelection())
+		selectionBeforePlay.push_back(go->GetId());
+
+	state = GameState::Play;
+	activeScene->Init();
+	activeScene->Start();
+	LOG("Entering Play Mode");
+}
+
+void SceneManager::ExitPlay()
+{
+	state = GameState::Edit;
+
+	const std::string path = activeScene->scenePath;
+	if (LoadSceneFromJson(playSnapshot, path)) activeScene->Init();
+	playSnapshot = json();
+
+	auto& selection = SelectionManager::Get();
+	selection.ClearSelection();
+	for (uint64_t id : selectionBeforePlay)
+		if (auto go = activeScene->FindGameObjectById(id)) selection.Select(go);
+	LOG("Exiting Play Mode");
+}
+
 bool SceneManager::LoadInitialScene()
 {
-	if (LoadSceneJSON(sceneSaveFile, true)) activeScene->Init();
+	if (LoadSceneJSON(sceneSaveFile)) activeScene->Init();
 	return true;
 }
 
-bool SceneManager::LoadSceneJSON(const char* sceneFile, bool first)
+json SceneManager::SerializeScene(const Scene& scene) const
 {
-	// Temporal
-	//if (first) return true;
+	std::vector<std::shared_ptr<GameObject>> roots;
+	for (const auto& [id, go] : scene.GetGameObjects())
+		if (!go->GetParent()) roots.push_back(go);
+	std::sort(roots.begin(), roots.end(), [](const auto& a, const auto& b) { return a->GetId() < b->GetId(); });
 
+	json objects = json::array();
+	std::function<void(const std::shared_ptr<GameObject>&)> save = [&](const std::shared_ptr<GameObject>& go)
+		{
+			objects.push_back(go->SaveObjectsJSON());
+			for (const auto& [cid, child] : go->GetChildren()) save(child);
+		};
+	for (auto& root : roots) save(root);
+
+	json j;
+	j["scene"]["name"] = scene.GetName();
+	j["scene"]["id"] = scene.GetId();
+	j["scene"]["gameObjects"] = objects;
+	return j;
+}
+
+bool SceneManager::LoadSceneFromJson(const json& j, const std::string& path)
+{
+	if (auto prevScene = GetActiveScene()) DeleteScene(prevScene);
+
+	auto scene = std::make_shared<Scene>(j["scene"]["name"], j["scene"]["id"]);
+	scene->scenePath = path;
+
+	AddScene(scene);
+	ChangeActiveScene(scene->GetId());
+	CreateParentBeforeChilds(j);
+	return true;
+}
+
+bool SceneManager::LoadSceneJSON(const char* sceneFile)
+{
 	if (!Json::Exists(sceneFile)) return false;
 
 	std::ifstream inFile(sceneFile);
 	json j = json::parse(inFile, nullptr, false);
-
 	if (j.is_discarded()) return false;
 
-	if (auto prevScene = GetActiveScene()) prevScene->Destroy();
-
-	auto scene = std::make_shared<Scene>(j["scene"]["name"], j["scene"]["id"]);
-	scene->scenePath = sceneFile;
-
-	AddScene(scene);
-	ChangeCurrentScene(scene->GetId());
-
-	CreateParentBeforeChilds(j);
-	activeScene = GetActiveScene();
-
-	return true;
+	return LoadSceneFromJson(j, sceneFile);
 }
 
 void SceneManager::CreateParentBeforeChilds(const json& j)
@@ -133,20 +280,20 @@ void SceneManager::CreateParentBeforeChilds(const json& j)
 
 	while (!ready.empty())
 	{
-		size_t i = ready.front(); 
+		size_t i = ready.front();
 		ready.pop();
 		GameObject::CreateObjectsJSON(objects[i]);
-		for (size_t c : children[objects[i]["id"].get<uint64_t>()]) 
+		for (size_t c : children[objects[i]["id"].get<uint64_t>()])
 			ready.push(c);
 	}
 }
 
 void SceneManager::LoadPredefinedScene()
 {
-	auto& scene = std::make_shared<Scene>();
+	auto scene = std::make_shared<Scene>();
 	scene->scenePath = sceneSaveFile;
 	AddScene(scene);
-	ChangeCurrentScene(scene->GetId());
+	ChangeActiveScene(scene->GetId());
 
 	auto cameraGO = GameObject::Initialize("MainCamera");
 	cameraGO->transform->localPosition = { 0.0f, 1.0f, 100.0f };
@@ -155,10 +302,9 @@ void SceneManager::LoadPredefinedScene()
 	auto model = GameObject::Initialize("Street environment");
 	auto renderer = model->AddComponent<MeshRenderer>();
 	renderer->AddModel("Assets/Meshes/Street/Street environment_V02.fbx");
-
-	activeScene = GetActiveScene();
 }
 
+// Instantiate
 std::shared_ptr<GameObject> SceneManager::InstantiateNodeGameObject(const std::shared_ptr<Model>& model, const ModelNode& node, std::shared_ptr<GameObject> parent)
 {
 	auto go = GameObject::Initialize(node.name, parent);
@@ -196,11 +342,10 @@ std::shared_ptr<GameObject> SceneManager::InstantiateNodeGameObject(const std::s
 	}
 
 	for (const auto& childNode : node.children)
-		auto childGO = InstantiateNodeGameObject(model, childNode, go);
+		InstantiateNodeGameObject(model, childNode, go);
 
 	return go;
 }
-
 
 std::shared_ptr<GameObject> SceneManager::InstantiateModel(const std::shared_ptr<Model>& model)
 {
@@ -209,91 +354,8 @@ std::shared_ptr<GameObject> SceneManager::InstantiateModel(const std::shared_ptr
 	return InstantiateNodeGameObject(model, model->node);
 }
 
-void SceneManager::Enable()
-{
-	for (auto& s : scenes) s.second->Enable();
-}
-
-void SceneManager::Disable()
-{
-	for (auto& s : scenes) s.second->Disable();
-}
-
-void SceneManager::Destroy()
-{
-	for (auto& s : scenes) s.second->Destroy();
-	scenes.clear();
-	activeScene.reset();
-}
-
-void SceneManager::ChangeActiveScene(fs::path path)
-{
-	if (Get().LoadSceneJSON(path.string().c_str(), false)) Get().activeScene->Init();
-}
-
-// Scenes management
-void SceneManager::AddSceneByScene(std::shared_ptr<Scene> scene)
-{
-	if (!scene) return;
-	scenes.emplace(scene->GetId(), scene);
-}
-
-void SceneManager::DeleteSceneByScene(std::shared_ptr<Scene> scene)
-{
-	if (scene) DeleteSceneById(scene->GetId());
-}
-
-void SceneManager::DeleteSceneById(uint64_t sceneID)
-{
-	auto it = scenes.find(sceneID);
-	if (it == scenes.end()) return;
-
-	auto scene = it->second;	// copy the shared_ptr to keep the scene alive until Destroy() is called
-	scenes.erase(it);
-
-	if (activeScene == scene) activeScene.reset();
-	scene->Destroy();
-}
-
-// Search
-std::shared_ptr<Scene> SceneManager::FindSceneByTheId(uint64_t sceneID) const
-{
-	auto it = scenes.find(sceneID);
-	return it != scenes.end() ? it->second : nullptr;
-}
-
-std::shared_ptr<Scene> SceneManager::FindSceneByTheName(const std::string& sceneName) const
-{
-	for (const auto& s : scenes)
-		if (s.second->GetName() == sceneName)
-			return s.second;
-	return nullptr;
-}
-
-const std::unordered_map<uint64_t, std::shared_ptr<Scene>>& SceneManager::GetAllScenes() const
-{
-	return scenes;
-}
-
-// Active scene
-void SceneManager::ChangeCurrentScene(std::shared_ptr<Scene> scene)
-{
-	if (!scene) return;
-	// Destroy the game objects of the current active scene before changing to the new scene (in-game)
-	scenes.try_emplace(scene->GetId(), scene);
-	activeScene = scene;
-}
-
-void SceneManager::ChangeCurrentScene(uint64_t sceneID)
-{
-	SelectionManager::Get().ClearSelection();
-	// Destroy the game objects of the current active scene before changing to the new scene (in-game)
-	auto it = scenes.find(sceneID);
-	if (it == scenes.end()) return;
-	activeScene = it->second;
-}
-
-std::shared_ptr<Scene> SceneManager::GetCurrentScene() const
-{
-	return activeScene;
+void SceneManager::PickingPhase() {
+	if (activeScene) {
+		if (!Input::GetKey(SDL_SCANCODE_LCTRL)) SelectionManager::Get().ClearSelection();
+	}
 }

@@ -3,12 +3,12 @@
 #include <Components/SpriteRenderer.h>
 /*Engine should not include Editor classes*/ #include <../Editor/Windows/Config.h>
 
-void Shape2D::CreateShape2D(const std::string& fileName)
+std::shared_ptr<GameObject> Shape2D::Create(const std::string& fileName, std::shared_ptr<GameObject> parent)
 {
-    name = fileName;
+	auto go = GameObject::Initialize(fileName, parent);
 
-    AddComponent<SpriteRenderer>();
-    auto& spriteRenderer = GetComponent<SpriteRenderer>();
-    spriteRenderer->sprite.Load("Assets/Sprites/" + fileName + ".png");
-    Start();
+	auto renderer = go->AddComponent<SpriteRenderer>();
+	renderer->sprite.Load("Assets/Sprites/" + fileName + ".png");
+
+	return go;
 }

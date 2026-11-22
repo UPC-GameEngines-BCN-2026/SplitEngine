@@ -65,6 +65,7 @@ public:
 
 	void ToggleCheckersTexture(bool on);
 	void ToggleTransparentTexture(bool empty);
+	std::string GetTexturePath(TextureType type) const { return textures[(int)type].path; }
 	TextureSlot& Slot(TextureType type) { return textures[(int)type]; }
 
 	uint64_t GetId() const { return id; }
@@ -129,5 +130,9 @@ inline void from_json(const json& j, Material& m)
 		for (auto& [i, p] : j["textures"].items()) paths[std::stoi(i)] = p.get<std::string>();
 
 	for (int i = 0; i < TextureTypeLength; ++i)
-		if (m.textures[i].path != paths[i]) m.textures[i].SetPath(paths[i]);
+		if (m.textures[i].path != paths[i])
+		{
+			if (i == 0) m.textures[0].SetPath(m.GetTexturePath(TextureType::Diffuse));
+			else m.textures[i].SetPath(paths[i]);
+		}
 }
