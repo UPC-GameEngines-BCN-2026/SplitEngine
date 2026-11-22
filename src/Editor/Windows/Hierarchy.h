@@ -30,7 +30,7 @@ private:
     void ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObject);
 
     uint64_t AddSeparator(int index, std::shared_ptr<GameObject> parent = nullptr);
-    void DeleteGameObject();
+    void DeleteGameObjects();
     void SetAssetDropTarget(std::vector<std::shared_ptr<GameObject>> objects = {});
     void SetAssetDropTargetOrdered(int index, std::shared_ptr<GameObject> parent = nullptr);
     void GetGameObjectsSons(const std::shared_ptr<GameObject>& go, std::vector<std::shared_ptr<GameObject>>& out);
