@@ -3,6 +3,7 @@
 #include <iostream>
 #include <vector>
 #include "imgui.h"
+#include <imgui_internal.h>
 #include "PrintLog/LogEntry.h"
 #include "WindowsManager.h"
 /*Engine should not include Editor classes*/ #include "Windows/SceneWindow.h"
@@ -34,6 +35,7 @@ private:
     void SetAssetDropTarget(std::vector<std::shared_ptr<GameObject>> objects = {});
     void SetAssetDropTargetOrdered(int index, std::shared_ptr<GameObject> parent = nullptr);
     void GetGameObjectsSons(const std::shared_ptr<GameObject>& go, std::vector<std::shared_ptr<GameObject>>& out);
+    void SetWindowAssetDropTarget() const;
 
 private:
     SDL_Window* window = nullptr;
@@ -47,6 +49,7 @@ private:
     bool isDragging = false;
     bool clearSelection = true;
     bool isItemHoveredAndSelected = false;
+    bool nodeDropTargeted = false;
     ImGuiTreeNodeFlags base_flags;
     std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> gameObjects;
     std::vector<std::shared_ptr<GameObject>> gameObjectsToDelete;

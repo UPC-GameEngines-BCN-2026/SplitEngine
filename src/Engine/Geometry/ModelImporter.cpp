@@ -125,7 +125,6 @@ std::shared_ptr<Model> ModelImporter::DeserializeModel(const std::string& path) 
 	lmodel = Json::Load<lModel>(path.c_str());
 
 	auto model = std::make_shared<Model>();
-	model->name = lmodel.name;
 	model->path = path;
 	model->name = lmodel.name;
 	model->node = lmodel.node;

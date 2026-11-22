@@ -49,6 +49,7 @@ public:
 	void SetMode(ImGuizmo::MODE _mode);
 
 private:
+	std::shared_ptr<Mesh> GetHoveredMesh();
 	void PickingPhase(); //testing
 	bool HasSelectedAncestor(const std::shared_ptr<GameObject>& obj, const std::vector<std::shared_ptr<GameObject>>& selection);
 	void UpdateTransform(std::shared_ptr<GameObject> obj);
@@ -91,6 +92,8 @@ private:
 	CameraInput input;
 
 	bool gizmoActive = false;
+
+	std::shared_ptr<GameObject> hoveredObject = nullptr;
 
 public:
 	SceneCameraController sceneCamera;

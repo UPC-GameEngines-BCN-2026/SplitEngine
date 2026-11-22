@@ -94,11 +94,12 @@ void Hierarchy::DrawWindow()
     }
 
     isItemHoveredAndSelected = false;
+    nodeDropTargeted = false;
 
     ImGui::PushItemFlag(ImGuiItemFlags_AllowDuplicateId, true);
 
     auto& selection = SelectionManager::Get().GetSelection();
-    if (IsInsideWindow(Input::GetMouseScreenPos())) SetAssetDropTarget(selection);
+    //if (IsInsideWindow(Input::GetMouseScreenPos())) SetAssetDropTarget(selection);
 
     if (Input::GetKey(SDL_SCANCODE_DELETE))
         gameObjectsToDelete = SelectionManager::Get().GetSelection();
@@ -108,6 +109,9 @@ void Hierarchy::DrawWindow()
     DeleteGameObjects();
 
     ImGui::PopItemFlag();
+
+    SetWindowAssetDropTarget();
+
     ImGui::End();
 }
 
@@ -215,7 +219,7 @@ void Hierarchy::SelectObjects() //iterates the parentobjects vector in selection
         if (go->GetParent()) continue;
 
         id = AddSeparator(n, nullptr);
-        if (id != -1) MoveObject(n, id, nullptr);
+        if (id != (uint64_t)-1) MoveObject(n, id, nullptr);
 
         ObjectSelection(id, go);
         n++;
@@ -235,8 +239,8 @@ void Hierarchy::ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObj
 
     if (gameObject->GetSelected()) node_flags |= ImGuiTreeNodeFlags_Selected;
     std::string s = gameObject->GetName();
-
-    bool is_open = ImGui::TreeNodeEx((void*)(intptr_t)id, node_flags, s.data(), id);
+	                            // changed from id to gameObject->GetId() to avoid duplicate id issues when 
+    bool is_open = ImGui::TreeNodeEx((void*)(intptr_t)gameObject->GetId(), node_flags, s.data(), id);
 
     if (ImGui::IsItemClicked(0)|| ImGui::IsItemClicked(1)) 
     {
@@ -255,6 +259,7 @@ void Hierarchy::ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObj
     }
     if (ImGui::BeginDragDropTarget())
     {
+        nodeDropTargeted = true;
         if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("MY_TREENODE_PAYLOAD_TYPE"))
         {
             IM_ASSERT(payload->DataSize == sizeof(uint64_t));
@@ -298,6 +303,7 @@ uint64_t Hierarchy::AddSeparator(int index, std::shared_ptr<GameObject> parent) 
  
     if (ImGui::BeginDragDropTarget()) 
     {
+        nodeDropTargeted = true;
         if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("MY_TREENODE_PAYLOAD_TYPE"))
         {
             IM_ASSERT(payload->DataSize == sizeof(uint64_t));
@@ -350,6 +356,7 @@ void Hierarchy::SetAssetDropTarget(std::vector<std::shared_ptr<GameObject>> obje
 {
     if (ImGui::BeginDragDropTarget())
     {
+        nodeDropTargeted = true;
         if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_PATH"))
         {
             fs::path path = (char*)payload->Data;
@@ -364,11 +371,30 @@ void Hierarchy::SetAssetDropTargetOrdered(int index, std::shared_ptr<GameObject>
 {
     if (ImGui::BeginDragDropTarget())
     {
+        nodeDropTargeted = true;
         if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_PATH"))
         {
             fs::path path = (char*)payload->Data;
             auto created = SelectionManager::Get().AddAssetToObject(path);
             if (created) MoveObject(index, created->GetId(), parent);
+        }
+        ImGui::EndDragDropTarget();
+    }
+}
+
+void Hierarchy::SetWindowAssetDropTarget() const
+{
+    if (nodeDropTargeted) return;
+
+    ImGuiWindow* window = ImGui::GetCurrentWindow();
+    ImGuiID id = ImGui::GetID("##HierarchyWindowDropTarget");
+
+    if (ImGui::BeginDragDropTargetCustom(window->InnerRect, id))
+    {
+        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_PATH"))
+        {
+            fs::path path = (char*)payload->Data;
+            SelectionManager::Get().AddAssetToObject(path);
         }
         ImGui::EndDragDropTarget();
     }

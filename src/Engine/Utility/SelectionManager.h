@@ -159,7 +159,9 @@ public:
 
 		std::shared_ptr<GameObject> gameObject = object ? object : CreateGameObject(name);
 
-		auto& renderer = gameObject->AddComponent<MeshRenderer>();
+		std::shared_ptr<MeshRenderer> renderer;
+		renderer = gameObject->GetComponent<MeshRenderer>();
+		if (!renderer) renderer = gameObject->AddComponent<MeshRenderer>();
 		if (renderer) renderer->AddModel(path);
 
 		Select(gameObject);
@@ -167,7 +169,7 @@ public:
 		return gameObject;
 	}
 
-	std::shared_ptr<GameObject> AddMaterial(fs::path path, std::shared_ptr<GameObject> object = nullptr)
+	std::shared_ptr<GameObject> AddMaterial(fs::path path, std::shared_ptr<GameObject> object = nullptr, std::shared_ptr<Material> material = nullptr)
 	{
 		/*auto& material = ModelImporter::Get().DeserializeMaterial(path.string());
 		if (!material) return;*/
@@ -177,15 +179,19 @@ public:
 		std::shared_ptr<GameObject> gameObject = object ? object : CreateGameObject(name);
 
 		//auto& material = MaterialManager::Get().LoadMaterialFromPath(path);
-		auto& material = ModelImporter::DeserializeMaterial(path.string());
+		if (!material) material = ModelImporter::DeserializeMaterial(path.string());
 		if (!material) return gameObject;
+
+		material->SetAssetPath(path);
 
 		auto* renderer = gameObject->TryGetComponent<MeshRenderer>();
 		if (renderer) for (auto& m : renderer->meshes) m->AddMaterial(material);
-		else {
+		/*else {
 			auto& matComp = gameObject->AddComponent<MaterialComponent>(material);
 			matComp->SetAsset(material);
-		}
+		}*/
+
+		for (auto& [id, go] : gameObject->GetChildren()) AddMaterial(path, go, material);
 
 		/*
 		auto* prevMaterial = gameObject->TryGetComponent<Material>();

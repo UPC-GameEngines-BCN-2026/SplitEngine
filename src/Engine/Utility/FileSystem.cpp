@@ -281,7 +281,19 @@ fs::path FileSystem::AddMetaFile(const fs::path& assetPath, std::error_code& ec)
     }
     else if (extension == ".mat")
     {
-        metaInfo.libPath = Relative(fs::absolute(assetPath, ec), ec).string();
+        fs::path finalPath;
+        
+        std::ifstream file(assetPath);
+        if (file.is_open()) {
+            json j = json::parse(file, nullptr, false);
+            if (!j.is_discarded() && j.contains("id")) {
+                auto material = std::make_shared<Material>(assetPath.stem().string());
+                j.get_to(*material);
+                finalPath = ModelImporter::SerializeMaterial(material, assetPath.string());
+            }
+        }
+        if (finalPath.empty()) finalPath = assetPath;
+        metaInfo.libPath = Relative(fs::absolute(finalPath, ec), ec).string();
         metaInfo.type = MetaType::MATERIAL;
     }
     else return "";

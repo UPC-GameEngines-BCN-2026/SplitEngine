@@ -37,6 +37,11 @@ SceneWindow::SceneWindow()
 
 void SceneWindow::DrawWindow()
 {
+    if (hoveredObject) {
+        hoveredObject->SetSelected(false);
+	    hoveredObject = nullptr;
+    }
+
     ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_MenuBar;
     if (ImGuizmo::IsOver() || ImGuizmo::IsUsing()) flags |= ImGuiWindowFlags_NoMove;
 
@@ -99,12 +104,20 @@ void SceneWindow::DrawWindow()
 
         if (ImGui::BeginDragDropTarget())
         {
+            std::shared_ptr<GameObject> hoveredObject = nullptr;
+            auto hoveredMesh = GetHoveredMesh();
+            if (hoveredMesh) hoveredObject = hoveredMesh->GetGameObject();
+            if (hoveredObject)
+            {
+                hoveredObject->SetSelected(true);
+				this->hoveredObject = hoveredObject;
+            }
             if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_PATH"))
             {
-				std::shared_ptr<GameObject> hoveredObject = nullptr; // TODO: get hovered object or nullptr if not hovering any object
                 fs::path path = (char*)payload->Data;
                 if (hoveredObject) SelectionManager::Get().AddAssetToObject(path, hoveredObject);
                 else SelectionManager::Get().AddAssetToObject(path);
+                this->hoveredObject = nullptr;
             }
             ImGui::EndDragDropTarget();
         }
@@ -312,24 +325,28 @@ void SceneWindow::DrawGrid() const
     glEnable(GL_CULL_FACE);
 }
 
-void SceneWindow::PickingPhase() //testing 
+std::shared_ptr<Mesh> SceneWindow::GetHoveredMesh()
 {
     Raycast raycast;
-    raycast = Raycast(ImVec2(ImGui::GetMousePos().x - ImGui::GetWindowPos().x , ImGui::GetMousePos().y - ImGui::GetWindowPos().y-30) , sceneWindowSize, sceneCamera.GetPosition(), projectionMatrix, viewMatrix);
+    raycast = Raycast(ImVec2(ImGui::GetMousePos().x - ImGui::GetWindowPos().x, ImGui::GetMousePos().y - ImGui::GetWindowPos().y - 30), sceneWindowSize, sceneCamera.GetPosition(), projectionMatrix, viewMatrix);
     std::vector<std::shared_ptr<MeshRenderer>> meshRenVec = GameObject::FindAnyObjectsByType<MeshRenderer>(); //should use frustum/octree (?)
 
-    bool selected = false;
-    for (auto& meshRenderer : meshRenVec) {
+    for (auto& meshRenderer : meshRenVec)
         for (auto& mesh : meshRenderer->GetMeshes())
-            if (raycast.IntersectRayAABB(mesh->GetAABB().GetMin(), mesh->GetAABB().GetMax())) {
-                SelectionManager::Get().ClearSelection();
-                SelectionManager::Get().Select(mesh->GetGameObject()); 
-                mesh->GetGameObject()->SetSelected(true);
-                selected = true;
-                break;
-            }
+            if (raycast.IntersectRayAABB(mesh->GetAABB().GetMin(), mesh->GetAABB().GetMax())) 
+				return mesh;
+    return nullptr;
+}
+
+void SceneWindow::PickingPhase() //testing 
+{
+	auto hoveredMesh = GetHoveredMesh();
+    if (hoveredMesh) {
+        SelectionManager::Get().ClearSelection();
+        SelectionManager::Get().Select(hoveredMesh->GetGameObject());
+        hoveredMesh->GetGameObject()->SetSelected(true);
     }
-    if (selected == false)  SelectionManager::Get().ClearSelection();
+	else SelectionManager::Get().ClearSelection();
 }
 
 void SceneWindow::SetDrawMode(DrawMode drawMode) {
