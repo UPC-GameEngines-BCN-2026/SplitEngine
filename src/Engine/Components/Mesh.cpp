@@ -19,8 +19,6 @@ void Mesh::DrawInspectorFields()
 	ImGui::Text("Number of vertices: %d", (int)vertices.size());
 	ImGui::Text("Number of indices: %d", (int)indices.size());
 	ImGui::Text("Number of faces: %d", numberOfFaces);
-	ImGui::Checkbox("Draw normals from vertices", &drawNormalsVertices);
-	ImGui::Checkbox("Draw normals from triangles", &drawNormalsTriangles);
 
 	ImGui::SeparatorText("Material");
 
@@ -80,12 +78,12 @@ void Mesh::Draw() const
 	if (VAO == 0) return;
 
 	glBindVertexArray(VAO);
-	glEnable(GL_DEPTH_TEST);
+	//glEnable(GL_DEPTH_TEST);
 
 	glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 	glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, 0);
 
-	glDisable(GL_DEPTH_TEST);
+	//glDisable(GL_DEPTH_TEST);
 	glBindVertexArray(0);
 }
 
@@ -105,6 +103,7 @@ void Mesh::DrawNormals() const {
 
 	glBindVertexArray(VAO);
 
+	glLineWidth(1);
 	glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, 0);
 
 	glBindVertexArray(0);
@@ -116,9 +115,6 @@ void Mesh::DrawWireframe() const
 	glBindVertexArray(VAO);
 
 	glLineWidth(1);
-
-	//glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
-	//glStencilMask(0x00);
 
 	glEnable(GL_POLYGON_OFFSET_LINE);
 	glPolygonOffset(0,-1000);
@@ -136,13 +132,25 @@ void Mesh::DrawBoundingBox() const
 	if (VAOb == 0) return;
 	glBindVertexArray(VAOb);
 
-	glLineWidth(3);
+	glLineWidth(1.5f);
 
 	//glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
 	//glStencilMask(0x00);
 
 	glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 	glDrawElements(GL_TRIANGLES, bboxIndexCount, GL_UNSIGNED_INT, 0);
+
+	glBindVertexArray(0);
+}
+
+void Mesh::DrawOutline() const
+{
+	if (VAO == 0) return;
+	glBindVertexArray(VAO);
+
+	glLineWidth(10);
+	glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+	glDrawElements(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, 0);
 
 	glBindVertexArray(0);
 }

@@ -295,7 +295,7 @@ void SceneManager::LoadPredefinedScene()
 	ChangeActiveScene(scene->GetId());
 
 	auto cameraGO = GameObject::Initialize("MainCamera");
-	cameraGO->transform->localPosition = { 0.0f, 1.0f, 10.0f };
+	cameraGO->transform->localPosition = { 0.0f, 1.0f, 100.0f };
 	cameraGO->AddComponent<CameraComponent>();
 
 	auto model = GameObject::Initialize("Street environment");

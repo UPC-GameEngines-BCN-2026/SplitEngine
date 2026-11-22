@@ -18,6 +18,7 @@ void ShaderManager::Init()
     Config::meshShaderProgram = LoadShaderProgram("Assets/Shaders/Mesh.vert", "Assets/Shaders/Mesh.frag");
     Config::normalsShaderProgram = LoadShaderProgram("Assets/Shaders/Normals.vert", "Assets/Shaders/Normals.frag", "Assets/Shaders/Normals.geom");
     Config::colorShaderProgram = LoadShaderProgram("Assets/Shaders/Color.vert", "Assets/Shaders/Color.frag");
+    Config::outlineShaderProgram = LoadShaderProgram("Assets/Shaders/Color.vert", "Assets/Shaders/Outline.frag");
     Config::gridShaderProgram = LoadShaderProgram("Assets/Shaders/Grid.vert", "Assets/Shaders/Grid.frag");
 
     Gizmos::Init();
@@ -34,5 +35,6 @@ void ShaderManager::Destroy()
     glDeleteProgram(Config::spriteShaderProgram);
     glDeleteProgram(Config::meshShaderProgram);
     glDeleteProgram(Config::normalsShaderProgram);
+    glDeleteProgram(Config::outlineShaderProgram);
     glDeleteProgram(Config::gridShaderProgram);
 }

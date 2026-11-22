@@ -67,19 +67,39 @@ void Scene::PostUpdate(float dt)
 	ProcessDestroyQueue();
 }
 
-void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum)
+void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr<Frustum> frustum)
 {
-	ForEachRoot([&](auto& go) { if (go->IsActive()) go->Render(view, projection, frustum); });
-
-	if (drawMode == WIREFRAME || drawMode == TEXTURED_WIREFRAME)
-		for (const auto& [id, go] : gameObjects)
-			if (go->IsActive())
-				if (auto* mr = go->TryGetComponent<MeshRenderer>()) mr->RenderWireframe(view, projection);
-
+	const bool wireframe = drawMode == WIREFRAME || drawMode == TEXTURED_WIREFRAME;
 	const auto& selection = SelectionManager::Get().GetSelection();
-	for (const auto& o : selection)
-		if (o->IsActive())
-			if (auto* mr = o->TryGetComponent<MeshRenderer>()) mr->RenderWireframe(view, projection);
+
+	std::function<void(const std::shared_ptr<GameObject>&)> render = [&](const std::shared_ptr<GameObject>& go)
+		{
+			go->RenderComponents(view, projection, frustum);
+
+			if (auto* mr = go->TryGetComponent<MeshRenderer>())
+			{
+				if (wireframe) mr->RenderWireframe(view, projection);
+
+				if (std::find(selection.begin(), selection.end(), go) != selection.end())
+				{
+					glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
+					glStencilMask(0x00);
+					glDisable(GL_DEPTH_TEST);
+					mr->RenderOutline(view, projection);
+					glEnable(GL_DEPTH_TEST);
+					glStencilOp(GL_KEEP, GL_REPLACE, GL_REPLACE);
+					glStencilFunc(GL_ALWAYS, 1, 0xFF);
+					glStencilMask(0xFF);
+				}
+			}
+
+			glClear(GL_STENCIL_BUFFER_BIT);
+
+			for (const auto& child : go->GetChildren())
+				if (child.second->IsActive()) render(child.second);
+		};
+
+	ForEachRoot([&](auto& go) { if (go->IsActive()) render(go); });
 }
 
 void Scene::Enable()
