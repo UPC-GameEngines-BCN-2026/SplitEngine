@@ -43,8 +43,10 @@ public:
 		if (lockInspector) return;
 
 		ClearAssetSelection();
-		if (std::find(selection.begin(), selection.end(), go) == selection.end())
+		if (std::find(selection.begin(), selection.end(), go) == selection.end()) {
 			selection.push_back(go);
+			go->SetSelected(true);
+		}
 		type = SelectionType::GameObject;
 
 		/*for (int i = 0; i < objectIDs.size(); ++i) {
@@ -66,7 +68,10 @@ public:
 	void Deselect(std::shared_ptr<GameObject> go)
 	{
 		auto it = std::find(selection.begin(), selection.end(), go);
-		if (it != selection.end()) selection.erase(it);
+		if (it != selection.end()) {
+			(*it)->SetSelected(false);
+			selection.erase(it);
+		}
 	}
 
 	void DeselectAsset(std::shared_ptr<GameObject> go)
