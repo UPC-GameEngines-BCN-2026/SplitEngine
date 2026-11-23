@@ -80,7 +80,7 @@ void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection, const std
 			{
 				if (wireframe) mr->RenderWireframe(view, projection);
 
-				if (std::find(selection.begin(), selection.end(), go) != selection.end())
+				if (std::find(selection.begin(), selection.end(), go) != selection.end() || go->GetSelected())
 				{
 					glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
 					glStencilMask(0x00);
