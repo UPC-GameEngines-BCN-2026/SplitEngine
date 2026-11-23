@@ -346,7 +346,6 @@ void SceneWindow::PickingPhase() //testing
         SelectionManager::Get().Select(hoveredMesh->GetGameObject());
         hoveredMesh->GetGameObject()->SetSelected(true);
     }
-	else SelectionManager::Get().ClearSelection();
 }
 
 void SceneWindow::SetDrawMode(DrawMode drawMode) {
@@ -395,8 +394,8 @@ void SceneWindow::SetMode(ImGuizmo::MODE _mode) {
 void SceneWindow::ToggleProjectionType()
 {
     Camera::ProjectionType projType = sceneCamera.GetCamera().GetProjectionType();
-    if (projType == Camera::ProjectionType::Orthographic) projType = Camera::ProjectionType::Perspective;
-    else if (projType == Camera::ProjectionType::Perspective) projType = Camera::ProjectionType::Orthographic;
+    if      (projType == Camera::ProjectionType::Orthographic) projType = Camera::ProjectionType::Perspective;
+    else if (projType == Camera::ProjectionType::Perspective)  projType = Camera::ProjectionType::Orthographic;
     sceneCamera.GetCamera().SetProjectionType(projType);
 }
 

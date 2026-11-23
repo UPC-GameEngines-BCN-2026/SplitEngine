@@ -3,6 +3,7 @@
 #include <IL/ilu.h>
 #include <IL/ilut.h>
 #include <PrintLog/Log.h>
+#include <filesystem>
 
 bool Texture::Load(const std::string& filePath, const TextureSettings& settings)
 {
@@ -13,7 +14,7 @@ bool Texture::Load(const std::string& filePath, const TextureSettings& settings)
 	ILboolean image = ilLoadImage(filePath.c_str());
 	if (!image)
 	{
-		LOG_ERROR("Could not load texture");
+		LOG_ERROR("Could not load texture: ", filePath);
 		ilDeleteImages(1, &ImgId);
 		return false;
 	}
@@ -26,7 +27,8 @@ bool Texture::Load(const std::string& filePath, const TextureSettings& settings)
 		return false;
 	}
 
-	if (settings.flipVertical) iluFlipImage();
+	std::filesystem::path path = filePath;
+	if (settings.flipVertical || path.extension() == ".tga") iluFlipImage();
 	if (settings.flipHorizontal) iluMirror();
 
 	Destroy();

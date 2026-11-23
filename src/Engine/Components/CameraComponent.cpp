@@ -53,8 +53,13 @@ void CameraComponent::DrawInspectorFields()
 
 void CameraComponent::OnDrawGizmos()
 {
+    auto& transform = GetGameObject()->transform;
+    Vector3 position = transform->GetWorldPosition();
+    Quaternion rotation = transform->GetWorldRotation();
+
     Gizmos::color = Color::white;
-    Gizmos::DrawFrustum(GetGameObject()->transform->GetWorldPosition(), camera.GetFieldOfView(), camera.GetNearPlane(), camera.GetFarPlane(), camera.GetAspectRatio());
+    Gizmos::matrix = Matrix4x4::TRS(position, rotation, Vector3::one);
+    Gizmos::DrawFrustum(Vector3::zero, camera.GetFieldOfView(), camera.GetNearPlane(), camera.GetFarPlane(), camera.GetAspectRatio());
 }
 
 Matrix4x4 CameraComponent::GetViewMatrix() const

@@ -100,6 +100,9 @@ void Gizmos::DrawLine(Vector3 from, Vector3 to)
 {
 	if (!active) { LOG_WARNING("Gizmos can only be used inside OnDrawGizmos/Selected"); return; }
 
+	from = Transform(from);
+	to	 = Transform(to);
+
 	vertices.push_back({ from.x, from.y, from.z, color.r, color.g, color.b, color.a });
 	vertices.push_back({ to.x, to.y, to.z, color.r, color.g, color.b, color.a });
 }
