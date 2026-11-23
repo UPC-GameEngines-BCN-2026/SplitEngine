@@ -29,3 +29,9 @@ void MaterialComponent::SetAsset(std::shared_ptr<Material> m)
 	if (auto go = GetGameObject())
 		if (auto* r = go->TryGetComponent<MeshRenderer>()) r->ReplaceMaterial(slot, m);
 }
+
+void MaterialComponent::Destroy()
+{ 
+	gameObject.lock().get()->TryGetComponent<Mesh>()->DeleteMaterial();
+	asset.reset(); 
+}

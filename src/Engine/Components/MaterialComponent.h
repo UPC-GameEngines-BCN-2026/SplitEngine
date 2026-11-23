@@ -17,9 +17,9 @@ public:
 	}
 
 	void DrawInspectorFields() override;
-	bool CanBeRemoved() const override { return false; }
+	bool CanBeRemoved() const override { return true; }
 	void SetAsset(std::shared_ptr<Material> m);
-	void Destroy() override { asset.reset(); }
+	void Destroy() override;
 
 	std::shared_ptr<Material> asset;
 	int slot = 0;

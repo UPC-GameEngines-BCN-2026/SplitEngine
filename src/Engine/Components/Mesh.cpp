@@ -24,11 +24,13 @@ void Mesh::DrawInspectorFields()
 
 	fs::path current;
 	if (auto go = gameObject.lock())
+	{
 		if (auto* r = go->TryGetComponent<MeshRenderer>())
 		{
 			const int i = GetMaterialIndex();
 			if (i >= 0 && i < (int)r->materials.size() && r->materials[i]) current = r->materials[i]->GetPath();
 		}
+	}
 
 	AssetSelector::AssetAction onSelectMat = [this](fs::path p) { AddMaterial(p); };
 	AssetSelector::AssetAction onDeselectMat = [this](fs::path) { DeleteMaterial(); };

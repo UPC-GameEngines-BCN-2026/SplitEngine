@@ -52,7 +52,7 @@ void SpriteRenderer::DrawInspectorFields()
 
 SpriteRenderer::SpriteRenderer() {}
 
-void SpriteRenderer::Start()
+bool SpriteRenderer::Init()
 {
 	if (shaderProgram == 0) shaderProgram = Config::spriteShaderProgram;
 
@@ -63,6 +63,8 @@ void SpriteRenderer::Start()
 	g = 255 * color.g;
 	b = 255 * color.b;
 	a = 255 * color.a;
+
+	return true;
 }
 
 void SpriteRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum)

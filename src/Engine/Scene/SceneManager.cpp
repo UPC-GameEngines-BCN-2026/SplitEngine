@@ -23,7 +23,7 @@ SceneManager::~SceneManager() { if (Instance == this) Instance = nullptr; }
 bool SceneManager::Init()
 {
 	LoadPredefinedScene();
-	if (LoadSceneJSON(sceneSaveFile)) activeScene->Init();
+	activeScene->Init();
 	return true;
 }
 
@@ -210,7 +210,7 @@ void SceneManager::ExitPlay()
 
 bool SceneManager::LoadInitialScene()
 {
-	if (LoadSceneJSON(sceneSaveFile)) activeScene->Init();
+	//if (LoadSceneJSON(sceneSaveFile)) activeScene->Init();
 	return true;
 }
 
@@ -301,7 +301,7 @@ void SceneManager::LoadPredefinedScene()
 
 	auto model = GameObject::Initialize("Street environment");
 	auto renderer = model->AddComponent<MeshRenderer>();
-	renderer->AddModel("Assets/Meshes/Street/Street environment_V02.fbx");
+	renderer->AddModel("Assets/Meshes/Street/Street environment_V01.fbx");
 }
 
 // Instantiate

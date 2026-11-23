@@ -76,6 +76,9 @@ void FileManagerWindow::DrawWindow()
     
     DeleteFiles();
     MoveFiles();
+
+    if (!selected.empty() && !ImGui::IsAnyItemHovered() && Input::GetMouseButtonDown(SDL_BUTTON_LEFT))
+        selected.clear();
 }
 
 bool FileManagerWindow::IsInsideWindow(Vector2 pos)
