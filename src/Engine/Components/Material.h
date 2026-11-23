@@ -62,6 +62,7 @@ public:
 	bool Reload();
 	void MarkDirty() { dirty = true; dirtyTimer = 0.f; }
 	const std::string& SavedPath(int i) const { return (i == 0 && drawCheckerTexture) ? albedoPath : textures[i].path; }
+	const std::string GetCheckerPath() const { return checkerPath; }
 
 	void ToggleCheckersTexture(bool on);
 	void ToggleTransparentTexture(bool empty);
@@ -130,9 +131,11 @@ inline void from_json(const json& j, Material& m)
 		for (auto& [i, p] : j["textures"].items()) paths[std::stoi(i)] = p.get<std::string>();
 
 	for (int i = 0; i < TextureTypeLength; ++i)
+	{
 		if (m.textures[i].path != paths[i])
 		{
-			if (i == 0) m.textures[0].SetPath(m.GetTexturePath(TextureType::Diffuse));
+			if (paths[i] == m.GetCheckerPath()) m.textures[0].SetPath(m.GetTexturePath(TextureType::Diffuse));
 			else m.textures[i].SetPath(paths[i]);
 		}
+	}
 }

@@ -1,5 +1,6 @@
 #include "Material.h"
 #include <imgui.h>
+#include <PrintLog/Log.h>
 
 Material::Material()
 {
