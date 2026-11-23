@@ -66,9 +66,10 @@ public:
 	void RenderBoundingBox(const Matrix4x4& view, const Matrix4x4& projection);
 	void RenderOutline(const Matrix4x4& view, const Matrix4x4& projection);
 
-	std::vector<std::shared_ptr<Mesh>> GetMeshes() { return meshes; }
+	std::vector<std::shared_ptr<Mesh>> GetMeshes() const { return meshes; } 
 	
 	void UpdateAABB();
+	std::vector<Vector3> GetAABBsMinMax() const;
 	virtual void Destroy() override;
 
 	void BindVAO();

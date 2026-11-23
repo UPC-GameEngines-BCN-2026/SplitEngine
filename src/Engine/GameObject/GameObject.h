@@ -17,6 +17,12 @@ using json = nlohmann::json;
 
 inline constexpr double PI = 3.1415926535;
 
+enum BodyType { //temporally inside of gameobject class since there's no physics yet
+	STATIC,
+	DYNAMIC,
+	KINEMATIC
+};
+
 class GameObject : public Module, public std::enable_shared_from_this<GameObject>
 {
 public:
@@ -127,9 +133,13 @@ public:
 	bool IsDestroyed() const;
 	uint64_t GetId() const;
 	std::string GetName() const;
-	bool GameObject::GetSelected() const;
+	bool GetSelected() const;
+	BodyType GetBodyType() const;
 
 	void SetName(std::string name);
+
+	bool GetVisible() { return visible; }
+	void SetVisible(bool _visible) { visible = _visible; }
 
 private:
 	std::shared_ptr<GameObject> DetachChildAt(int index, bool keepWorld);
@@ -157,6 +167,9 @@ private:
 
 	bool pendingDestroy = false;
 	bool destroyed = false;
+	BodyType bodyType = BodyType::STATIC;
+
+	bool visible = false;
 };
 
 // Templates

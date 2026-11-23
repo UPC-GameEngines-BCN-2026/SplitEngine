@@ -16,7 +16,7 @@ Scene::Scene(std::string name, int id) : name(std::move(name))
 	this->id = id == -1 ? ID::GetID() : id;
 }
 
-Scene::~Scene() {}
+Scene::~Scene() {  }
 
 // Identity
 uint64_t Scene::GetId() const			 { return id; }
@@ -37,6 +37,8 @@ void Scene::Start()
 {
 	for (auto& o : gameObjects) if (o.second->IsActive()) o.second->Start();
 	gameObjectsToInitialize.clear();
+	CreateSceneAABB();
+	CreateSceneOctree();
 }
 
 void Scene::PreUpdate(float dt)
@@ -63,10 +65,12 @@ void Scene::PostUpdate(float dt)
 
 void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum)
 {
+	if (frustum) octree.UpdateObjectsVisibility(frustum);
 	for (auto& o : gameObjects)
 	{
-		if (o.second->IsActive())
+		if (o.second->IsActive() /*&& o.second->GetVisible()*/)
 		{
+			o.second->SetVisible(false); //has to reset to false after camera moves
 			switch (drawMode)
 			{
 			case CHECKERS:
@@ -99,6 +103,7 @@ void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection, const std
 	//{
 	//	if (o->IsActive() && o->GetComponent<MeshRenderer>() != nullptr)o->GetComponent<MeshRenderer>()->RenderOutline(view, projection);
 	//}
+	octree.DebugDraw(glm::vec3(0.5f, 1.0f, 0.2f));
 }
 
 void Scene::Enable()
@@ -267,5 +272,53 @@ void Scene::ClearSelected() {
 	for (const auto& o : gameObjects)
 	{
 		o.second->SetSelected(false);
+	}
+}
+
+void Scene::CreateSceneAABB() {
+	Vector3 v;
+
+	float bbMinX = 0, bbMinY = 0, bbMinZ = 0, bbMaxX = 0, bbMaxY = 0, bbMaxZ = 0; //asumes the scene overlaps with point 0,0,0 at some point (could be changed)
+	for (const auto& o : gameObjects)
+	{
+		if (o.second->GetBodyType() == BodyType::STATIC) {
+			std::vector<Vector3> AABBsMinMaxVec;
+			if (o.second->GetComponent<MeshRenderer>() != NULL) AABBsMinMaxVec = o.second->GetComponent<MeshRenderer>()->GetAABBsMinMax();
+			else continue;
+			for (auto& minMax : AABBsMinMaxVec) {
+				for (int i = 0; i < 3; ++i) {
+					if (minMax.x < bbMinX) bbMinX = minMax.x;
+					if (minMax.x > bbMaxX) bbMaxX = minMax.x;
+
+					if (minMax.y < bbMinY) bbMinY = minMax.y;
+					if (minMax.y > bbMaxY) bbMaxY = minMax.y;
+
+					if (minMax.z < bbMinZ) bbMinZ = minMax.z;
+					if (minMax.z > bbMaxZ) bbMaxZ = minMax.z;
+				}
+			}
+		}
+	}
+	std::vector<Vector3> bVertices(8);
+
+	bVertices[0] = Vector3(bbMinX, bbMinY, bbMinZ);
+	bVertices[1] = Vector3(bbMaxX, bbMinY, bbMinZ);
+	bVertices[2] = Vector3(bbMaxX, bbMaxY, bbMinZ);
+	bVertices[3] = Vector3(bbMinX, bbMaxY, bbMinZ);
+	bVertices[4] = Vector3(bbMinX, bbMinY, bbMaxZ);
+	bVertices[5] = Vector3(bbMaxX, bbMinY, bbMaxZ);
+	bVertices[6] = Vector3(bbMaxX, bbMaxY, bbMaxZ);
+	bVertices[7] = Vector3(bbMinX, bbMaxY, bbMaxZ);
+
+	aabb.SetVertices(bVertices);
+}
+
+void Scene::CreateSceneOctree() {
+	octree = Octree(aabb);
+	for (auto& o : gameObjects)
+	{
+		if (o.second->GetBodyType() == BodyType::STATIC) {
+			octree.Insert(o.second);
+		}
 	}
 }

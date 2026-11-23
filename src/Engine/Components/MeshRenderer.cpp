@@ -8,6 +8,7 @@
 #include "MaterialComponent.h"
 #include <Scene/SceneManager.h>
 #include <Utility/MetaFiles/Meta.h>
+#include <array>
 
 REGISTER_COMPONENT(MeshRenderer);
 
@@ -173,7 +174,7 @@ void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection, co
 		for (const std::shared_ptr<Mesh>& mesh : meshes)
 		{
 			if (!mesh) continue;
-			if (frustum && !frustum->IsInFrustum(mesh->GetAABB())) continue;
+			//if (frustum && !frustum->IsInFrustum(mesh->GetAABB())) continue;
 
 			const int index = mesh->GetMaterialIndex();
 			const Material& material = (index >= 0 && index < materials.size() && materials[index]) ? *materials[index] : fallback;
@@ -339,6 +340,18 @@ void MeshRenderer::UpdateAABB() {
 		mesh->UpdateAABB();
 		mesh->UpdateAABBVBO();
 	}
+}
+
+
+std::vector<Vector3> MeshRenderer::GetAABBsMinMax() const {
+	std::vector<Vector3> AABBsVec;
+	
+	for (auto& mesh : meshes)
+	{
+		AABBsVec.push_back(mesh->GetAABB().GetMin());
+		AABBsVec.push_back(mesh->GetAABB().GetMax());
+	}
+	return AABBsVec;
 }
 
 void MeshRenderer::BindVAO()

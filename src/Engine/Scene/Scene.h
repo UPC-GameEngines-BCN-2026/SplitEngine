@@ -9,6 +9,7 @@
 #include "Utility/FileSystem.h"
 #include "GameObject/GameObject.h"
 #include "Camera/Frustum.h"
+#include "Utility/Octree.h"
 
 class CameraComponent;
 
@@ -73,6 +74,8 @@ public:
 private:
 	void DestroyQueue();
 	bool IsInFrustum(const Frustum& frustrum, const Transform& transform) const;
+	void CreateSceneAABB();
+	void CreateSceneOctree();
 
 public:
 	const char* scenePath = "";
@@ -87,6 +90,9 @@ private:
 
 	std::vector<std::shared_ptr<GameObject>> cameras;
 	bool newCamera = false;
+
+	Octree octree;
+	AABB aabb;
 };
 
 template<class T>
