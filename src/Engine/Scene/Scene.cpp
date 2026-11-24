@@ -68,9 +68,8 @@ void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection, const std
 	if (frustum) octree.UpdateObjectsVisibility(frustum);
 	for (auto& o : gameObjects)
 	{
-		if (o.second->IsActive() /*&& o.second->GetVisible()*/)
-		{
-			o.second->SetVisible(false); //has to reset to false after camera moves
+		if (o.second->IsActive() && o.second->GetVisible())  //outline when picking stops working properly when checking "GetVisible()", not sure why
+		{		
 			switch (drawMode)
 			{
 			case CHECKERS:
@@ -96,6 +95,7 @@ void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection, const std
 				glStencilMask(0xFF);
 			}	
 			glClear(GL_STENCIL_BUFFER_BIT);
+			o.second->SetVisible(false); //should reset to false only after camera moves, so this is temporary
 		}
 	}
 	//const auto& selection = SelectionManager::Get().GetSelection();

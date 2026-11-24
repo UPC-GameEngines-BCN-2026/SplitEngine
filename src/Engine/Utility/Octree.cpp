@@ -18,11 +18,11 @@ void Octree::InsertInternal(std::shared_ptr<Node> node, std::shared_ptr<GameObje
 	else return;
 	if (node->aabb.isInside(v[0], v[1])) {
 		if (node->IsLeaf()) {
-			if (node->gameObjects.size() == node->CHILD_NODE_COUNT && depth != maxDepth) {
+			if (node->gameObjects.size() == maxObjectsPerNode && depth != maxDepth) {
 				Subdivide(node);
 				node->isLeaf = false;
 				insertInChildren = true;
-				for (int i = 0; i < node->CHILD_NODE_COUNT; ++i) {
+				for (int i = 0; i < maxObjectsPerNode; ++i) {
 					for (int j = 0; j < node->CHILD_NODE_COUNT; ++j) {
 						InsertInternal(node->children[j], node->gameObjects[i], depth + 1);
 					}
@@ -48,9 +48,9 @@ void Octree::ClearInternal(std::shared_ptr<Node> node) {
 void Octree::Subdivide(std::shared_ptr<Node> parentNode) {
 	Vector3 min = parentNode->aabb.GetMin();
 	Vector3 max = parentNode->aabb.GetMax();
-	float centerX = max.x - min.x;
-	float centerY = max.y - min.y;
-	float centerZ = max.z - min.z;
+	float centerX = (max.x + min.x)/2;
+	float centerY = (max.y + min.y)/2;
+	float centerZ = (max.z + min.z)/2;
 	std::vector<Vector3> vParent = parentNode->aabb.GetVertices();
 	for (int i = 0; i < 8; i++) {
 		AABB aabb;
