@@ -15,10 +15,18 @@ void Camera::SetFieldOfView(float fov)
 	projectionDirty = true;
 }
 
-void Camera::SetClipPlanes(float nPlane, float fPlane)
+void Camera::SetClipPlanes(float nPlane, float fPlane, bool nPlanePositive)
 {
-	nearPlane = std::max(nPlane, 0.01f); // Ensure near plane is positive
-	farPlane  = std::max(fPlane, nearPlane + 0.01f); // Ensure far plane is greater than near plane
+	if (nPlanePositive)
+	{
+		nearPlane = std::max(nPlane, 0.01f);
+		farPlane = std::max(fPlane, nearPlane + 0.01f);
+	}
+	else
+	{
+		nearPlane = nPlane;
+		farPlane = fPlane;
+	}
 	projectionDirty = true;
 }
 

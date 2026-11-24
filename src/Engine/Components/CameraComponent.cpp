@@ -59,7 +59,14 @@ void CameraComponent::OnDrawGizmos()
 
     Gizmos::color = Color::white;
     Gizmos::matrix = Matrix4x4::TRS(position, rotation, Vector3::one);
-    Gizmos::DrawFrustum(Vector3::zero, camera.GetFieldOfView(), camera.GetNearPlane(), camera.GetFarPlane(), camera.GetAspectRatio());
+    if (camera.GetProjectionType() == Camera::ProjectionType::Orthographic)
+    {
+        float h = camera.GetOrthographicSize() * 2.0f;
+        float w = h * camera.GetAspectRatio();
+        float n = camera.GetNearPlane(), f = camera.GetFarPlane();
+        Gizmos::DrawWireCube(Vector3(0, 0, -(n + f) * 0.5f), Vector3(w, h, f - n));
+    }
+    else Gizmos::DrawFrustum(Vector3::zero, camera.GetFieldOfView(), camera.GetNearPlane(), camera.GetFarPlane(), camera.GetAspectRatio());
 }
 
 Matrix4x4 CameraComponent::GetViewMatrix() const

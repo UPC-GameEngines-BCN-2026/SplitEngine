@@ -13,7 +13,7 @@ public:
 
 	void SetProjectionType(ProjectionType type);
 	void SetFieldOfView(float fov);
-	void SetClipPlanes(float nearPlane, float farPlane);
+	void SetClipPlanes(float nearPlane, float farPlane, bool nPlanePositive = true); // In 3D Near Plane has to be always positive, in 2D nope
 	void SetOrthographicSize(float halfHeight);
 	void SetAspectRatio(float aspect);
 
@@ -38,7 +38,7 @@ private:
 	float fieldOfView = 60.0f;	// In degrees
 
 	// All outside this values are not drawn
-	float nearPlane = 0.1f;		// Distance to the near clipping plane
+	float nearPlane = 0.3f;		// Distance to the near clipping plane
 	float farPlane = 1000.0f;	// Distance to the far clipping plane
 
 	float orthographicSize = 5.0f; // Half-height for orthographic projection

@@ -12,14 +12,14 @@ void ShaderManager::Init()
     ilInit();
     iluInit();
 
-    Gizmos::program = LoadShaderProgram("Assets/Shaders/Gizmos.vert", "Assets/Shaders/Gizmos.frag");
-    Config::shaderProgram = LoadShaderProgram("Assets/Shaders/Source.vert", "Assets/Shaders/Source.frag");
-    Config::spriteShaderProgram = LoadShaderProgram("Assets/Shaders/Sprite.vert", "Assets/Shaders/Sprite.frag");
-    Config::meshShaderProgram = LoadShaderProgram("Assets/Shaders/Mesh.vert", "Assets/Shaders/Mesh.frag");
-    Config::normalsShaderProgram = LoadShaderProgram("Assets/Shaders/Normals.vert", "Assets/Shaders/Normals.frag", "Assets/Shaders/Normals.geom");
-    Config::colorShaderProgram = LoadShaderProgram("Assets/Shaders/Color.vert", "Assets/Shaders/Color.frag");
-    Config::outlineShaderProgram = LoadShaderProgram("Assets/Shaders/Color.vert", "Assets/Shaders/Outline.frag");
-    Config::gridShaderProgram = LoadShaderProgram("Assets/Shaders/Grid.vert", "Assets/Shaders/Grid.frag");
+    Gizmos::program                 = LoadShaderProgram("Assets/Shaders/Gizmos.vert",   "Assets/Shaders/Gizmos.frag");
+    Config::shaderProgram           = LoadShaderProgram("Assets/Shaders/Source.vert",   "Assets/Shaders/Source.frag");
+    Config::spriteShaderProgram     = LoadShaderProgram("Assets/Shaders/Sprite.vert",   "Assets/Shaders/Sprite.frag");
+    Config::meshShaderProgram       = LoadShaderProgram("Assets/Shaders/Mesh.vert",     "Assets/Shaders/Mesh.frag");
+    Config::normalsShaderProgram    = LoadShaderProgram("Assets/Shaders/Normals.vert",  "Assets/Shaders/Normals.frag", "Assets/Shaders/Normals.geom");
+    Config::colorShaderProgram      = LoadShaderProgram("Assets/Shaders/Color.vert",    "Assets/Shaders/Color.frag");
+    Config::outlineShaderProgram    = LoadShaderProgram("Assets/Shaders/Color.vert",    "Assets/Shaders/Outline.frag");
+    Config::gridShaderProgram       = LoadShaderProgram("Assets/Shaders/Grid.vert",     "Assets/Shaders/Grid.frag");
 
     Gizmos::Init();
 }

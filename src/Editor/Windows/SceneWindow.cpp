@@ -57,6 +57,7 @@ void SceneWindow::DrawWindow()
         size = ImGui::GetWindowSize();
 
         SceneMenuBar();
+        viewportPos = ImGui::GetCursorScreenPos();
 
         // Get the current scene size
         ImVec2 newSceneWindowSize = ImGui::GetContentRegionAvail();
@@ -68,10 +69,6 @@ void SceneWindow::DrawWindow()
             sceneCamera.SetViewportSize(sceneWindowSize.x, sceneWindowSize.y);
             shouldRefresh = true;
         }
-
-        // Update camera matrices
-        viewMatrix = sceneCamera.GetViewMatrix();
-        projectionMatrix = sceneCamera.GetProjectionMatrix();
 
         // Update camera only when interacting with Scene
         if (ImGui::IsWindowHovered())
@@ -93,6 +90,10 @@ void SceneWindow::DrawWindow()
         input.pan = Input::GetMouseButton(SDL_BUTTON_MIDDLE);
 
         sceneCamera.Update(input, Time::unscaledTime);
+
+        // Update camera matrices
+        viewMatrix = sceneCamera.GetViewMatrix();
+        projectionMatrix = sceneCamera.GetProjectionMatrix();
 
         // Select Object
         if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGuizmo::IsOver() && ImGui::IsWindowHovered() && !isOrbiting) PickingPhase();
@@ -144,7 +145,17 @@ void SceneWindow::DrawWindow()
 
             const Matrix4x4 before = gizmoMat;
 
-            ImGuizmo::Manipulate(viewMatrix.data(), projectionMatrix.data(), (ImGuizmo::OPERATION)gizmoType, (ImGuizmo::MODE)mode, gizmoMat.data());
+            ImGuizmo::SetOrthographic(sceneCamera.GetCamera().GetProjectionType() == Camera::ProjectionType::Orthographic);
+
+            ImGuizmo::MODE gizmoMode = (ImGuizmo::MODE)mode;
+            ImGuizmo::OPERATION op = (ImGuizmo::OPERATION)gizmoType;
+            if (sceneCamera.Is2D())
+            {
+                if      (op == ImGuizmo::TRANSLATE) { op = (ImGuizmo::OPERATION)(ImGuizmo::TRANSLATE_X | ImGuizmo::TRANSLATE_Y); gizmoMode = ImGuizmo::WORLD; }
+                else if (op == ImGuizmo::ROTATE)    op = (ImGuizmo::OPERATION)(ImGuizmo::ROTATE_X    | ImGuizmo::ROTATE_Y | ImGuizmo::ROTATE_Z);
+                else if (op == ImGuizmo::SCALE)     op = (ImGuizmo::OPERATION)(ImGuizmo::SCALE_X | ImGuizmo::SCALE_Y | ImGuizmo::SCALE_Z);
+            }
+            ImGuizmo::Manipulate(viewMatrix.data(), projectionMatrix.data(), op, gizmoMode, gizmoMat.data());
 
             if (ImGuizmo::IsUsing())
             {
@@ -200,7 +211,7 @@ void SceneWindow::SceneMenuBar()
         ImGui::SetItemTooltip("Toggle grid [Alt+G]");
 
         ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
-        
+
         if (ImGui::MenuItem(ICON_FA_SQUARE, "Alt+T", &textured)) SetDrawMode(DrawMode::TEXTURED);
         ImGui::SetItemTooltip("Show textured [Alt+T]");
         if (ImGui::MenuItem(ICON_FA_CUBE, "Alt+R", &texturedWireframe)) SetDrawMode(DrawMode::TEXTURED_WIREFRAME);
@@ -217,8 +228,9 @@ void SceneWindow::SceneMenuBar()
 
         ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
 
-        if (ImGui::MenuItem(ICON_FA_VIDEO, "Alt+P")) ToggleProjectionType();
-        ImGui::SetItemTooltip("Toggle perspective/orthographic projection [Alt+P]");
+        bool is2D = sceneCamera.Is2D();
+        if (ImGui::MenuItem("2D", nullptr, &is2D)) sceneCamera.Set2D(is2D);
+        ImGui::SetItemTooltip("Toggle 2D mode");
 
         const ImGuiStyle& style = ImGui::GetStyle();
         float iconW = ImGui::CalcTextSize(ICON_MD_VIEW_IN_AR).x;
@@ -236,9 +248,7 @@ void SceneWindow::SceneMenuBar()
     if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_W)) SetDrawMode(DrawMode::WIREFRAME);
     if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_C)) SetDrawMode(DrawMode::CHECKERS);
     if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_L)) showLight = !showLight;
-    if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_P)) ToggleProjectionType();
 }
-
 
 void SceneWindow::BeginRender()
 {
@@ -295,10 +305,20 @@ void SceneWindow::DrawGrid() const
 
     glUseProgram(gridProgram);
 
+    const bool is2D = sceneCamera.Is2D();
+    glUniform1i(glGetUniformLocation(gridProgram, "GridXY"), is2D);
+
+    float minor = 1.0f, major = 10.0f;
+    if (is2D)
+    {
+        minor = powf(10.0f, ceilf(log10f(sceneCamera.GetWorldByPixel() * 12.0f)));
+        major = minor * 10.0f;
+    }
+
     glUniformMatrix4fv(glGetUniformLocation(gridProgram, "InvViewProj"), 1, GL_FALSE, invViewProj.data());
     glUniform3fv(glGetUniformLocation(gridProgram, "CameraPos"), 1, camPos);
-    glUniform1f(glGetUniformLocation(gridProgram, "GridSize"), 1.0f);
-    glUniform1f(glGetUniformLocation(gridProgram, "MajorGridSize"), 10.0f);
+    glUniform1f(glGetUniformLocation(gridProgram, "GridSize"), minor);
+    glUniform1f(glGetUniformLocation(gridProgram, "MajorGridSize"), major);
     glUniform1f(glGetUniformLocation(gridProgram, "FadeDistance"), 200.0f);
     glUniform3fv(glGetUniformLocation(gridProgram, "GridColor"), 1, gridColor);
     glUniform3fv(glGetUniformLocation(gridProgram, "MajorGridColor"), 1, majorGridColor);
@@ -327,6 +347,8 @@ void SceneWindow::DrawGrid() const
 
 std::shared_ptr<Mesh> SceneWindow::GetHoveredMesh()
 {
+    if (sceneCamera.Is2D()) return GetHoveredMesh2D();
+
     Raycast raycast;
     raycast = Raycast(ImVec2(ImGui::GetMousePos().x - ImGui::GetWindowPos().x, ImGui::GetMousePos().y - ImGui::GetWindowPos().y - 30), sceneWindowSize, sceneCamera.GetPosition(), projectionMatrix, viewMatrix);
     std::vector<std::shared_ptr<MeshRenderer>> meshRenVec = GameObject::FindAnyObjectsByType<MeshRenderer>(); //should use frustum/octree (?)
@@ -334,8 +356,48 @@ std::shared_ptr<Mesh> SceneWindow::GetHoveredMesh()
     for (auto& meshRenderer : meshRenVec)
         for (auto& mesh : meshRenderer->GetMeshes())
             if (raycast.IntersectRayAABB(mesh->GetAABB().GetMin(), mesh->GetAABB().GetMax())) 
-				return mesh;
+                return mesh;
     return nullptr;
+}
+
+std::shared_ptr<Mesh> SceneWindow::GetHoveredMesh2D()
+{
+    // Mouse position in pixels, relative to the top-left corner of the scene image
+    const ImVec2 mouse = ImGui::GetMousePos();
+    const float mx = mouse.x - viewportPos.x;
+    const float my = mouse.y - viewportPos.y;
+
+    if (mx < 0.0f || my < 0.0f || mx > sceneWindowSize.x || my > sceneWindowSize.y) return nullptr;
+
+    const Vector4 ndc(2.0f * mx / sceneWindowSize.x - 1.0f, 1.0f - 2.0f * my / sceneWindowSize.y, 0.0f, 1.0f);
+    const Matrix4x4 invViewProj = (projectionMatrix * viewMatrix).Inverse();
+    const Vector4 world = invViewProj.MultiplyVector4(ndc);
+    const float wx = world.x / world.w;
+    const float wy = world.y / world.w;
+
+    // Pick the one closest to the camera
+    std::shared_ptr<Mesh> mesh = nullptr;
+    float bestZ = 0.0f;
+
+    // Change to octree
+    for (auto& meshRenderer : GameObject::FindAnyObjectsByType<MeshRenderer>())
+    {
+        for (auto& mesh : meshRenderer->GetMeshes())
+        {
+            const Vector3 min = mesh->GetAABB().GetMin();
+            const Vector3 max = mesh->GetAABB().GetMax();
+
+            if (wx < min.x || wx > max.x || wy < min.y || wy > max.y) continue;
+
+            const float z = (min.z + max.z) * 0.5f;
+            if (!mesh || z < bestZ)
+            {
+                mesh = mesh;
+                bestZ = z;
+            }
+        }
+    }
+    return mesh;
 }
 
 void SceneWindow::PickingPhase() //testing 
@@ -389,14 +451,6 @@ void SceneWindow::SetOperation(ImGuizmo::OPERATION _operation) {
 void SceneWindow::SetMode(ImGuizmo::MODE _mode) {
     if (isOrbiting || isRotating || input.pan || !input.wheel == 0.0f) return;
     mode = _mode;
-}
-
-void SceneWindow::ToggleProjectionType()
-{
-    Camera::ProjectionType projType = sceneCamera.GetCamera().GetProjectionType();
-    if      (projType == Camera::ProjectionType::Orthographic) projType = Camera::ProjectionType::Perspective;
-    else if (projType == Camera::ProjectionType::Perspective)  projType = Camera::ProjectionType::Orthographic;
-    sceneCamera.GetCamera().SetProjectionType(projType);
 }
 
 bool SceneWindow::IsInsideWindow(Vector2 pos)

@@ -15,21 +15,34 @@ SceneCameraController::SceneCameraController()
 
 void SceneCameraController::Update(const CameraInput& input, float deltaTime)
 {
-	if (input.rotate)
+	if (mode2D)
 	{
-		LookAround(input.mouseDelta);
-		MoveWASD(deltaTime);
+		if (input.pan || input.rotate || input.orbit) Pan2D(input.mouseDelta);
+		if (input.wheel != 0.0f) Zoom2D(input.wheel);
+		if (input.focus) Focus2D(SelectionManager::Get().GetSelection());
+		return;
 	}
-	else if (input.orbit) Orbit(input.mouseDelta);
-	else if (input.pan)   Pan(input.mouseDelta);
-
-	if (!input.rotate && input.wheel != 0.0f) Zoom(input.wheel);
-
-	if (input.focus)
+	else
 	{
-		auto& selection = SelectionManager::Get().GetSelection();
-		FocusOnTarget(selection);
+		if (input.rotate)
+		{
+			LookAround(input.mouseDelta);
+			MoveWASD(deltaTime);
+		}
+		else if (input.orbit) Orbit(input.mouseDelta);
+		else if (input.pan)   Pan(input.mouseDelta);
+
+		if (!input.rotate && input.wheel != 0.0f) Zoom(input.wheel);
+
+		if (input.focus)
+		{
+			auto& selection = SelectionManager::Get().GetSelection();
+			FocusOnTarget(selection);
+		}
 	}
+
+	if (camera.GetProjectionType() == Camera::ProjectionType::Orthographic)
+		camera.SetOrthographicSize(distance * tanf(Mathf::Radians(camera.GetFieldOfView()) * 0.5f));
 }
 
 void SceneCameraController::SetViewportSize(float width, float height)
@@ -40,6 +53,7 @@ void SceneCameraController::SetViewportSize(float width, float height)
 		return;
 	}
 
+	viewportHeight = height;
 	camera.SetAspectRatio(width / height);
 }
 
@@ -110,7 +124,43 @@ void SceneCameraController::Rotate(Vector2 delta)
 
 Matrix4x4 SceneCameraController::GetViewMatrix() const
 {
+	if (mode2D) return Matrix4x4::LookAt(Vector3(center2D.x, center2D.y, camera2DZ), Vector3(center2D.x, center2D.y, 0.0f), Vector3::up);
 	return Matrix4x4::LookAt(position, target, GetUp());
+}
+
+Vector3 SceneCameraController::GetPosition() const
+{
+	return mode2D ? Vector3(center2D.x, center2D.y, camera2DZ) : position;
+}
+
+void SceneCameraController::Set2D(bool enabled)
+{
+	if (mode2D == enabled) return;
+	mode2D = enabled;
+
+	if (enabled)
+	{
+		center2D = Vector2(target.x, target.y);
+		size2D = distance * tanf(Mathf::Radians(camera.GetFieldOfView()) * 0.5f);
+
+		previousProjection = camera.GetProjectionType();
+		camera.SetProjectionType(Camera::ProjectionType::Orthographic);
+		camera.SetOrthographicSize(size2D);
+
+		float farPlane = std::clamp(2000.0f * size2D, 1000.0f, maxCameraFarPlane);
+		float nearPlane = -farPlane;
+
+		camera.SetClipPlanes(nearPlane, farPlane, false);
+	}
+	else
+	{
+		camera.SetProjectionType(previousProjection);
+		camera.SetClipPlanes(nearP, farP, false);
+		target.x = center2D.x;
+		target.y = center2D.y;
+		distance = size2D / tanf(Mathf::Radians(camera.GetFieldOfView()) * 0.5f);
+		UpdateOrbitPosition();
+	}
 }
 
 void SceneCameraController::Orbit(Vector2 delta)
@@ -137,6 +187,30 @@ void SceneCameraController::Zoom(float deltaZoom)
 	distance *= (1.0f + zoomSpeed * deltaZoom); // Zoom speed scales with distance to target
 
 	UpdateOrbitPosition();
+}
+
+void SceneCameraController::Pan2D(Vector2 delta)
+{
+	const float wp = GetWorldByPixel();
+	center2D.x += delta.x * wp;
+	center2D.y += delta.y * wp;
+}
+
+void SceneCameraController::Zoom2D(float wheel)
+{
+	size2D *= (1.0f + zoomSpeed * wheel);
+	size2D = Mathf::Clamp(size2D, 0.05f, 100000.0f);
+	camera.SetOrthographicSize(size2D);
+}
+
+void SceneCameraController::Focus2D(const std::vector<std::shared_ptr<GameObject>>& selection)
+{
+	if (selection.empty()) return;
+
+	Vector3 sum = Vector3::zero;
+	for (auto& s : selection) sum += s->transform->GetWorldPosition();
+	sum /= (float)selection.size();
+	center2D = Vector2(sum.x, sum.y);
 }
 
 void SceneCameraController::UpdateOrbitPosition()

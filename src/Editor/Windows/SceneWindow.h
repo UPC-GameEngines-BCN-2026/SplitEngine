@@ -50,13 +50,14 @@ public:
 
 private:
 	std::shared_ptr<Mesh> GetHoveredMesh();
+	std::shared_ptr<Mesh> GetHoveredMesh2D();
+
 	void PickingPhase(); //testing
 	bool HasSelectedAncestor(const std::shared_ptr<GameObject>& obj, const std::vector<std::shared_ptr<GameObject>>& selection);
 	void UpdateTransform(std::shared_ptr<GameObject> obj);
 	void UpdateAABB(std::shared_ptr<GameObject> obj);
 
 	void SetDrawMode(DrawMode drawMode);
-	void ToggleProjectionType();
 
 private:
 	FrameBufferObject fbo;
@@ -94,6 +95,7 @@ private:
 	bool gizmoActive = false;
 
 	std::shared_ptr<GameObject> hoveredObject = nullptr;
+	ImVec2 viewportPos = ImVec2(0.0f, 0.0f);
 
 public:
 	SceneCameraController sceneCamera;
