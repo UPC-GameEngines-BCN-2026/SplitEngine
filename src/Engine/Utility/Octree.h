@@ -35,7 +35,7 @@ private:
 
 	void DebugDrawInternal(std::shared_ptr<Node> node, const glm::vec3& color) const;
 
-	void CollectIntersectingObjectsWithRayInternal(std::shared_ptr<Node> node, const glm::vec3& rayOrigin, const glm::vec3& rayDirection, std::vector<std::shared_ptr<GameObject>>& objects) const;
+	void CollectIntersectingObjectsWithRayInternal(std::shared_ptr<Node> node, const Vector3& rayOrigin, const Vector3& rayDirection, std::vector<std::shared_ptr<GameObject>>& objects) const;
 	void UpdateObjectsVisibilityInternal(std::shared_ptr<Node> node, const std::shared_ptr <Frustum> frustum);
 
 public:
@@ -48,7 +48,7 @@ public:
 	void Clear();
 	void DebugDraw(const glm::vec3& color) const;
 
-	void CollectIntersectingObjectsWithRay(const glm::vec3& rayOrigin, const glm::vec3& rayDirection, std::vector<std::shared_ptr<GameObject>>& objects) const;
+	void CollectIntersectingObjectsWithRay(const Vector3& rayOrigin, const Vector3& rayDirection, std::vector<std::shared_ptr<GameObject>>& objects) const;
 	void UpdateObjectsVisibility(const std::shared_ptr <Frustum> frustum);
 };
 

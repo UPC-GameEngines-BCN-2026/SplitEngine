@@ -268,6 +268,11 @@ void Scene::SetDrawMode(DrawMode drawMode)
 	}
 }
 
+void Scene::RefreshOctreeAABB() {
+	CreateSceneAABB();
+	CreateSceneOctree();
+}
+
 void Scene::ClearSelected() {
 	for (const auto& o : gameObjects)
 	{

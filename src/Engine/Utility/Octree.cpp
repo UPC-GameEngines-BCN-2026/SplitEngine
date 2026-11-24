@@ -76,7 +76,45 @@ void Octree::Subdivide(std::shared_ptr<Node> parentNode) {
 void Octree::DebugDrawInternal(std::shared_ptr<Node> node, const glm::vec3& color) const {
 }
 
-void Octree::CollectIntersectingObjectsWithRayInternal(std::shared_ptr<Node> node, const glm::vec3& rayOrigin, const glm::vec3& rayDirection, std::vector<std::shared_ptr<GameObject>>& objects) const {}
+// slab method for AABB and ray intersection
+// if tNear > tFar then there's no intersection
+void Octree::CollectIntersectingObjectsWithRayInternal(std::shared_ptr<Node> node, const Vector3& rayOrigin, const Vector3& rayDirection, std::vector<std::shared_ptr<GameObject>>& objects) const {
+	Vector3 boxMin = node->aabb.SearchMin();
+	Vector3 boxMax = node->aabb.SearchMax();
+	Vector3 tMin = Vector3(
+		(boxMin.x - rayOrigin.x) / rayDirection.x,
+		(boxMin.y - rayOrigin.y) / rayDirection.y,
+		(boxMin.z - rayOrigin.z) / rayDirection.z
+	);
+	Vector3 tMax = Vector3(
+		(boxMax.x - rayOrigin.x) / rayDirection.x,
+		(boxMax.y - rayOrigin.y) / rayDirection.y,
+		(boxMax.z - rayOrigin.z) / rayDirection.z
+	);
+
+	float tNear = std::max(std::max(
+		std::min(tMin.x, tMax.x),
+		std::min(tMin.y, tMax.y)),
+		std::min(tMin.z, tMax.z)
+	);
+	float tFar = std::min(std::min(
+		std::max(tMin.x, tMax.x),
+		std::max(tMin.y, tMax.y)),
+		std::max(tMin.z, tMax.z)
+	);
+
+	if (tNear <= tFar) {
+		if (node->IsLeaf()) {
+			objects.insert(objects.end(),node->gameObjects.begin(), node->gameObjects.end());
+		}
+		else if (node->children[0]!=nullptr) {
+			for (int i = 0; i < node->CHILD_NODE_COUNT; ++i) {
+				CollectIntersectingObjectsWithRayInternal(node->children[i], rayOrigin, rayDirection, objects);
+			}
+		}
+	}
+}
+
 void Octree::UpdateObjectsVisibilityInternal(std::shared_ptr<Node> node, const std::shared_ptr <Frustum> frustum) {
 	if (frustum->IsInFrustum(node->aabb)) {
 		if (node->IsLeaf()) {
@@ -109,7 +147,10 @@ void Octree::DebugDraw(const glm::vec3& color) const {
 	DebugDrawInternal(root,color);
 }
 
-void Octree::CollectIntersectingObjectsWithRay(const glm::vec3& rayOrigin, const glm::vec3& rayDirection, std::vector<std::shared_ptr<GameObject>>& objects) const {}
+void Octree::CollectIntersectingObjectsWithRay(const Vector3& rayOrigin, const Vector3& rayDirection, std::vector<std::shared_ptr<GameObject>>& objects) const {
+	CollectIntersectingObjectsWithRayInternal(root, rayOrigin, rayDirection, objects);
+}
+
 void Octree::UpdateObjectsVisibility(const std::shared_ptr <Frustum> frustum) {
 	UpdateObjectsVisibilityInternal(root, frustum);
 }
