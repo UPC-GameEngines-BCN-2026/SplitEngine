@@ -14,9 +14,9 @@ bool Octree::Node::IsLeaf() const {
 void Octree::InsertInternal(std::shared_ptr<Node> node, std::shared_ptr<GameObject> gameObject, uint32_t depth){
 	bool insertInChildren = false;
 	std::vector<Vector3> v;
-	if (gameObject->GetComponent<MeshRenderer>()) v = gameObject->GetComponent<MeshRenderer>()->GetAABBsMinMax();
+	if (auto mr = gameObject->TryGetComponent<MeshRenderer>()) v = mr->GetAABBsMinMax();
 	else return;
-	if (node->aabb.isInside(v[0], v[1])) {
+	if (!v.empty() && node->aabb.isInside(v[0], v[1])) {
 		if (node->IsLeaf()) {
 			if (node->gameObjects.size() == maxObjectsPerNode && depth != maxDepth) {
 				Subdivide(node);

@@ -93,6 +93,7 @@ private:
 
 	bool gizmoActive = false;
 
+	std::pair<std::shared_ptr<GameObject>, float> closestGameObject; //the float is the object's distance from the ray
 	std::shared_ptr<GameObject> hoveredObject = nullptr;
 
 public:

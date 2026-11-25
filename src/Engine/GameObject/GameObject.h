@@ -142,12 +142,9 @@ public:
 	bool GetSelected() const;
 	void SetSelected(bool b);
 	
-	bool GetSelected() const;
 	BodyType GetBodyType() const;
 
-	void SetName(std::string name);
-
-	bool GetVisible() { return visible; }
+	bool GetVisible() const { return visible; }
 	void SetVisible(bool _visible) { visible = _visible; }
 
 private:
