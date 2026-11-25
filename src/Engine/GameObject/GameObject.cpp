@@ -518,6 +518,8 @@ bool GameObject::IsPendingDestroy() const { return pendingDestroy; }
 bool GameObject::IsDestroyed() const { return destroyed; }
 uint64_t GameObject::GetId() const { return id; }
 std::string GameObject::GetName() const { return name; }
+bool GameObject::GetSelected() const { return selected; }
+BodyType GameObject::GetBodyType() const { return bodyType; }
 void GameObject::SetName(std::string newName) { name = std::move(newName); }
 
 std::string GameObject::GetTagName() const
@@ -553,8 +555,6 @@ bool GameObject::CanCollide(const std::shared_ptr<GameObject> other) const
 {
 	return LayerManager::Get().GetCollisionMatrix().CanCollide(layer, other->layer);
 }
-
-bool GameObject::GetSelected() const { return selected; }
 
 void GameObject::SetSelected(bool b)
 {

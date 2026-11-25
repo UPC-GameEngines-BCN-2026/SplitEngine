@@ -21,7 +21,7 @@ Raycast::Raycast(ImVec2 mousePosition, Vector2 windowSize, Vector3 cameraPositio
 
 // slab method for AABB and ray intersection
 // if tNear > tFar then there's no intersection
-bool Raycast::IntersectRayAABB(Vector3 boxMin, Vector3 boxMax) {
+void Raycast::IntersectRayAABB(Vector3 boxMin, Vector3 boxMax, std::pair<std::shared_ptr<GameObject>,float>& closestGameObject, const std::shared_ptr<GameObject>& object) {
     Vector3 tMin = Vector3(
         (boxMin.x - rayInitialPosition.x) / rayDirection.x,
         (boxMin.y - rayInitialPosition.y) / rayDirection.y,
@@ -44,6 +44,8 @@ bool Raycast::IntersectRayAABB(Vector3 boxMin, Vector3 boxMax) {
         std::max(tMin.z, tMax.z)
     );
 
-    if (tNear <= tFar) return true;
-    else return false;
+    if (tNear <= tFar) {
+        if (closestGameObject.first == nullptr) closestGameObject = std::make_pair(object, tNear);
+        else if (tNear < closestGameObject.second) closestGameObject = std::make_pair(object, tNear);
+    }
 }
