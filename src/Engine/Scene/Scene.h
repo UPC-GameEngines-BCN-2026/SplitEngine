@@ -9,6 +9,7 @@
 #include "Utility/FileSystem.h"
 #include "GameObject/GameObject.h"
 #include "Camera/Frustum.h"
+#include "Utility/Octree.h"
 
 class CameraComponent;
 
@@ -64,10 +65,20 @@ public:
 	const std::unordered_map<uint64_t, std::shared_ptr<GameObject>> GetAllGameObjects(std::unordered_map<uint64_t, std::shared_ptr<GameObject>> objects = {}) const;
 	const std::unordered_map<uint64_t, std::shared_ptr<GameObject>>& GetGameObjects() const;
 
+	const Octree& Scene::GetOctree() const { return octree; }
+
 	void SetCurrentObject(uint64_t id); //set as current object the selected object from the hierarchy
 	void DeleteSelectedObject(uint64_t id) const;
 
 	void SetDrawMode(DrawMode drawMode);
+
+	void RefreshOctreeAABB();
+
+private:
+	void DestroyQueue();
+	bool IsInFrustum(const Frustum& frustrum, const Transform& transform) const;
+	void CreateSceneAABB();
+	void CreateSceneOctree();
 
 public:
 	std::string scenePath;
@@ -88,7 +99,14 @@ private:
 	std::unordered_map<uint64_t, std::shared_ptr<GameObject>> gameObjects; //map of game objects
 	std::vector<std::shared_ptr<GameObject>> gameObjectsToInitialize;
 	std::vector<std::shared_ptr<GameObject>> destroyQueue;
+	
 	DrawMode drawMode = TEXTURED;
+
+	std::vector<std::shared_ptr<GameObject>> cameras;
+	bool newCamera = false;
+
+	Octree octree;
+	AABB aabb;
 };
 
 template<class T>

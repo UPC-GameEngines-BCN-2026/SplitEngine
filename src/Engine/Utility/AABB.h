@@ -10,8 +10,25 @@ public:
 	std::vector<uint32_t> GetIndices() const { return indices; }
     void SetVertices(std::vector<Vector3> _vertices)  { vertices = _vertices; }
 	void SetIndices(std::vector<uint32_t> _indices)  {  indices = _indices; }
-	Vector3 GetMin() { return vertices[0]; }
-	Vector3 GetMax() { return vertices[6]; }
+	Vector3 SearchMin() const { return Vector3(
+		std::min({ vertices[0].x, vertices[1].x, vertices[2].x, vertices[3].x,vertices[4].x }), 
+		std::min({ vertices[0].y, vertices[1].y, vertices[2].y, vertices[3].y,vertices[4].y }), 
+		std::min({ vertices[0].z, vertices[1].z, vertices[2].z, vertices[3].z,vertices[4].z })); 
+	}
+	Vector3 SearchMax() const {
+		return Vector3(
+			std::max({ vertices[0].x, vertices[1].x, vertices[2].x, vertices[3].x,vertices[4].x }),
+			std::max({ vertices[0].y, vertices[1].y, vertices[2].y, vertices[3].y,vertices[4].y }),
+			std::max({ vertices[0].z, vertices[1].z, vertices[2].z, vertices[3].z,vertices[4].z }));
+	}
+	Vector3 GetMin() const { return vertices[0]; }
+	Vector3 GetMax() const { return vertices[6]; }
+	bool isInside(Vector3 min, Vector3 max) {
+		Vector3 currentMax = SearchMax();
+		Vector3 currentMin = SearchMin();
+		if (min.x > currentMax.x || min.y > currentMax.y || min.z > currentMax.z || max.x < currentMin.x || max.y < currentMin.y || max.z < currentMin.z) return false;
+		else return true;
+	}
 
 
 private:

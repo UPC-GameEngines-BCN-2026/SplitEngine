@@ -163,6 +163,7 @@ void SceneWindow::DrawWindow()
                         UpdateAABB(obj);
                 /*    }*/
                 }
+                    SceneManager::Get().GetActiveScene()->RefreshOctreeAABB();
             }
         }
         glEnable(GL_DEPTH_TEST);
@@ -338,15 +339,25 @@ std::shared_ptr<Mesh> SceneWindow::GetHoveredMesh()
     return nullptr;
 }
 
-void SceneWindow::PickingPhase() //testing 
+void SceneWindow::PickingPhase()
 {
-	auto hoveredMesh = GetHoveredMesh();
-    if (hoveredMesh) {
-        SelectionManager::Get().ClearSelection();
-        SelectionManager::Get().Select(hoveredMesh->GetGameObject());
-        hoveredMesh->GetGameObject()->SetSelected(true);
+    Raycast raycast;
+    raycast = Raycast(ImVec2(ImGui::GetMousePos().x - ImGui::GetWindowPos().x , ImGui::GetMousePos().y - ImGui::GetWindowPos().y-30) , sceneWindowSize, sceneCamera.GetPosition(), projectionMatrix, viewMatrix);
+    std::vector<std::shared_ptr<GameObject>> intersectingObjects(0);
+    SceneManager::Get().GetActiveScene()->GetOctree().CollectIntersectingObjectsWithRay(raycast.GetInitialPosition(), raycast.GetDirection(), intersectingObjects);
+
+    std::pair<std::shared_ptr<GameObject>, float> closestGameObject; //the float is the object's distance from the ray
+    closestGameObject.first = nullptr;
+    for (auto& object : intersectingObjects) {
+        for (auto& mesh : object->GetComponent<MeshRenderer>()->GetMeshes()) {
+            raycast.IntersectRayAABB(mesh->GetAABB().GetMin(), mesh->GetAABB().GetMax(), closestGameObject, object);
+        }
     }
-	else SelectionManager::Get().ClearSelection();
+    SelectionManager::Get().ClearSelection();
+    if (closestGameObject.first != nullptr) {
+        SelectionManager::Get().Select(closestGameObject.first);
+        closestGameObject.first->SetSelected(true);
+    }
 }
 
 void SceneWindow::SetDrawMode(DrawMode drawMode) {

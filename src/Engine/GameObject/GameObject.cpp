@@ -562,3 +562,45 @@ void GameObject::SetSelected(bool b)
 }
 
 #pragma endregion
+
+void GameObject::DeleteComponents(const std::unordered_set<uint64_t>& ids)
+{
+	for (auto id : ids) DeleteComponent(id);
+}
+
+#pragma endregion
+
+#pragma region State and identity
+
+bool GameObject::IsActive() const				{ return active; }
+bool GameObject::IsPendingDestroy() const		{ return pendingDestroy; }
+bool GameObject::IsDestroyed() const			{ return destroyed; }
+uint64_t GameObject::GetId() const				{ return id; }
+std::string GameObject::GetName() const			{ return name; }
+bool GameObject::GetSelected() const			{ return selected; }
+BodyType GameObject::GetBodyType() const		{ return bodyType; }
+void GameObject::SetName(std::string newName)	{ name = std::move(newName); }
+
+#pragma endregion
+
+void GameObject::UpdatePendingComponents()
+{
+	for (auto& c : componentsToDestroy)
+	{
+		components.erase(c->GetId());
+		c->Destroy();
+	}
+	componentsToDestroy.clear();
+
+	for (auto& c : componentsToAdd) components.emplace(c->GetId(), c);
+	for (auto& c : componentsToAdd) if (c->IsActive()) { c->Init(); c->Start(); }
+	componentsToAdd.clear();
+}
+
+void GameObject::RegisterComponent(const std::shared_ptr<Component>& component)
+{
+	component->gameObject = shared_from_this();
+
+	if (iterationDepth > 0) componentsToAdd.push_back(component);
+	else					components.emplace(component->GetId(), component);
+}

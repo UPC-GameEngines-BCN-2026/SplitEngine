@@ -20,7 +20,7 @@ Scene::Scene(std::string name, int id) : name(std::move(name))
 	this->id = id == -1 ? ID::GetID() : id;
 }
 
-Scene::~Scene() {}
+Scene::~Scene() {  }
 
 // Identity
 uint64_t Scene::GetId() const			 { return id; }
@@ -41,6 +41,8 @@ void Scene::Start()
 {
 	ForEachRoot([&](auto& go) { if (go->IsActive()) go->Start(); });
 	gameObjectsToInitialize.clear();
+	CreateSceneAABB();
+	CreateSceneOctree();
 }
 
 void Scene::PreUpdate(float dt)
@@ -72,25 +74,23 @@ void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection, const std
 	const bool wireframe = drawMode == WIREFRAME || drawMode == TEXTURED_WIREFRAME;
 	const auto& selection = SelectionManager::Get().GetSelection();
 
-	std::function<void(const std::shared_ptr<GameObject>&)> render = [&](const std::shared_ptr<GameObject>& go)
+	if (frustum) octree.UpdateObjectsVisibility(frustum);
+	for (auto& o : gameObjects)
+	{
+		if (o.second->IsActive() && o.second->GetVisible())  //outline when picking stops working properly when checking "GetVisible()", not sure why
 		{
-			go->RenderComponents(view, projection, frustum);
+			if (wireframe) mr->RenderWireframe(view, projection);
 
-			if (auto* mr = go->TryGetComponent<MeshRenderer>())
+			if (std::find(selection.begin(), selection.end(), go) != selection.end() || go->GetSelected())
 			{
-				if (wireframe) mr->RenderWireframe(view, projection);
-
-				if (std::find(selection.begin(), selection.end(), go) != selection.end() || go->GetSelected())
-				{
-					glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
-					glStencilMask(0x00);
-					glDisable(GL_DEPTH_TEST);
-					mr->RenderOutline(view, projection);
-					glEnable(GL_DEPTH_TEST);
-					glStencilOp(GL_KEEP, GL_REPLACE, GL_REPLACE);
-					glStencilFunc(GL_ALWAYS, 1, 0xFF);
-					glStencilMask(0xFF);
-				}
+				glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
+				glStencilMask(0x00);
+				glDisable(GL_DEPTH_TEST);
+				mr->RenderOutline(view, projection);
+				glEnable(GL_DEPTH_TEST);
+				glStencilOp(GL_KEEP, GL_REPLACE, GL_REPLACE);
+				glStencilFunc(GL_ALWAYS, 1, 0xFF);
+				glStencilMask(0xFF);
 			}
 
 			glClear(GL_STENCIL_BUFFER_BIT);
@@ -99,7 +99,11 @@ void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection, const std
 				if (child.second->IsActive()) render(child.second);
 		};
 
-	ForEachRoot([&](auto& go) { if (go->IsActive()) render(go); });
+		ForEachRoot([&](auto& go) { if (go->IsActive()) render(go); });
+		o.second->SetVisible(false); //should reset to false only after camera moves, so this is temporary
+	}
+	
+	//octree.DebugDraw(glm::vec3(0.5f, 1.0f, 0.2f));
 }
 
 void Scene::Enable()
@@ -281,4 +285,57 @@ void Scene::SetDrawMode(DrawMode drawMode)
 			if (auto* renderer = o.second->TryGetComponent<MeshRenderer>())
 				for (auto& material : renderer->materials)
 					if (material) material->ToggleTransparentTexture(isWireframe);
+}
+
+void Scene::RefreshOctreeAABB() {
+	CreateSceneAABB();
+	CreateSceneOctree();
+}
+
+void Scene::CreateSceneAABB() {
+	Vector3 v;
+
+	float bbMinX = 0, bbMinY = 0, bbMinZ = 0, bbMaxX = 0, bbMaxY = 0, bbMaxZ = 0; //asumes the scene overlaps with point 0,0,0 at some point (could be changed)
+	for (const auto& o : gameObjects)
+	{
+		if (o.second->GetBodyType() == BodyType::STATIC) {
+			std::vector<Vector3> AABBsMinMaxVec;
+			if (o.second->GetComponent<MeshRenderer>() != NULL) AABBsMinMaxVec = o.second->GetComponent<MeshRenderer>()->GetAABBsMinMax();
+			else continue;
+			for (auto& minMax : AABBsMinMaxVec) {
+				for (int i = 0; i < 3; ++i) {
+					if (minMax.x < bbMinX) bbMinX = minMax.x;
+					if (minMax.x > bbMaxX) bbMaxX = minMax.x;
+
+					if (minMax.y < bbMinY) bbMinY = minMax.y;
+					if (minMax.y > bbMaxY) bbMaxY = minMax.y;
+
+					if (minMax.z < bbMinZ) bbMinZ = minMax.z;
+					if (minMax.z > bbMaxZ) bbMaxZ = minMax.z;
+				}
+			}
+		}
+	}
+	std::vector<Vector3> bVertices(8);
+
+	bVertices[0] = Vector3(bbMinX, bbMinY, bbMinZ);
+	bVertices[1] = Vector3(bbMaxX, bbMinY, bbMinZ);
+	bVertices[2] = Vector3(bbMaxX, bbMaxY, bbMinZ);
+	bVertices[3] = Vector3(bbMinX, bbMaxY, bbMinZ);
+	bVertices[4] = Vector3(bbMinX, bbMinY, bbMaxZ);
+	bVertices[5] = Vector3(bbMaxX, bbMinY, bbMaxZ);
+	bVertices[6] = Vector3(bbMaxX, bbMaxY, bbMaxZ);
+	bVertices[7] = Vector3(bbMinX, bbMaxY, bbMaxZ);
+
+	aabb.SetVertices(bVertices);
+}
+
+void Scene::CreateSceneOctree() {
+	octree = Octree(aabb);
+	for (auto& o : gameObjects)
+	{
+		if (o.second->GetBodyType() == BodyType::STATIC) {
+			octree.Insert(o.second);
+		}
+	}
 }
