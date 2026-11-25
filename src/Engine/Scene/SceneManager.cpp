@@ -11,6 +11,7 @@
 #include <Math/Quaternion.h>
 #include "Utility/SelectionManager.h"
 #include <Components/MaterialComponent.h>
+#include <Utility/Time.h>
 #include <set>
 #include <queue>
 
@@ -22,8 +23,8 @@ SceneManager::~SceneManager() { if (Instance == this) Instance = nullptr; }
 // Game loop
 bool SceneManager::Init()
 {
-	//LoadPredefinedScene();
-	//activeScene->Init();
+	LoadPredefinedScene();
+	activeScene->Init();
 	return true;
 }
 
@@ -165,8 +166,8 @@ void SceneManager::ApplyStateRequest()
 		if (state == GameState::Edit) EnterPlay();
 		break;
 	case StateRequest::TogglePause:
-		if (state == GameState::Play) state = GameState::Pause;
-		else if (state == GameState::Pause) state = GameState::Play;
+		if (state == GameState::Play)		{ state = GameState::Pause; Time::paused = true; }
+		else if (state == GameState::Pause) { state = GameState::Play;  Time::paused = false; }
 		break;
 	case StateRequest::Stop:
 		if (state != GameState::Edit) ExitPlay();
@@ -189,6 +190,9 @@ void SceneManager::EnterPlay()
 		selectionBeforePlay.push_back(go->GetId());
 
 	state = GameState::Play;
+	Time::paused = true;
+	Time::ResetGameClock();
+
 	activeScene->Init();
 	activeScene->Start();
 	LOG("Entering Play Mode");
@@ -197,6 +201,9 @@ void SceneManager::EnterPlay()
 void SceneManager::ExitPlay()
 {
 	state = GameState::Edit;
+	Time::paused = true;
+	Time::ResetGameClock();
+	Time::SetTimeScale(1.0f);
 
 	const std::string path = activeScene->scenePath;
 	if (LoadSceneFromJson(playSnapshot, path)) activeScene->Init();
@@ -211,13 +218,15 @@ void SceneManager::ExitPlay()
 
 void SceneManager::SetNextFrame()
 {
-	RequestPause();
+	if (state == GameState::Edit) return;
+	if (state == GameState::Play) RequestPause();
 	nextFrame = true;
+	Time::RequestStep();
 }
 
 bool SceneManager::LoadInitialScene()
 {
-	if (LoadSceneJSON(sceneSaveFile)) activeScene->Init();
+	//if (LoadSceneJSON(sceneSaveFile)) activeScene->Init();
 	return true;
 }
 

@@ -88,6 +88,7 @@ private:
 	bool checkers = false;
 
 	bool showLight = true;
+	bool showTimeInfo = false;
 	bool showGizmos = true;
 
 	CameraInput input;

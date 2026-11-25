@@ -233,6 +233,17 @@ void SceneWindow::SceneMenuBar()
         if (ImGui::MenuItem("2D", nullptr, &is2D)) sceneCamera.Set2D(is2D);
         ImGui::SetItemTooltip("Toggle 2D mode");
 
+        ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
+
+        ImGui::MenuItem(ICON_FA_TIMELINE, nullptr, &showTimeInfo);
+
+        if (showTimeInfo)
+        {
+            ImGui::Text("Unscaled Since Startup: %.2f s", Time::unscaledTime);
+            ImGui::Text("Unscaled Delta Time: %.2f s", Time::unscaledDeltaTime);
+        }
+
+        // Draw Gizmos button
         const ImGuiStyle& style = ImGui::GetStyle();
         float iconW = ImGui::CalcTextSize(ICON_MD_VIEW_IN_AR).x;
         ImGui::SetCursorPosX(ImGui::GetWindowWidth() - iconW - style.ItemSpacing.x * 2.0f - style.WindowPadding.x);

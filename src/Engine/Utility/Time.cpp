@@ -1,6 +1,7 @@
 #include "Time.h"
 #include <SDL3/SDL_timer.h>
 #include <vector>
+#include <algorithm>
 
 static void PushLog(std::vector<float>& vector, float value)
 {
@@ -13,6 +14,8 @@ void Time::Init()
 	lastCounter = SDL_GetPerformanceCounter();
 	deltaTime = unscaledDeltaTime = 0.0f;
 	time = unscaledTime = 0.0f;
+	timeScale = 1.0f;
+	paused = true;
 	frameCount = 0;
 }
 
@@ -25,9 +28,14 @@ void Time::BeginFrame()
 	lastCounter = frameStart;
 
 	unscaledDeltaTime = std::min(raw, maxDeltaTime);
-	deltaTime = unscaledDeltaTime * timeScale;
-
 	unscaledTime += unscaledDeltaTime;
+
+	if (!paused) deltaTime = unscaledDeltaTime * timeScale;
+	else if (stepRequested) deltaTime = stepDelta;
+	else deltaTime = 0.0f;
+
+	stepRequested = false;
+
 	time += deltaTime;
 	frameCount++;
 }
@@ -38,8 +46,8 @@ void Time::EndFrame()
 
 	if (targetFrameRate > 0)
 	{
-		double targetMs = static_cast<double>(1000) / targetFrameRate;
-		double elapsedMs = (SDL_GetPerformanceCounter() - static_cast<double>(frameStart)) * 1000 / frequency;
+		const double targetMs = static_cast<double>(1000) / targetFrameRate;
+		const double elapsedMs = (SDL_GetPerformanceCounter() - static_cast<double>(frameStart)) * 1000 / frequency;
 
 		if (elapsedMs < targetMs) SDL_DelayPrecise((targetMs - elapsedMs) * 1000000);
 	}
@@ -50,3 +58,5 @@ void Time::EndFrame()
 	PushLog(fps_log, fps);
 	PushLog(ms_log, frameMs);
 }
+
+void Time::SetTimeScale(float scale) { timeScale = std::clamp(scale, 0.0f, 100.0f); }
