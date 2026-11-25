@@ -23,11 +23,11 @@ public:
 	static inline float unscaledTime = 0.0f;
 
 	static inline uint64_t frameCount = 0;
-	
+
 	// Edit clock
 	static inline bool paused = false;
 	static inline bool stepRequested = false;
-	static inline bool stepDelta = 1.0f / 60.0f;
+	static inline float stepDelta = 1.0f / 60.0f;
 
 	static inline int targetFrameRate = 60;
 	static inline int fps = 0;

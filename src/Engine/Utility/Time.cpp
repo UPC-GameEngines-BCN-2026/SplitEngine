@@ -2,6 +2,7 @@
 #include <SDL3/SDL_timer.h>
 #include <vector>
 #include <algorithm>
+#include <PrintLog/Log.h>
 
 static void PushLog(std::vector<float>& vector, float value)
 {
@@ -16,6 +17,7 @@ void Time::Init()
 	time = unscaledTime = 0.0f;
 	timeScale = 1.0f;
 	paused = true;
+	stepRequested = false;
 	frameCount = 0;
 }
 
@@ -54,6 +56,7 @@ void Time::EndFrame()
 
 	float frameMs = (SDL_GetPerformanceCounter() - frameStart) * 1000.0f / frequency;
 	fps = (int)frameMs > 0.0f ? 1000.0f / frameMs : 0.0f; // Delta time is now in seconds
+	stepDelta = 1.0f / fps;
 
 	PushLog(fps_log, fps);
 	PushLog(ms_log, frameMs);

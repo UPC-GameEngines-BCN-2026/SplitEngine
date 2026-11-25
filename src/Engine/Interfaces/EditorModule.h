@@ -14,6 +14,10 @@ public:
 private:
 	void BuildDockSpace();
 	void DrawMainMenuBar();
+	void DrawDebugOverlays() const;
 
+	bool resetOverlayPositions = false;
 	bool showDemoWindow = false;
+	bool showTimeInfo = false;
+	bool showFpsGraph = false;
 };

@@ -13,7 +13,21 @@
 
 /*Engine should not include Editor classes*/ #include <../Editor/Font/FontLoader.h>
 /*Engine should not include Editor classes*/ #include <../Editor/Widgets/UndoManager.h>
+#include <Utility/Time.h>
 #include <implot.h>
+
+static bool ToggleButton(const char* label, bool active, ImVec2 size)
+{
+    if (active)
+    {
+        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.20f, 0.45f, 0.85f, 1.0f));
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.30f, 0.55f, 0.95f, 1.0f));
+        ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.15f, 0.38f, 0.75f, 1.0f));
+    }
+    const bool pressed = ImGui::Button(label, size);
+    if (active) ImGui::PopStyleColor(3);
+    return pressed;
+}
 
 bool EditorModule::Init()
 {
@@ -73,6 +87,7 @@ void EditorModule::PreUpdate(float dt)
 void EditorModule::PostUpdate(float dt)
 {
     if (showDemoWindow) ImGui::ShowDemoWindow(&showDemoWindow);
+    DrawDebugOverlays();
 }
 
 void EditorModule::EndFrame()
@@ -147,6 +162,16 @@ void EditorModule::DrawMainMenuBar()
             ImGui::EndMenu();
         }
 
+        if (ImGui::BeginMenu("Debug"))
+        {
+            ImGui::Checkbox("Time info", &showTimeInfo);
+            ImGui::Checkbox("FPS graph", &showFpsGraph);
+            ImGui::Separator();
+
+            if (ImGui::MenuItem("Reset overlay positions")) resetOverlayPositions = true;
+            ImGui::EndMenu();
+        }
+
         if (ImGui::BeginMenu("Help"))
         {
             if (ImGui::MenuItem("Github Documentation"))
@@ -195,24 +220,79 @@ void EditorModule::DrawMainMenuBar()
 
     if (ImGui::BeginViewportSideBar("##Toolbar", nullptr, ImGuiDir_Up, toolbarHeight + 7, flags))
     {
-        float buttonWidth = 30;
-        ImGui::SetCursorPosX((ImGui::GetWindowWidth() - buttonWidth) / 2 - buttonWidth);
-        const bool inPlayMode = SceneManager::GetState() != GameState::Edit;
-        if (ImGui::Button(inPlayMode ? ICON_FA_STOP : ICON_FA_PLAY, ImVec2(buttonWidth, toolbarHeight)))
+        const GameState state = SceneManager::GetState();
+        const bool inPlayMode = state != GameState::Edit;
+        const bool isPaused = state == GameState::Pause;
+        const ImVec2 buttonSize(30, toolbarHeight);
+
+        ImGui::SetCursorPosX((ImGui::GetWindowWidth() - buttonSize.x) / 2 - buttonSize.x);
+
+        if (ToggleButton(inPlayMode ? ICON_FA_STOP : ICON_FA_PLAY, inPlayMode, buttonSize))
         {
             if (inPlayMode) SceneManager::RequestStop();
             else SceneManager::RequestPlay();
         }
 
-        ImGui::SameLine();
-        if (ImGui::Button(ICON_FA_PAUSE, ImVec2(buttonWidth, toolbarHeight)))
-            SceneManager::RequestPause();
+        ImGui::BeginDisabled(!inPlayMode);
 
         ImGui::SameLine();
-        if (ImGui::Button(ICON_FA_ANGLES_RIGHT, ImVec2(buttonWidth, toolbarHeight)) && inPlayMode)
-            SceneManager::Get().SetNextFrame();
+        if (ToggleButton(ICON_FA_PAUSE, isPaused, buttonSize)) SceneManager::RequestPause();
+
+        ImGui::SameLine();
+        if (ImGui::Button(ICON_FA_ANGLES_RIGHT, buttonSize)) SceneManager::Get().SetNextFrame();
+
+        ImGui::EndDisabled();
 
         ImGui::End();
     }
     ImGui::PopStyleVar(3);
+}
+
+void EditorModule::DrawDebugOverlays() const
+{
+    const ImGuiViewport* vp = ImGui::GetMainViewport();
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | 
+                                ImGuiWindowFlags_AlwaysAutoResize |
+                                ImGuiWindowFlags_NoFocusOnAppearing | 
+                                ImGuiWindowFlags_NoNav | 
+                                ImGuiWindowFlags_NoDocking;
+
+    const float margin = 20.0f;
+    const ImGuiCond posCond = resetOverlayPositions ? ImGuiCond_Always : ImGuiCond_FirstUseEver;
+
+    if (showTimeInfo)
+    {
+        ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + margin, vp->WorkPos.y + margin), posCond, ImVec2(0.0f, 0.0f));
+        ImGui::SetNextWindowBgAlpha(0.6f);
+        if (ImGui::Begin("##TimeInfo", nullptr, flags))
+        {
+            ImGui::Text("Real Time Since Startup: %.2f s", Time::unscaledTime);
+            ImGui::Text("Real Time Delta Time:    %.4f s", Time::unscaledDeltaTime);
+            ImGui::Text("Game Time:       %.2f s", Time::time);
+            ImGui::Text("Game Delta Time: %.4f s", Time::deltaTime);
+            ImGui::Text("Frame Count:     %llu", (unsigned long long)Time::frameCount);
+            ImGui::Text("Paused:          %s", Time::paused ? "yes" : "no");
+
+            ImGui::SetNextItemWidth(150.0f);
+            float scale = Time::timeScale;
+            if (ImGui::DragFloat("Time Scale", &scale, 0.5f, 0.0f, 100.0f, "%.2f"))
+                Time::SetTimeScale(scale);
+        }
+        ImGui::End();
+    }
+
+    if (showFpsGraph)
+    {
+        ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x - margin, vp->WorkPos.y + margin), posCond, ImVec2(1.0f, 0.0f));
+        ImGui::SetNextWindowBgAlpha(0.6f);
+        if (ImGui::Begin("##FpsGraph", nullptr, flags))
+        {
+            ImGui::Text("FPS: %d", Time::fps);
+            ImGui::SetNextItemWidth(150.0f);
+            ImGui::DragInt("Target FPS", &Time::targetFrameRate, 1.0f, 0, 240);
+            ImGui::PlotLines("FPS", Time::fps_log.data(), (int)Time::fps_log.size(), 0, nullptr, 0.0f, 120.0f, ImVec2(200, 60));
+            ImGui::PlotLines("ms", Time::ms_log.data(), (int)Time::ms_log.size(), 0, nullptr, 0.0f, 50.0f, ImVec2(200, 60));
+        }
+        ImGui::End();
+    }
 }

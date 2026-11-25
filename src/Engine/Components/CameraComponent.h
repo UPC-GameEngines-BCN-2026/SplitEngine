@@ -40,6 +40,11 @@ inline void to_json(json& j, const CameraComponent& camera)
         {"farPlane", camera.camera.GetFarPlane()},
         {"orthographicSize", camera.camera.GetOrthographicSize()},
         {"aspectRatio", camera.camera.GetAspectRatio()},
+        {"isMainCamera", camera.isMainCamera},
+        {"viewportX", camera.viewportX},
+        {"viewportY", camera.viewportY},
+        {"viewportW", camera.viewportW},
+        {"viewportH", camera.viewportH},
     };
 }
 
@@ -50,4 +55,9 @@ inline void from_json(const json& j, CameraComponent& camera)
     camera.camera.SetClipPlanes(j["nearPlane"], j["farPlane"]);
     camera.camera.SetOrthographicSize(j["orthographicSize"]);
     camera.camera.SetAspectRatio(j["aspectRatio"]);
+    camera.isMainCamera = j.value("isMainCamera", false);
+    camera.viewportX = j.value("viewportX", camera.viewportX);
+    camera.viewportY = j.value("viewportY", camera.viewportY);
+    camera.viewportW = j.value("viewportW", camera.viewportW);
+    camera.viewportH = j.value("viewportH", camera.viewportH);
 }

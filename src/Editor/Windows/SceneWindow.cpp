@@ -235,13 +235,11 @@ void SceneWindow::SceneMenuBar()
 
         ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
 
-        ImGui::MenuItem(ICON_FA_TIMELINE, nullptr, &showTimeInfo);
+        ImGui::MenuItem(ICON_FA_EYE, nullptr, &showFrustum);
+        ImGui::SetItemTooltip("Toggle show frustum culling in Scene view");
 
-        if (showTimeInfo)
-        {
-            ImGui::Text("Unscaled Since Startup: %.2f s", Time::unscaledTime);
-            ImGui::Text("Unscaled Delta Time: %.2f s", Time::unscaledDeltaTime);
-        }
+        ImGui::MenuItem(ICON_FA_TIMELINE, nullptr, &showTimeInfo);
+        ImGui::SetItemTooltip("Toggle see time data");
 
         // Draw Gizmos button
         const ImGuiStyle& style = ImGui::GetStyle();

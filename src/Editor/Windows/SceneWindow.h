@@ -48,6 +48,8 @@ public:
 	void SetOperation(ImGuizmo::OPERATION _operation);
 	void SetMode(ImGuizmo::MODE _mode);
 
+	bool IsFrustumCullingEnabled() const { return showFrustum; }
+
 private:
 	std::shared_ptr<Mesh> GetHoveredMesh(bool hasToReturn = true);
 	std::shared_ptr<Mesh> GetHoveredMesh2D(bool hasToReturn);
@@ -90,6 +92,7 @@ private:
 	bool showLight = true;
 	bool showTimeInfo = false;
 	bool showGizmos = true;
+	bool showFrustum = true;
 
 	CameraInput input;
 

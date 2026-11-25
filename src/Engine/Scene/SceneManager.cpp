@@ -190,7 +190,7 @@ void SceneManager::EnterPlay()
 		selectionBeforePlay.push_back(go->GetId());
 
 	state = GameState::Play;
-	Time::paused = true;
+	Time::paused = false;
 	Time::ResetGameClock();
 
 	activeScene->Init();
@@ -206,7 +206,11 @@ void SceneManager::ExitPlay()
 	Time::SetTimeScale(1.0f);
 
 	const std::string path = activeScene->scenePath;
-	if (LoadSceneFromJson(playSnapshot, path)) activeScene->Init();
+	if (LoadSceneFromJson(playSnapshot, path))
+	{
+		activeScene->Init();
+		activeScene->Start();
+	}
 	playSnapshot = json();
 
 	auto& selection = SelectionManager::Get();

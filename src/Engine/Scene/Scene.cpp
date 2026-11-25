@@ -77,7 +77,7 @@ void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection, const std
 	if (frustum) octree.UpdateObjectsVisibility(frustum);
 	std::function<void(const std::shared_ptr<GameObject>&)> render = [&](const std::shared_ptr<GameObject>& go)
 		{
-			if (go->GetVisible())
+			if (go->GetVisible() || !frustum)
 			{
 				go->RenderComponents(view, projection, frustum);
 

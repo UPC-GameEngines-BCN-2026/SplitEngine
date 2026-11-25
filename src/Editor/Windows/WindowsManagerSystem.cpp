@@ -50,8 +50,10 @@ void WindowsManagerSystem::EndFrame()
     {
         if (gameWindow->HasCamera()) gameWindow->GetMainCamera()->UpdateFrsutum(gameWindow->GetView(), gameWindow->GetProjection()); //should only be created on creating camera and when moving the camera
 
+        const bool hasFrustum = sceneWindow->IsFrustumCullingEnabled() && gameWindow->HasCamera();
+
         sceneWindow->BeginRender();
-        scene->Render(sceneWindow->GetView(), sceneWindow->GetProjection(), gameWindow->HasCamera() ? gameWindow->GetMainCamera()->GetFrustum() : nullptr); //we can pass the "gameWindow->mainCamera->GetFrustum()" to check the frustum from the scene
+        scene->Render(sceneWindow->GetView(), sceneWindow->GetProjection(), hasFrustum ? gameWindow->GetMainCamera()->GetFrustum() : nullptr);
         sceneWindow->EndRender();
 
         if (gameWindow->HasCamera())
