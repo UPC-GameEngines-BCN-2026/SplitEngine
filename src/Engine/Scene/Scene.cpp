@@ -69,122 +69,44 @@ void Scene::PostUpdate(float dt)
 	ProcessDestroyQueue();
 }
 
-//void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr<Frustum> frustum)
-//{
-//	const bool wireframe = drawMode == WIREFRAME || drawMode == TEXTURED_WIREFRAME;
-//	const auto& selection = SelectionManager::Get().GetSelection();
-//
-//	if (frustum) octree.UpdateObjectsVisibility(frustum);
-//	std::function<void(const std::shared_ptr<GameObject>&)> render = [&](const std::shared_ptr<GameObject>& go)
-//		{
-//			if (go->IsActive())  //outline when picking stops working properly when checking "GetVisible()", not sure why
-//			{
-//				if (go->GetVisible())
-//				{
-//					if (auto* mr = go->TryGetComponent<MeshRenderer>())
-//					{
-//						if (wireframe) mr->RenderWireframe(view, projection);
-//
-//						if (std::find(selection.begin(), selection.end(), go) != selection.end() || go->GetSelected())
-//						{
-//							glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
-//							glStencilMask(0x00);
-//							glDisable(GL_DEPTH_TEST);
-//							mr->RenderOutline(view, projection);
-//							glEnable(GL_DEPTH_TEST);
-//							glStencilOp(GL_KEEP, GL_REPLACE, GL_REPLACE);
-//							glStencilFunc(GL_ALWAYS, 1, 0xFF);
-//							glStencilMask(0xFF);
-//						}
-//					}
-//
-//					glClear(GL_STENCIL_BUFFER_BIT);
-//				}
-//
-//				for (const auto& child : go->GetChildren())
-//					if (child.second->IsActive()) render(child.second);
-//			};
-//		};
-//
-//	ForEachRoot([&](auto& go) {
-//			if (go->IsActive()) render(go);
-//			go->SetVisible(false); //should reset to false only after camera moves, so this is temporary
-//		});
-//
-//	//octree.DebugDraw(glm::vec3(0.5f, 1.0f, 0.2f));
-//}
-//
-//void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr<Frustum> frustum)
-//{
-//	const bool wireframe = drawMode == WIREFRAME || drawMode == TEXTURED_WIREFRAME;
-//	const auto& selection = SelectionManager::Get().GetSelection();
-//
-//	if (frustum) octree.UpdateObjectsVisibility(frustum);
-//	std::function<void(const std::shared_ptr<GameObject>&)> render = [&](const std::shared_ptr<GameObject>& go)
-//		{
-//			go->RenderComponents(view, projection, frustum);
-//
-//			if (auto* mr = go->TryGetComponent<MeshRenderer>())
-//			{
-//				if (wireframe) mr->RenderWireframe(view, projection);
-//
-//				if (std::find(selection.begin(), selection.end(), go) != selection.end() || go->GetSelected())
-//				{
-//					glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
-//					glStencilMask(0x00);
-//					glDisable(GL_DEPTH_TEST);
-//					mr->RenderOutline(view, projection);
-//					glEnable(GL_DEPTH_TEST);
-//					glStencilOp(GL_KEEP, GL_REPLACE, GL_REPLACE);
-//					glStencilFunc(GL_ALWAYS, 1, 0xFF);
-//					glStencilMask(0xFF);
-//				}
-//			}
-//
-//			glClear(GL_STENCIL_BUFFER_BIT);
-//
-//			for (const auto& child : go->GetChildren())
-//				if (child.second->IsActive()) render(child.second);
-//		};
-//
-//	ForEachRoot([&](auto& go) { if (go->IsActive()) render(go); });
-//}
-
 void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum)
 {
+	const bool wireframe = drawMode == WIREFRAME || drawMode == TEXTURED_WIREFRAME;
+	const auto& selection = SelectionManager::Get().GetSelection();
+
 	if (frustum) octree.UpdateObjectsVisibility(frustum);
-	for (auto& o : gameObjects)
-	{
-		if (o.second->IsActive() && o.second->GetVisible())  //outline when picking stops working properly when checking "GetVisible()", not sure why
+	std::function<void(const std::shared_ptr<GameObject>&)> render = [&](const std::shared_ptr<GameObject>& go)
 		{
-			switch (drawMode)
+			if (go->GetVisible())
 			{
-			case CHECKERS:
-			case TEXTURED:
-			default:
-				o.second->Render(view, projection, frustum);
-				break;
-			case TEXTURED_WIREFRAME:
-			case WIREFRAME:
-				o.second->Render(view, projection, frustum);
-				if (o.second->GetComponent<MeshRenderer>() != NULL)	o.second->GetComponent<MeshRenderer>()->RenderWireframe(view, projection);
-				break;
+				go->RenderComponents(view, projection, frustum);
+
+				if (auto* mr = go->TryGetComponent<MeshRenderer>())
+				{
+					if (wireframe) mr->RenderWireframe(view, projection);
+
+					if (std::find(selection.begin(), selection.end(), go) != selection.end() || go->GetSelected())
+					{
+						glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
+						glStencilMask(0x00);
+						glDisable(GL_DEPTH_TEST);
+						mr->RenderOutline(view, projection);
+						glEnable(GL_DEPTH_TEST);
+						glStencilOp(GL_KEEP, GL_REPLACE, GL_REPLACE);
+						glStencilFunc(GL_ALWAYS, 1, 0xFF);
+						glStencilMask(0xFF);
+					}
+				}
 			}
-			if (o.second->GetSelected() && o.second->GetComponent<MeshRenderer>() != NULL)
-			{
-				glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
-				glStencilMask(0x00);
-				glDisable(GL_DEPTH_TEST);
-				o.second->GetComponent<MeshRenderer>()->RenderOutline(view, projection);
-				glEnable(GL_DEPTH_TEST);
-				glStencilOp(GL_KEEP, GL_REPLACE, GL_REPLACE);
-				glStencilFunc(GL_ALWAYS, 1, 0xFF);
-				glStencilMask(0xFF);
-			}
+
 			glClear(GL_STENCIL_BUFFER_BIT);
-			o.second->SetVisible(false); //should reset to false only after camera moves, so this is temporary
-		}
-	}
+			go->SetVisible(false); //should reset to false only after camera moves, so this is temporary
+
+			for (const auto& child : go->GetChildren())
+				if (child.second->IsActive()) render(child.second);
+		};
+
+	ForEachRoot([&](auto& go) { if (go->IsActive()) render(go); });
 }
 
 void Scene::Enable()

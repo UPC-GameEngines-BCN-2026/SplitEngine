@@ -49,8 +49,8 @@ public:
 	void SetMode(ImGuizmo::MODE _mode);
 
 private:
-	std::shared_ptr<Mesh> GetHoveredMesh();
-	std::shared_ptr<Mesh> GetHoveredMesh2D();
+	std::shared_ptr<Mesh> GetHoveredMesh(bool hasToReturn = true);
+	std::shared_ptr<Mesh> GetHoveredMesh2D(bool hasToReturn);
 
 	void PickingPhase(); //testing
 	bool HasSelectedAncestor(const std::shared_ptr<GameObject>& obj, const std::vector<std::shared_ptr<GameObject>>& selection);
