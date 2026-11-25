@@ -47,6 +47,7 @@ void SceneManager::PostUpdate(float dt)
 {
 	if (activeScene) activeScene->PostUpdate(dt);
 	if (state == GameState::Edit && Input::SaveEngineKey() && !SaveActiveScene()) LOG_ERROR("Could not save the current scene");
+	if (nextFrame) nextFrame = false;
 }
 
 void SceneManager::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum)
@@ -206,6 +207,12 @@ void SceneManager::ExitPlay()
 	for (uint64_t id : selectionBeforePlay)
 		if (auto go = activeScene->FindGameObjectById(id)) selection.Select(go);
 	LOG("Exiting Play Mode");
+}
+
+void SceneManager::SetNextFrame()
+{
+	RequestPause();
+	nextFrame = true;
 }
 
 bool SceneManager::LoadInitialScene()

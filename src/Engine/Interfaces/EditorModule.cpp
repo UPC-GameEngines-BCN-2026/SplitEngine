@@ -205,9 +205,12 @@ void EditorModule::DrawMainMenuBar()
         }
 
         ImGui::SameLine();
-
         if (ImGui::Button(ICON_FA_PAUSE, ImVec2(buttonWidth, toolbarHeight)))
             SceneManager::RequestPause();
+
+        ImGui::SameLine();
+        if (ImGui::Button(ICON_FA_ANGLES_RIGHT, ImVec2(buttonWidth, toolbarHeight)) && inPlayMode)
+            SceneManager::Get().SetNextFrame();
 
         ImGui::End();
     }

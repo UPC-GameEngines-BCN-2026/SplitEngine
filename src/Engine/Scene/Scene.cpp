@@ -50,19 +50,19 @@ void Scene::PreUpdate(float dt)
 	MainThread::Process();
 	InitializePending();
 
-	if (SceneManager::GetState() == GameState::Play)
+	if (SceneManager::GetState() == GameState::Play || SceneManager::Get().nextFrame)
 		ForEachRoot([&](auto& go) { if (go->IsActive()) go->PreUpdate(dt); });
 }
 
 void Scene::Update(float dt)
 {
-	if (SceneManager::GetState() == GameState::Play)
+	if (SceneManager::GetState() == GameState::Play || SceneManager::Get().nextFrame)
 		ForEachRoot([&](auto& go) { if (go->IsActive()) go->Update(dt); });
 }
 
 void Scene::PostUpdate(float dt)
 {
-	if (SceneManager::GetState() == GameState::Play)
+	if (SceneManager::GetState() == GameState::Play || SceneManager::Get().nextFrame)
 		ForEachRoot([&](auto& go) { if (go->IsActive()) go->PostUpdate(dt); });
 
 	ForEachRoot([](auto& go) { go->ApplyPending(); });

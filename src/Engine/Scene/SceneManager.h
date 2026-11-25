@@ -57,6 +57,7 @@ public:
 	static std::shared_ptr<GameObject> InstantiateNodeGameObject(const std::shared_ptr<Model>& model, const ModelNode& node, std::shared_ptr<GameObject> parent = nullptr);
 	static std::shared_ptr<GameObject> InstantiateModel(const std::shared_ptr<Model>& model);
 
+	void SetNextFrame();
 	bool LoadInitialScene();
 
 private:
@@ -79,6 +80,9 @@ private:
 
 	void CreateParentBeforeChilds(const json& j);
 	void LoadPredefinedScene(); // Temporal function
+
+public:
+	bool nextFrame = false;
 
 private:
 	std::shared_ptr<Scene> activeScene;
