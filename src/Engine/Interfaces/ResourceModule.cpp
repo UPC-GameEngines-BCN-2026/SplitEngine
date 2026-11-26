@@ -1,5 +1,6 @@
 #include "ResourceModule.h"
 #include <PrintLog/Log.h>
+#include <Utility/Timer.h>
 
 ResourceModule::ResourceModule()
 {
@@ -9,8 +10,12 @@ ResourceModule::ResourceModule()
 
 bool ResourceModule::Init()
 {
+    Timer timer = Timer();
+
     for (const auto& resource : resourcesList)
         resource->Init();
+
+    LOG("Resource Module Init Timer: ", timer.ReadMSec(), "ms");
     return true;
 }
 

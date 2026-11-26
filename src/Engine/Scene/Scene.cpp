@@ -13,6 +13,7 @@
 #include <Utility/Gizmos.h>
 #include "SceneManager.h"
 #include <Components/SpriteRenderer.h>
+#include <Utility/Timer.h>
 
 // Constructor
 Scene::Scene() : id(ID::GetID()), name("New Scene") {}
@@ -40,10 +41,18 @@ bool Scene::Init()
 
 void Scene::Start()
 {
+	Timer ojTimer = Timer();
 	ForEachRoot([&](auto& go) { if (go->IsActive()) go->Start(); });
 	gameObjectsToInitialize.clear();
+	LOG("GameObjects Start Timer: ", ojTimer.ReadMSec(), "ms");
+
+	Timer aabbTimer = Timer();
 	CreateSceneAABB();
+	LOG("AABB Timer: ", aabbTimer.ReadMSec(), "ms");
+
+	Timer otTimer = Timer();
 	CreateSceneOctree();
+	LOG("Octree Timer: ", otTimer.ReadMSec(), "ms");
 }
 
 void Scene::PreUpdate(float dt)

@@ -1,4 +1,5 @@
 #include "WindowModule.h"
+#include <Utility/Timer.h>
 #include <PrintLog/Log.h>
 #include <glad/glad.h>
 
@@ -11,6 +12,8 @@ WindowModule::WindowModule(int width, int height, bool editorMode)
 
 bool WindowModule::Init()
 {
+    Timer timer = Timer();
+    
     if (!SDL_Init(SDL_INIT_VIDEO))
     {
         LOG_ERROR("SDL_Init failed: ", SDL_GetError());
@@ -59,6 +62,8 @@ bool WindowModule::Init()
 
     // Used for mapping NDC coordinates (-1.0f to 1.0f) to pixel coordinates (e.g. 1920x1080)
     glViewport(0, 0, width, height);
+
+    LOG("Window Module Init Timer: ", timer.ReadMSec());
 
 	return true;
 }

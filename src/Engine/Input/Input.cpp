@@ -7,6 +7,7 @@
 #include <Utility/Json.h>
 #include <Utility/EditorSettings.h>
 #include "DropHandler.h"
+#include <Utility/Timer.h>
 
 #define MAX_KEYS 300
 
@@ -37,7 +38,7 @@ Input::~Input() {}
 
 void Input::Start()
 {
-    LOG("Init SDL input event system");
+    Timer timer = Timer();
 
     if (SDL_InitSubSystem(SDL_INIT_EVENTS) != true)
     {
@@ -61,6 +62,8 @@ void Input::Start()
     mouseInitialized = true;
 
     RefreshSettings();
+
+    LOG("Input Start Timer: ", timer.ReadMSec(), "ms");
 }
 
 void Input::PreUpdate(float dt)

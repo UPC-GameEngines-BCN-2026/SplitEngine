@@ -109,7 +109,7 @@ bool Engine::Start()
     }
 
     // Log the result of the timer
-    LOG("====== Time to Load Engine Start: ", timer.ReadMSec(), "ms ======");
+    LOG("====== Time to Load Engine Start: ", timer.ReadSec(), "s ======");
 
     return true;
 }

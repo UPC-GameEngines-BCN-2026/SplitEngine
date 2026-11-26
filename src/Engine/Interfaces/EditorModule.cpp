@@ -14,6 +14,7 @@
 /*Engine should not include Editor classes*/ #include <../Editor/Font/FontLoader.h>
 /*Engine should not include Editor classes*/ #include <../Editor/Widgets/UndoManager.h>
 #include <Utility/Time.h>
+#include <Utility/Timer.h>
 #include <implot.h>
 
 static bool ToggleButton(const char* label, bool active, ImVec2 size)
@@ -31,6 +32,8 @@ static bool ToggleButton(const char* label, bool active, ImVec2 size)
 
 bool EditorModule::Init()
 {
+    Timer timer = Timer();
+
     auto& windowModule = Engine::Get().windowModule;
     if (!windowModule)
     {
@@ -61,6 +64,7 @@ bool EditorModule::Init()
 
     FontLoader::LoadFonts();
 
+    LOG("Editor Module Init Timer: ", timer.ReadSec(), "s");
     return true;
 }
 

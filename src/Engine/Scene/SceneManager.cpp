@@ -12,6 +12,7 @@
 #include "Utility/SelectionManager.h"
 #include <Components/MaterialComponent.h>
 #include <Utility/Time.h>
+#include <Utility/Timer.h>
 #include <set>
 #include <queue>
 
@@ -30,7 +31,9 @@ bool SceneManager::Init()
 
 void SceneManager::Start()
 {
+	Timer timer = Timer();
 	if (activeScene) activeScene->Start();
+	LOG("Scene Manager Start Timer: ", timer.ReadSec(), "s");
 }
 
 void SceneManager::PreUpdate(float dt)
