@@ -238,9 +238,6 @@ void SceneWindow::SceneMenuBar()
         ImGui::MenuItem(ICON_FA_EYE, nullptr, &showFrustum);
         ImGui::SetItemTooltip("Toggle show frustum culling in Scene view");
 
-        ImGui::MenuItem(ICON_FA_TIMELINE, nullptr, &showTimeInfo);
-        ImGui::SetItemTooltip("Toggle see time data");
-
         // Draw Gizmos button
         const ImGuiStyle& style = ImGui::GetStyle();
         float iconW = ImGui::CalcTextSize(ICON_MD_VIEW_IN_AR).x;

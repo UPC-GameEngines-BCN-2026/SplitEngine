@@ -20,6 +20,7 @@
 #include <Utility/AssetRegistry.h>
 #include <Font/EditorIcons.h>
 #include <Utility/MetaFiles/Meta.h>
+#include <Component/ComponentRegistry.h>
 
 FileManagerWindow::FileManagerWindow()
 {
@@ -1032,6 +1033,17 @@ void FileManagerWindow::CreateScene()
     j["scene"];
     j["scene"]["name"] = "NewScene";
     j["scene"]["id"] = ID::GetID();
+
+    auto camera = std::make_shared<CameraComponent>();
+    auto& registry = ComponentRegistry::Get();
+    const auto& serializer = registry.GetSerializerByName("Camera");
+    j["gameObjects"]["components"].push_back({
+        { "type",	registry.GetName(camera.get()) },   // Type of component
+        { "active", camera->active },					// Active
+        { "id",		camera->GetId() },				    // ID
+        { "data",	serializer->save(*camera) }		    // Save the component values (data)
+        });
+
     file << j.dump(3);
 
     file.close();

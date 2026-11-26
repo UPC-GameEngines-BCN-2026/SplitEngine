@@ -12,6 +12,7 @@
 #include "Camera/Frustum.h"
 #include <Utility/Gizmos.h>
 #include "SceneManager.h"
+#include <Components/SpriteRenderer.h>
 
 // Constructor
 Scene::Scene() : id(ID::GetID()), name("New Scene") {}
@@ -77,7 +78,8 @@ void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection, const std
 	if (frustum) octree.UpdateObjectsVisibility(frustum);
 	std::function<void(const std::shared_ptr<GameObject>&)> render = [&](const std::shared_ptr<GameObject>& go)
 		{
-			if (go->GetVisible() || !frustum)
+			// Sprites does not have aabb, so for know will render all the time
+			if ((go->GetVisible() || !frustum) || go->GetComponent<SpriteRenderer>())
 			{
 				go->RenderComponents(view, projection, frustum);
 
