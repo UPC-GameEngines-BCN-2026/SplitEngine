@@ -70,7 +70,7 @@ public:
 	TextureSlot& Slot(TextureType type) { return textures[(int)type]; }
 
 	uint64_t GetId() const { return id; }
-	void SetID(uint64_t newId) { id = newId; ID::Reserve(id); }
+	void SetID(uint64_t newId) { id = newId; }
 
 public:
 	std::string name;

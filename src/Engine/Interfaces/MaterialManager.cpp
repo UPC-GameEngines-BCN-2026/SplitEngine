@@ -247,7 +247,6 @@ void MaterialManager::OnAssetCopied(const fs::path& to)
 		if (j.is_discarded() || !j.contains("id")) return;
 
 		const uint64_t id = ID::GetID();
-		ID::Reserve(id);
 		j["id"] = id;
 
 		std::ofstream out(file);

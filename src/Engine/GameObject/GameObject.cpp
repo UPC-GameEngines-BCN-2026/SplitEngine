@@ -32,7 +32,6 @@ GameObject::GameObject(Transform transform, std::shared_ptr<GameObject> parent) 
 GameObject::GameObject(std::string name, Transform transform, std::shared_ptr<GameObject> parent) : GameObject(ID::GetID(), std::move(name), transform, parent) {}
 GameObject::GameObject(uint64_t id, std::string name, Transform transform, std::shared_ptr<GameObject> parent) : id(id), name(std::move(name)), transform(new Transform(transform)), parent(parent)
 {
-	ID::Reserve(id);
 	if (parent) this->transform->parent = parent->transform.get();
 }
 

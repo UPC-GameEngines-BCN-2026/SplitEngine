@@ -23,7 +23,7 @@ inline TypeId GetTypeId()
 class Component : public Module
 {
 public:
-	Component() { id = ID::GetID(); ID::Reserve(id); }
+	Component() { id = ID::GetID(); }
 	virtual ~Component() = default;
 
 	// Game loop
@@ -51,7 +51,7 @@ public:
 	std::shared_ptr<GameObject> GetGameObject() const { return !gameObject.expired() ? gameObject.lock() : nullptr; }
 
 	// State and identity
-	void SetID(uint64_t id) { this->id = id; ID::Reserve(id); }
+	void SetID(uint64_t id) { this->id = id; }
 	bool IsActive() const   { return active; }
 	uint64_t GetId() const  { return id; }
 	TypeId GetType() const  { return typeId; }
