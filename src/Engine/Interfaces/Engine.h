@@ -18,6 +18,7 @@
 #include "WindowModule.h"
 #include "ResourceModule.h"
 #include "EditorModule.h"
+#include "ScriptModule.h"
 
 // Created but doesn't do anything yet
 class Engine
@@ -108,6 +109,7 @@ public:
 	std::shared_ptr<Input> input;
 	std::shared_ptr<ResourceModule> resourceModule;
 	std::shared_ptr<EditorModule> editorModule;
+	std::shared_ptr<ScriptModule> scriptModule;
 	std::shared_ptr<SceneManager> sceneManager;
 	std::shared_ptr<WindowsManagerSystem> windowsManagerSystem;
 

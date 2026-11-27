@@ -61,6 +61,7 @@ bool Engine::Create()
     input                                   = AddModule<Input>();
     resourceModule                          = AddModule<ResourceModule>();
     if (EDITOR_MODE) editorModule           = AddModule<EditorModule>();
+    scriptModule                            = AddModule<ScriptModule>();
     sceneManager                            = AddModule<SceneManager>();
     if (EDITOR_MODE) windowsManagerSystem   = AddModule<WindowsManagerSystem>();
 
