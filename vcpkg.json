@@ -16,6 +16,7 @@
     "sdl3",
     "devil",
     "nlohmann-json",
-    "assimp"
+    "assimp",
+    "mono"
   ]
 }

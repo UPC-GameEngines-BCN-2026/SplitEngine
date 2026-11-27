@@ -31,6 +31,9 @@ target_link_libraries(Engine PUBLIC imguizmo::imguizmo)
 target_link_libraries(Engine PUBLIC implot::implot)
 target_link_libraries(Engine PUBLIC assimp::assimp)
 
+target_include_directories(Engine PUBLIC ${MONO_INCLUDE_DIR})
+target_link_libraries(Engine PUBLIC ${MONO_LIBRARY})
+
 target_link_libraries(Engine PUBLIC ${IL_LIBRARIES} ${ILU_LIBRARIES} ${ILUT_LIBRARIES})
 target_include_directories(Engine PUBLIC ${IL_INCLUDE_DIR})
 
