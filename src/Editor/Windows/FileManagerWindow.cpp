@@ -20,6 +20,7 @@
 #include <Utility/AssetRegistry.h>
 #include <Font/EditorIcons.h>
 #include <Utility/MetaFiles/Meta.h>
+#include <Component/ComponentRegistry.h>
 
 FileManagerWindow::FileManagerWindow()
 {
@@ -1023,18 +1024,49 @@ void FileManagerWindow::CreateFolder()
 
 void FileManagerWindow::CreateScene()
 {
-    fs::path sceneFile = FileSystem::UniqueName(current, "NewScene.scene");
+    std::string sceneName = "NewScene.scene";
+    fs::path sceneFile = FileSystem::UniqueName(current, sceneName);
     selected = sceneFile;
 
     std::ofstream file(sceneFile);
 
     json j;
-    j["scene"];
-    j["scene"]["name"] = "NewScene";
+    j["scene"]["name"] = sceneName;
     j["scene"]["id"] = ID::GetID();
+
+    auto gameObject = std::make_shared<GameObject>();
+    auto camera = gameObject->AddComponent<CameraComponent>();
+
+    auto& registry = ComponentRegistry::Get();
+    const auto& serializer = registry.GetSerializerByName("Camera");
+
+    j["scene"]["gameObjects"] = json::array();
+
+    json oj;
+    oj["id"]        = ID::GetID();
+    oj["name"]      = "MainCamera";
+    oj["parent"]    = -1;
+    oj["active"]    = true;
+    oj["tag"]       = 0;
+    oj["layer"]     = 0;
+    oj["transform"] = *gameObject->transform;
+
+    oj["components"] = json::array();
+    oj["components"].push_back({
+        { "type",   registry.GetName(camera.get()) },
+        { "active", camera->active },
+        { "id",     camera->GetId() },
+        { "data",   serializer->save(*camera) }
+        });
+
+    j["scene"]["gameObjects"].push_back(oj);
+
     file << j.dump(3);
 
     file.close();
+
+    gameObject.reset();
+    camera.reset();
 
     Reload();
     ImGui::CloseCurrentPopup();
