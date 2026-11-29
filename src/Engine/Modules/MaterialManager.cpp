@@ -11,7 +11,6 @@ void MaterialManager::Init()
 {
 	defaultMaterial = std::make_shared<Material>();
 	defaultMaterial->name = "DefaultMaterial";
-	//defaultMaterial->Init();
 
 	// Registers this asset as a .mat so it can be seen in inspector
 	AssetRegistry::Get().Register(".mat", [this](const fs::path& path)->std::shared_ptr<IAsset>

@@ -21,46 +21,36 @@ bool WindowModule::Init()
     }
     LOG("SDL3 initalized successfully.");
 
-    // Setup Min/Major version for using OpenGL 4.6
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
 
-    // Set Core Profile Mode
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 
-    // Create OpenGL window using SDL
     SDL_WindowFlags flags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_MAXIMIZED;
     std::string title = "Split Engine";
 
     if (editorMode) title.append(" - EDITOR MODE");
     window = SDL_CreateWindow(title.c_str(), width, height, flags);
 
-    // Early out if window not valid
     if (window == nullptr) return false;
 
     LoadIcon();
 
-    // OpenGL is context based and thread local
-    // Link OpenGL context to SDL, after this you can load OpenGL functions and start rendering
-    // Multi-threading -> Define multiple context and make them current
     glContext = SDL_GL_CreateContext(window);
     LOG("OpenGL library loaded successfully.");
 
     if (!glContext) return false;
     LOG("OpenGL context created successfully.");
 
-    // Init all OpenGL function pointers at runtime (not linked at compile time)
     gladLoadGL();
     LOG("OpenGL initialized successfully.");
 
-    // Set light properties
     const GLfloat lightColor[] = { 1.0f, 1.0f, 1.0f, 1.0f };
     GLfloat lightPos[] = { 1.0, 1.0, 1.0, 1.0 };
     glLightfv(GL_LIGHT0, GL_POSITION, lightPos);
     glLightfv(GL_LIGHT0, GL_DIFFUSE, lightColor);
     glLightfv(GL_LIGHT0, GL_SPECULAR, lightColor);
 
-    // Used for mapping NDC coordinates (-1.0f to 1.0f) to pixel coordinates (e.g. 1920x1080)
     glViewport(0, 0, width, height);
 
     LOG("Window Module Init Timer: ", timer.ReadMSec());

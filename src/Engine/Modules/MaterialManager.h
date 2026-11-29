@@ -9,7 +9,6 @@
 
 class Material;
 
-// The materials will be stores as .mat
 class MaterialManager : public ResourceManager
 {
 public:

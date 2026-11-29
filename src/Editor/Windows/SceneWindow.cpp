@@ -24,6 +24,7 @@
 #include "Font/IconsMaterialDesign.h"
 
 #include <Utility/Gizmos.h>
+#include <Modules/RenderModule.h>
 
 SceneWindow::SceneWindow()
 {
@@ -265,28 +266,20 @@ void SceneWindow::BeginRender()
         shouldRefresh = false;
     }
 
-    glBindFramebuffer(GL_FRAMEBUFFER, fbo.FBO_ID);
-    glViewport(0, 0, (int)sceneWindowSize.x, (int)sceneWindowSize.y);
+    RenderContext ctx;
+    ctx.view = viewMatrix;
+    ctx.projection = projectionMatrix;
+    ctx.cameraPos = sceneCamera.GetPosition();
+    ctx.is2D = sceneCamera.Is2D();
+    ctx.worldByPixel = sceneCamera.GetWorldByPixel();
 
-    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-    glDepthMask(GL_TRUE);
-    glStencilMask(0xFF);
-
-    glEnable(GL_DEPTH_TEST);
-    glEnable(GL_STENCIL_TEST);
-    glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
-
-    glStencilFunc(GL_ALWAYS, 1, 0xFF);
-    glStencilOp(GL_KEEP, GL_REPLACE, GL_REPLACE);
-    if (showGrid) DrawGrid();
+    RenderModule::Get().BeginPass(fbo, (int)sceneWindowSize.x, (int)sceneWindowSize.y, ctx);
+    if (showGrid) RenderModule::Get().DrawGrid(ctx);
 }
 
 void SceneWindow::EndRender() const
 {
-    glDisable(GL_STENCIL_TEST);
-    glDisable(GL_DEPTH_TEST);
+    RenderModule::Get().BeginOverlay();
 
     if (showGizmos)
     {
@@ -294,7 +287,7 @@ void SceneWindow::EndRender() const
         Gizmos::Flush(viewMatrix, projectionMatrix);
     }
 
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    RenderModule::Get().EndPass();
 }
 
 void SceneWindow::DrawGrid() const

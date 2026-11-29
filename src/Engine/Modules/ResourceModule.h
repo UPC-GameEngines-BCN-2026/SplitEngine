@@ -1,7 +1,7 @@
 #pragma once
 
-#include <Interfaces/Module.h>
-#include "ShaderManager.h"
+#include <Modules/Module.h>
+#include "AssetModule.h"
 #include <list>
 #include "MaterialManager.h"
 
@@ -26,7 +26,7 @@ private:
 	ResourceModule& operator=(const ResourceModule&) = delete;
 
 public:
-	std::shared_ptr<ShaderManager> shaderManager;
+	std::shared_ptr<AssetModule> assetModule;
 	std::shared_ptr<MaterialManager> materialManager;
 
 private:

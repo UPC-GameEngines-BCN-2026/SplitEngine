@@ -1,7 +1,7 @@
 #pragma once
 #include <Component/Component.h>
 #include <Components/Material.h>
-#include <Interfaces/MaterialManager.h>
+#include <Modules/MaterialManager.h>
 #include <Utility/Json.h>
 /*Engine should not include Editor classes*/ #include "../Editor/Widgets/AssetSelector.h"
 #include <PrintLog/Log.h>

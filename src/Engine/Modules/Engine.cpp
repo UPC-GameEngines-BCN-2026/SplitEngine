@@ -48,16 +48,14 @@ bool Engine::Create()
 
     SetupFileSystem();
 
-    // To load scenes, etc.
     if (!LoadSettings()) return false;
 
-    // Window Resolution
     SCREEN_WIDTH = renderSettings.screenWidth;
     SCREEN_HEIGHT = renderSettings.screenHeight;
     EDITOR_MODE = editorSettings.editorMode;
 
-    // Modules
     windowModule                            = AddModule<WindowModule>(SCREEN_WIDTH, SCREEN_HEIGHT, EDITOR_MODE);
+    renderModule                            = AddModule<RenderModule>();
     input                                   = AddModule<Input>();
     resourceModule                          = AddModule<ResourceModule>();
     if (EDITOR_MODE) editorModule           = AddModule<EditorModule>();
@@ -71,15 +69,12 @@ bool Engine::Create()
     return true;
 }
 
-// Called before render is available
 bool Engine::Awake()
 {
-    // Measure the amount of ms that takes to execute the Awake and LOG the result
     Timer timer = Timer();
 
     LOG("Engine Awake");
 
-    // Iterates the module list and calls Awake on each module
     for (const auto& module : moduleList) {
         if (!module->Init())
         {
@@ -90,32 +85,26 @@ bool Engine::Awake()
     SyncLibrary();
     sceneManager->LoadInitialScene();
 
-    // Log the result of the timer
     LOG("====== Time to Load Engine Awake: ", timer.ReadMSec(), "ms ======");
 
     return true;
 }
 
-// Called before the first frame
 bool Engine::Start()
 {
-    // Measure the amount of ms that takes to execute the Start() and LOG the result
     Timer timer = Timer();
 
     LOG("Engine Start");
 
-    // Iterates the module list and calls Start on each module
     for (const auto& module : moduleList) {
         module->Start();
     }
 
-    // Log the result of the timer
     LOG("====== Time to Load Engine Start: ", timer.ReadSec(), "s ======");
 
     return true;
 }
 
-// Called each loop iteration
 bool Engine::Update()
 {
     PrepareUpdate();
@@ -133,28 +122,22 @@ void Engine::PrepareUpdate()
     Time::BeginFrame();
 }
 
-// Call modules before each loop iteration
 void Engine::PreUpdate()
 {
-    //Iterates the module list and calls PreUpdate on each module
     for (const auto& module : moduleList) {
         module->PreUpdate(Time::deltaTime);
     }
 
-    // INPUT
     if (input->GetWindowEvent(WE_QUIT)) QuitEngine();
 }
 
-// Call modules on each loop iteration
 void Engine::DoUpdate()
 {
-    //Iterates the module list and calls Update on each module
     for (const auto& module : moduleList) {
         module->Update(Time::deltaTime);
     }
 }
 
-// Call modules after each loop iteration
 void Engine::PostUpdate()
 {
     for (const auto& module : moduleList) {
@@ -173,35 +156,32 @@ void Engine::FinishUpdate()
     Time::EndFrame();
 }
 
-// Called before quitting
 bool Engine::CleanUp()
 {
-    // Measure the amount of ms that takes to execute the Start() and LOG the result
     Timer timer = Timer();
 
     LOG("Engine CleanUp");
 
-    // Iterates the module list and calls Destroy on each module
     for (auto it = moduleList.rbegin(); it != moduleList.rend(); ++it)
         (*it)->Destroy();
 
     windowsManagerSystem.reset();
     sceneManager.reset();
+    scriptModule.reset();
     editorModule.reset();
     resourceModule.reset();
     input.reset();
+    renderModule.reset();
     windowModule.reset();
 
     while (!moduleList.empty())
         moduleList.pop_back();
 
-    // Log the result of the timer
     LOG("====== Time to Load Engine Clean Up: ", timer.ReadMSec(), "ms ======");
 
     return true;
 }
 
-// Load config from XML file
 bool Engine::LoadSettings()
 {
     const char* rendConfigPath = "Data/render_settings.json";

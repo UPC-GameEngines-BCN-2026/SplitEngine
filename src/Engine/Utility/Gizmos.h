@@ -1,18 +1,24 @@
 #pragma once
 
 #include <glad/glad.h>
+#include <memory>
+#include <vector>
 #include <Math/Vector2.h>
 #include <Math/Vector3.h>
 #include <Math/Vector4.h>
 #include <Math/Matrix4x4.h>
 #include <Utility/Color.h>
 #include <Scene/Scene.h>
-#include <vector>
+#include <Render/VBO.h>
+#include <Render/VAO.h>
+#include <Render/Shader.h>
 
 class Gizmos
 {
 public:
-	static void Init();
+	static void Init(Shader* shader);
+	static void Begin() { active = true; }
+	static void End() { active = false; }
 	static void CleanUp();
 
 	static void Flush(const Matrix4x4& view, const Matrix4x4& projection);
@@ -35,7 +41,6 @@ private:
 public:
 	static inline Color color = Color::white;
 	static inline Matrix4x4 matrix = Matrix4x4::identity;
-	static inline GLuint program = 0;
 
 private:
 	struct Vertex
@@ -43,13 +48,14 @@ private:
 		float x, y, z;
 		float r, g, b, a;
 	};
-	
+
 	static inline bool active = false;
 	friend class Scene;
 
+	static inline Shader* shader = nullptr;
+	static inline std::unique_ptr<VAO> vao;
+
 	static inline std::vector<Vertex> vertices;
-	static inline GLuint VAO = 0, VBO = 0;
-	static inline GLint location = -1;
 	static inline std::vector<Vertex> triangles;
 	static inline float lineWidth = 1.0f;
 };

@@ -13,6 +13,7 @@
 #include <Utility/Gizmos.h>
 #include "SceneManager.h"
 #include <Components/SpriteRenderer.h>
+#include <Modules/RenderModule.h>
 #include <Utility/Timer.h>
 
 // Constructor
@@ -79,45 +80,9 @@ void Scene::PostUpdate(float dt)
 	ProcessDestroyQueue();
 }
 
-void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum)
+void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr<Frustum> frustum)
 {
-	const bool wireframe = drawMode == WIREFRAME || drawMode == TEXTURED_WIREFRAME;
-	const auto& selection = SelectionManager::Get().GetSelection();
-
-	if (frustum) octree.UpdateObjectsVisibility(frustum);
-	std::function<void(const std::shared_ptr<GameObject>&)> render = [&](const std::shared_ptr<GameObject>& go)
-		{
-			// Sprites does not have aabb, so for know will render all the time
-			if ((go->GetVisible() || !frustum) || go->GetComponent<SpriteRenderer>())
-			{
-				go->RenderComponents(view, projection, frustum);
-
-				if (auto* mr = go->TryGetComponent<MeshRenderer>())
-				{
-					if (wireframe) mr->RenderWireframe(view, projection);
-
-					if (std::find(selection.begin(), selection.end(), go) != selection.end() || go->GetSelected())
-					{
-						glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
-						glStencilMask(0x00);
-						glDisable(GL_DEPTH_TEST);
-						mr->RenderOutline(view, projection);
-						glEnable(GL_DEPTH_TEST);
-						glStencilOp(GL_KEEP, GL_REPLACE, GL_REPLACE);
-						glStencilFunc(GL_ALWAYS, 1, 0xFF);
-						glStencilMask(0xFF);
-					}
-				}
-			}
-
-			glClear(GL_STENCIL_BUFFER_BIT);
-			go->SetVisible(false); //should reset to false only after camera moves, so this is temporary
-
-			for (const auto& child : go->GetChildren())
-				if (child.second->IsActive()) render(child.second);
-		};
-
-	ForEachRoot([&](auto& go) { if (go->IsActive()) render(go); });
+	RenderModule::Get().RenderScene(*this, view, projection, frustum);
 }
 
 void Scene::Enable()
@@ -143,7 +108,7 @@ void Scene::Destroy()
 
 void Scene::DrawGizmos()
 {
-	Gizmos::active = true;
+	Gizmos::Begin();
 	const auto& selection = SelectionManager::Get().GetSelection();
 
 	std::function<void(const std::shared_ptr<GameObject>&)> draw =
@@ -168,7 +133,7 @@ void Scene::DrawGizmos()
 		};
 
 	ForEachRoot([&](auto& go) { draw(go); });
-	Gizmos::active = false;
+	Gizmos::End();
 }
 
 // GameObjects management
@@ -256,6 +221,11 @@ std::shared_ptr<GameObject> Scene::Find(const std::string& name) const
 const std::unordered_map<uint64_t, std::shared_ptr<GameObject>>& Scene::GetGameObjects() const
 {
 	return gameObjects;
+}
+
+void Scene::UpdateVisibility(const std::shared_ptr<Frustum>& frustum)
+{
+	if (frustum) octree.UpdateObjectsVisibility(frustum);
 }
 
 const std::unordered_map<uint64_t, std::shared_ptr<GameObject>> Scene::GetAllGameObjects(std::unordered_map<uint64_t, std::shared_ptr<GameObject>> objects) const

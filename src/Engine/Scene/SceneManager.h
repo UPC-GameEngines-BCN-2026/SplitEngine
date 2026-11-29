@@ -7,7 +7,7 @@
 
 #include "Scene.h"
 #include <GameObject/GameObject.h>
-#include "Interfaces/Module.h"
+#include "Modules/Module.h"
 
 #include "imgui.h"
 

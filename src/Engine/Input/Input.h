@@ -6,7 +6,7 @@
 #include <functional>
 
 #include <Math/Vector2.h>
-#include "Interfaces/Module.h"
+#include "Modules/Module.h"
 
 #define NUM_MOUSE_BUTTONS 5
 

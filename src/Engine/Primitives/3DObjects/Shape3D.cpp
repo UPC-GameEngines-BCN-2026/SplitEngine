@@ -28,7 +28,6 @@ std::shared_ptr<GameObject> Shape3D::Create(ShapeType type, std::shared_ptr<Game
     auto renderer = go->AddComponent<MeshRenderer>();
     renderer->verticesList = std::move(mesh.vertices);
     renderer->indicesList = std::move(mesh.indices);
-    renderer->NUM_INDICES = (unsigned int)renderer->indicesList.size();
 
     return go;
 }

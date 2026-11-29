@@ -11,6 +11,7 @@
 #include <Utility/Gizmos.h>
 #include "GizmoWindow.h"
 #include <Input/Input.h>
+#include <Modules/RenderModule.h>
 
 GameWindow::GameWindow()
 {
@@ -102,25 +103,27 @@ void GameWindow::BeginRender()
         shouldRefresh = false;
     }
 
-    glBindFramebuffer(GL_FRAMEBUFFER, fbo.FBO_ID);
-    glViewport(0, 0, (int)gameWindowSize.x, (int)gameWindowSize.y);
-    glEnable(GL_DEPTH_TEST);
-    glEnable(GL_STENCIL_TEST);
-    glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+    RenderContext ctx;
+    ctx.view = mainCamera->GetViewMatrix();
+    ctx.projection = mainCamera->GetProjectionMatrix();
+    ctx.cameraPos = mainCamera->GetGameObject()->transform->GetWorldPosition();
+
+    RenderModule::Get().BeginPass(fbo, (int)gameWindowSize.x, (int)gameWindowSize.y, ctx);
 }
 
 void GameWindow::EndRender()
 {
     if (!mainCamera) return;
 
-    glDisable(GL_STENCIL_TEST);
+    RenderModule::Get().BeginOverlay();
+
     if (showGizmos)
     {
         SceneManager::Get().GetActiveScene()->DrawGizmos();
         Gizmos::Flush(mainCamera->GetViewMatrix(), mainCamera->GetProjectionMatrix());
     }
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+    RenderModule::Get().EndPass();
 }
 
 void GameWindow::UpdateCamera()

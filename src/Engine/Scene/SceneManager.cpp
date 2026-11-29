@@ -6,7 +6,7 @@
 #include <GameObject/GameObject.h>
 #include <Utility/Json.h>
 #include <PrintLog/Log.h>
-#include <Interfaces/Engine.h>
+#include <Modules/Engine.h>
 #include <Math/Vector3.h>
 #include <Math/Quaternion.h>
 #include "Utility/SelectionManager.h"
@@ -24,8 +24,8 @@ SceneManager::~SceneManager() { if (Instance == this) Instance = nullptr; }
 // Game loop
 bool SceneManager::Init()
 {
-	/*LoadPredefinedScene();
-	activeScene->Init();*/
+	LoadPredefinedScene();
+	Get().activeScene->Init();
 	return true;
 }
 
@@ -56,7 +56,7 @@ void SceneManager::PostUpdate(float dt)
 
 void SceneManager::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum)
 {
-	if (activeScene) activeScene->Render(view, projection);
+	if (activeScene) activeScene->Render(view, projection, frustum);
 }
 
 void SceneManager::Enable()
@@ -233,7 +233,7 @@ void SceneManager::SetNextFrame()
 
 bool SceneManager::LoadInitialScene()
 {
-	if (LoadSceneJSON(sceneSaveFile)) activeScene->Init();
+	//if (LoadSceneJSON(sceneSaveFile)) activeScene->Init();
 	return true;
 }
 

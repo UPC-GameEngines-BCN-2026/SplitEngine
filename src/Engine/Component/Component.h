@@ -4,7 +4,7 @@
 #include <string>
 #include <cstdint>
 
-#include "Interfaces/Module.h"
+#include "Modules/Module.h"
 #include <Utility/ID.h>
 
 class GameObject;

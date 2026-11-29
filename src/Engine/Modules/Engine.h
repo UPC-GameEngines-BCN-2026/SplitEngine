@@ -3,7 +3,7 @@
 #include <memory>
 #include <list>
 
-#include <Interfaces/Module.h>
+#include <Modules/Module.h>
 #include <Input/Input.h>
 
 #include <Utility/SelectionManager.h>
@@ -18,21 +18,19 @@
 #include "WindowModule.h"
 #include "ResourceModule.h"
 #include "EditorModule.h"
+#include "RenderModule.h"
 #include "ScriptModule.h"
 
-// Created but doesn't do anything yet
 class Engine
 {
 public:
 
-	// Static method to get the instance of the Engine class, following the singleton pattern
 	static Engine& Get()
 	{
 		static Engine instance;
 		return instance;
 	}
 
-	// Add a module to the list
 	template<typename T, typename... Args>
 	std::shared_ptr<T> AddModule(Args&&... args)
 	{
@@ -41,19 +39,10 @@ public:
 		return module;
 	}
 
-	// Called to set up the engine
 	bool Create();
-
-	// Called before render is available
 	bool Awake();
-
-	// Called before the first frame
 	bool Start();
-
-	// Called each loop iteration
 	bool Update();
-
-	// Called before quitting
 	bool CleanUp();
 
 	void QuitEngine() { quitEngine = true; }
@@ -67,25 +56,13 @@ private:
 	Engine(const Engine&) = delete;
 	Engine& operator=(const Engine&) = delete;
 
-	// Call modules before each loop iteration
 	void PrepareUpdate();
-
-	// Call modules before each loop iteration
 	void PreUpdate();
-
-	// Call modules on each loop iteration
 	void DoUpdate();
-
-	// Call modules after each loop iteration
 	void PostUpdate();
-
-	// Call modules 
 	void EndFrame();
-
-	// Call modules before each loop iteration
 	void FinishUpdate();
 
-	// Load settings file
 	bool LoadSettings();
 
 	void SetupFileSystem();
@@ -104,8 +81,8 @@ public:
 		EXIT
 	};
 
-	// Modules
 	std::shared_ptr<WindowModule> windowModule;
+	std::shared_ptr<RenderModule> renderModule;
 	std::shared_ptr<Input> input;
 	std::shared_ptr<ResourceModule> resourceModule;
 	std::shared_ptr<EditorModule> editorModule;
@@ -127,7 +104,6 @@ private:
 
 	const int ENGINE_VERSION = 001;
 
-	//SceneWindow sceneWindow;
 	GameWindow* gameWindow = nullptr;
 	SDL_Window* window = nullptr;
 	SDL_GLContext glContext;

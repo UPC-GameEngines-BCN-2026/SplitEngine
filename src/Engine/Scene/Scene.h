@@ -5,6 +5,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <functional>
 
 #include "Utility/FileSystem.h"
 #include "GameObject/GameObject.h"
@@ -65,7 +66,12 @@ public:
 	const std::unordered_map<uint64_t, std::shared_ptr<GameObject>> GetAllGameObjects(std::unordered_map<uint64_t, std::shared_ptr<GameObject>> objects = {}) const;
 	const std::unordered_map<uint64_t, std::shared_ptr<GameObject>>& GetGameObjects() const;
 
-	const Octree& Scene::GetOctree() const { return octree; }
+	DrawMode GetDrawMode() const { return drawMode; }
+	void UpdateVisibility(const std::shared_ptr<Frustum>& frustum);
+
+	template<class T> void ForEachActive(T&& t) const;
+
+	const Octree& GetOctree() const { return octree; } 
 
 	void SetCurrentObject(uint64_t id); //set as current object the selected object from the hierarchy
 	void DeleteSelectedObject(uint64_t id) const;
@@ -90,8 +96,8 @@ private:
 	void ProcessDestroyQueue();
 	void Unregister(const std::shared_ptr<GameObject>& go);
 
-	template<class F>
-	void ForEachRoot(F&& f) const;
+	template<class T>
+	void ForEachRoot(T&& t) const;
 
 private:
 	uint64_t id = 0;
@@ -149,13 +155,24 @@ inline std::vector<std::shared_ptr<T>> Scene::FindAnyObjectsByType(bool findInac
 	return result;
 }
 
-template<class F>
-void Scene::ForEachRoot(F&& f) const
+template<class T>
+void Scene::ForEachRoot(T&& t) const
 {
 	std::vector<std::shared_ptr<GameObject>> roots;
 	roots.reserve(gameObjects.size());
 	for (const auto& [id, go] : gameObjects)
 		if (!go->GetParent()) roots.push_back(go);
 
-	for (auto& go : roots) f(go);
+	for (auto& go : roots) t(go);
+}
+
+template<class T>
+void Scene::ForEachActive(T&& t) const
+{
+	std::function<void(const std::shared_ptr<GameObject>&)> visit = [&](const std::shared_ptr<GameObject>& go) {
+			if (!go->IsActive()) return;
+			t(go);
+			for (const auto& child : go->GetChildren()) visit(child.second);
+		};
+	ForEachRoot(visit);
 }

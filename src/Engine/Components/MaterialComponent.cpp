@@ -32,6 +32,8 @@ void MaterialComponent::SetAsset(std::shared_ptr<Material> m)
 
 void MaterialComponent::Destroy()
 { 
-	gameObject.lock().get()->TryGetComponent<Mesh>()->DeleteMaterial();
-	asset.reset(); 
+	if (auto go = gameObject.lock())
+		if (auto* mesh = go->TryGetComponent<Mesh>()) 
+			mesh->DeleteMaterial();
+	asset.reset();
 }
