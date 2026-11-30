@@ -6,6 +6,7 @@
 #include "Math/Vector2.h"
 #include <Math/Vector4.h>
 #include <Utility/Json.h>
+/*Engine should not include Editor classes*/ #include "../Editor/Widgets/AssetSelector.h"
 
 enum class Space { World, Screen };
 
@@ -31,19 +32,22 @@ public:
 	Color color = Color::white;
 	int sortingOrder = 0;
 
+	AssetSelector textureSelector;
 private:
-	int r = 0;
-	int g = 0;
-	int b = 0;
-	int a = 0;
+	int r = 255;
+	int g = 255;
+	int b = 255;
+	int a = 255;
 };
 
 inline void to_json(json& j, const SpriteRenderer& spriteRenderer)
 {
+	auto& texture = spriteRenderer.sprite.texture;
+
 	j = json
 	{
 		{"space", spriteRenderer.space},
-		{"texturePath", spriteRenderer.sprite.texture->path},
+		{"texturePath", texture ? texture->path : ""},
 		{"uvRect", spriteRenderer.uvRect},
 		{"color", spriteRenderer.color},
 		{"sortingOrder", spriteRenderer.sortingOrder},

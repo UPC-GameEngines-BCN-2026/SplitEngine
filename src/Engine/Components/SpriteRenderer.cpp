@@ -10,6 +10,14 @@ SpriteRenderer::SpriteRenderer() {}
 
 void SpriteRenderer::DrawInspectorFields()
 {
+	AssetSelector::AssetAction onSelect = [this](fs::path p) {
+		sprite.SetPath(p.string());
+		};
+	AssetSelector::AssetAction onDeselect = [](fs::path) {};
+
+	fs::path current = sprite.texture ? sprite.texture->path : fs::path();
+	textureSelector.Show("Sprite", { ".png", ".jpg", ".jpeg"}, onSelect, onDeselect, current, false);
+
 	// Space field
 	const char* spaces[] = { "World", "Screen" };
 	int s = static_cast<int>(space);

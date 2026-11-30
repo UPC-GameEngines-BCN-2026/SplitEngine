@@ -7,6 +7,11 @@
 class TextureManager
 {
 public:
+	static void LoadTexture(std::shared_ptr<Texture> texture, const std::string& path, const TextureSettings& settings = {})
+	{
+		texture->Load(path, settings);
+	}
+
 	static std::shared_ptr<Texture> Get(const std::string& path, const TextureSettings& settings = {})
 	{
 		auto it = map.find(path);

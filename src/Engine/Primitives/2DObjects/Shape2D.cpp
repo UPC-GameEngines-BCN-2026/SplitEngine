@@ -1,6 +1,7 @@
 #include "Shape2D.h"
 #include "GameObject/GameObject.h"
 #include <Components/SpriteRenderer.h>
+#include <Utility/SelectionManager.h>
 /*Engine should not include Editor classes*/ #include <../Editor/Windows/Config.h>
 
 std::shared_ptr<GameObject> Shape2D::Create(const std::string& fileName, std::shared_ptr<GameObject> parent)
@@ -10,5 +11,7 @@ std::shared_ptr<GameObject> Shape2D::Create(const std::string& fileName, std::sh
 	auto renderer = go->AddComponent<SpriteRenderer>();
 	renderer->sprite.Load("Assets/Sprites/" + fileName + ".png");
 
+	SelectionManager::Get().ClearSelection();
+	SelectionManager::Get().Select(go);
 	return go;
 }

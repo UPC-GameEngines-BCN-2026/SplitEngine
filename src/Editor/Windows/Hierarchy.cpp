@@ -64,12 +64,15 @@ void Hierarchy::DrawWindow()
 
     if (ImGui::BeginPopup("my_toggle_popup"))
     {
-        bool isSelecting = !SelectionManager::Get().GetSelection().empty();
+        auto& selection = SelectionManager::Get().GetSelection();
 
         if (ImGui::Button("Empty GameObject"))
         {
-			GameObject::Initialize("GameObject");
+            std::shared_ptr<GameObject>parent = nullptr;
+            if (selection.size() == 1) parent = selection[0];
+			auto go = GameObject::Initialize("GameObject", parent);
             SelectionManager::Get().ClearSelection();
+            SelectionManager::Get().Select(go);
             ImGui::CloseCurrentPopup();
         }
 
@@ -85,7 +88,7 @@ void Hierarchy::DrawWindow()
             ImGui::EndMenu();
         }
 
-        if (isSelecting && ImGui::Button("Delete")) {
+        if (!selection.empty() && ImGui::Button("Delete")) {
             gameObjectsToDelete = SelectionManager::Get().GetSelection();
             ImGui::CloseCurrentPopup(); 
         }
@@ -125,6 +128,10 @@ bool Hierarchy::IsInsideWindow(Vector2 pos)
 
 void Hierarchy::Create2DShapeButtons()
 {
+    auto& selection = SelectionManager::Get().GetSelection();
+    std::shared_ptr<GameObject>parent = nullptr;
+    if (selection.size() == 1) parent = selection[0];
+
     std::string shape;
     if (ImGui::Button("Square"))    shape = "Square";
     if (ImGui::Button("Triangle"))  shape = "Triangle";
@@ -132,12 +139,16 @@ void Hierarchy::Create2DShapeButtons()
 
     if (shape.empty()) return;
 
-    SelectNewGameObject(Shape2D::Create(shape));
+    SelectNewGameObject(Shape2D::Create(shape, parent));
     ImGui::CloseCurrentPopup();
 }
 
 void Hierarchy::Create3DShapeButtons()
 {
+    auto& selection = SelectionManager::Get().GetSelection();
+    std::shared_ptr<GameObject>parent = nullptr;
+    if (selection.size() == 1) parent = selection[0];
+
     ShapeType type = ShapeType::Null;
     if (ImGui::Button("Cube"))      type = ShapeType::Cube;
     if (ImGui::Button("Sphere"))    type = ShapeType::Sphere;
@@ -147,7 +158,7 @@ void Hierarchy::Create3DShapeButtons()
 
     if (type == ShapeType::Null) return;
 
-    SelectNewGameObject(Shape3D::Create(type));
+    SelectNewGameObject(Shape3D::Create(type, parent));
     ImGui::CloseCurrentPopup();
 }
 
@@ -255,11 +266,12 @@ void Hierarchy::ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObj
         nodeDropTargeted = true;
         if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("MY_TREENODE_PAYLOAD_TYPE"))
         {
+            // BUG: gameObject (go) is null because payload_n does not have the id
             IM_ASSERT(payload->DataSize == sizeof(uint64_t));
             uint64_t payload_n = *(const uint64_t*)payload->Data;
             std::shared_ptr<GameObject> go = scene->FindGameObjectById(payload_n);
 
-            if (gameObject != go->GetParent() && !go->HasChild(gameObject->GetId())) {
+            if (go && gameObject != go->GetParent() && !go->HasChild(gameObject->GetId())) {
                 SelectionManager::Get().DeleteGameObject(payload_n);
                 gameObject->AddChild(scene->FindGameObjectById(payload_n));
             }

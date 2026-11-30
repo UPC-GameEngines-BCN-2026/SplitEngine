@@ -6,6 +6,7 @@
 
 #include "GameObject/GameObject.h"
 #include <Components/SpriteRenderer.h>
+#include <Utility/SelectionManager.h>
 /*Engine should not include Editor classes*/ #include <../Editor/Windows/Config.h>
 
 std::shared_ptr<GameObject> Shape3D::Create(ShapeType type, std::shared_ptr<GameObject> parent)
@@ -28,6 +29,9 @@ std::shared_ptr<GameObject> Shape3D::Create(ShapeType type, std::shared_ptr<Game
     auto renderer = go->AddComponent<MeshRenderer>();
     renderer->verticesList = std::move(mesh.vertices);
     renderer->indicesList = std::move(mesh.indices);
+
+    SelectionManager::Get().ClearSelection();
+    SelectionManager::Get().Select(go);
 
     return go;
 }

@@ -58,7 +58,7 @@ bool Texture::Load(const std::string& filePath, const TextureSettings& settings)
 	ilDeleteImages(1, &ImgId);
 	glBindTexture(GL_TEXTURE_2D, 0);
 
-	path = filePath;
+	this->path = filePath;
 	return true;
 }
 
