@@ -19,7 +19,8 @@ static void Debug_Log_Native(MonoString* message)
     mono_free(text);
 }
 
-ScriptInstance::ScriptInstance(MonoObject* object, MonoMethod* start, MonoMethod* update) : startMethod(start), updateMethod(update)
+ScriptInstance::ScriptInstance(MonoObject* object, MonoMethod* awake, MonoMethod* start, MonoMethod* update, MonoMethod* postUpdate) : 
+    awakeMethod(awake), startMethod(start), updateMethod(update), postUpdateMethod(postUpdate)
 {
     gcHandle = mono_gchandle_new(object, false);
 }
@@ -29,8 +30,10 @@ ScriptInstance::~ScriptInstance()
     if (gcHandle != 0) mono_gchandle_free(gcHandle);
 }
 
+void ScriptInstance::Awake() { Invoke(awakeMethod); }
 void ScriptInstance::Start() { Invoke(startMethod); }
 void ScriptInstance::Update() { Invoke(updateMethod); }
+void ScriptInstance::PostUpdate() { Invoke(postUpdateMethod); }
 
 void ScriptInstance::Invoke(MonoMethod* method) const
 {
@@ -45,8 +48,6 @@ void ScriptInstance::Invoke(MonoMethod* method) const
 
 ScriptModule::~ScriptModule()
 {
-    testScript.reset();
-
     if (domain)
     {
         mono_jit_cleanup(domain);
@@ -90,17 +91,6 @@ bool ScriptModule::Init()
     return true;
 }
 
-void ScriptModule::Start()
-{
-    testScript = CreateInstance("", "Test");
-    if (testScript) testScript->Start();
-}
-
-void ScriptModule::Update(float dt)
-{
-    if (testScript) testScript->Update();
-}
-
 std::unique_ptr<ScriptInstance> ScriptModule::CreateInstance(const std::string& nameSpace, const std::string& className)
 {
     if (!image) return nullptr;
@@ -115,8 +105,10 @@ std::unique_ptr<ScriptInstance> ScriptModule::CreateInstance(const std::string& 
     MonoObject* object = mono_object_new(domain, monoClass);
     mono_runtime_object_init(object);
 
+    MonoMethod* awake = mono_class_get_method_from_name(monoClass, "Awake", 0);
     MonoMethod* start = mono_class_get_method_from_name(monoClass, "Start", 0);
     MonoMethod* update = mono_class_get_method_from_name(monoClass, "Update", 0);
+    MonoMethod* postUpdate = mono_class_get_method_from_name(monoClass, "PostUpdate", 0);
 
-    return std::make_unique<ScriptInstance>(object, start, update);
+    return std::make_unique<ScriptInstance>(object, awake, start, update, postUpdate);
 }

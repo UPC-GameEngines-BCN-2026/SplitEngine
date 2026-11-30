@@ -4,6 +4,7 @@
 #include <string>
 
 #include "Module.h"
+#include <Components/ScriptComponent.h>
 
 extern "C" {
     typedef struct _MonoDomain   MonoDomain;
@@ -16,14 +17,16 @@ extern "C" {
 class ScriptInstance
 {
 public:
-    ScriptInstance(MonoObject* object, MonoMethod* start, MonoMethod* update);
+    ScriptInstance(MonoObject* object, MonoMethod* awake, MonoMethod* start, MonoMethod* update, MonoMethod* postUpdate);
     ~ScriptInstance();
 
     ScriptInstance(const ScriptInstance&) = delete;
     ScriptInstance& operator=(const ScriptInstance&) = delete;
 
+    void Awake();
     void Start();
     void Update();
+    void PostUpdate();
 
 private:
     void Invoke(MonoMethod* method) const;
@@ -32,7 +35,7 @@ private:
     MonoMethod* awakeMethod = nullptr;
     MonoMethod* startMethod = nullptr;
     MonoMethod* updateMethod = nullptr;
-    MonoMethod* postUpdateMehod = nullptr;
+    MonoMethod* postUpdateMethod = nullptr;
 };
 
 class ScriptModule : public Module
@@ -42,8 +45,6 @@ public:
     ~ScriptModule();
 
     bool Init() override;
-    void Start() override;  // Temporal
-    void Update(float dt) override; // Temporal
 
     bool IsInitialized() const { return domain != nullptr; }
 
@@ -51,9 +52,9 @@ public:
     std::unique_ptr<ScriptInstance> CreateInstance(const std::string& nameSpace, const std::string& className);
 
 private:
+    //std::unique_ptr<ScriptComponent> script;
+
     MonoDomain* domain      = nullptr;
     MonoAssembly* assembly  = nullptr;
     MonoImage* image        = nullptr;
-
-    std::unique_ptr<ScriptInstance> testScript; // Temporal, erase when ScriptComponent is created
 };
