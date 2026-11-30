@@ -29,8 +29,10 @@ private:
     void Invoke(MonoMethod* method) const;
 
     uint32_t gcHandle = 0;
+    MonoMethod* awakeMethod = nullptr;
     MonoMethod* startMethod = nullptr;
     MonoMethod* updateMethod = nullptr;
+    MonoMethod* postUpdateMehod = nullptr;
 };
 
 class ScriptModule : public Module

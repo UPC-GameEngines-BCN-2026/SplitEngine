@@ -92,7 +92,7 @@ bool ScriptModule::Init()
 
 void ScriptModule::Start()
 {
-    testScript = CreateInstance("", "Player");
+    testScript = CreateInstance("", "Test");
     if (testScript) testScript->Start();
 }
 
