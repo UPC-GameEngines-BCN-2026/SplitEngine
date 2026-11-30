@@ -6,10 +6,11 @@
 #include "UUID/pcg_random.hpp"
 #include <random>
 
+using UUID = uint64_t;
+
 class ID 
 {
 public:
-	using UUID = uint64_t;
 	/*
 	static inline uint64_t GetID() { return Counter()++; }
 
