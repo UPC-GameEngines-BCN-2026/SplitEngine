@@ -21,6 +21,7 @@
 #include <Font/EditorIcons.h>
 #include <Utility/MetaFiles/Meta.h>
 #include <Component/ComponentRegistry.h>
+#include <Modules/ScriptModule.h>
 
 FileManagerWindow::FileManagerWindow()
 {
@@ -209,6 +210,12 @@ ContextMenuResult FileManagerWindow::ShowContextMenu(fs::path path, bool isDir, 
         {
             if (ImGui::BeginMenu("Create"))
             {
+                if (ImGui::Button(ICON_FA_FILE_CODE "Create C# script"))
+                {
+                    StartCreateScript();
+                    ImGui::CloseCurrentPopup();
+                }
+
                 if (ImGui::Button(ICON_FA_FOLDER_PLUS "Create folder"))
                 {
                     CreateFolder();
@@ -233,6 +240,12 @@ ContextMenuResult FileManagerWindow::ShowContextMenu(fs::path path, bool isDir, 
             {
                 // Create windows that returns a path and copy that file to the current folder
                 ImportFile(FileSystem::SelectAsset());
+            }
+
+            if (ImGui::MenuItem(ICON_FA_GEAR "Compile scripts"))
+            {
+                CompileScripts();
+                ImGui::CloseCurrentPopup();
             }
         }
         else
@@ -865,6 +878,8 @@ void FileManagerWindow::DrawFiles()
     const float cellW = iconFileSize + style.ItemSpacing.x;
     const float cellH = iconFileSize + ImGui::GetTextLineHeight() + 4.0f + style.ItemSpacing.y;
 
+    DrawNewScriptItem();
+
     const int count = visible.size();
     const int columns = std::max(1, (int)ImGui::GetContentRegionAvail().x / (int)cellW);
     const int rows = (count + columns - 1) / columns;
@@ -1124,6 +1139,74 @@ void FileManagerWindow::CreateImportedMaterial(const std::vector<std::shared_ptr
         material->Save();
         FileSystem::AddMetaFile(materialFile, ec);
     }
+}
+
+void FileManagerWindow::StartCreateScript()
+{
+    std::error_code ec;
+    std::string name = "NewScript";
+    for (int i = 1; FileSystem::Exists(current / (name + ".cs"), ec); ++i)
+        name = "NewScript" + std::to_string(i);
+
+    newScriptName = name;
+    creatingScript = true;
+    focusNewScript = true;
+}
+
+void FileManagerWindow::DrawNewScriptItem()
+{
+    if (!creatingScript) return;
+
+    ImGui::PushID("##newScript");
+    ImGui::BeginGroup();
+
+    ImGui::BeginDisabled();
+    ImGui::Button(ICON_FA_FILE_CODE, ImVec2(iconFileSize, iconFileSize));
+    ImGui::EndDisabled();
+
+    ImGui::SetNextItemWidth(iconFileSize);
+    if (focusNewScript)
+    {
+        ImGui::SetKeyboardFocusHere();
+        focusNewScript = false;
+    }
+    ImGui::InputText("##scriptName", &newScriptName, ImGuiInputTextFlags_AutoSelectAll);
+
+    if (ImGui::IsItemDeactivated())
+    {
+        if (ImGui::IsKeyPressed(ImGuiKey_Escape)) creatingScript = false;
+        else ConfirmCreateScript();
+    }
+
+    ImGui::EndGroup();
+    ImGui::PopID();
+}
+
+void FileManagerWindow::ConfirmCreateScript()
+{
+    creatingScript = false;
+
+    std::string scriptError;
+    if (!ScriptModule::CreateScriptFile(current, newScriptName, &scriptError))
+    {
+        error = scriptError;
+        return;
+    }
+
+    selected = current / (newScriptName + ".cs");
+    Reload();
+}
+
+void FileManagerWindow::CompileScripts()
+{
+    SetLoading(true, "Compiling scripts...");
+
+    std::thread task([this]
+        {
+            ScriptModule::Get().CompileScripts(assetsPath);
+            MainThread::Enqueue([this]() { SetLoading(false); });
+        });
+    if (task.joinable()) task.detach();
 }
 
 // Auto-registration of the ConfigurationWindow in the WindowRegistry

@@ -12,11 +12,11 @@ find_package(implot CONFIG REQUIRED)
 find_package(assimp CONFIG REQUIRED)
 
 # Collect all .cpp files in this folder
-file(GLOB_RECURSE SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp")
-file(GLOB_RECURSE HEADERS "${CMAKE_CURRENT_SOURCE_DIR}/*.h")
+file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp")
+file(GLOB_RECURSE HEADERS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*.h")
 
 # Create Engine library
-add_library (Engine ${SOURCES} ${HEADERS} "Camera/Frustum.cpp" "Utility/Raycast.cpp" "Utility/Octree.h" "Utility/Octree.cpp")
+add_library (Engine ${SOURCES} ${HEADERS})
 target_include_directories(Engine PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(Engine PUBLIC glm::glm)
 target_link_libraries(Engine PUBLIC SDL3::SDL3)

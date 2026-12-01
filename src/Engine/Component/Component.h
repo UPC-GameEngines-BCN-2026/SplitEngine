@@ -37,14 +37,17 @@ public:
 	//virtual std::string GetComponentTypeName() { return "Component"; } // make abstract later to force override
 	virtual void DrawInspectorFields() {} // make abstract later to force override
 
+	virtual void OnEnable() {}
+	virtual void OnDisable() {}
+
 	virtual void OnDrawGizmos() {}
 	virtual void OnDrawGizmosSelected() {}
 
 	virtual bool CanBeRemoved() const { return true; }
 	virtual bool CanBeDisabled() const { return true; }
 
-	virtual void Enable() override { active = true; }
-	virtual void Disable() override { active = false; }
+	virtual void Enable() override { active = true; OnEnable(); }
+	virtual void Disable() override { active = false; OnDisable(); }
 
 	// It is a weak pointer to avoid circular references, but we can get a shared pointer with GetGameObject()
 	void SetGameObject(std::shared_ptr<GameObject> object) { gameObject = object; }

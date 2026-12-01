@@ -1,13 +1,13 @@
 # Collect all source and header files in this folder
-file(GLOB_RECURSE SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp")
-file(GLOB_RECURSE HEADERS "${CMAKE_CURRENT_SOURCE_DIR}/*.h")
+file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp")
+file(GLOB_RECURSE HEADERS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*.h")
 
 # Add the Editor executable
 add_executable (Editor ${SOURCES} ${HEADERS})
 target_include_directories(Editor PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(Editor PRIVATE Engine)
 
-# C# scripts: build ScriptingCore before the Editor
+# Build ScriptingCore before the Editor
 set(SCRIPTING_PROJECT_DIR "${CMAKE_SOURCE_DIR}/ScriptingCore")
 find_program(DOTNET_EXE dotnet)
 
@@ -21,12 +21,15 @@ if(DOTNET_EXE)
     )
     add_dependencies(Editor ScriptingCore)
 
-    # Copy ScriptingCore.dll next to the executable after the Editor is built
+    # Copy ScriptingCore.dll and the GameScripts project next to the executable, after the Editor is built
     add_custom_command(TARGET Editor POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:Editor>/Scripting"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${SCRIPTING_PROJECT_DIR}/bin/ScriptingCore.dll"
             "$<TARGET_FILE_DIR:Editor>/Scripting/ScriptingCore.dll"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_SOURCE_DIR}/GameScripts/GameScripts.csproj"
+            "$<TARGET_FILE_DIR:Editor>/Scripting/GameScripts.csproj"
     )
 else()
     message(WARNING "dotnet not found: ScriptingCore.dll will not be built from CMake")
@@ -57,11 +60,22 @@ add_custom_command(TARGET Editor POST_BUILD COMMAND ${CMAKE_COMMAND}
     $<TARGET_FILE_DIR:Editor>
 )
 
-# Create a shortcut in the build root, with the build root as working directory
+# Create a shortcut in the build root, with the project folder as working directory
 if (WIN32)
     add_custom_command(TARGET Editor POST_BUILD
         COMMAND powershell -NoProfile -ExecutionPolicy Bypass -Command
-            "$s=(New-Object -ComObject WScript.Shell).CreateShortcut('${CMAKE_BINARY_DIR}/SplitEngine.lnk'); $s.TargetPath='$<TARGET_FILE:Editor>'; $s.WorkingDirectory='${CMAKE_BINARY_DIR}'; $s.Save()"
+            "$s=(New-Object -ComObject WScript.Shell).CreateShortcut('${CMAKE_BINARY_DIR}/SplitEngine.lnk'); $s.TargetPath='$<TARGET_FILE:Editor>'; $s.WorkingDirectory='${CMAKE_SOURCE_DIR}'; $s.Save()"
         VERBATIM
     )
 endif()
+
+# Release: not built by default. Build it manually when preparing a delivery.
+add_custom_target(PrepareRelease
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/Assets" "$<TARGET_FILE_DIR:Editor>/Assets"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/Data"   "$<TARGET_FILE_DIR:Editor>/Data"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/fonts"  "$<TARGET_FILE_DIR:Editor>/fonts"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/imgui.ini" "$<TARGET_FILE_DIR:Editor>/imgui.ini"
+    COMMENT "Copying runtime data next to Editor.exe"
+    VERBATIM
+)
+add_dependencies(PrepareRelease Editor)

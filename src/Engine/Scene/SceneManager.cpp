@@ -15,6 +15,7 @@
 #include <Utility/Timer.h>
 #include <set>
 #include <queue>
+#include <Components/ScriptComponent.h>
 
 using json = nlohmann::json;
 
@@ -207,6 +208,10 @@ void SceneManager::ExitPlay()
 	Time::paused = true;
 	Time::ResetGameClock();
 	Time::SetTimeScale(1.0f);
+
+	if (!activeScene) return;
+
+	ScriptComponent::ReleaseAllInstances();
 
 	const std::string path = activeScene->scenePath;
 	if (LoadSceneFromJson(playSnapshot, path))

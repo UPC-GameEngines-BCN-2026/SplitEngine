@@ -78,6 +78,11 @@ private:
     void CreateImported3DModel(fs::path path);
     void CreateImportedMaterial(const std::vector<std::shared_ptr<Material>>& materials, const fs::path& folder);
 
+    void StartCreateScript();
+    void DrawNewScriptItem();
+    void ConfirmCreateScript();
+    void CompileScripts();
+
 private:
     fs::path assetsPath;
 
@@ -112,4 +117,8 @@ private:
 	ImVec2 position;
 	ImVec2 size;
     float iconFileSize = 80.0f;
+
+    bool creatingScript = false;
+    bool focusNewScript = false;
+    std::string newScriptName;
 };
