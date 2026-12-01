@@ -3,22 +3,20 @@
 #include <string>
 #include <Utility/Json.h>
 #include <random>
-
-enum MetaType {
-	GENERAL = 0,
-	MODEL = 1,
-	MATERIAL = 2
-};
+#include "Resources/Resource.h"
 
 class Meta 
 {
 public:
-	MetaType type = GENERAL;
-	std::string guid = "";
-	std::string libPath = "";
-	int version = 1;
-	uint64_t sourceSize = 0;   // Size of the fbx to import
-	int64_t  sourceTime = 0;   // Date of the fbx to import
+	Meta(ResourceType type) : m_type(type) { m_guid = ID::GetID(); }
+	Meta(UID id, ResourceType type) : m_guid(id), m_type(type) {}
+
+	ResourceType m_type = UNKNOWN;
+	UID m_guid = 0;
+	std::string m_assetPath = "";
+	int m_version = 1;
+	uint64_t m_sourceSize = 0;   // Size of the fbx to import
+	int64_t  m_sourceTime = 0;   // Date of the fbx to import
 };
 
 inline std::string GenerateGuid()

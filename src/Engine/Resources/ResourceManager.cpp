@@ -1,4 +1,6 @@
 #include "ResourceManager.h"
+#include <Geometry/ModelImporter.h>
+#include <type_traits>
 
 bool ResourceManager::Init() {
 	LoadResourcesDB(RESOURCE_DB_PATH);
@@ -21,14 +23,14 @@ void ResourceManager::PostUpdate(float dt) {
 }
 
 void ResourceManager::Destroy() {
-	SaveResourcesDB();
+	SaveResourcesDB(RESOURCE_DB_PATH);
 	for (auto& res : m_loadedResources) res.second->Release();
 	m_loadedResources.clear();
 	m_resourceDB.clear();
 }
 
 void ResourceManager::LoadResourcesDB(fs::path dbPath) {
-	auto db = Json::Load<ResourceDB>(dbPath);
+	auto db = Json::Load<ResourceDB>(dbPath.string().c_str());
 	for (ResourceMetadata rMeta : db.resources) m_resourceDB.emplace(rMeta.id, rMeta);
 }
 
@@ -36,66 +38,82 @@ void ResourceManager::SaveResourcesDB(fs::path dbPath) {
 	ResourceDB db;
 	db.version = 1;
 	for (auto& rMeta : m_resourceDB) db.resources.push_back(rMeta.second);
-	Json::Save(dbPath, db);
+	Json::Save(dbPath.string().c_str(), db);
 }
 
-void ResourceManager::LoadNewResource(fs::path assetFile, ResourceType type) {
-	Resource* res;
-	fs:path libPath = "";
-	switch (type)
-	{
-	case TEXTURE:
-		res = ;
-		libPath = ;
-		break;
-	case MESH:
-		res = ;
-		libPath = ;
-		break;
-	case MODEL:
-		res = ;
-		libPath = ;
-		break;
-	case SHADER:
-		res = ;
-		libPath = ;
-		break;
-	case SCENE:
-		res = ;
-		libPath = ;
-		break;
-	case AUDIO:
-		res = ;
-		libPath = ;
-		break;
-	case UNKNOWN:
-	default:
-		res = ;
-		libPath = ;
-		break;
-	}
+void ResourceManager::RegisterResource(AssetMeta importSettings) {
+	fs::path libPath = "";
+	std::vector<std::shared_ptr<Material>> materials;
+
+	std::visit([&](const auto& meta) {
+		using T = std::decay_t<decltype(meta)>;
+
+		switch (meta.m_type)
+		{
+		case TEXTURE:
+			break;
+
+		case MESH:
+			break;
+
+		case MODEL:
+			if constexpr (std::is_same_v<T, ModelMeta>)
+			{
+				libPath = ModelImporter::SerializeModel(meta.m_assetPath, meta.m_guid, meta, &materials);
+				if (libPath.empty()) return;
+				MaterialManager::Get().CreateModelMaterials(materials, MaterialManager::ModelMaterialsFolder(libPath));
+			}
+			break;
+
+		case SHADER:
+			break;
+
+		case SCENE:
+			break;
+
+		case AUDIO:
+			break;
+
+		default:
+			break;
+		}
+	}, importSettings);
+
 	ResourceMetadata rMeta;
-	rMeta.id = res->GetID();
-	rMeta.resourceType = type;
-	rMeta.libraryPath = libPath;
+	std::visit([&](const auto& meta) {
+		rMeta.id = meta.m_guid;
+		rMeta.resourceType = meta.m_type;
+	}, importSettings);
+	
+	rMeta.libraryPath = libPath.string();
+
 	m_resourceDB.emplace(rMeta.id, rMeta);
-	SaveResourcesDB();
+	SaveResourcesDB(RESOURCE_DB_PATH);
 }
 
-Resource* ResourceManager::RequestResource(UUID id) {
+int ResourceManager::GetRefernceCount(UID uuid)
+{
+	if (m_loadedResources.count(uuid) == 0) return 0;
+	m_loadedResources[uuid]->GetReferenceCount();
+}
+
+std::shared_ptr<Resource> ResourceManager::RequestResource(UID id) {
 	if (m_loadedResources.count(id) == 0) {
 		if (m_resourceDB.count(id) == 0) return nullptr;
 		ResourceMetadata rMeta = m_resourceDB[id];
-		m_loadedResources.emplace(id, InstantiateResource(rMeta.libraryPath.c_str(), rMeta.resourceType));
+		auto& instantiatedRes = InstantiateResource(rMeta.libraryPath.c_str(), id, rMeta.resourceType);
+		if (!instantiatedRes) return nullptr;
+		m_loadedResources.emplace(id, instantiatedRes);
 	}
-	Resource* res = m_loadedResources[id];
+	std::shared_ptr<Resource> res = m_loadedResources[id];
+	if (!res) return nullptr;
 	res->IncrementReferenceCount();
 	return res;
 }
 
-void ResourceManager::ReleaseResource(UUID id) {
+void ResourceManager::ReleaseResource(UID id) {
 	if (m_loadedResources.count(id) == 0) return;
-	Resource* res = m_loadedResources[id];
+	std::shared_ptr<Resource> res = m_loadedResources[id];
 	res->DecrementReferenceCount();
 	if (!res->IsLoadedToMemory()) {
 		res->Release();
@@ -103,32 +121,35 @@ void ResourceManager::ReleaseResource(UUID id) {
 	}
 }
 
-Resource* ResourceManager::InstantiateResource(fs::path libraryFile, ResourceType type) {
-	Resource* res;
+std::shared_ptr<Resource> ResourceManager::InstantiateResource(fs::path libraryFile, UID id, ResourceType type) {
+	std::shared_ptr<Resource> res;
 	switch (type)
 	{
 	case TEXTURE:
-		res = ;
+		res = nullptr;
 		break;
 	case MESH:
-		res = ;
+		res = nullptr;
 		break;
 	case MODEL:
-		res = ;
+		res = ModelImporter::DeserializeModel(libraryFile.string());
 		break;
 	case SHADER:
-		res = ;
+		res = nullptr;
 		break;
 	case SCENE:
-		res = ;
+		res = nullptr;
 		break;
 	case AUDIO:
-		res = ;
+		res = nullptr;
 		break;
 	case UNKNOWN:
 	default:
-		res = ;
+		res = nullptr;
 		break;
 	}
+	if (!res) return nullptr;
+	res->SetID(id);
+	res->SetType(type);
 	return res;
 }

@@ -8,7 +8,6 @@
 #include "Input/DropHandler.h"
 #include "Input/Input.h"
 #include <Font/IconsFontAwesome6.h>
-#include "Geometry/ModelImporter.h"
 #include "Utility/Json.h"
 #include <thread>
 #include "Utility/ImportableFormat.h"
@@ -156,7 +155,7 @@ void FileManagerWindow::ImportFile(fs::path path)
         fs::path meta = FileSystem::HasValidMetaFile(path, ec) ? FileSystem::GetMetaPath(path, ec) : FileSystem::AddMetaFile(path, ec);
 
         if (meta.empty()) error = "Could not import file \"" + FileSystem::ToUtf8(path) + "\"";
-        else CreateImported3DModel(Json::Load<Meta>(meta.string().c_str()).libPath);
+        else CreateImported3DModel(Json::Load<Meta>(meta.string().c_str()).m_guid);
 
         Reload();
         SetLoading(false);
@@ -1088,9 +1087,9 @@ void FileManagerWindow::CreateMaterial()
 }
 
 
-void FileManagerWindow::CreateImported3DModel(fs::path path)
+void FileManagerWindow::CreateImported3DModel(UID id)
 {
-    auto model = ModelImporter::Get().DeserializeModel(path.string());
+    auto model = ResourceManager::Get().RequestResource<Model>(id);
     if (!model) return;
 
     auto gameObject = SceneManager::InstantiateModel(model);

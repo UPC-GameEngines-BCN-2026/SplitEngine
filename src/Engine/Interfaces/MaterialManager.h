@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ResourceManager.h"
+#include "AssetManager.h"
 #include <cstdint>
 #include <unordered_map>
 
@@ -10,7 +10,7 @@
 class Material;
 
 // The materials will be stores as .mat
-class MaterialManager : public ResourceManager
+class MaterialManager : public AssetManager
 {
 public:
 	static MaterialManager& Get()

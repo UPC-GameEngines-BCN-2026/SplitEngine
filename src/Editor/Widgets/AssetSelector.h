@@ -18,7 +18,7 @@ class AssetSelector
 public:
     using AssetAction = std::function<void(const fs::path&)>;
 
-    void Show(const char* name, const std::unordered_set<fs::path>& extensions, AssetAction selectAction, AssetAction deselectAction, fs::path& currentAsset = fs::path(), bool showExtension = true);
+    void Show(const char* name, const std::unordered_set<fs::path>& extensions, AssetAction selectAction, AssetAction deselectAction, UID currentAsset = 0, bool showExtension = true);
 
 private:
     bool AssetSelectorList(const std::vector<Asset>& assets, const char* filter);
@@ -38,13 +38,13 @@ private:
 };
 
 
-inline void AssetSelector::Show(const char* name, const std::unordered_set<fs::path>& extensions, AssetAction selectAction, AssetAction deselectAction, fs::path& currentAsset, bool showExtension)
+inline void AssetSelector::Show(const char* name, const std::unordered_set<fs::path>& extensions, AssetAction selectAction, AssetAction deselectAction, UID currentAsset, bool showExtension)
 {
     SelectorAction action = NO_ACTION;
 
     ImGui::PushID(name);
 
-    bool hasCurrentAsset = !currentAsset.empty();
+    bool hasCurrentAsset = currentAsset != 0;
 
     if (!hasCurrentAsset) ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
     ImGui::TextUnformatted(name);

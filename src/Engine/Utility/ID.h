@@ -6,7 +6,7 @@
 #include "UUID/pcg_random.hpp"
 #include <random>
 
-using UUID = uint64_t;
+using UID = uint64_t;
 
 class ID 
 {
@@ -20,7 +20,7 @@ public:
 		if (loadedId >= Counter()) Counter() = loadedId + 1;
 	}
 	*/
-	static inline UUID GetID()
+	static inline UID GetID()
 	{
 		pcg64 rng(std::random_device{}());
 		return rng();

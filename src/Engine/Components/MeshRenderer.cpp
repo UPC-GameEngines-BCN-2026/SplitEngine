@@ -33,7 +33,7 @@ void MeshRenderer::DrawInspectorFields()
 		DeleteModel();
 	};
 
-	modelSelector.Show("Model", { ".model" }, onSelectModel, onDeselectModel, fs::path(modelPath), false);
+	modelSelector.Show("Model", { ".fbx" }, onSelectModel, onDeselectModel, selectedId, false);
 
 	ImGui::Checkbox("Draw normals from vertices", &drawNormalsVertices);
 	ImGui::Checkbox("Draw normals from triangles", &drawNormalsTriangles);
@@ -66,17 +66,13 @@ void MeshRenderer::AddModel(const fs::path& path)
 	DeleteModel();
 
 	std::error_code ec;
-	std::string mPath = path.string();
-	if (FileSystem::ToLower(path.extension().string()) == ".fbx")
-	{
-		fs::path meta = FileSystem::HasValidMetaFile(path, ec) ? FileSystem::GetMetaPath(path, ec) : FileSystem::AddMetaFile(path, ec);
-		if (meta.empty()) return;
-		mPath = Json::Load<Meta>(meta.string().c_str()).libPath;
-	}
-	if (mPath.empty()) return;
-	mPath = FileSystem::GetAbsolute(mPath, ec).string();
+	UID id = 0;
+	fs::path meta = FileSystem::HasValidMetaFile(path, ec) ? FileSystem::GetMetaPath(path, ec) : FileSystem::AddMetaFile(path, ec);
+	if (meta.empty()) return;
+	id = Json::Load<Meta>(meta.string().c_str()).m_guid;
+	if (id == 0) return;
 
-	auto model = ModelImporter::DeserializeModel(mPath);
+	auto model = ResourceManager::Get().RequestResource<Model>(id);
 	auto parent = gameObject.lock();
 	if (!model || !parent) return;
 
@@ -87,7 +83,7 @@ void MeshRenderer::AddModel(const fs::path& path)
 
 	importedRoot->Init();
 
-	modelPath = mPath;
+	selectedId = id;
 }
 
 void MeshRenderer::DeleteModel()
@@ -103,7 +99,7 @@ void MeshRenderer::DeleteModel()
 
 	meshes.clear();
 	materials.clear();
-	modelPath = "";
+	selectedId = 0;
 }
 
 

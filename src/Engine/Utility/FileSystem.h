@@ -7,6 +7,7 @@
 #include <system_error>
 #include <vector>
 #include <unordered_set>
+#include <Resources/ResourceManager.h>
 
 namespace fs = std::filesystem;
 
@@ -75,6 +76,8 @@ public:
     static bool HasValidMetaFile(const fs::path& assetPath, std::error_code& ec);
 
     static fs::path GetMetaPath(const fs::path& assetPath, std::error_code& ec);
+
+    static AssetMeta FileSystem::GetMetaForAsset(const fs::path& assetPath, std::error_code& ec);
 
     static fs::path AddMetaFile(const fs::path& assetPath, std::error_code& ec);
 

@@ -11,8 +11,9 @@
 #include <PrintLog/Log.h>
 #include <Utility/Json.h>
 #include <Geometry/ModelImporter.h>
-#include "MetaFiles/Meta.h"
+#include "MetaFiles/ModelMeta.h"
 #include "Interfaces/Engine.h"
+#include "Resources/ResourceManager.h"
 
 const fs::path FileSystem::ASSETS_FOLDER_NAME = "Assets";
 const fs::path FileSystem::LIBRARY_FOLDER_NAME = "Library";
@@ -21,7 +22,7 @@ static void RemoveLibraryData(const fs::path& metaFile)
 {
     Meta m = Json::Load<Meta>(metaFile.string().c_str());
     std::error_code ec;
-    if (m.type == MetaType::MODEL && !m.guid.empty()) fs::remove_all(FileSystem::LibraryPath(ec) / m.guid, ec);
+    if (m.m_type == MODEL && m.m_guid != 0) fs::remove_all(FileSystem::LibraryPath(ec) / std::to_string(m.m_guid), ec);
 }
 
 void FileSystem::SetWorkingDirectory(const char* basePath)
@@ -237,14 +238,10 @@ bool FileSystem::HasValidMetaFile(const fs::path& assetPath, std::error_code& ec
     if (!Exists(metaPath, ec)) return false;
 
     Meta m = Json::Load<Meta>(metaPath.string().c_str());
-    if (m.guid.empty() || m.libPath.empty() || m.version != Engine::Get().GetEngineVersion()) return false;
-    if (!Exists(m.libPath, ec)) return false;
+    if (m.m_guid == 0 || m.m_assetPath.empty() || m.m_version != Engine::Get().GetEngineVersion() || m.m_type == UNKNOWN) return false;
 
-    if (m.type == MetaType::MODEL)
-    {
-        if (GetSize(assetPath, ec) != m.sourceSize) return false;
-        if (fs::last_write_time(assetPath, ec).time_since_epoch().count() != m.sourceTime) return false;
-    }
+    if (GetSize(assetPath, ec) != m.m_sourceSize) return false;
+    if (fs::last_write_time(assetPath, ec).time_since_epoch().count() != m.m_sourceTime) return false;
     return true;
 }
 
@@ -254,31 +251,41 @@ fs::path FileSystem::GetMetaPath(const fs::path& assetPath, std::error_code& ec)
     return metaPath += ".meta";
 }
 
+AssetMeta FileSystem::GetMetaForAsset(const fs::path& assetPath, std::error_code& ec)
+{
+    const std::string extension = FileSystem::ToLower(assetPath.extension().string());
+    bool exists = Exists(GetMetaPath(assetPath, ec), ec);
+    if (extension == ".fbx")
+    {
+		if (exists) return Json::Load<ModelMeta>(FileSystem::GetMetaPath(assetPath, ec).string().c_str());
+        else return ModelMeta();
+    }
+	// else if (texture) ... return TextureMeta();
+	// else if (audio) ... return AudioMeta();
+    // ...
+    return Meta(ResourceType::UNKNOWN);
+}
+
 fs::path FileSystem::AddMetaFile(const fs::path& assetPath, std::error_code& ec)
 {
+    UID id = 0;
     const std::string extension = ToLower(assetPath.extension().string());
     if (extension == ".meta") return "";
 
-    fs::path metaPath = GetMetaPath(assetPath, ec);
+	fs::path metaPath = GetMetaPath(assetPath, ec);
+    AssetMeta metaInfo = GetMetaForAsset(assetPath, ec);
+    if (std::visit([](const auto& meta) { return meta.m_type == UNKNOWN; }, metaInfo)) return "";
 
-    Meta metaInfo;
-    if (Exists(metaPath, ec)) metaInfo = Json::Load<Meta>(metaPath.string().c_str());
-    if (metaInfo.guid.empty()) metaInfo.guid = GenerateGuid();
-    metaInfo.version = Engine::Get().GetEngineVersion();
+	ResourceManager::Get().RegisterResource(metaInfo);
 
-    if (extension == ".fbx")
-    {
-        std::vector<std::shared_ptr<Material>> materials;
-        std::string model = ModelImporter::SerializeModel(assetPath.string(), metaInfo.guid, &materials);
-        if (model.empty()) return "";
+    std::visit([&](auto& meta) {
+        meta.m_sourceTime = fs::last_write_time(assetPath, ec).time_since_epoch().count();
+        meta.m_sourceSize = GetSize(assetPath, ec);
+        meta.m_version = Engine::Get().GetEngineVersion();
+        Json::Save(metaPath.string().c_str(), meta);
+    }, metaInfo);
 
-        MaterialManager::Get().CreateModelMaterials(materials, MaterialManager::ModelMaterialsFolder(model));
-
-        metaInfo.libPath = Relative(model, ec).string();
-        metaInfo.type = MetaType::MODEL;
-        metaInfo.sourceSize = GetSize(assetPath, ec);
-        metaInfo.sourceTime = fs::last_write_time(assetPath, ec).time_since_epoch().count();
-    }
+    /*
     else if (extension == ".mat")
     {
         fs::path finalPath;
@@ -297,9 +304,8 @@ fs::path FileSystem::AddMetaFile(const fs::path& assetPath, std::error_code& ec)
         metaInfo.type = MetaType::MATERIAL;
     }
     else return "";
+    */
 
-    if (metaInfo.libPath.empty()) return "";
-    Json::Save(metaPath.string().c_str(), metaInfo);
     return metaPath;
 }
 

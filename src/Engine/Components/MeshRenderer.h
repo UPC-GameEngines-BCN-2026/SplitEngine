@@ -84,7 +84,7 @@ private:
 	bool drawAABB = false;
 
 public:
-	std::string modelPath = "";
+	UID selectedId = 0;
 
 	std::vector<std::shared_ptr<Mesh>> meshes;
 	std::vector<std::shared_ptr<Material>> materials;

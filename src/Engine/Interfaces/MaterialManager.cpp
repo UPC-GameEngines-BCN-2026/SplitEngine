@@ -63,7 +63,6 @@ void MaterialManager::CreateModelMaterials(const std::vector<std::shared_ptr<Mat
 			}
 		}
 		mat->Save();
-		FileSystem::AddMetaFile(file, ec);
 	}
 }
 

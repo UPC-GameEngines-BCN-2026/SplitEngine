@@ -68,7 +68,7 @@ static Assimp::Importer importer;
 
 ModelImporter::~ModelImporter() {}
 
-std::string ModelImporter::SerializeModel(const std::string& path, const std::string& guid, std::vector<std::shared_ptr<Material>>* materials)
+std::string ModelImporter::SerializeModel(const std::string& path, const UID& guid, ModelMeta settings, std::vector<std::shared_ptr<Material>>* materials)
 {
 	auto model = Load(path);
 	if (!model) return "";
@@ -79,7 +79,7 @@ std::string ModelImporter::SerializeModel(const std::string& path, const std::st
 	fs::path library = FileSystem::LibraryPath(ec);
 	if (ec) return "";
 
-	fs::path directory = library / guid;
+	fs::path directory = library / std::to_string(guid);
 	fs::remove_all(directory, ec);
 	FileSystem::CrateDirIfNotExists(directory, ec);
 	if (ec) return "";

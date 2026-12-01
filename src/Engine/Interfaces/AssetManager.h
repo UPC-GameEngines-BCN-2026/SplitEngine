@@ -1,6 +1,6 @@
 #pragma once
 
-class ResourceManager
+class AssetManager
 {
 public:
 	virtual void Init() {};

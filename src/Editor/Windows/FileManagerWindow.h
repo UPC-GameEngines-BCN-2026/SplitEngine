@@ -75,7 +75,7 @@ private:
     void CreateFolder();
     void CreateScene();
     void CreateMaterial();
-    void CreateImported3DModel(fs::path path);
+    void CreateImported3DModel(UID id);
     void CreateImportedMaterial(const std::vector<std::shared_ptr<Material>>& materials, const fs::path& folder);
 
 private:

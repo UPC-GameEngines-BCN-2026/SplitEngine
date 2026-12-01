@@ -1,9 +1,9 @@
 #pragma once
 
-#include "ResourceManager.h"
+#include "AssetManager.h"
 
 // Loads SDL, creates the window & loads opengl
-class ShaderManager : public ResourceManager
+class ShaderManager : public AssetManager
 {
 	void Init() override;
 	void Destroy() override;

@@ -30,5 +30,5 @@ public:
 	std::shared_ptr<MaterialManager> materialManager;
 
 private:
-	std::list<std::shared_ptr<ResourceManager>> resourcesList;
+	std::list<std::shared_ptr<AssetManager>> resourcesList;
 };
