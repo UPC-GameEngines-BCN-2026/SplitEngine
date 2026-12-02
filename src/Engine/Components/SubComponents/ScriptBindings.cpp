@@ -2,6 +2,8 @@
 
 #include <mono/metadata/loader.h>
 #include <GameObject/GameObject.h>
+#include <Utility/Time.h>
+#include <PrintLog/Log.h>
 
 static_assert(sizeof(Vector3) == sizeof(float) * 3, "Vector3 must be 3 packed floats to match C#");
 
@@ -66,6 +68,19 @@ namespace
     }
 }
 
+namespace
+{
+    void Time_GetDeltaTime(float* out)          { *out = Time::deltaTime; }
+    void Time_GetUnscaledDeltaTime(float* out)  { *out = Time::unscaledDeltaTime; }
+    void Time_GetUnscaledTime(float* out)       { *out = Time::unscaledTime; }
+
+    void Time_GetTimeScale(float* out)   { *out = Time::timeScale; }
+    void Time_SetTimeScale(float* value) { *value = Time::timeScale; }
+
+    void Time_GetTargetFrameRate(int* out) { *out = Time::targetFrameRate; }
+    void Time_SetTargetFrameRate(int* value) { *value = Time::targetFrameRate; }
+}
+
 void ScriptBindings::RegisterAll()
 {
     #define ADD_INTERNAL_CALL(Class, Name) \
@@ -82,4 +97,14 @@ void ScriptBindings::RegisterAll()
 
     ADD_INTERNAL_CALL(Transform, GetLocalScale);
     ADD_INTERNAL_CALL(Transform, SetLocalScale);
+
+    ADD_INTERNAL_CALL(Time, GetDeltaTime);
+    ADD_INTERNAL_CALL(Time, GetUnscaledDeltaTime);
+    ADD_INTERNAL_CALL(Time, GetUnscaledTime);
+
+    ADD_INTERNAL_CALL(Time, GetTimeScale);
+    ADD_INTERNAL_CALL(Time, SetTimeScale);
+
+    ADD_INTERNAL_CALL(Time, GetTargetFrameRate);
+    ADD_INTERNAL_CALL(Time, SetTargetFrameRate);
 }

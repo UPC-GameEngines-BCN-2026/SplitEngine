@@ -162,6 +162,7 @@ void Scene::InitializePending()
 		for (auto& o : pending)
 		{
 			if (!o->IsActive() || o->IsPendingDestroy()) continue;
+			octree.Insert(o);
 			o->Init();
 			if (SceneManager::GetState() != GameState::Edit) o->Start();
 		}
