@@ -78,10 +78,10 @@ namespace
     void Time_GetFps(float* out)                { *out = Time::fps; }
 
     void Time_GetTimeScale(float* out)   { *out = Time::timeScale; }
-    void Time_SetTimeScale(float* value) { *value = Time::timeScale; }
+    void Time_SetTimeScale(float* value) { Time::timeScale = *value; }
 
-    void Time_GetTargetFrameRate(int* out) { *out = Time::targetFrameRate; }
-    void Time_SetTargetFrameRate(int* value) { *value = Time::targetFrameRate; }
+    void Time_GetTargetFrameRate(int* out)   { *out = Time::targetFrameRate; }
+    void Time_SetTargetFrameRate(int* value) { Time::targetFrameRate = *value; }
 }
 
 void ScriptBindings::RegisterAll()
