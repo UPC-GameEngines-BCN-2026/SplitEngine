@@ -7,8 +7,10 @@
 class Material;
 
 // Is a "template", recieves every part of the object
-struct Model : public Resource
+class Model : public Resource
 {
+public:
+	Model() : Resource() {}
 	void Release() override;
 	void DrawInspector() override;
 

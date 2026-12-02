@@ -63,6 +63,7 @@ bool Engine::Create()
     if (EDITOR_MODE) editorModule           = AddModule<EditorModule>();
     sceneManager                            = AddModule<SceneManager>();
     if (EDITOR_MODE) windowsManagerSystem   = AddModule<WindowsManagerSystem>();
+    resourceManagerSystem                   = AddModule<ResourceManager>();
 
     LOG("====== Time to Load Engine Create: ", timer.ReadMSec(), "ms ======");
     Time::Init();

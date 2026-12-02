@@ -5,9 +5,10 @@
 /*Engine should not include Editor classes*/ #include "../Editor/Windows/Config.h"
 #include <PrintLog/Log.h>
 #include <Geometry/ModelImporter.h>
+#include <Resources/ResourceManager.h>
 #include "MaterialComponent.h"
 #include <Scene/SceneManager.h>
-#include <Utility/MetaFiles/Meta.h>
+#include <Utility/MetaFiles/AssetMeta.h>
 #include <array>
 
 REGISTER_COMPONENT(MeshRenderer);

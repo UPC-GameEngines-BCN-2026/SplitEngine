@@ -8,10 +8,9 @@
 #include <vector>
 #include <unordered_set>
 #include <Utility/ID.h>
+#include "Utility/MetaFiles/AssetMeta.h"
 
 namespace fs = std::filesystem;
-
-class AssetMeta;
 
 enum class SortColumn
 {

@@ -154,6 +154,9 @@ public:
 	{
 		std::error_code ec;
 		fs::path metaPath = "";
+
+		if (path.extension() == ".mat") return AddMaterial(path, object);
+
 		if (FileSystem::HasValidMetaFile(path, ec)) metaPath = FileSystem::GetMetaPath(path, ec);
 		else metaPath = FileSystem::AddMetaFile(path, ec);
 		if (metaPath.empty()) return object;
@@ -164,7 +167,6 @@ public:
 		switch (metaInfo.m_type)
 		{
 		case MODEL: return Add3DModel(metaInfo.m_assetPath, object);
-		case MATERIAL: return AddMaterial(metaInfo.m_assetPath, object);
 		case UNKNOWN:
 		default:
 			return object;
@@ -197,7 +199,7 @@ public:
 		std::shared_ptr<GameObject> gameObject = object ? object : CreateGameObject(name);
 
 		//auto& material = MaterialManager::Get().LoadMaterialFromPath(path);
-		if (!material) material = ModelImporter::DeserializeMaterial(path.string());
+		if (!material) material = MaterialManager::Get().LoadMaterialFromPath(path);
 		if (!material) return gameObject;
 
 		material->SetAssetPath(path);

@@ -4,20 +4,7 @@
 #include "Resource.h"
 #include "Utility/Json.h"
 #include "Utility/FileSystem.h"
-#include "Utility/MetaFiles/Meta.h"
-#include "Utility/MetaFiles/ModelMeta.h"
 #include <unordered_map>
-#include <variant>
-
-using AssetMeta = std::variant<
-	Meta,
-	ModelMeta
-	// TextureMeta,
-	// ShaderMeta,
-	// AudioMeta,
-	// SceneMeta,
-	// ...
->;
 
 struct ResourceMetadata
 {
@@ -64,7 +51,7 @@ private:
 	std::shared_ptr<Resource> InstantiateResource(fs::path libraryFile, UID id, ResourceType type);
 
 private:
-	const fs::path RESOURCE_DB_PATH = "/Data/Resource.db";
+	const fs::path RESOURCE_DB_PATH = "Data/Resource.db";
 	std::unordered_map<UID, std::shared_ptr<Resource>> m_loadedResources;
 	std::unordered_map<UID, ResourceMetadata> m_resourceDB;
 };

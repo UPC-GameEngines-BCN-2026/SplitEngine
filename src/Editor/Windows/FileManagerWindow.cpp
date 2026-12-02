@@ -18,7 +18,7 @@
 #include <PrintLog/Log.h>
 #include <Utility/AssetRegistry.h>
 #include <Font/EditorIcons.h>
-#include <Utility/MetaFiles/Meta.h>
+#include <Resources/ResourceManager.h>
 #include <Component/ComponentRegistry.h>
 
 FileManagerWindow::FileManagerWindow()

@@ -29,4 +29,4 @@ inline std::string GenerateGuid()
 	return buf;
 }
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(Meta, type, guid, libPath, version, sourceSize, sourceTime);
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(Meta, m_type, m_guid, m_assetPath, m_version, m_sourceSize, m_sourceTime);

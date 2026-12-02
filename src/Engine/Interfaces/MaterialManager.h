@@ -5,7 +5,8 @@
 #include <unordered_map>
 
 #include <Utility/FileSystem.h>
-#include <Geometry/Model.h>
+
+class Model;
 
 class Material;
 

@@ -12,7 +12,7 @@
 #include <Components/Material.h>
 #include <Utility/Json.h>
 #include <Utility/Binary.h>
-#include <Utility/MetaFiles/ModelMeta.h>
+#include <Utility/MetaFiles/AssetMeta.h>
 
 class ModelImporter
 {

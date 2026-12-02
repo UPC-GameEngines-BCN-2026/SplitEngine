@@ -260,8 +260,11 @@ AssetMeta FileSystem::GetMetaForAsset(const fs::path& assetPath, std::error_code
     bool exists = Exists(GetMetaPath(assetPath, ec), ec);
     if (extension == ".fbx")
     {
-		if (exists) return Json::Load<ModelMeta>(FileSystem::GetMetaPath(assetPath, ec).string().c_str());
-        else return ModelMeta();
+        ModelMeta modelMeta;
+		if (exists) modelMeta = Json::Load<ModelMeta>(FileSystem::GetMetaPath(assetPath, ec).string().c_str());
+        else modelMeta = ModelMeta();
+        modelMeta.m_assetPath = assetPath.string();
+        return modelMeta;
     }
 	// else if (texture) ... return TextureMeta();
 	// else if (audio) ... return AudioMeta();
@@ -282,6 +285,7 @@ fs::path FileSystem::AddMetaFile(const fs::path& assetPath, std::error_code& ec)
 	ResourceManager::Get().RegisterResource(metaInfo);
 
     std::visit([&](auto& meta) {
+        meta.m_assetPath = assetPath.string();
         meta.m_sourceTime = fs::last_write_time(assetPath, ec).time_since_epoch().count();
         meta.m_sourceSize = GetSize(assetPath, ec);
         meta.m_version = Engine::Get().GetEngineVersion();

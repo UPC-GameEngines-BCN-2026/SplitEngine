@@ -18,6 +18,7 @@
 #include "WindowModule.h"
 #include "ResourceModule.h"
 #include "EditorModule.h"
+#include <Resources/ResourceManager.h>
 
 // Created but doesn't do anything yet
 class Engine
@@ -110,6 +111,7 @@ public:
 	std::shared_ptr<EditorModule> editorModule;
 	std::shared_ptr<SceneManager> sceneManager;
 	std::shared_ptr<WindowsManagerSystem> windowsManagerSystem;
+	std::shared_ptr<ResourceManager> resourceManagerSystem;
 
 	int targetFrameRate = 60;
 

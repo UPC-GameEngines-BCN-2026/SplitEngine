@@ -1,9 +1,11 @@
 #include "ResourceManager.h"
 #include <Geometry/ModelImporter.h>
 #include <type_traits>
+#include "Interfaces/Engine.h"
 
 bool ResourceManager::Init() {
 	LoadResourcesDB(RESOURCE_DB_PATH);
+	return true;
 }
 
 void ResourceManager::Start() {
@@ -30,15 +32,24 @@ void ResourceManager::Destroy() {
 }
 
 void ResourceManager::LoadResourcesDB(fs::path dbPath) {
-	auto db = Json::Load<ResourceDB>(dbPath.string().c_str());
+	std::error_code ec;
+	fs::path path = FileSystem::BasePath(ec) / dbPath;
+	auto db = Json::Load<ResourceDB>(path.string().c_str());
+	if (!FileSystem::Exists(path, ec))
+	{
+		db.version = Engine::Get().GetEngineVersion();
+		Json::Save(path.string().c_str(), db);
+	}
 	for (ResourceMetadata rMeta : db.resources) m_resourceDB.emplace(rMeta.id, rMeta);
 }
 
 void ResourceManager::SaveResourcesDB(fs::path dbPath) {
 	ResourceDB db;
-	db.version = 1;
+	db.version = Engine::Get().GetEngineVersion();
+	std::error_code ec;
+	fs::path path = FileSystem::BasePath(ec) / dbPath;
 	for (auto& rMeta : m_resourceDB) db.resources.push_back(rMeta.second);
-	Json::Save(dbPath.string().c_str(), db);
+	Json::Save(path.string().c_str(), db);
 }
 
 void ResourceManager::RegisterResource(AssetMeta importSettings) {
