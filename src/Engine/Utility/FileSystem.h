@@ -7,9 +7,11 @@
 #include <system_error>
 #include <vector>
 #include <unordered_set>
-#include <Resources/ResourceManager.h>
+#include <Utility/ID.h>
 
 namespace fs = std::filesystem;
+
+class AssetMeta;
 
 enum class SortColumn
 {
@@ -35,6 +37,7 @@ struct FilterOptions
 };
 
 struct Asset {
+    UID id;
     fs::path path;
     fs::path relative;
     std::string name;

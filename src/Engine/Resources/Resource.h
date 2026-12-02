@@ -28,9 +28,6 @@ public:
 	void DecrementReferenceCount() { m_referenceCount--; }
 	bool IsLoadedToMemory() const { m_referenceCount > 0; }
 
-	virtual void SaveMeta() const = 0;
-	virtual Meta GetMeta() const = 0;
-
 	virtual void Release() = 0;
 	virtual void DrawInspector() = 0;
 

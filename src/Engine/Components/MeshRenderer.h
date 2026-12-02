@@ -51,7 +51,7 @@ public:
 	bool Init() override;
 
 	void AddModel(const fs::path& path);
-	void DeleteModel();
+	void DeleteModel(const fs::path& path = "");
 
 	uint64_t GetImportedRootId() const { return importedRoot ? importedRoot->GetId() : 0; }
 
@@ -84,7 +84,7 @@ private:
 	bool drawAABB = false;
 
 public:
-	UID selectedId = 0;
+	fs::path modelPath = 0;
 
 	std::vector<std::shared_ptr<Mesh>> meshes;
 	std::vector<std::shared_ptr<Material>> materials;

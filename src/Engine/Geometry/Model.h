@@ -9,7 +9,6 @@ class Material;
 // Is a "template", recieves every part of the object
 struct Model : public Resource
 {
-	Meta GetMeta() const override;
 	void Release() override;
 	void DrawInspector() override;
 

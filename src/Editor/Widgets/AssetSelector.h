@@ -18,13 +18,14 @@ class AssetSelector
 public:
     using AssetAction = std::function<void(const fs::path&)>;
 
-    void Show(const char* name, const std::unordered_set<fs::path>& extensions, AssetAction selectAction, AssetAction deselectAction, UID currentAsset = 0, bool showExtension = true);
+    void Show(const char* name, const std::unordered_set<fs::path>& extensions, AssetAction selectAction, AssetAction deselectAction, fs::path currentAsset = "", bool showExtension = true);
 
 private:
     bool AssetSelectorList(const std::vector<Asset>& assets, const char* filter);
 
     std::vector<int> GetVisibleAssets(const std::vector<Asset>& assets, const char* filter);
 
+    Asset* FindAsset(const std::vector<Asset>& assets, UID id);
     Asset* FindAsset(const std::vector<Asset>& assets, fs::path& path);
 
     bool showingScene = false;
@@ -38,13 +39,13 @@ private:
 };
 
 
-inline void AssetSelector::Show(const char* name, const std::unordered_set<fs::path>& extensions, AssetAction selectAction, AssetAction deselectAction, UID currentAsset, bool showExtension)
+inline void AssetSelector::Show(const char* name, const std::unordered_set<fs::path>& extensions, AssetAction selectAction, AssetAction deselectAction, fs::path currentAsset, bool showExtension)
 {
     SelectorAction action = NO_ACTION;
 
     ImGui::PushID(name);
 
-    bool hasCurrentAsset = currentAsset != 0;
+    bool hasCurrentAsset = !currentAsset.empty();
 
     if (!hasCurrentAsset) ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
     ImGui::TextUnformatted(name);
@@ -80,7 +81,7 @@ inline void AssetSelector::Show(const char* name, const std::unordered_set<fs::p
                 std::error_code ec;
                 if (FileSystem::HasValidMetaFile(path, ec)) {
                     fs::path metaPath = FileSystem::GetMetaPath(path, ec);
-                    fs::path libPath = Json::Load<Meta>(metaPath.string().c_str()).libPath;
+                    fs::path libPath = Json::Load<Meta>(metaPath.string().c_str()).m_assetPath;
                     if (extensions.count(libPath.extension())) selectAction(libPath);
                 }
             }
@@ -203,6 +204,15 @@ inline std::vector<int> AssetSelector::GetVisibleAssets(const std::vector<Asset>
     return result;
 }
 
+inline Asset* AssetSelector::FindAsset(const std::vector<Asset>& assets, UID id)
+{
+    for (Asset asset : assets)
+        if (asset.id == id)
+            return new Asset(asset);
+
+    return nullptr;
+}
+
 inline Asset* AssetSelector::FindAsset(const std::vector<Asset>& assets, fs::path& path)
 {
     for (Asset asset : assets)
@@ -243,7 +253,7 @@ inline bool AssetSelector::AssetSelectorList(const std::vector<Asset>& assets, c
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
 
-                const bool isSelected = selected && asset.path == selected->path;
+                const bool isSelected = selected && asset.id == selected->id;
                 const bool clicked = ImGui::Selectable(asset.name.c_str(), isSelected, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowDoubleClick);
 
                 if (clicked)

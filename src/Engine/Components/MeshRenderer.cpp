@@ -30,10 +30,10 @@ void MeshRenderer::DrawInspectorFields()
 	};
 
 	AssetSelector::AssetAction onDeselectModel = [this](fs::path p) {
-		DeleteModel();
+		DeleteModel(p);
 	};
 
-	modelSelector.Show("Model", { ".fbx" }, onSelectModel, onDeselectModel, selectedId, false);
+	modelSelector.Show("Model", { ".fbx" }, onSelectModel, onDeselectModel, modelPath, false);
 
 	ImGui::Checkbox("Draw normals from vertices", &drawNormalsVertices);
 	ImGui::Checkbox("Draw normals from triangles", &drawNormalsTriangles);
@@ -83,23 +83,24 @@ void MeshRenderer::AddModel(const fs::path& path)
 
 	importedRoot->Init();
 
-	selectedId = id;
+	modelPath = path;
 }
 
-void MeshRenderer::DeleteModel()
+void MeshRenderer::DeleteModel(const fs::path& path)
 {
+	std::error_code ec;
+	fs::path assetPath = path.empty() ? modelPath : path;
+	if (!assetPath.empty() && FileSystem::HasValidMetaFile(assetPath, ec)) ResourceManager::Get().ReleaseResource(Json::Load<Meta>(FileSystem::GetMetaPath(assetPath, ec).string().c_str()).m_guid);
 	if (importedRoot)
 	{
-		auto root = std::move(importedRoot);
+		auto& root = std::move(importedRoot);
 		auto owner = gameObject.lock();
-
-		if (owner && !owner->IsPendingDestroy() && !owner->IsDestroyed())
-			GameObject::Delete(root);
+		if (owner && !owner->IsPendingDestroy() && !owner->IsDestroyed()) GameObject::Delete(root);
 	}
 
 	meshes.clear();
 	materials.clear();
-	selectedId = 0;
+	modelPath = 0;
 }
 
 

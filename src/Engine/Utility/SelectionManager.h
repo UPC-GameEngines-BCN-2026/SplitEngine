@@ -159,13 +159,13 @@ public:
 		if (metaPath.empty()) return object;
 
 		Meta metaInfo = Json::Load<Meta>(metaPath.string().c_str());
-		if (metaInfo.libPath.empty()) return object;
+		if (metaInfo.m_assetPath.empty()) return object;
 
-		switch (metaInfo.type)
+		switch (metaInfo.m_type)
 		{
-		case MetaType::MODEL: return Add3DModel(metaInfo.libPath, object);
-		case MetaType::MATERIAL: return AddMaterial(metaInfo.libPath, object);
-		case MetaType::GENERAL:
+		case MODEL: return Add3DModel(metaInfo.m_assetPath, object);
+		case MATERIAL: return AddMaterial(metaInfo.m_assetPath, object);
+		case UNKNOWN:
 		default:
 			return object;
 		}
