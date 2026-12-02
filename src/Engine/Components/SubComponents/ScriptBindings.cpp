@@ -71,8 +71,11 @@ namespace
 namespace
 {
     void Time_GetDeltaTime(float* out)          { *out = Time::deltaTime; }
+    void Time_GetTime(float* out)               { *out = Time::time; }
     void Time_GetUnscaledDeltaTime(float* out)  { *out = Time::unscaledDeltaTime; }
     void Time_GetUnscaledTime(float* out)       { *out = Time::unscaledTime; }
+    void Time_GetMaxDeltaTime(float* out)       { *out = Time::maxDeltaTime; }
+    void Time_GetFps(float* out)                { *out = Time::fps; }
 
     void Time_GetTimeScale(float* out)   { *out = Time::timeScale; }
     void Time_SetTimeScale(float* value) { *value = Time::timeScale; }
@@ -99,8 +102,11 @@ void ScriptBindings::RegisterAll()
     ADD_INTERNAL_CALL(Transform, SetLocalScale);
 
     ADD_INTERNAL_CALL(Time, GetDeltaTime);
+    ADD_INTERNAL_CALL(Time, GetTime);
     ADD_INTERNAL_CALL(Time, GetUnscaledDeltaTime);
     ADD_INTERNAL_CALL(Time, GetUnscaledTime);
+    ADD_INTERNAL_CALL(Time, GetMaxDeltaTime);
+    ADD_INTERNAL_CALL(Time, GetFps);
 
     ADD_INTERNAL_CALL(Time, GetTimeScale);
     ADD_INTERNAL_CALL(Time, SetTimeScale);

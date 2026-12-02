@@ -9,7 +9,7 @@ std::shared_ptr<GameObject> Shape2D::Create(const std::string& fileName, std::sh
 	auto go = GameObject::Initialize(fileName, parent);
 
 	auto renderer = go->AddComponent<SpriteRenderer>();
-	renderer->sprite.Load("Assets/Sprites/" + fileName + ".png");
+	renderer->sprite.Load("Assets/Primitives/2D/" + fileName + ".png");
 
 	SelectionManager::Get().ClearSelection();
 	SelectionManager::Get().Select(go);

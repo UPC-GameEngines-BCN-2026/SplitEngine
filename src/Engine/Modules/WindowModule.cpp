@@ -108,7 +108,7 @@ void WindowModule::ResizeWindow()
 
 void WindowModule::LoadIcon()
 {
-    const char* iconPath = "Assets/Sprites/EngineIcon.bmp";
+    const char* iconPath = "Assets/Primitives/2D/EngineIcon.bmp";
     SDL_Surface* iconSurface = SDL_LoadBMP(iconPath);
 
     if (iconSurface == nullptr) LOG_WARNING("Engine Icon not found in ", iconPath);

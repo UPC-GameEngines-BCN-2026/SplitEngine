@@ -15,7 +15,6 @@ option(ENGINE_DISABLE_EXCEPTIONS "Disable C++ exceptions" ON)
 
 find_package(glm CONFIG REQUIRED)
 find_package(SDL3 CONFIG REQUIRED)
-find_package(DevIL REQUIRED)
 find_library(ILU_LIBRARY ILU)
 find_library(ILUT_LIBRARY ILUT)
 find_package(OpenGL REQUIRED)
