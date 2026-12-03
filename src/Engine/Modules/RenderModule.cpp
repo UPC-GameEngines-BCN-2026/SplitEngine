@@ -142,8 +142,13 @@ void RenderModule::RenderScene(Scene& scene, const Matrix4x4& view, const Matrix
 
     scene.ForEachActive([&](const std::shared_ptr<GameObject>& go)
         {
-            // Sprites do not have an AABB yet, so they are always rendered
-            const bool visible = !frustum || go->GetVisible() || go->TryGetComponent<SpriteRenderer>();
+            auto* sr = go->TryGetComponent<SpriteRenderer>();
+            bool visible = !frustum || go->GetVisible();
+            if (!visible && sr)
+            {
+                if (sr->space == Space::Screen || !sr->HasAABB()) visible = true;
+                else if (go->GetBodyType() != BodyType::STATIC)  visible = frustum->IsInFrustum(sr->GetAABB());
+            }
             if (visible)
             {
                 go->RenderComponents(view, projection, frustum);
@@ -348,7 +353,8 @@ void RenderModule::DrawSprite(SpriteRenderer& s, const Matrix4x4& view, const Ma
         shader.SetVec2("viewportSize", (float)vp[2], (float)vp[3]);
     }
 
-    shader.SetVec2("screenSize", width, height);
+    const Vector2 h = s.GetHalfExtents();
+    shader.SetVec2("screenSize", h.x * 2.0f, h.y * 2.0f);
     shader.SetVec4("color", s.color.r, s.color.g, s.color.b, s.color.a);
     shader.SetVec4("uvRect", s.uvRect.x, s.uvRect.y, s.uvRect.z, s.uvRect.w);
 

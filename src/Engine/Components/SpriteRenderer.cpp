@@ -3,6 +3,8 @@
 #include "Component/ComponentRegistry.h"
 #include <Modules/RenderModule.h>
 #include <imgui.h>
+#include <Utility/Gizmos.h>
+#include <Scene/SceneManager.h>
 
 REGISTER_COMPONENT_WITH_NAME(SpriteRenderer, Sprite Renderer);
 
@@ -12,6 +14,8 @@ void SpriteRenderer::DrawInspectorFields()
 {
 	AssetSelector::AssetAction onSelect = [this](fs::path p) {
 		sprite.SetPath(p.string());
+		CreateAABB();
+		SceneManager::GetActiveScene()->RefreshOctreeAABB();
 		};
 	AssetSelector::AssetAction onDeselect = [](fs::path) {};
 
@@ -22,7 +26,11 @@ void SpriteRenderer::DrawInspectorFields()
 	const char* spaces[] = { "World", "Screen" };
 	int s = static_cast<int>(space);
 	if (ImGui::Combo("Space", &s, spaces, IM_ARRAYSIZE(spaces)))
+	{
 		space = static_cast<Space>(s);
+		CreateAABB();
+		SceneManager::GetActiveScene()->RefreshOctreeAABB();
+	}
 	ImGui::Separator();
 
 	ImGui::Text("Texture Settings");
@@ -65,6 +73,9 @@ void SpriteRenderer::DrawInspectorFields()
 	}
 
 	ImGui::DragInt("Sorting Order", &sortingOrder);
+
+	ImGui::Separator();
+	ImGui::Checkbox("Draw AABB", &drawAABB);
 }
 
 bool SpriteRenderer::Init()
@@ -73,6 +84,9 @@ bool SpriteRenderer::Init()
 	g = int(255 * color.g);
 	b = int(255 * color.b);
 	a = int(255 * color.a);
+
+	CreateAABB();
+
 	return true;
 }
 
@@ -86,44 +100,77 @@ void SpriteRenderer::Destroy()
 	sprite.Destroy();
 }
 
+void SpriteRenderer::OnDrawGizmos()
+{
+	if (!drawAABB || !hasAABB) return;
+	const Vector3 mn = aabb.GetMin(), mx = aabb.GetMax();
+	const float z = (mn.z + mx.z) * 0.5f;
+	const Vector3 a(mn.x, mn.y, z), b(mx.x, mn.y, z), c(mx.x, mx.y, z), d(mn.x, mx.y, z);
+	Gizmos::DrawLine(a, b); Gizmos::DrawLine(b, c);
+	Gizmos::DrawLine(c, d); Gizmos::DrawLine(d, a);
+}
+Vector2 SpriteRenderer::GetHalfExtents() const
+{
+	return Vector2(sprite.GetWidth() * 0.5f / pixelsPerUnit, sprite.GetHeight() * 0.5f / pixelsPerUnit);
+}
+
+bool SpriteRenderer::IntersectsRay(const Vector3& origin, const Vector3& dir, float& t) const
+{
+	auto go = GetGameObject();
+	if (!go || space == Space::Screen || !sprite.texture) return false;
+
+	const Matrix4x4 inv = go->transform->GetWorldMatrix().Inverse();
+	const Vector3 o = inv.MultiplyPoint(origin);
+	const Vector3 d = inv.MultiplyPoint(origin + dir) - o;
+	if (fabsf(d.z) < 1e-8f) return false;
+
+	t = -o.z / d.z;
+
+	if (t < 0) return false;
+	const Vector3 p = o + d * t;
+	const Vector2 h = GetHalfExtents();
+	return fabsf(p.x) <= h.x && fabsf(p.y) <= h.y;
+}
+
 void SpriteRenderer::CreateAABB()
 {
-	/*Matrix4x4 worldMatrix = GetGameObject()->transform->GetWorldMatrix();
-	Vector3 v = worldMatrix.MultiplyPoint(vertices[0].position);
-	float bbMinX = v.x, bbMinY = v.y, bbMinZ = v.z, bbMaxX = v.x, bbMaxY = v.y, bbMaxZ = v.z;
+	hasAABB = false;
+	if (space == Space::Screen || !sprite.texture) return;
 
-	for (size_t i = 1; i < vertices.size(); ++i)
+	auto go = GetGameObject();
+	if (!go) return;
+
+	const auto transform = go->transform;
+	const Vector2 h = GetHalfExtents();
+	const float hx = h.x;
+	const float hy = h.y;
+
+	const Vector3 corners[4] = { {-hx,-hy,0}, {hx,-hy,0}, {hx,hy,0}, {-hx,hy,0} };
+	const Matrix4x4 world = transform->GetWorldMatrix();
+	Vector3 mn(FLT_MAX, FLT_MAX, FLT_MAX), mx(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+
+	for (const Vector3& c : corners)
 	{
-		v = worldMatrix.MultiplyPoint(vertices[i].position);
-
-		if (v.x < bbMinX) bbMinX = v.x;
-		if (v.x > bbMaxX) bbMaxX = v.x;
-
-		if (v.y < bbMinY) bbMinY = v.y;
-		if (v.y > bbMaxY) bbMaxY = v.y;
-
-		if (v.z < bbMinZ) bbMinZ = v.z;
-		if (v.z > bbMaxZ) bbMaxZ = v.z;
+		Vector3 p = world.MultiplyPoint(c);
+		mn.x = std::min(mn.x, p.x); mx.x = std::max(mx.x, p.x);
+		mn.y = std::min(mn.y, p.y); mx.y = std::max(mx.y, p.y);
+		mn.z = std::min(mn.z, p.z); mx.z = std::max(mx.z, p.z);
 	}
 
-	std::vector<Vector3> bVertices(8);
-	bVertices[0] = Vector3(bbMinX, bbMinY, bbMinZ);
-	bVertices[1] = Vector3(bbMaxX, bbMinY, bbMinZ);
-	bVertices[2] = Vector3(bbMaxX, bbMaxY, bbMinZ);
-	bVertices[3] = Vector3(bbMinX, bbMaxY, bbMinZ);
-	bVertices[4] = Vector3(bbMinX, bbMinY, bbMaxZ);
-	bVertices[5] = Vector3(bbMaxX, bbMinY, bbMaxZ);
-	bVertices[6] = Vector3(bbMaxX, bbMaxY, bbMaxZ);
-	bVertices[7] = Vector3(bbMinX, bbMaxY, bbMaxZ);
+	const float eps = 0.01f;
+	mn.z -= eps; mx.z += eps;
 
-	aabb.SetVertices(bVertices);*/
+	std::vector<Vector3> v(8);
+	v[0] = { mn.x, mn.y, mn.z }; v[1] = { mx.x, mn.y, mn.z };
+	v[2] = { mx.x, mx.y, mn.z }; v[3] = { mn.x, mx.y, mn.z };
+	v[4] = { mn.x, mn.y, mx.z }; v[5] = { mx.x, mn.y, mx.z };
+	v[6] = { mx.x, mx.y, mx.z }; v[7] = { mn.x, mx.y, mx.z };
+	aabb.SetVertices(v);
+	hasAABB = true;
 }
 
 std::vector<Vector3> SpriteRenderer::GetAABBsMinMax() const
 {
-	std::vector<Vector3> AABBsVec;
-
-	AABBsVec.push_back(aabb.GetMin());
-	AABBsVec.push_back(aabb.GetMax());
-	return AABBsVec;
+	if (!hasAABB) return {};
+	return { aabb.GetMin(), aabb.GetMax() };
 }

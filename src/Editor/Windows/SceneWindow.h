@@ -52,7 +52,7 @@ public:
 
 private:
 	std::shared_ptr<Mesh> GetHoveredMesh(bool hasToReturn = true);
-	std::shared_ptr<Mesh> GetHoveredMesh2D(bool hasToReturn);
+	std::shared_ptr<GameObject> GetHoveredObject2D();
 
 	void PickingPhase(); //testing
 	bool HasSelectedAncestor(const std::shared_ptr<GameObject>& obj, const std::vector<std::shared_ptr<GameObject>>& selection);

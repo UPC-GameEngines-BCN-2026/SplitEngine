@@ -110,6 +110,7 @@ private:
 
 	std::vector<std::shared_ptr<GameObject>> cameras;
 	bool newCamera = false;
+	bool octreeDirty = false;
 
 	Octree octree;
 	AABB aabb;

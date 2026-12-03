@@ -23,21 +23,35 @@ public:
 	virtual void Disable() override { active = false; }
 	virtual void Destroy() override;
 
+	void OnDrawGizmos() override;
+
+	Vector2 GetHalfExtents() const;
+	bool IntersectsRay(const Vector3& origin, const Vector3& dir, float& t) const;
+
+	bool HasAABB() const { return hasAABB; }
+	const AABB& GetAABB() const { return aabb; }
+
 	void CreateAABB();
+	void UpdateAABB() { CreateAABB(); }
 	std::vector<Vector3> GetAABBsMinMax() const;
+	bool DrawsAABB() const { return drawAABB; }
 
 public:
 	Space space = Space::World;
 
 	Sprite sprite;
-	Vector4 uvRect{ 0,0,1,1 }; // For an Sprite Sheet
+	Vector4 uvRect{ 0,0,1,1 };
 
+	float pixelsPerUnit = 256.0f;
 	Color color = Color::white;
 	int sortingOrder = 0;
+
 
 	AssetSelector textureSelector;
 private:
 	AABB aabb;
+	bool hasAABB = false;
+	bool drawAABB = false;
 
 	int r = 255;
 	int g = 255;

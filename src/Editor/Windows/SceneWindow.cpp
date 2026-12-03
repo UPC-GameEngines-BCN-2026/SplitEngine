@@ -3,6 +3,7 @@
 #include "WindowRegistry.h"
 #include "Camera/SceneCameraContoller.h"
 #include "Components/MeshRenderer.h"
+#include "Components/SpriteRenderer.h"
 #include "PrintLog/Log.h"
 #include "Utility/SelectionManager.h"
 #include "Utility/Raycast.h"
@@ -107,8 +108,8 @@ void SceneWindow::DrawWindow()
         if (ImGui::BeginDragDropTarget())
         {
             std::shared_ptr<GameObject> hoveredObject = nullptr;
-            auto hoveredMesh = GetHoveredMesh();
-            if (hoveredMesh) hoveredObject = hoveredMesh->GetGameObject();
+            if (sceneCamera.Is2D()) hoveredObject = GetHoveredObject2D();
+            else if (auto hoveredMesh = GetHoveredMesh()) hoveredObject = hoveredMesh->GetGameObject();
             if (hoveredObject)
             {
                 hoveredObject->SetSelected(true);
@@ -198,9 +199,9 @@ bool SceneWindow::HasSelectedAncestor(const std::shared_ptr<GameObject>& obj, co
 
 void SceneWindow::UpdateAABB(std::shared_ptr<GameObject> obj) {
     if (MeshRenderer* renderer = obj->TryGetComponent<MeshRenderer>())
-    {
         renderer->UpdateAABB();
-    }
+    else if (auto spriteRenderer = obj->TryGetComponent<SpriteRenderer>())
+        spriteRenderer->UpdateAABB();
 
     for (const auto& child : obj->GetChildren()) UpdateAABB(child.second);
 }
@@ -348,8 +349,8 @@ void SceneWindow::DrawGrid() const
 void SceneWindow::PickingPhase()
 {
     closestGameObject.first = nullptr;
-    
-    GetHoveredMesh(false);
+    if (sceneCamera.Is2D()) closestGameObject.first = GetHoveredObject2D();
+    else GetHoveredMesh(false);
 
     SelectionManager::Get().ClearSelection();
     if (closestGameObject.first != nullptr) {
@@ -360,46 +361,71 @@ void SceneWindow::PickingPhase()
 
 std::shared_ptr<Mesh> SceneWindow::GetHoveredMesh(bool hasToReturn)
 {
-    if (sceneCamera.Is2D()) return GetHoveredMesh2D(hasToReturn);
-
     Raycast raycast;
     raycast = Raycast(ImVec2(ImGui::GetMousePos().x - ImGui::GetWindowPos().x, ImGui::GetMousePos().y - ImGui::GetWindowPos().y - 30), sceneWindowSize, sceneCamera.GetPosition(), projectionMatrix, viewMatrix);
     std::vector<std::shared_ptr<GameObject>> intersectingObjects(0);
     SceneManager::Get().GetActiveScene()->GetOctree().CollectIntersectingObjectsWithRay(raycast.GetInitialPosition(), raycast.GetDirection(), intersectingObjects);
 
-    for (auto& object : intersectingObjects) {
-        for (auto& mesh : object->GetComponent<MeshRenderer>()->GetMeshes()) {
-            raycast.IntersectRayAABB(mesh->GetAABB().GetMin(), mesh->GetAABB().GetMax(), closestGameObject, object);
-            if (hasToReturn && closestGameObject.second) return mesh;
+    for (auto& object : intersectingObjects)
+    {
+        if (auto* mr = object->TryGetComponent<MeshRenderer>())
+        {
+            for (auto& mesh : mr->GetMeshes())
+            {
+                raycast.IntersectRayAABB(mesh->GetAABB().GetMin(), mesh->GetAABB().GetMax(), closestGameObject, object);
+                if (hasToReturn && closestGameObject.second) return mesh;
+            }
+        }
+        else if (auto* sr = object->TryGetComponent<SpriteRenderer>())
+        {
+            auto box = sr->GetAABBsMinMax();
+            if (box.size() == 2) raycast.IntersectRayAABB(box[0], box[1], closestGameObject, object);
         }
     }
     return nullptr;
 }
 
-std::shared_ptr<Mesh> SceneWindow::GetHoveredMesh2D(bool hasToReturn)
+std::shared_ptr<GameObject> SceneWindow::GetHoveredObject2D()
 {
-    // Mouse position in pixels, relative to the top-left corner of the scene image
     const ImVec2 mouse = ImGui::GetMousePos();
-    const float mx = mouse.x - viewportPos.x;
-    const float my = mouse.y - viewportPos.y;
+    const float mx = mouse.x - viewportPos.x, my = mouse.y - viewportPos.y;
+    if (mx < 0 || my < 0 || mx > sceneWindowSize.x || my > sceneWindowSize.y) return nullptr;
 
-    if (mx < 0.0f || my < 0.0f || mx > sceneWindowSize.x || my > sceneWindowSize.y) return nullptr;
-
-    const Vector4 ndc(2.0f * mx / sceneWindowSize.x - 1.0f, 1.0f - 2.0f * my / sceneWindowSize.y, 0.0f, 1.0f);
+    const float nx = 2.0f * mx / sceneWindowSize.x - 1.0f;
+    const float ny = 1.0f - 2.0f * my / sceneWindowSize.y;
     const Matrix4x4 invViewProj = (projectionMatrix * viewMatrix).Inverse();
-    const Vector4 world = invViewProj.MultiplyVector4(ndc);
-    const float wx = world.x / world.w;
-    const float wy = world.y / world.w;
+    
+    auto unproject = [&](float z) {
+        const Vector4 p = invViewProj.MultiplyVector4(Vector4(nx, ny, z, 1.0f));
+        return Vector3(p.x / p.w, p.y / p.w, p.z / p.w);
+        };
 
-    // Pick the one closest to the camera
-    std::shared_ptr<Mesh> mesh = nullptr;
-    float bestZ = 0.0f;
+    const Vector3 origin = unproject(0.0f);
+    Vector3 dir = unproject(1.0f) - origin;
+    dir = dir / sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
 
-    Raycast raycast;
-    raycast = Raycast(ImVec2(ImGui::GetMousePos().x - ImGui::GetWindowPos().x, ImGui::GetMousePos().y - ImGui::GetWindowPos().y - 30), sceneWindowSize, sceneCamera.GetPosition(), projectionMatrix, viewMatrix);
-    std::vector<std::shared_ptr<GameObject>> intersectingObjects(0);
-    SceneManager::Get().GetActiveScene()->GetOctree().CollectIntersectingObjectsWithRay(raycast.GetInitialPosition(), raycast.GetDirection(), intersectingObjects);
-    return mesh;
+    std::vector<std::shared_ptr<GameObject>> candidates;
+    SceneManager::Get().GetActiveScene()->GetOctree().CollectIntersectingObjectsWithRay(origin, dir, candidates);
+
+    std::shared_ptr<GameObject> best;
+    float bestT = FLT_MAX;
+    int bestOrder = INT_MIN;
+    for (auto& obj : candidates)
+    {
+        auto* sr = obj->TryGetComponent<SpriteRenderer>();
+        float t;
+        if (!sr || !sr->IntersectsRay(origin, dir, t)) continue;
+
+        const bool closer = t < bestT - 1e-4f;
+        const bool sameDepth = fabsf(t - bestT) <= 1e-4f;
+        if (closer || (sameDepth && sr->sortingOrder > bestOrder))
+        {
+            best = obj;
+            bestT = t;
+            bestOrder = sr->sortingOrder;
+        }
+    }
+    return best;
 }
 
 void SceneWindow::SetDrawMode(DrawMode drawMode) {

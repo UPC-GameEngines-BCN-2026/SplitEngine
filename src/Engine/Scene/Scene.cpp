@@ -61,6 +61,7 @@ void Scene::PreUpdate(float dt)
 	MainThread::Process();
 	InitializePending();
 
+	if (octreeDirty) { RefreshOctreeAABB(); octreeDirty = false; }
 	if (SceneManager::GetState() == GameState::Play || SceneManager::Get().nextFrame)
 		ForEachRoot([&](auto& go) { if (go->IsActive()) go->PreUpdate(dt); });
 }
@@ -164,6 +165,7 @@ void Scene::InitializePending()
 			if (!o->IsActive() || o->IsPendingDestroy()) continue;
 			octree.Insert(o);
 			o->Init();
+			octreeDirty = true;
 			if (SceneManager::GetState() != GameState::Edit) o->Start();
 		}
 	}
@@ -188,6 +190,7 @@ void Scene::ProcessDestroyQueue()
 			go->RemoveFromParent();
 			Unregister(go);
 			go->Destroy();
+			octreeDirty = true;
 		}
 	}
 }
@@ -284,20 +287,16 @@ void Scene::CreateSceneAABB() {
 	for (const auto& o : gameObjects)
 	{
 		if (o.second->GetBodyType() == BodyType::STATIC) {
-			std::vector<Vector3> AABBsMinMaxVec;
-			if (o.second->GetComponent<MeshRenderer>() != NULL) AABBsMinMaxVec = o.second->GetComponent<MeshRenderer>()->GetAABBsMinMax();
+			std::vector<Vector3> mm;
+			if (auto* mr = o.second->TryGetComponent<MeshRenderer>()) mm = mr->GetAABBsMinMax();
+			else if (auto* sr = o.second->TryGetComponent<SpriteRenderer>()) mm = sr->GetAABBsMinMax();
 			else continue;
-			for (auto& minMax : AABBsMinMaxVec) {
-				for (int i = 0; i < 3; ++i) {
-					if (minMax.x < bbMinX) bbMinX = minMax.x;
-					if (minMax.x > bbMaxX) bbMaxX = minMax.x;
 
-					if (minMax.y < bbMinY) bbMinY = minMax.y;
-					if (minMax.y > bbMaxY) bbMaxY = minMax.y;
-
-					if (minMax.z < bbMinZ) bbMinZ = minMax.z;
-					if (minMax.z > bbMaxZ) bbMaxZ = minMax.z;
-				}
+			for (const Vector3& p : mm)
+			{
+				bbMinX = std::min(bbMinX, p.x); bbMaxX = std::max(bbMaxX, p.x);
+				bbMinY = std::min(bbMinY, p.y); bbMaxY = std::max(bbMaxY, p.y);
+				bbMinZ = std::min(bbMinZ, p.z); bbMaxZ = std::max(bbMaxZ, p.z);
 			}
 		}
 	}

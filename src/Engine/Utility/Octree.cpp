@@ -2,6 +2,16 @@
 #include "Components/MeshRenderer.h"
 #include <Components/SpriteRenderer.h>
 
+static bool Slab(float o, float d, float mn, float mx, float& tNear, float& tFar)
+{
+	if (fabsf(d) < 1e-8f) return o >= mn && o <= mx;
+	float t1 = (mn - o) / d, t2 = (mx - o) / d;
+	if (t1 > t2) std::swap(t1, t2);
+	tNear = std::max(tNear, t1);
+	tFar = std::min(tFar, t2);
+	return tNear <= tFar;
+}
+
 Octree::Node::Node(const AABB& nodeAABB) {
 	aabb = nodeAABB;
 	children.fill(nullptr);
@@ -48,8 +58,8 @@ void Octree::ClearInternal(std::shared_ptr<Node> node) {
 }
 
 void Octree::Subdivide(std::shared_ptr<Node> parentNode) {
-	Vector3 min = parentNode->aabb.GetMin();
-	Vector3 max = parentNode->aabb.GetMax();
+	Vector3 min = parentNode->aabb.SearchMin();
+	Vector3 max = parentNode->aabb.SearchMax();
 	float centerX = (max.x + min.x)/2;
 	float centerY = (max.y + min.y)/2;
 	float centerZ = (max.z + min.z)/2;
@@ -83,36 +93,19 @@ void Octree::DebugDrawInternal(std::shared_ptr<Node> node, const glm::vec3& colo
 void Octree::CollectIntersectingObjectsWithRayInternal(std::shared_ptr<Node> node, const Vector3& rayOrigin, const Vector3& rayDirection, std::vector<std::shared_ptr<GameObject>>& objects) const {
 	Vector3 boxMin = node->aabb.SearchMin();
 	Vector3 boxMax = node->aabb.SearchMax();
-	Vector3 tMin = Vector3(
-		(boxMin.x - rayOrigin.x) / rayDirection.x,
-		(boxMin.y - rayOrigin.y) / rayDirection.y,
-		(boxMin.z - rayOrigin.z) / rayDirection.z
-	);
-	Vector3 tMax = Vector3(
-		(boxMax.x - rayOrigin.x) / rayDirection.x,
-		(boxMax.y - rayOrigin.y) / rayDirection.y,
-		(boxMax.z - rayOrigin.z) / rayDirection.z
-	);
 
-	float tNear = std::max(std::max(
-		std::min(tMin.x, tMax.x),
-		std::min(tMin.y, tMax.y)),
-		std::min(tMin.z, tMax.z)
-	);
-	float tFar = std::min(std::min(
-		std::max(tMin.x, tMax.x),
-		std::max(tMin.y, tMax.y)),
-		std::max(tMin.z, tMax.z)
-	);
+	float tNear = -FLT_MAX, tFar = FLT_MAX;
+	const bool hit = Slab(rayOrigin.x, rayDirection.x, boxMin.x, boxMax.x, tNear, tFar)
+		&& Slab(rayOrigin.y, rayDirection.y, boxMin.y, boxMax.y, tNear, tFar)
+		&& Slab(rayOrigin.z, rayDirection.z, boxMin.z, boxMax.z, tNear, tFar);
 
-	if (tNear <= tFar) {
-		if (node->IsLeaf()) {
-			objects.insert(objects.end(),node->gameObjects.begin(), node->gameObjects.end());
-		}
-		else if (node->children[0]!=nullptr) {
-			for (int i = 0; i < node->CHILD_NODE_COUNT; ++i) {
-				CollectIntersectingObjectsWithRayInternal(node->children[i], rayOrigin, rayDirection, objects);
-			}
+	if (hit && tFar >= 0) 
+	{
+		if (node->IsLeaf()) objects.insert(objects.end(),node->gameObjects.begin(), node->gameObjects.end());
+		else if (node->children[0]!=nullptr)
+		{
+			for (int i = 0; i < node->CHILD_NODE_COUNT; ++i)
+			CollectIntersectingObjectsWithRayInternal(node->children[i], rayOrigin, rayDirection, objects);
 		}
 	}
 }
@@ -151,6 +144,8 @@ void Octree::DebugDraw(const glm::vec3& color) const {
 
 void Octree::CollectIntersectingObjectsWithRay(const Vector3& rayOrigin, const Vector3& rayDirection, std::vector<std::shared_ptr<GameObject>>& objects) const {
 	CollectIntersectingObjectsWithRayInternal(root, rayOrigin, rayDirection, objects);
+	std::sort(objects.begin(), objects.end());
+	objects.erase(std::unique(objects.begin(), objects.end()), objects.end());
 }
 
 void Octree::UpdateObjectsVisibility(const std::shared_ptr <Frustum> frustum) {
