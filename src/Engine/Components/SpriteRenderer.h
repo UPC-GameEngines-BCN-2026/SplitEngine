@@ -15,13 +15,16 @@ class SpriteRenderer : public Component
 public:
 	SpriteRenderer();
 
+	void DrawInspectorFields() override;
+
 	virtual bool Init() override;
 	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum = nullptr) override;
 	virtual void Enable() override { active = true; }
 	virtual void Disable() override { active = false; }
 	virtual void Destroy() override;
 
-	void DrawInspectorFields() override;
+	void CreateAABB();
+	std::vector<Vector3> GetAABBsMinMax() const;
 
 public:
 	Space space = Space::World;
@@ -34,6 +37,8 @@ public:
 
 	AssetSelector textureSelector;
 private:
+	AABB aabb;
+
 	int r = 255;
 	int g = 255;
 	int b = 255;

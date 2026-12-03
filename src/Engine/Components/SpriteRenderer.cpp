@@ -76,7 +76,7 @@ bool SpriteRenderer::Init()
 	return true;
 }
 
-void SpriteRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr<Frustum>)
+void SpriteRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr<Frustum> frustum)
 {
 	RenderModule::Get().DrawSprite(*this, view, projection);
 }
@@ -84,4 +84,46 @@ void SpriteRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection, 
 void SpriteRenderer::Destroy()
 {
 	sprite.Destroy();
+}
+
+void SpriteRenderer::CreateAABB()
+{
+	/*Matrix4x4 worldMatrix = GetGameObject()->transform->GetWorldMatrix();
+	Vector3 v = worldMatrix.MultiplyPoint(vertices[0].position);
+	float bbMinX = v.x, bbMinY = v.y, bbMinZ = v.z, bbMaxX = v.x, bbMaxY = v.y, bbMaxZ = v.z;
+
+	for (size_t i = 1; i < vertices.size(); ++i)
+	{
+		v = worldMatrix.MultiplyPoint(vertices[i].position);
+
+		if (v.x < bbMinX) bbMinX = v.x;
+		if (v.x > bbMaxX) bbMaxX = v.x;
+
+		if (v.y < bbMinY) bbMinY = v.y;
+		if (v.y > bbMaxY) bbMaxY = v.y;
+
+		if (v.z < bbMinZ) bbMinZ = v.z;
+		if (v.z > bbMaxZ) bbMaxZ = v.z;
+	}
+
+	std::vector<Vector3> bVertices(8);
+	bVertices[0] = Vector3(bbMinX, bbMinY, bbMinZ);
+	bVertices[1] = Vector3(bbMaxX, bbMinY, bbMinZ);
+	bVertices[2] = Vector3(bbMaxX, bbMaxY, bbMinZ);
+	bVertices[3] = Vector3(bbMinX, bbMaxY, bbMinZ);
+	bVertices[4] = Vector3(bbMinX, bbMinY, bbMaxZ);
+	bVertices[5] = Vector3(bbMaxX, bbMinY, bbMaxZ);
+	bVertices[6] = Vector3(bbMaxX, bbMaxY, bbMaxZ);
+	bVertices[7] = Vector3(bbMinX, bbMaxY, bbMaxZ);
+
+	aabb.SetVertices(bVertices);*/
+}
+
+std::vector<Vector3> SpriteRenderer::GetAABBsMinMax() const
+{
+	std::vector<Vector3> AABBsVec;
+
+	AABBsVec.push_back(aabb.GetMin());
+	AABBsVec.push_back(aabb.GetMax());
+	return AABBsVec;
 }

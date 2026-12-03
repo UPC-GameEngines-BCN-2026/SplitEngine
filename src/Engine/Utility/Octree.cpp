@@ -1,5 +1,6 @@
 #include "Octree.h"
 #include "Components/MeshRenderer.h"
+#include <Components/SpriteRenderer.h>
 
 Octree::Node::Node(const AABB& nodeAABB) {
 	aabb = nodeAABB;
@@ -15,6 +16,7 @@ void Octree::InsertInternal(std::shared_ptr<Node> node, std::shared_ptr<GameObje
 	bool insertInChildren = false;
 	std::vector<Vector3> v;
 	if (auto mr = gameObject->TryGetComponent<MeshRenderer>()) v = mr->GetAABBsMinMax();
+	else if (auto sr = gameObject->TryGetComponent<SpriteRenderer>()) v = sr->GetAABBsMinMax();
 	else return;
 	if (!v.empty() && node->aabb.isInside(v[0], v[1])) {
 		if (node->IsLeaf()) {
