@@ -266,15 +266,11 @@ void Hierarchy::ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObj
         nodeDropTargeted = true;
         if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("MY_TREENODE_PAYLOAD_TYPE"))
         {
-            // BUG: gameObject (go) is null because payload_n does not have the id
-            IM_ASSERT(payload->DataSize == sizeof(uint64_t));
-            uint64_t payload_n = *(const uint64_t*)payload->Data;
-            std::shared_ptr<GameObject> go = scene->FindGameObjectById(payload_n);
+            uint64_t id = SelectionManager::Get().GetSelection()[0]->GetId();
+            std::shared_ptr<GameObject> go = scene->FindGameObjectById(id);
 
-            if (go && gameObject != go->GetParent() && !go->HasChild(gameObject->GetId())) {
-                SelectionManager::Get().DeleteGameObject(payload_n);
-                gameObject->AddChild(scene->FindGameObjectById(payload_n));
-            }
+            if (go && gameObject != go->GetParent() && !go->HasChild(gameObject->GetId()))
+                gameObject->AddChild(go);
         }
         ImGui::EndDragDropTarget();
     }
