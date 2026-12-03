@@ -43,12 +43,26 @@ void SpriteRenderer::DrawInspectorFields()
 	ImGui::Separator();
 
 	// Color field
-	ImGui::Text("Color");
 	ImGui::Separator();
-	if (ImGui::DragInt("R", &r, 1, 0, 255)) color.r = r / 255.0f;
-	if (ImGui::DragInt("G", &g, 1, 0, 255)) color.g = g / 255.0f;
-	if (ImGui::DragInt("B", &b, 1, 0, 255)) color.b = b / 255.0f;
-	if (ImGui::DragInt("A", &a, 1, 0, 255)) color.a = a / 255.0f;
+	if (ImGui::BeginMenu("Color"))
+	{
+		float color[4] = { r / 255.0f, g / 255.0f, b / 255.0f, a / 255.0f };
+		ImGuiColorEditFlags flags = ImGuiColorEditFlags_NoSidePreview | ImGuiColorEditFlags_AlphaBar;
+		if (ImGui::ColorPicker4("", color, flags))
+		{
+			r = static_cast<int>(color[0] * 255.0f);
+			g = static_cast<int>(color[1] * 255.0f);
+			b = static_cast<int>(color[2] * 255.0f);
+			a = static_cast<int>(color[3] * 255.0f);
+
+			this->color.r = r / 255.0f;
+			this->color.g = g / 255.0f;
+			this->color.b = b / 255.0f;
+			this->color.a = a / 255.0f;
+		}
+
+		ImGui::EndMenu();
+	}
 
 	ImGui::DragInt("Sorting Order", &sortingOrder);
 }

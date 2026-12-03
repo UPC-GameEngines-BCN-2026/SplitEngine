@@ -21,13 +21,11 @@ void MaterialComponent::DrawInspectorFields()
 	else ImGui::TextDisabled("No Material");
 
 	ImGui::Separator();
-	if (ImGui::BeginMenu("Base Color"))
+	if (ImGui::BeginMenu("Color"))
 	{
 		auto& c = asset->baseColor;
-
-		float color[4] = { c.r, c.g, c.b, c.a };
-		ImGuiColorEditFlags flags = ImGuiColorEditFlags_PickerHueWheel | ImGuiColorEditFlags_NoSidePreview | ImGuiColorEditFlags_AlphaBar;
-		ImGui::ColorPicker4("Color wheel", color, flags); // Change to a reference
+		ImGuiColorEditFlags flags = ImGuiColorEditFlags_NoSidePreview;
+		ImGui::ColorPicker3("", &c.r);
 
 		ImGui::EndMenu();
 	}
