@@ -23,13 +23,14 @@ SceneManager::~SceneManager() { if (Instance == this) Instance = nullptr; }
 // Game loop
 bool SceneManager::Init()
 {
-	/*LoadPredefinedScene();
-	activeScene->Init();*/
+	
 	return true;
 }
 
 void SceneManager::Start()
 {
+	LoadPredefinedScene();
+	activeScene->Init();
 	if (activeScene) activeScene->Start();
 }
 

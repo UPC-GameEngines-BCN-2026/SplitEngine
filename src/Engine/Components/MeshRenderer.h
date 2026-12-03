@@ -84,7 +84,7 @@ private:
 	bool drawAABB = false;
 
 public:
-	fs::path modelPath = 0;
+	fs::path modelPath = "";
 
 	std::vector<std::shared_ptr<Mesh>> meshes;
 	std::vector<std::shared_ptr<Material>> materials;

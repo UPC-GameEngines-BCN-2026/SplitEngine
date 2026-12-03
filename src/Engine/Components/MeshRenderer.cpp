@@ -101,7 +101,7 @@ void MeshRenderer::DeleteModel(const fs::path& path)
 
 	meshes.clear();
 	materials.clear();
-	modelPath = 0;
+	modelPath = "";
 }
 
 

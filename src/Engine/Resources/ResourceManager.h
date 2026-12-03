@@ -24,10 +24,10 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(struct ResourceDB, version, reso
 class ResourceManager : public Module
 {
 public:
-	static ResourceManager& Get() {
-		static ResourceManager instance;
-		return instance;
-	}
+	static ResourceManager& Get() { return *Instance; }
+
+	ResourceManager() { Instance = this; }
+	~ResourceManager() { if (Instance == this) Instance = nullptr; }
 
 	virtual bool Init() override;
 	virtual void Start() override;
@@ -54,6 +54,8 @@ private:
 	const fs::path RESOURCE_DB_PATH = "Data/Resource.db";
 	std::unordered_map<UID, std::shared_ptr<Resource>> m_loadedResources;
 	std::unordered_map<UID, ResourceMetadata> m_resourceDB;
+
+	inline static ResourceManager* Instance = nullptr;
 };
 
 template<typename T>
