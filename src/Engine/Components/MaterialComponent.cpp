@@ -20,18 +20,16 @@ void MaterialComponent::DrawInspectorFields()
 	if (asset) { ImGui::Separator(); asset->DrawInspectorFields(); }
 	else ImGui::TextDisabled("No Material");
 
-	for (auto& t : asset->textures)
+	ImGui::Separator();
+	if (ImGui::BeginMenu("Base Color"))
 	{
-		ImGui::Separator();
-		int r = asset->baseColor.r;
-		int g = asset->baseColor.g;
-		int b = asset->baseColor.b;
-		int a = asset->baseColor.a;
+		auto& c = asset->baseColor;
 
-		if (ImGui::DragInt("R", &r, 1, 0, 255)) asset->baseColor.r = r / 255.0f;
-		if (ImGui::DragInt("G", &g, 1, 0, 255)) asset->baseColor.g = g / 255.0f;
-		if (ImGui::DragInt("B", &b, 1, 0, 255)) asset->baseColor.b = b / 255.0f;
-		if (ImGui::DragInt("A", &a, 1, 0, 255)) asset->baseColor.a = a / 255.0f;
+		float color[4] = { c.r, c.g, c.b, c.a };
+		ImGuiColorEditFlags flags = ImGuiColorEditFlags_PickerHueWheel | ImGuiColorEditFlags_NoSidePreview | ImGuiColorEditFlags_AlphaBar;
+		ImGui::ColorPicker4("Color wheel", color, flags); // Change to a reference
+
+		ImGui::EndMenu();
 	}
 
 	ImGui::PopID();
