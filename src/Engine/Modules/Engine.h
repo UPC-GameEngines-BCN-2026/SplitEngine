@@ -47,6 +47,7 @@ public:
 
 	void QuitEngine() { quitEngine = true; }
 	bool GetEditorMode() const { return EDITOR_MODE; }
+	void SaveEditorSettings() const;
 
 	int GetEngineVersion() const { return ENGINE_VERSION; }
 
@@ -91,12 +92,11 @@ public:
 	std::shared_ptr<WindowsManagerSystem> windowsManagerSystem;
 
 	int targetFrameRate = 60;
+	RenderSettings renderSettings;
+	EditorSettings editorSettings;
 
 private:
 	std::list<std::shared_ptr<Module>> moduleList;
-
-	RenderSettings renderSettings;
-	EditorSettings editorSettings;
 
 	int SCREEN_WIDTH;
 	int SCREEN_HEIGHT;

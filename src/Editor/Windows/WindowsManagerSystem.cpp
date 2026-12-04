@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <imgui.h>
+#include "ThemeWindow.h"
 
 bool WindowsManagerSystem::Init()
 {
@@ -30,6 +31,9 @@ bool WindowsManagerSystem::Init()
     {
         if (windowModule) config->SetWindow(windowModule->GetWindow());
     }
+
+    auto themeWindow = static_cast<ThemeWindow*>(GetWindowByName("Theme"));
+    themeWindow->LoadTheme();
 
     return true;
 }

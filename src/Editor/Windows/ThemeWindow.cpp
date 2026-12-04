@@ -5,6 +5,7 @@
 #include <glad/glad.h>
 #include <SDL3/SDL_version.h>
 #include <glm/glm.hpp>
+#include <Modules/Engine.h>
 
 ThemeWindow::ThemeWindow() { this->name = "Theme"; }
 
@@ -15,27 +16,35 @@ void ThemeWindow::DrawWindow()
     if (ImGui::Begin("Theme Window"))
     {
         CreateTheme();
-        ImGui::End();
     }
+    ImGui::End();
+}
+
+void ThemeWindow::LoadTheme()
+{
+    auto& settings = Engine::Get().editorSettings;
+    igThemeV3(settings.themeHue["CRYOLAMP"], settings.themeAlt["CRYOLAMP"], settings.themeNav["CRYOLAMP"], settings.themeLight, settings.themeCompact, settings.themeBorder, settings.themeShape);
 }
 
 void ThemeWindow::CreateTheme()
 {
+    auto& settings = Engine::Get().editorSettings;
     int theme = 0;
-    static int hue = 0, alt = 0, nav = 0, shape = 1;
-    static bool light = 0, compact = 0, borders = 0;
-    theme |= ImGui::SliderInt("Hue", &hue, 0, 7);
-    theme |= ImGui::SliderInt("Alt", &alt, 0, 7);
-    theme |= ImGui::SliderInt("Nav", &nav, 0, 7);
-    theme |= ImGui::SliderInt("Shape", &shape, 0, 3);
-    theme |= ImGui::Checkbox("Light", &light);
-    theme |= ImGui::Checkbox("Compact", &compact);
-    theme |= ImGui::Checkbox("Borders", &borders);
-    if (theme) igThemeV3(hue["CRYOLAMP"], alt["CRYOLAMP"], nav["CRYOLAMP"], light, compact, borders, shape);
+    theme |= ImGui::SliderInt("Hue", &settings.themeHue, 0, 7);
+    theme |= ImGui::SliderInt("Alt", &settings.themeAlt, 0, 7);
+    theme |= ImGui::SliderInt("Nav", &settings.themeNav, 0, 7);
+    theme |= ImGui::SliderInt("Shape", &settings.themeShape, 0, 3);
+    theme |= ImGui::Checkbox("Light", &settings.themeLight);
+    theme |= ImGui::Checkbox("Compact", &settings.themeCompact);
+    theme |= ImGui::Checkbox("Borders", &settings.themeBorder);
+
+    if (theme) igThemeV3(settings.themeHue["CRYOLAMP"], settings.themeAlt["CRYOLAMP"], settings.themeNav["CRYOLAMP"], settings.themeLight, settings.themeCompact, settings.themeBorder, settings.themeShape);
 }
 
 int ThemeWindow::igThemeV3(int hue07, int alt07, int nav07, int lit01, int compact01, int border01, int shape0123)
 {
+    Engine::Get().SaveEditorSettings();
+
     bool rounded = shape0123 == 2;
 
     // V3 style from ImThemes

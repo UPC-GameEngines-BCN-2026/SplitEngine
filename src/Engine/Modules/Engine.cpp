@@ -10,10 +10,6 @@
 #include "Utility/ShaderUtils.h"
 
 #include "PrintLog/Log.h"
-/*Engine should not include Editor classes*/ #include "../Editor/Windows/ConfigurationWindow.h"
-/*Engine should not include Editor classes*/ #include "../Editor/Windows/Console.h"
-/*Engine should not include Editor classes*/ #include <../Editor/Windows/AboutWindow.h>
-/*Engine should not include Editor classes*/ #include "../Editor/Windows/Config.h"
 
 #include "Math/Vector2.h"
 #include "Math/Vector3.h"
@@ -26,7 +22,6 @@
 
 #include <Components/SpriteRenderer.h>
 
-/*Engine should not include Editor classes*/ #include "../Editor/Font/FontLoader.h"
 #include <Components/MeshRenderer.h>
 #include <Utility/MainThread.h>
 
@@ -34,7 +29,6 @@
 #include <Utility/Timer.h>
 
 #include <Utility/FileSystem.h>
-
 
 // Constructor
 Engine::Engine() 
@@ -182,6 +176,16 @@ bool Engine::CleanUp()
     return true;
 }
 
+void Engine::SaveEditorSettings() const
+{
+    const char* editConfigPath = "Data/editor_settings.json";
+
+    if (Json::Exists(editConfigPath)) {
+        auto& newEditorSettings = EditorSettings();
+        Json::Save(editConfigPath, newEditorSettings);
+    }
+}
+
 bool Engine::LoadSettings()
 {
     const char* rendConfigPath = "Data/render_settings.json";
@@ -190,11 +194,6 @@ bool Engine::LoadSettings()
     if (!Json::Exists(rendConfigPath)) {
         auto& newRenderSettings = RenderSettings();
         Json::Save(rendConfigPath, newRenderSettings);
-    }
-
-    if (!Json::Exists(editConfigPath)) {
-        auto& newEditorSettings = EditorSettings();
-        Json::Save(editConfigPath, newEditorSettings);
     }
 
     renderSettings = Json::Load<RenderSettings>(rendConfigPath);
