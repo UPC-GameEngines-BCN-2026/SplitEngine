@@ -179,11 +179,7 @@ bool Engine::CleanUp()
 void Engine::SaveEditorSettings() const
 {
     const char* editConfigPath = "Data/editor_settings.json";
-
-    if (Json::Exists(editConfigPath)) {
-        auto& newEditorSettings = EditorSettings();
-        Json::Save(editConfigPath, newEditorSettings);
-    }
+    Json::Save(editConfigPath, editorSettings);
 }
 
 bool Engine::LoadSettings()
@@ -192,8 +188,12 @@ bool Engine::LoadSettings()
     const char* editConfigPath = "Data/editor_settings.json";
 
     if (!Json::Exists(rendConfigPath)) {
-        auto& newRenderSettings = RenderSettings();
+        RenderSettings newRenderSettings;
         Json::Save(rendConfigPath, newRenderSettings);
+    }
+
+    if (!Json::Exists(editConfigPath)) {
+        Json::Save(editConfigPath, editorSettings);
     }
 
     renderSettings = Json::Load<RenderSettings>(rendConfigPath);
