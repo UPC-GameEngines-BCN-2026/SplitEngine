@@ -34,8 +34,10 @@ bool MeshRenderer::Init()
 	auto go = gameObject.lock();
 	if (!go) return false;
 
-	if (importedRootId != 0 && !importedRoot)
-		importedRoot = SceneManager::GetActiveScene()->FindGameObjectById(importedRootId);
+	if (!importedRootIds.empty() && importedRoots.empty())
+		for (uint64_t id : importedRootIds)
+			if (auto root = SceneManager::GetActiveScene()->FindGameObjectById(id)) 
+				importedRoots.push_back(root);
 
 	if (meshes.empty())
 		for (auto& [id, mesh] : go->GetComponents<Mesh>()) meshes.push_back(mesh);
@@ -84,27 +86,68 @@ void MeshRenderer::AddModel(const fs::path& path)
 
 	MaterialManager::Get().BindModelMaterials(model, MaterialManager::ModelMaterialsFolder(model->path));
 
-	importedRoot = SceneManager::InstantiateNodeGameObject(model, model->node, parent);
-	if (!importedRoot) return;
+	// Jumps empty nodes
+	const ModelNode* node = &model->node;
+	Matrix4x4 skipped = node->transform;
+	while (node->meshIndices.empty() && node->children.size() == 1)
+	{
+		node = &node->children[0];
+		skipped = skipped * node->transform;
+	}
 
-	importedRoot->Init();
+	// For primitives puts everything in the parent, no need to create a new GameObject
+	if (!node->meshIndices.empty())
+	{
+		SceneManager::AttachNodeMeshes(model, *node, parent, *this);
+		for (auto& mesh : meshes) if (mesh) mesh->Init();
+	}
+
+	for (const ModelNode& child : node->children)
+	{
+		ModelNode c = child;
+		c.transform = skipped * child.transform;
+
+		auto go = SceneManager::InstantiateNodeGameObject(model, c, parent);
+		if (!go) continue;
+		go->Init();
+		importedRoots.push_back(go);
+	}
+
 	modelPath = mPath;
 }
 
 void MeshRenderer::DeleteModel()
 {
-	if (importedRoot)
-	{
-		auto root = std::move(importedRoot);
-		auto owner = gameObject.lock();
+	auto owner = gameObject.lock();
+	const bool ownerAlive = owner && !owner->IsPendingDestroy() && !owner->IsDestroyed();
 
-		if (owner && !owner->IsPendingDestroy() && !owner->IsDestroyed())
-			GameObject::Delete(root);
+	auto roots = std::move(importedRoots);
+	importedRoots.clear();
+	importedRootIds.clear();
+	if (ownerAlive) 
+		for (auto& r : roots) 
+			GameObject::Delete(r);
+
+	if (ownerAlive && !meshes.empty())
+	{
+		std::unordered_set<uint64_t> ids;
+		for (auto& mesh : meshes) if (mesh) ids.insert(mesh->GetId());
+		for (auto& [id, m] : owner->GetComponents<MaterialComponent>()) ids.insert(id);
+		owner->DeleteComponents(ids);
 	}
 
 	meshes.clear();
 	materials.clear();
 	modelPath = "";
+}
+
+std::vector<uint64_t> MeshRenderer::GetImportedRootIds() const
+{
+	if (importedRoots.empty()) return importedRootIds;
+	std::vector<uint64_t> ids;
+	for (const auto& r : importedRoots) 
+		if (r) ids.push_back(r->GetId());
+	return ids;
 }
 
 int MeshRenderer::AddMaterial(const std::shared_ptr<Material>& m)

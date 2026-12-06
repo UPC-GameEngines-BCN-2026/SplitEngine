@@ -447,6 +447,7 @@ std::shared_ptr<Texture> ModelImporter::DeserializeTexture(const std::string& pa
 
 std::shared_ptr<Model> ModelImporter::Load(const std::string& meshPath)
 {
+	importer.SetPropertyBool(AI_CONFIG_IMPORT_FBX_PRESERVE_PIVOTS, false);
 	const aiScene* scene = importer.ReadFile(meshPath, aiProcess_Triangulate | aiProcess_FlipUVs | aiProcess_CalcTangentSpace);
 	if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode)
 	{

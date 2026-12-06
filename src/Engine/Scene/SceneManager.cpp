@@ -332,6 +332,28 @@ void SceneManager::LoadPredefinedScene()
 	renderer->AddModel("Assets/Meshes/Street/Street environment_V01.fbx");
 }
 
+void SceneManager::AttachNodeMeshes(const std::shared_ptr<Model>& model, const ModelNode& node, const std::shared_ptr<GameObject>& go, MeshRenderer& renderer)
+{
+	renderer.meshes.clear();
+	renderer.materials = model->materials;
+
+	for (int index : node.meshIndices)
+	{
+		if (index < 0 || index >= (int)model->meshes.size()) continue;
+		renderer.meshes.push_back(model->meshes[index]);
+		go->AddComponent(renderer.meshes.back());
+	}
+
+	std::set<int> used;
+	for (auto& mesh : renderer.meshes)
+	{
+		const int materialIndex = mesh->GetMaterialIndex();
+		if (materialIndex >= 0 && materialIndex < (int)renderer.materials.size()) used.insert(materialIndex);
+	}
+
+	for (int i : used) go->AddComponent<MaterialComponent>(renderer.materials[i], i);
+}
+
 // Instantiate
 std::shared_ptr<GameObject> SceneManager::InstantiateNodeGameObject(const std::shared_ptr<Model>& model, const ModelNode& node, std::shared_ptr<GameObject> parent)
 {
@@ -348,25 +370,7 @@ std::shared_ptr<GameObject> SceneManager::InstantiateNodeGameObject(const std::s
 	if (!node.meshIndices.empty())
 	{
 		auto renderer = go->AddComponent<MeshRenderer>();
-		for (auto index : node.meshIndices)
-		{
-			if (index >= 0 && index < model->meshes.size())
-			{
-				renderer->meshes.push_back(model->meshes[index]);
-				go->AddComponent(renderer->meshes.back());
-			}
-		}
-		renderer->materials = model->materials;
-
-		std::set<int> used;
-		for (auto& mesh : renderer->meshes)
-		{
-			const int materialIndex = mesh->GetMaterialIndex();
-			if (materialIndex >= 0 && materialIndex < (int)renderer->materials.size()) used.insert(materialIndex);
-		}
-
-		for (int i : used)
-			go->AddComponent<MaterialComponent>(renderer->materials[i], i);
+		AttachNodeMeshes(model, node, go, *renderer);
 	}
 
 	for (const auto& childNode : node.children)

@@ -23,7 +23,7 @@ public:
 
 	void AddModel(const fs::path& path);
 	void DeleteModel();
-	uint64_t GetImportedRootId() const { return importedRoot ? importedRoot->GetId() : 0; }
+	std::vector<uint64_t> GetImportedRootIds() const;
 
 	int  AddMaterial(const std::shared_ptr<Material>& m);
 	void ReplaceMaterial(int slot, const std::shared_ptr<Material>& m);
@@ -45,7 +45,7 @@ public:
 	bool DrawsAABB()            const { return drawAABB; }
 
 private:
-	std::shared_ptr<GameObject> importedRoot;
+	std::vector<std::shared_ptr<GameObject>> importedRoots;
 	std::unique_ptr<GPUMesh> primitive;
 
 	AssetSelector modelSelector;
@@ -62,7 +62,7 @@ public:
 	std::vector<GLfloat> verticesList;
 	std::vector<GLint> indicesList;
 
-	uint64_t importedRootId = 0;
+	std::vector<uint64_t> importedRootIds;
 };
 
 inline void to_json(json& j, const MeshRenderer& r)
@@ -70,7 +70,7 @@ inline void to_json(json& j, const MeshRenderer& r)
 	std::error_code ec;
 	fs::path library = FileSystem::LibraryPath(ec);
 	j["modelPath"] = r.modelPath.empty() ? "" : FileSystem::Relative(r.modelPath, ec, library).string();
-	j["importedRoot"] = r.GetImportedRootId();
+	j["importedRoots"] = r.GetImportedRootIds();
 }
 
 inline void from_json(const json& j, MeshRenderer& r)
@@ -79,5 +79,6 @@ inline void from_json(const json& j, MeshRenderer& r)
 	fs::path library = FileSystem::LibraryPath(ec);
 	std::string relative = j.value("modelPath", "");
 	r.modelPath = relative.empty() ? "" : (library / relative).string();
-	r.importedRootId = j.value("importedRoot", 0ull);
+	r.importedRootIds = j.value("importedRoots", std::vector<uint64_t>{});
+	if (uint64_t old = j.value("importedRoot", 0ull)) r.importedRootIds.push_back(old);
 }

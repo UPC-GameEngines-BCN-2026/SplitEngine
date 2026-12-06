@@ -20,10 +20,6 @@ bool Material::DrawInspectorFields()
 {
 	bool changed = false;
 
-	ImGui::SeparatorText(("Material Name: " + name).c_str());
-	ImGui::Spacing();
-	ImGui::Spacing();
-
 	AddSelector("Albedo Map", TextureType::Diffuse);
 	AddSelector("Normal Map", TextureType::Normal);
 	AddSelector("Metallic Map", TextureType::Metallic);
@@ -39,7 +35,6 @@ bool Material::DrawInspectorFields()
 }
 
 void Material::AddSelector(const char* name, TextureType slot) {
-	ImGui::Separator();
 	ImGui::Spacing();
 
 	AssetSelector::AssetAction onSelect = [this, slot](fs::path p) {
