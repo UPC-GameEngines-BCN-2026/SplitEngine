@@ -362,8 +362,10 @@ void Inspector::TrackComponentEdit(std::shared_ptr<Component> component)
         if (it != componentEditStart.end())
         {
             json after = ModifyComponentCommand::Snapshot(*component);
-            if (it->second != after)
-                UndoManager::Get().Push(std::make_unique<ModifyComponentCommand>(component->GetGameObject()->GetId(), id, std::move(it->second), std::move(after)));
+            auto go = component->GetGameObject();
+            if (it->second != after && go)
+                UndoManager::Get().Push(std::make_unique<ModifyComponentCommand>(go->GetId(), id, std::move(it->second), std::move(after)));
+			if (!go) LOG_ERROR("No GameObject found for component with ID: ", id);
             componentEditStart.erase(it);
         }
     }

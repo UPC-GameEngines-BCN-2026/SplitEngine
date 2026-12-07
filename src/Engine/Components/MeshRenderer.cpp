@@ -226,6 +226,7 @@ std::vector<Vector3> MeshRenderer::GetAABBsMinMax() const
 	{
 		if (!mesh) continue;
 		const AABB box = mesh->GetAABB();
+		if (box.GetVertices().size() != 8) continue;
 		AABBsVec.push_back(box.GetMin());
 		AABBsVec.push_back(box.GetMax());
 	}

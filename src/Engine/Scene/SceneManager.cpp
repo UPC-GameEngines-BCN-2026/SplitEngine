@@ -253,7 +253,7 @@ json SceneManager::SerializeScene(const Scene& scene) const
 	std::function<void(const std::shared_ptr<GameObject>&)> save = [&](const std::shared_ptr<GameObject>& go)
 		{
 			objects.push_back(go->SaveObjectsJSON());
-			for (const auto& [cid, child] : go->GetChildren()) save(child);
+			for (const auto& [id, child] : go->GetChildren()) save(child);
 		};
 	for (auto& root : roots) save(root);
 

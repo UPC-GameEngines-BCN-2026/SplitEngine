@@ -8,49 +8,48 @@ static void CountMeshUsers(const aiNode* n, std::vector<int>& uses)
 	for (unsigned i = 0; i < n->mNumChildren; ++i) CountMeshUsers(n->mChildren[i], uses);
 }
 
-static void CenterPivots(const aiScene* scene, aiNode* node, const std::vector<int>& uses)
-{
-	bool canCenter = node->mNumMeshes > 0;
-	for (unsigned i = 0; i < node->mNumMeshes; ++i)
-		if (uses[node->mMeshes[i]] != 1) canCenter = false;
+static bool IsPivotHelper(const aiNode* n) { return std::strstr(n->mName.C_Str(), "_$AssimpFbx$_") != nullptr; }
 
-	if (canCenter)
+static void BakeMayaPivots(const aiScene* scene, aiNode* node, const std::vector<int>& uses, bool parentIsHelper = false)
+{
+	const bool isHelper = IsPivotHelper(node);
+
+	if (isHelper && !parentIsHelper)
 	{
-		aiVector3D mn(FLT_MAX, FLT_MAX, FLT_MAX), mx(-FLT_MAX, -FLT_MAX, -FLT_MAX);
-		for (unsigned i = 0; i < node->mNumMeshes; ++i)
+		aiVector3D rotationPivot(0, 0, 0);
+		aiNode* current = node;
+		while (current && IsPivotHelper(current))
 		{
-			const aiMesh* mesh = scene->mMeshes[node->mMeshes[i]];
-			for (unsigned v = 0; v < mesh->mNumVertices; ++v)
-			{
-				const aiVector3D& p = mesh->mVertices[v];
-				mn.x = std::min(mn.x, p.x); mn.y = std::min(mn.y, p.y); mn.z = std::min(mn.z, p.z);
-				mx.x = std::max(mx.x, p.x); mx.y = std::max(mx.y, p.y); mx.z = std::max(mx.z, p.z);
-			}
+			const char* name = current->mName.C_Str();
+			if (std::strstr(name, "_RotationPivot") && !std::strstr(name, "Inverse"))
+				rotationPivot = aiVector3D(current->mTransformation.a4, current->mTransformation.b4, current->mTransformation.c4);
+			current = (current->mNumChildren == 1) ? current->mChildren[0] : nullptr;
 		}
 
-		if (mn.x <= 0 && mx.x >= 0 && mn.y <= 0 && mx.y >= 0 && mn.z <= 0 && mx.z >= 0) canCenter = false;
-		aiVector3D c = (mn + mx) * 0.5f;
+		bool ok = current && current->mNumMeshes > 0 && rotationPivot.SquareLength() > 1e-12f;
+		if (ok) for (unsigned i = 0; i < current->mNumMeshes; ++i) if (uses[current->mMeshes[i]] != 1) ok = false;
 
-		if (canCenter && c.SquareLength() > 1e-12f)
+		if (ok)
 		{
-			for (unsigned i = 0; i < node->mNumMeshes; ++i)
+			for (unsigned i = 0; i < current->mNumMeshes; ++i)
 			{
-				aiMesh* mesh = scene->mMeshes[node->mMeshes[i]];
-				for (unsigned v = 0; v < mesh->mNumVertices; ++v) mesh->mVertices[v] -= c;
+				aiMesh* mesh = scene->mMeshes[current->mMeshes[i]];
+				for (unsigned v = 0; v < mesh->mNumVertices; ++v) mesh->mVertices[v] -= rotationPivot;
 			}
 
 			aiMatrix4x4 t, tInv;
-			aiMatrix4x4::Translation(c, t);
-			aiMatrix4x4::Translation(-c, tInv);
+			aiMatrix4x4::Translation(rotationPivot, t);
+			aiMatrix4x4::Translation(-rotationPivot, tInv);
 
-			node->mTransformation = node->mTransformation * t;
-			for (unsigned i = 0; i < node->mNumChildren; ++i)
-				node->mChildren[i]->mTransformation = tInv * node->mChildren[i]->mTransformation;
+			current->mTransformation = current->mTransformation * t;
+			for (unsigned i = 0; i < current->mNumChildren; ++i)
+				current->mChildren[i]->mTransformation = tInv * current->mChildren[i]->mTransformation;
 		}
 	}
 
-	for (unsigned i = 0; i < node->mNumChildren; ++i)
-		CenterPivots(scene, node->mChildren[i], uses);
+	if (node)
+		for (unsigned i = 0; i < node->mNumChildren; ++i)
+			BakeMayaPivots(scene, node->mChildren[i], uses, isHelper);
 }
 
 static Matrix4x4 StripUnitScale(const Matrix4x4& m)
@@ -447,7 +446,6 @@ std::shared_ptr<Texture> ModelImporter::DeserializeTexture(const std::string& pa
 
 std::shared_ptr<Model> ModelImporter::Load(const std::string& meshPath)
 {
-	importer.SetPropertyBool(AI_CONFIG_IMPORT_FBX_PRESERVE_PIVOTS, false);
 	const aiScene* scene = importer.ReadFile(meshPath, aiProcess_Triangulate | aiProcess_FlipUVs | aiProcess_CalcTangentSpace);
 	if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode)
 	{
@@ -463,7 +461,7 @@ std::shared_ptr<Model> ModelImporter::Load(const std::string& meshPath)
 
 	std::vector<int> uses(scene->mNumMeshes, 0);
 	CountMeshUsers(scene->mRootNode, uses);
-	CenterPivots(scene, const_cast<aiNode*>(scene->mRootNode), uses);
+	BakeMayaPivots(scene, const_cast<aiNode*>(scene->mRootNode), uses);
 
 	for (unsigned int i = 0; i < scene->mNumMeshes; ++i)
 		model->meshes.push_back(ProcessMesh(scene->mMeshes[i]));
@@ -480,9 +478,16 @@ std::shared_ptr<Model> ModelImporter::Load(const std::string& meshPath)
 
 ModelNode ModelImporter::ProcessNode(const aiNode* node)
 {
+	aiMatrix4x4 chain;
+	while (IsPivotHelper(node) && node->mNumMeshes == 0 && node->mNumChildren == 1)
+	{
+		chain = chain * node->mTransformation;
+		node = node->mChildren[0];
+	}
+
 	ModelNode modelNode;
 	modelNode.name = node->mName.C_Str();
-	modelNode.transform = StripUnitScale(ToMatrix(node->mTransformation));
+	modelNode.transform = StripUnitScale(ToMatrix(chain * node->mTransformation));
 
 	for (unsigned i = 0; i < node->mNumMeshes; ++i)
 		modelNode.meshIndices.push_back(static_cast<int>(node->mMeshes[i]));

@@ -1,4 +1,4 @@
-﻿#include "Utility/Time.h"
+#include "Utility/Time.h"
 #include "SceneWindow.h"
 #include "WindowRegistry.h"
 #include "Camera/SceneCameraContoller.h"
@@ -26,6 +26,34 @@
 
 #include <Utility/Gizmos.h>
 #include <Modules/RenderModule.h>
+
+static void AccumulateRendererBounds(const std::shared_ptr<GameObject>& go, Vector3& mn, Vector3& mx, bool& any)
+{
+    auto add = [&](const std::vector<Vector3>& minMax)
+        {
+            for (size_t i = 0; i + 1 < minMax.size(); i += 2)
+            {
+                mn.x = std::min(mn.x, minMax[i].x);     mn.y = std::min(mn.y, minMax[i].y);     mn.z = std::min(mn.z, minMax[i].z);
+                mx.x = std::max(mx.x, minMax[i + 1].x); mx.y = std::max(mx.y, minMax[i + 1].y); mx.z = std::max(mx.z, minMax[i + 1].z);
+                any = true;
+            }
+        };
+
+    if (auto* mr = go->TryGetComponent<MeshRenderer>())   add(mr->GetAABBsMinMax());
+    if (auto* sr = go->TryGetComponent<SpriteRenderer>()) add(sr->GetAABBsMinMax());
+
+    for (const auto& [id, child] : go->GetChildren())
+        if (child && child->IsActive()) AccumulateRendererBounds(child, mn, mx, any);
+}
+
+static Vector3 GetSelectionCenter(const std::vector<std::shared_ptr<GameObject>>& selection, const Vector3& fallback)
+{
+    Vector3 mn(FLT_MAX, FLT_MAX, FLT_MAX), mx(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+    bool any = false;
+    for (const auto& obj : selection) AccumulateRendererBounds(obj, mn, mx, any);
+    if (!any) return fallback;
+    return Vector3((mn.x + mx.x) * 0.5f, (mn.y + mx.y) * 0.5f, (mn.z + mx.z) * 0.5f);
+}
 
 SceneWindow::SceneWindow()
 {
@@ -145,6 +173,15 @@ void SceneWindow::DrawWindow()
                 gizmoMat = Matrix4x4::Translate(center / static_cast<float>(selection.size()));
             }
 
+            if (centerMode)
+            {
+                if (!ImGuizmo::IsUsing()) dragCenter = GetSelectionCenter(selection, Vector3(gizmoMat.m[3][0], gizmoMat.m[3][1], gizmoMat.m[3][2]));
+
+                gizmoMat.m[3][0] = dragCenter.x;
+                gizmoMat.m[3][1] = dragCenter.y;
+                gizmoMat.m[3][2] = dragCenter.z;
+            }
+
             const Matrix4x4 before = gizmoMat;
 
             ImGuizmo::SetOrthographic(sceneCamera.GetCamera().GetProjectionType() == Camera::ProjectionType::Orthographic);
@@ -162,6 +199,7 @@ void SceneWindow::DrawWindow()
             if (ImGuizmo::IsUsing())
             {
                 gizmoActive = true;
+                if (centerMode) dragCenter = Vector3(gizmoMat.m[3][0], gizmoMat.m[3][1], gizmoMat.m[3][2]);
                 delta = gizmoMat * before.Inverse();
 
                 for (const auto& obj : selection)
@@ -210,6 +248,10 @@ void SceneWindow::SceneMenuBar()
 {
     if (ImGui::BeginMenuBar()) 
     {
+        if (ImGui::MenuItem(centerMode ? "Center" : "Pivot")) centerMode = !centerMode;
+        ImGui::SetItemTooltip("Gizmo position: object pivot or center of its renderers");
+        ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
+
         ImGui::MenuItem(ICON_FA_TABLE_CELLS, "Alt+G", &showGrid);
         ImGui::SetItemTooltip("Toggle grid [Alt+G]");
 

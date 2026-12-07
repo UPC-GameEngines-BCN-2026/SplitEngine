@@ -101,6 +101,9 @@ private:
 	std::shared_ptr<GameObject> hoveredObject = nullptr;
 	ImVec2 viewportPos = ImVec2(0.0f, 0.0f);
 
+	bool centerMode = true;
+	Vector3 dragCenter;
+
 public:
 	SceneCameraController sceneCamera;
 	int gizmoType = -1;
