@@ -41,10 +41,10 @@ std::shared_ptr<Material> MaterialManager::CreateMaterial(const fs::path path)
 	return material;
 }
 
-void MaterialManager::CreateModelMaterials(const std::vector<std::shared_ptr<Material>>& materials, const fs::path& folder)
+void MaterialManager::CreateModelMaterials(std::vector<std::shared_ptr<Material>>& materials, const fs::path& folder)
 {
 	std::error_code ec;
-	for (const auto& src : materials)
+	for (auto& src : materials)
 	{
 		if (!src) continue;
 		const fs::path file = folder / (FileSystem::SanitizeFileName(src->name) + ".mat");
@@ -63,6 +63,7 @@ void MaterialManager::CreateModelMaterials(const std::vector<std::shared_ptr<Mat
 			}
 		}
 		mat->Save();
+		src = mat;
 	}
 }
 

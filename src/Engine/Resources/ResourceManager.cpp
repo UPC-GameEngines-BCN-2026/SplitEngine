@@ -70,9 +70,7 @@ void ResourceManager::RegisterResource(AssetMeta importSettings) {
 		case MODEL:
 			if constexpr (std::is_same_v<T, ModelMeta>)
 			{
-				libPath = ModelImporter::SerializeModel(meta.m_assetPath, meta.m_guid, meta, &materials);
-				if (libPath.empty()) return;
-				MaterialManager::Get().CreateModelMaterials(materials, MaterialManager::ModelMaterialsFolder(libPath));
+				libPath = ModelImporter::SerializeModel(meta.m_assetPath, meta.m_guid, meta);				
 			}
 			break;
 

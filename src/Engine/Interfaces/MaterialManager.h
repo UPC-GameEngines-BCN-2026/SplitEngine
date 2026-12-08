@@ -26,7 +26,7 @@ public:
 	void Destroy() override;
 
 	std::shared_ptr<Material> CreateMaterial(const fs::path path);
-	void CreateModelMaterials(const std::vector<std::shared_ptr<Material>>& materials, const fs::path& folder);
+	void CreateModelMaterials(std::vector<std::shared_ptr<Material>>& materials, const fs::path& folder);
 	fs::path SaveMaterial(Material& material, const fs::path path, bool updateLibrary = true);
 
 	void FindMaterials();

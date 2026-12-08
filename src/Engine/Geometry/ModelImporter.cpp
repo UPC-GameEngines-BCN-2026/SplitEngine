@@ -68,15 +68,16 @@ static Assimp::Importer importer;
 
 ModelImporter::~ModelImporter() {}
 
-std::string ModelImporter::SerializeModel(const std::string& path, const UID& guid, ModelMeta settings, std::vector<std::shared_ptr<Material>>* materials)
+std::string ModelImporter::SerializeModel(const std::string& path, const UID& guid, ModelMeta settings)
 {
 	auto model = Load(path);
 	if (!model) return "";
-	if (materials) *materials = model->materials;
+	MaterialManager::Get().CreateModelMaterials(model->materials, MaterialManager::ModelMaterialsFolder(path));
 
 	fs::path p(path);
 	std::error_code ec;
 	fs::path library = FileSystem::LibraryPath(ec);
+	fs::path assets = FileSystem::AssetsPath(ec);
 	if (ec) return "";
 
 	fs::path directory = library / std::to_string(guid);
@@ -109,9 +110,11 @@ std::string ModelImporter::SerializeModel(const std::string& path, const UID& gu
 
 		if (material)
 		{
-			std::string materialPath = SerializeMaterial(material, (directory / ("material_" + std::to_string(materialIndex) + ".material")).string());
+			//std::string materialPath = SerializeMaterial(material, (directory / ("material_" + std::to_string(materialIndex) + ".material")).string());
+			std::string materialPath = material->assetPath.string();
 			if (materialPath.empty()) return "";
-			lmesh.material = FileSystem::Relative(materialPath, ec, library).string();
+			//lmesh.material = FileSystem::Relative(materialPath, ec, library).string();
+			lmesh.material = FileSystem::Relative(materialPath, ec, assets).string();
 			if (ec) return "";
 		}
 		lmodel.meshes.push_back(std::move(lmesh));
@@ -129,6 +132,7 @@ std::shared_ptr<Model> ModelImporter::DeserializeModel(const std::string& path) 
 	model->name = lmodel.name;
 	model->node = lmodel.node;
 	std::error_code ec;
+	fs::path assets = FileSystem::AssetsPath(ec);
 	fs::path library = FileSystem::LibraryPath(ec);
 	if (ec) return nullptr;
 
@@ -151,7 +155,7 @@ std::shared_ptr<Model> ModelImporter::DeserializeModel(const std::string& path) 
 		auto [it, inserted] = byPath.try_emplace(lmesh.material, (int)model->materials.size());
 		if (inserted)
 		{
-			auto material = DeserializeMaterial((library / lmesh.material).string());
+			auto material = MaterialManager::Get().LoadMaterialFromPath(assets / lmesh.material);//DeserializeMaterial((library / lmesh.material).string());
 			if (!material) return nullptr;
 			model->materials.push_back(material);
 		}
@@ -254,11 +258,11 @@ std::string ModelImporter::SerializeMesh(std::shared_ptr<Mesh> mesh, const std::
 	fs::path library = FileSystem::LibraryPath(ec);
 	if (ec) return "";
 
-	fs::path directory = library / "Meshes";
+	/*fs::path directory = library / "Meshes";
 	FileSystem::CrateDirIfNotExists(directory, ec);
-	if (ec) return "";
+	if (ec) return "";*/
 
-	fs::path newPath = directory / (fileName + ".mesh");
+	fs::path newPath = fileName;//directory / (fileName + ".mesh");
 
 	MeshHeader header;
 	const auto& vertices = mesh->GetVertices();
