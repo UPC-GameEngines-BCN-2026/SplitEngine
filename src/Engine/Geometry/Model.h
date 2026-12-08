@@ -10,12 +10,9 @@ class Material;
 class Model : public Resource
 {
 public:
-	Model() : Resource() {}
+	Model(std::string name, std::string path) : Resource(name, path) {}
 	void Release() override;
-	void DrawInspector() override;
 
-	std::string name;
-	std::string path;
 	std::vector<std::shared_ptr<Mesh>> meshes;
 	std::vector<std::shared_ptr<Material>> materials;
 	ModelNode node;

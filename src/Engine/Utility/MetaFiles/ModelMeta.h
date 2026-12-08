@@ -7,6 +7,24 @@ class ModelMeta : public Meta
 public:
 	ModelMeta() : Meta(ResourceType::MODEL) {}
 	ModelMeta(UID id) : Meta(id, ResourceType::MODEL) {}
+
+	void DrawInspector() override;
+	
+	// Transform
+	float scale = 1.0f;
+	bool  centerPivots = true;
+	bool  flipUVs = true;
+
+	// Geometry
+	bool  calcTangents = true;
+	bool  generateNormals = false;
+	bool  smoothNormals = true;
+	bool  joinIdenticalVertices = true;
+	bool  mergeMeshes = false;
+
+	// Materials
+	bool  importMaterials = true;
+
 };
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ModelMeta, m_type, m_guid, m_assetPath, m_version, m_sourceSize, m_sourceTime/*, add the rest of fields of this child class*/);
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ModelMeta, m_type, m_guid, m_assetPath, m_version, m_sourceSize, m_sourceTime, scale, centerPivots, flipUVs, calcTangents, generateNormals, smoothNormals, joinIdenticalVertices, mergeMeshes, importMaterials);

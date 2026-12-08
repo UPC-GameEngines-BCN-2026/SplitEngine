@@ -13,6 +13,7 @@ public:
     void DrawWindow() override;
 
     void DrawAsset(std::shared_ptr<IAsset> asset);
+    void DrawResource(Meta* resource);
     void DrawGameObject(std::shared_ptr<GameObject> object);
     void DrawComponent(std::shared_ptr<Component> component, bool canBeDisabled = true);
     void SetAssetDropTarget(std::shared_ptr<GameObject> object);

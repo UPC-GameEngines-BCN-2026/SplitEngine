@@ -70,7 +70,7 @@ ModelImporter::~ModelImporter() {}
 
 std::string ModelImporter::SerializeModel(const std::string& path, const UID& guid, ModelMeta settings)
 {
-	auto model = Load(path);
+	auto model = Load(path, settings);
 	if (!model) return "";
 	MaterialManager::Get().CreateModelMaterials(model->materials, MaterialManager::ModelMaterialsFolder(path));
 
@@ -127,9 +127,7 @@ std::shared_ptr<Model> ModelImporter::DeserializeModel(const std::string& path) 
 	lModel lmodel;
 	lmodel = Json::Load<lModel>(path.c_str());
 
-	auto model = std::make_shared<Model>();
-	model->path = path;
-	model->name = lmodel.name;
+	auto model = std::make_shared<Model>(fs::path(path).stem().string(), path);
 	model->node = lmodel.node;
 	std::error_code ec;
 	fs::path assets = FileSystem::AssetsPath(ec);
@@ -449,32 +447,46 @@ std::shared_ptr<Texture> ModelImporter::DeserializeTexture(const std::string& pa
 	return texture;
 }
 
-std::shared_ptr<Model> ModelImporter::Load(const std::string& meshPath)
+std::shared_ptr<Model> ModelImporter::Load(const std::string& meshPath, ModelMeta settings)
 {
-	const aiScene* scene = importer.ReadFile(meshPath, aiProcess_Triangulate | aiProcess_FlipUVs | aiProcess_CalcTangentSpace);
+	importer.FreeScene();
+
+	unsigned int flags = aiProcess_Triangulate | aiProcess_SortByPType;
+
+	if (settings.flipUVs)               flags |= aiProcess_FlipUVs;
+	if (settings.calcTangents)          flags |= aiProcess_CalcTangentSpace;
+	if (settings.joinIdenticalVertices) flags |= aiProcess_JoinIdenticalVertices;
+	if (settings.mergeMeshes)           flags |= aiProcess_OptimizeMeshes | aiProcess_OptimizeGraph;
+	if (settings.generateNormals)       flags |= settings.smoothNormals ? aiProcess_GenSmoothNormals : aiProcess_GenNormals;
+
+	const aiScene* scene = importer.ReadFile(meshPath, flags);
+
 	if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode)
 	{
 		LOG_ERROR("Assimp Error: ", importer.GetErrorString());
 		return nullptr;
 	}
-	std::shared_ptr<Model> model = std::make_shared<Model>();
-	model->name = fs::path(meshPath).stem().string();
-	model->path = meshPath;
+	std::shared_ptr<Model> model = std::make_shared<Model>(fs::path(meshPath).stem().string(), meshPath);
 
 	// To detect the textures inside this same folder
 	const fs::path dir = fs::path(meshPath).parent_path();
 
-	std::vector<int> uses(scene->mNumMeshes, 0);
-	CountMeshUsers(scene->mRootNode, uses);
-	CenterPivots(scene, const_cast<aiNode*>(scene->mRootNode), uses);
+	if (settings.centerPivots)
+	{
+		std::vector<int> uses(scene->mNumMeshes, 0);
+		CountMeshUsers(scene->mRootNode, uses);
+		CenterPivots(scene, const_cast<aiNode*>(scene->mRootNode), uses);
+	}
 
 	for (unsigned int i = 0; i < scene->mNumMeshes; ++i)
 		model->meshes.push_back(ProcessMesh(scene->mMeshes[i]));
 
-	for (unsigned int i = 0; i < scene->mNumMaterials; ++i)
-		model->materials.push_back(ProcessMaterial(scene, scene->mMaterials[i], dir));
+	if (settings.importMaterials)
+		for (unsigned int i = 0; i < scene->mNumMaterials; ++i)
+			model->materials.push_back(ProcessMaterial(scene, scene->mMaterials[i], dir));
 
 	model->node = ProcessNode(scene->mRootNode);
+	model->node.transform = model->node.transform.Scale({ settings.scale, settings.scale, settings.scale });
 
 	LOG("Model with path '", meshPath, "' loaded successfully");
 

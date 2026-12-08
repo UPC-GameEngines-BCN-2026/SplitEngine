@@ -102,7 +102,7 @@ public:
 	static std::string SerializeTexture(std::shared_ptr<Texture> texture);
 	static std::shared_ptr<Texture> DeserializeTexture(const std::string& path);
 
-	static std::shared_ptr<Model> Load(const std::string& path);
+	static std::shared_ptr<Model> Load(const std::string& path, ModelMeta settings);
 
 private:
 	ModelImporter() = default;

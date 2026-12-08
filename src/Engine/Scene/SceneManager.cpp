@@ -371,7 +371,7 @@ std::shared_ptr<GameObject> SceneManager::InstantiateNodeGameObject(const std::s
 std::shared_ptr<GameObject> SceneManager::InstantiateModel(const std::shared_ptr<Model>& model)
 {
 	if (!model) return nullptr;
-	MaterialManager::Get().BindModelMaterials(model, MaterialManager::ModelMaterialsFolder(model->path));
+	MaterialManager::Get().BindModelMaterials(model, MaterialManager::ModelMaterialsFolder(model->GetPath()));
 	return InstantiateNodeGameObject(model, model->node);
 }
 

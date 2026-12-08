@@ -77,7 +77,7 @@ void MeshRenderer::AddModel(const fs::path& path)
 	auto parent = gameObject.lock();
 	if (!model || !parent) return;
 
-	MaterialManager::Get().BindModelMaterials(model, MaterialManager::ModelMaterialsFolder(model->path));
+	MaterialManager::Get().BindModelMaterials(model, MaterialManager::ModelMaterialsFolder(model->GetPath()));
 
 	importedRoot = SceneManager::InstantiateNodeGameObject(model, model->node, parent);
 	if (!importedRoot) return;

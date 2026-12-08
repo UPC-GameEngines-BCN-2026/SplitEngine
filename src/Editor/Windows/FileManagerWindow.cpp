@@ -983,8 +983,9 @@ void FileManagerWindow::ProjectFolderTree(const fs::path& path)
 void FileManagerWindow::SelectEntry(const FileEntry& entry)
 {
     selected = entry.path;
-    if (!entry.isDir && AssetRegistry::Get().CanShowInInspector(entry.path))
-        SelectionManager::Get().SelectAsset(AssetRegistry::Get().Load(entry.path));
+    if (entry.isDir) return;
+    if (AssetRegistry::Get().IsAsset(entry.path)) SelectionManager::Get().SelectAsset(AssetRegistry::Get().LoadAsset(entry.path));
+    if (AssetRegistry::Get().IsMeta(entry.path)) SelectionManager::Get().SelectResource(AssetRegistry::Get().LoadMeta(entry.path));
 }
 
 void FileManagerWindow::ActivateEntry(const FileEntry& entry)
@@ -995,7 +996,7 @@ void FileManagerWindow::ActivateEntry(const FileEntry& entry)
     else
     {
         selected = entry.path;
-        if (!AssetRegistry::Get().CanShowInInspector(entry.path)) openFile = true;
+        if (!AssetRegistry::Get().IsAsset(entry.path)) openFile = true;
     }
 }
 
@@ -1093,7 +1094,7 @@ void FileManagerWindow::CreateImported3DModel(UID id)
     if (!model) return;
 
     auto gameObject = SceneManager::InstantiateModel(model);
-    gameObject->SetName(model->name);
+    gameObject->SetName(model->GetName());
     SceneManager::Get().GetActiveScene()->AddGameObject(gameObject);
 }
 

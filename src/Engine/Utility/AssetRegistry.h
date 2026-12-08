@@ -17,28 +17,50 @@ public:
     }
 
     // To load an asset by a path
-    using Loader = std::function<std::shared_ptr<IAsset>(const std::filesystem::path&)>;
+    using AssetLoader = std::function<std::shared_ptr<IAsset>(const std::filesystem::path&)>;
+    using MetaLoader = std::function<Meta*(const std::filesystem::path&)>;
 
-    void Register(const std::string& extension, Loader loader)
+    void RegisterAsset(const std::string& extension, AssetLoader loader)
     {
-        loaders[extension] = std::move(loader);
+        assetLoaders[extension] = std::move(loader);
     }
 
-    std::shared_ptr<IAsset> Load(const std::filesystem::path& path) const
+    void RegisterMeta(const std::string& extension, MetaLoader loader)
     {
-        auto it = loaders.find(path.extension().string());
-        if (it == loaders.end()) return nullptr;
+        metaLoaders[extension] = std::move(loader);
+    }
+
+    std::shared_ptr<IAsset> LoadAsset(const std::filesystem::path& path) const
+    {
+        auto it = assetLoaders.find(path.extension().string());
+        if (it == assetLoaders.end()) return nullptr;
 
         auto asset = it->second(path);
         if (!asset) LOG_WARNING("Load returned null for path: ", path.string());
         return asset;
     }
 
-    bool CanShowInInspector(const std::filesystem::path& path) const
+    Meta* LoadMeta(const std::filesystem::path& path) const
     {
-        return loaders.count(path.extension().string()) > 0;
+        auto it = metaLoaders.find(path.extension().string());
+        if (it == metaLoaders.end()) return nullptr;
+
+        auto asset = it->second(path);
+        if (!asset) LOG_WARNING("Load returned null for path: ", path.string());
+        return asset;
+    }
+
+    bool IsAsset(const std::filesystem::path& path) const
+    {
+        return assetLoaders.count(path.extension().string()) > 0;
+    }
+
+    bool IsMeta(const std::filesystem::path& path) const
+    {
+        return metaLoaders.count(path.extension().string()) > 0;
     }
 
 private:
-    std::unordered_map<std::string, Loader> loaders;
+    std::unordered_map<std::string, AssetLoader> assetLoaders;
+    std::unordered_map<std::string, MetaLoader> metaLoaders;
 };

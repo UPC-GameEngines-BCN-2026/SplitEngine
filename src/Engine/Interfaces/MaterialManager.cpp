@@ -14,7 +14,7 @@ void MaterialManager::Init()
 	//defaultMaterial->Init();
 
 	// Registers this asset as a .mat so it can be seen in inspector
-	AssetRegistry::Get().Register(".mat", [this](const fs::path& path)->std::shared_ptr<IAsset>
+	AssetRegistry::Get().RegisterAsset(".mat", [this](const fs::path& path)->std::shared_ptr<IAsset>
 		{
 			return LoadMaterialFromPath(path);
 		});

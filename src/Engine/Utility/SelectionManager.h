@@ -19,7 +19,8 @@ enum class SelectionType
 {
 	None,
 	GameObject,
-	Asset
+	Asset,
+	Resource
 };
 
 struct Selected {
@@ -43,6 +44,7 @@ public:
 		if (lockInspector) return;
 
 		ClearAssetSelection();
+		ClearResourceSelection();
 		if (std::find(selection.begin(), selection.end(), go) == selection.end()) {
 			selection.push_back(go);
 			go->SetSelected(true);
@@ -65,6 +67,17 @@ public:
 		type = SelectionType::Asset;
 	}
 
+	// Selects resources
+	void SelectResource(Meta* resource)
+	{
+		if (lockInspector) return;
+
+		ClearSelection();
+
+		resourceSelection = resource;
+		type = SelectionType::Resource;
+	}
+
 	void Deselect(std::shared_ptr<GameObject> go)
 	{
 		auto it = std::find(selection.begin(), selection.end(), go);
@@ -72,12 +85,6 @@ public:
 			(*it)->SetSelected(false);
 			selection.erase(it);
 		}
-	}
-
-	void DeselectAsset(std::shared_ptr<GameObject> go)
-	{
-		auto it = std::find(selection.begin(), selection.end(), go);
-		if (it != selection.end()) selection.erase(it);
 	}
 
 	void DeleteGameObject(uint64_t id)
@@ -96,7 +103,7 @@ public:
 		if (root != parentObjects.end()) parentObjects.erase(root);
 	}
 
-	// Clear all selections (gameobjects & assets)
+	// Clear all selections (gameobjects, assets, resources)
 	void ClearSelection()
 	{
 		if (lockInspector) return;
@@ -106,6 +113,7 @@ public:
 
 		selection.clear();
 		ClearAssetSelection();
+		ClearResourceSelection();
 		type = SelectionType::None;
 	}
 
@@ -113,6 +121,13 @@ public:
 	void ClearAssetSelection()
 	{
 		assetSelection.reset();
+	}
+
+	// Clear only resources
+	void ClearResourceSelection()
+	{
+		delete resourceSelection;
+		resourceSelection = nullptr;
 	}
 
 	int GetPosition(uint64_t id) {
@@ -132,6 +147,11 @@ public:
 	const std::shared_ptr<IAsset>& GetAssetSelection() const
 	{
 		return assetSelection;
+	}
+
+	Meta* GetResourceSelection() const
+	{
+		return resourceSelection;
 	}
 
 	const SelectionType GetSelectionType() const { return type; }
@@ -236,6 +256,7 @@ private:
 	std::vector<std::shared_ptr<GameObject>> selection;
 
 	std::shared_ptr<IAsset> assetSelection;
+	Meta* resourceSelection;
 
 	bool lockInspector = false;
 

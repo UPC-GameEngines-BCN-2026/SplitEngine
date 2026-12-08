@@ -45,6 +45,8 @@ public:
 
 	int GetRefernceCount(UID uuid);
 
+	void RegisterResourcesOnRegistry();
+
 private:
 	void LoadResourcesDB(fs::path dbPath);
 	void SaveResourcesDB(fs::path dbPath);

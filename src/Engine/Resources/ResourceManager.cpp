@@ -2,8 +2,10 @@
 #include <Geometry/ModelImporter.h>
 #include <type_traits>
 #include "Interfaces/Engine.h"
+#include <Utility/AssetRegistry.h>
 
 bool ResourceManager::Init() {
+	RegisterResourcesOnRegistry();
 	LoadResourcesDB(RESOURCE_DB_PATH);
 	return true;
 }
@@ -68,10 +70,8 @@ void ResourceManager::RegisterResource(AssetMeta importSettings) {
 			break;
 
 		case MODEL:
-			if constexpr (std::is_same_v<T, ModelMeta>)
-			{
+			if constexpr (std::is_same_v<T, ModelMeta>) 
 				libPath = ModelImporter::SerializeModel(meta.m_assetPath, meta.m_guid, meta);				
-			}
 			break;
 
 		case SHADER:
@@ -96,14 +96,25 @@ void ResourceManager::RegisterResource(AssetMeta importSettings) {
 	
 	rMeta.libraryPath = libPath.string();
 
-	m_resourceDB.emplace(rMeta.id, rMeta);
+	m_resourceDB[rMeta.id] = rMeta;
 	SaveResourcesDB(RESOURCE_DB_PATH);
+
+	// if already loaded, update the pointer
+	auto it = m_loadedResources.find(rMeta.id);
+	if (it != m_loadedResources.end()) *(it->second) = *InstantiateResource(rMeta.libraryPath, rMeta.id, rMeta.resourceType);
 }
 
 int ResourceManager::GetRefernceCount(UID uuid)
 {
 	if (m_loadedResources.count(uuid) == 0) return 0;
 	m_loadedResources[uuid]->GetReferenceCount();
+}
+
+void ResourceManager::RegisterResourcesOnRegistry() {
+	// Registers this resource type as a .fbx so it can be seen in inspector
+	AssetRegistry::Get().RegisterMeta(".fbx", [this](const fs::path& path)->Meta* { return new ModelMeta(Json::Load<ModelMeta>(FileSystem::GetMetaPath(path, std::error_code()).string().c_str())); });
+
+	// register the rest of resource types
 }
 
 std::shared_ptr<Resource> ResourceManager::RequestResource(UID id) {

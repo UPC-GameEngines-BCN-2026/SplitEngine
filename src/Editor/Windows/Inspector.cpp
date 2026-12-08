@@ -29,6 +29,13 @@ void Inspector::DrawWindow()
             return;
         }
 
+        if (selectionManager.GetSelectionType() == SelectionType::Resource)
+        {
+            DrawResource(selectionManager.GetResourceSelection());
+            ImGui::End();
+            return;
+        }
+
         auto& selection = selectionManager.GetSelection();
 
         if (selection.empty()) {
@@ -130,6 +137,16 @@ void Inspector::DrawAsset(std::shared_ptr<IAsset> asset)
     asset->DrawInspector();
 
     //if (ImGui::Button("Apply")) asset->Save();
+}
+
+void Inspector::DrawResource(Meta* resource)
+{
+    if (!resource) return;
+
+    ImGui::Text(fs::path(resource->m_assetPath).stem().string().c_str());
+    ImGui::Separator();
+
+    resource->DrawInspector();
 }
 
 void Inspector::DrawGameObject(std::shared_ptr<GameObject> object)

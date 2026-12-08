@@ -3,6 +3,7 @@
 #include <string>
 #include <Utility/Json.h>
 #include <random>
+#include <imgui.h>
 #include "Resources/Resource.h"
 
 class Meta 
@@ -11,6 +12,8 @@ public:
 	Meta() : m_type(UNKNOWN) { m_guid = 0; }
 	Meta(ResourceType type) : m_type(type) { m_guid = ID::GetID(); }
 	Meta(UID id, ResourceType type) : m_guid(id), m_type(type) {}
+
+	virtual void DrawInspector() {}
 
 	ResourceType m_type = UNKNOWN;
 	UID m_guid = 0;
