@@ -3,66 +3,37 @@
       "gameObjects": [
          {
             "active": true,
-            "id": 232,
-            "layer": 0,
-            "name": "Spot001.Target",
-            "parent": 96,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
-               },
-               "rotation": {
-                  "x": -89.98020935058594,
-                  "y": 180.0,
-                  "z": 180.0
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 0.9999999403953552,
-                  "z": 0.9999999403953552
+            "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "aspectRatio": 1.7777777910232544,
+                     "farPlane": 1000.0,
+                     "fieldOfView": 60.0,
+                     "isMainCamera": false,
+                     "nearPlane": 0.30000001192092896,
+                     "orthographicSize": 5.0,
+                     "projectionType": 0,
+                     "viewportH": 0.0,
+                     "viewportW": 0.0,
+                     "viewportX": 1.0,
+                     "viewportY": 1.0
+                  },
+                  "id": 5,
+                  "type": "Camera"
                }
-            }
-         },
-         {
-            "active": true,
-            "id": 104,
+            ],
+            "id": 4,
             "layer": 0,
-            "name": "Dummy001",
-            "parent": 96,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
-               },
-               "rotation": {
-                  "x": -89.98020935058594,
-                  "y": 180.0,
-                  "z": 180.0
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 0.9999999403953552,
-                  "z": 0.9999999403953552
-               }
-            }
-         },
-         {
-            "active": true,
-            "id": 96,
-            "layer": 0,
-            "name": "Street environment_V02",
+            "name": "MainCamera",
             "parent": 18446744073709551615,
+            "static": true,
             "tag": 0,
             "transform": {
                "position": {
                   "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
+                  "y": 1.0,
+                  "z": 100.0
                },
                "rotation": {
                   "x": 0.0,
@@ -82,43 +53,33 @@
                {
                   "active": true,
                   "data": {
-                     "importedRoot": 0,
-                     "modelPath": ""
+                     "importedRoots": [
+                        871,
+                        873,
+                        875,
+                        877,
+                        999,
+                        1001,
+                        1003,
+                        1005
+                     ],
+                     "modelPath": "ce2e4b5c8bcf3e9a\\Street environment_V01.model"
                   },
-                  "id": 179,
+                  "id": 8,
                   "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 69,
-                     "materialIndex": 5,
-                     "meshPath": "2ae46841f6046d9c\\mesh_18.mesh.mesh"
-                  },
-                  "id": 69,
-                  "type": "Mesh"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "asset": 51,
-                     "path": "Materials/Street environment_V02/3db _ building 06.mat",
-                     "slot": 5
-                  },
-                  "id": 180,
-                  "type": "Material"
                }
             ],
-            "id": 178,
+            "id": 7,
             "layer": 0,
-            "name": "City_building_033",
-            "parent": 104,
+            "name": "Street environment",
+            "parent": 18446744073709551615,
+            "static": true,
             "tag": 0,
             "transform": {
                "position": {
-                  "x": -36.75053405761719,
-                  "y": 42.66154098510742,
-                  "z": 3.6459622383117676
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
                },
                "rotation": {
                   "x": 0.0,
@@ -134,259 +95,11 @@
          },
          {
             "active": true,
-            "components": [
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoot": 0,
-                     "modelPath": ""
-                  },
-                  "id": 115,
-                  "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 47,
-                     "materialIndex": 2,
-                     "meshPath": "2ae46841f6046d9c\\mesh_2.mesh.mesh"
-                  },
-                  "id": 47,
-                  "type": "Mesh"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "asset": 48,
-                     "path": "Materials/Street environment_V02/building_16.mat",
-                     "slot": 2
-                  },
-                  "id": 116,
-                  "type": "Material"
-               }
-            ],
-            "id": 114,
-            "layer": 0,
-            "name": "City_building_007",
-            "parent": 104,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": 15.984031677246094,
-                  "y": 37.4932861328125,
-                  "z": 2.392730474472046
-               },
-               "rotation": {
-                  "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 1.0,
-                  "z": 1.0
-               }
-            }
-         },
-         {
-            "active": true,
-            "components": [
-               {
-                  "active": true,
-                  "data": {
-                     "id": 67,
-                     "materialIndex": 7,
-                     "meshPath": "2ae46841f6046d9c\\mesh_16.mesh.mesh"
-                  },
-                  "id": 67,
-                  "type": "Mesh"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoot": 0,
-                     "modelPath": ""
-                  },
-                  "id": 171,
-                  "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "asset": 53,
-                     "path": "Materials/Street environment_V02/Material #0.mat",
-                     "slot": 7
-                  },
-                  "id": 172,
-                  "type": "Material"
-               }
-            ],
-            "id": 170,
-            "layer": 0,
-            "name": "City_building_031",
-            "parent": 104,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": -34.679481506347656,
-                  "y": -41.83556365966797,
-                  "z": 4.924091815948486
-               },
-               "rotation": {
-                  "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 1.0,
-                  "z": 1.0
-               }
-            }
-         },
-         {
-            "active": true,
-            "components": [
-               {
-                  "active": true,
-                  "data": {
-                     "id": 43,
-                     "materialIndex": 0,
-                     "meshPath": "2ae46841f6046d9c\\mesh_0.mesh.mesh"
-                  },
-                  "id": 43,
-                  "type": "Mesh"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoot": 0,
-                     "modelPath": ""
-                  },
-                  "id": 107,
-                  "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "asset": 46,
-                     "path": "Materials/Street environment_V02/Building_dnt.mat",
-                     "slot": 0
-                  },
-                  "id": 108,
-                  "type": "Material"
-               }
-            ],
-            "id": 106,
-            "layer": 0,
-            "name": "City_building_001",
-            "parent": 104,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": 17.700355529785156,
-                  "y": 20.05327796936035,
-                  "z": 2.3539247512817383
-               },
-               "rotation": {
-                  "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 1.0,
-                  "z": 1.0
-               }
-            }
-         },
-         {
-            "active": true,
-            "id": 226,
-            "layer": 0,
-            "name": "Light",
-            "parent": 96,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": 407.6245422363281,
-                  "y": 590.38623046875,
-                  "z": -100.54539489746094
-               },
-               "rotation": {
-                  "x": 37.19465637207031,
-                  "y": 104.5322494506836,
-                  "z": -3.972743034362793
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 1.0,
-                  "z": 1.0
-               }
-            }
-         },
-         {
-            "active": true,
-            "components": [
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoot": 0,
-                     "modelPath": ""
-                  },
-                  "id": 163,
-                  "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 64,
-                     "materialIndex": 7,
-                     "meshPath": "2ae46841f6046d9c\\mesh_14.mesh.mesh"
-                  },
-                  "id": 64,
-                  "type": "Mesh"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "asset": 53,
-                     "path": "Materials/Street environment_V02/Material #0.mat",
-                     "slot": 7
-                  },
-                  "id": 164,
-                  "type": "Material"
-               }
-            ],
-            "id": 162,
-            "layer": 0,
-            "name": "City_building_028",
-            "parent": 104,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": 13.38798999786377,
-                  "y": -33.75503921508789,
-                  "z": 4.924091815948486
-               },
-               "rotation": {
-                  "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 1.0,
-                  "z": 1.0
-               }
-            }
-         },
-         {
-            "active": true,
-            "id": 98,
+            "id": 871,
             "layer": 0,
             "name": "Camera",
-            "parent": 96,
+            "parent": 7,
+            "static": true,
             "tag": 0,
             "transform": {
                "position": {
@@ -408,35 +121,11 @@
          },
          {
             "active": true,
-            "id": 228,
-            "layer": 0,
-            "name": "Sky001",
-            "parent": 96,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": 1815.373291015625,
-                  "y": 0.0,
-                  "z": 5896.09130859375
-               },
-               "rotation": {
-                  "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 1.0,
-                  "z": 1.0
-               }
-            }
-         },
-         {
-            "active": true,
-            "id": 100,
+            "id": 873,
             "layer": 0,
             "name": "Camera001",
-            "parent": 96,
+            "parent": 7,
+            "static": true,
             "tag": 0,
             "transform": {
                "position": {
@@ -445,216 +134,50 @@
                   "z": -9703.111328125
                },
                "rotation": {
-                  "x": -16.99999237060547,
-                  "y": -140.99996948242188,
-                  "z": 1.785567837941926e-05
+                  "x": -16.99997901916504,
+                  "y": -140.99998474121094,
+                  "z": -4.4639193674811395e-07
                },
                "scale": {
                   "x": 1.0,
-                  "y": 1.0,
+                  "y": 0.9999999403953552,
                   "z": 1.0
                }
             }
          },
          {
             "active": true,
-            "components": [
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoot": 0,
-                     "modelPath": ""
-                  },
-                  "id": 175,
-                  "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 68,
-                     "materialIndex": 1,
-                     "meshPath": "2ae46841f6046d9c\\mesh_17.mesh.mesh"
-                  },
-                  "id": 68,
-                  "type": "Mesh"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "asset": 47,
-                     "path": "Materials/Street environment_V02/06 - Default.mat",
-                     "slot": 1
-                  },
-                  "id": 176,
-                  "type": "Material"
-               }
-            ],
-            "id": 174,
-            "layer": 0,
-            "name": "City_building_032",
-            "parent": 104,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": -30.439311981201172,
-                  "y": 21.01409912109375,
-                  "z": 2.9482319355010986
-               },
-               "rotation": {
-                  "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 1.0,
-                  "z": 1.0
-               }
-            }
-         },
-         {
-            "active": true,
-            "components": [
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoot": 0,
-                     "modelPath": ""
-                  },
-                  "id": 111,
-                  "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 45,
-                     "materialIndex": 1,
-                     "meshPath": "2ae46841f6046d9c\\mesh_1.mesh.mesh"
-                  },
-                  "id": 45,
-                  "type": "Mesh"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "asset": 47,
-                     "path": "Materials/Street environment_V02/06 - Default.mat",
-                     "slot": 1
-                  },
-                  "id": 112,
-                  "type": "Material"
-               }
-            ],
-            "id": 110,
-            "layer": 0,
-            "name": "City_building_004",
-            "parent": 104,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": -42.436798095703125,
-                  "y": 21.01409912109375,
-                  "z": 2.9482319355010986
-               },
-               "rotation": {
-                  "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 1.0,
-                  "z": 1.0
-               }
-            }
-         },
-         {
-            "active": true,
-            "id": 230,
-            "layer": 0,
-            "name": "Spot001",
-            "parent": 96,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": -6672.126953125,
-                  "y": 14193.4130859375,
-                  "z": 0.0006204137462191284
-               },
-               "rotation": {
-                  "x": 25.23136329650879,
-                  "y": -90.00000762939453,
-                  "z": -2.8314595965639455e-06
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 1.0,
-                  "z": 1.0
-               }
-            }
-         },
-         {
-            "active": true,
-            "components": [
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoot": 0,
-                     "modelPath": ""
-                  },
-                  "id": 167,
-                  "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 66,
-                     "materialIndex": 7,
-                     "meshPath": "2ae46841f6046d9c\\mesh_15.mesh.mesh"
-                  },
-                  "id": 66,
-                  "type": "Mesh"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "asset": 53,
-                     "path": "Materials/Street environment_V02/Material #0.mat",
-                     "slot": 7
-                  },
-                  "id": 168,
-                  "type": "Material"
-               }
-            ],
-            "id": 166,
-            "layer": 0,
-            "name": "City_building_030",
-            "parent": 104,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": -42.8072395324707,
-                  "y": -41.83556365966797,
-                  "z": 4.924091815948486
-               },
-               "rotation": {
-                  "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 1.0,
-                  "z": 1.0
-               }
-            }
-         },
-         {
-            "active": true,
-            "id": 102,
+            "id": 875,
             "layer": 0,
             "name": "Camera001.Target",
-            "parent": 96,
+            "parent": 7,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": -89.98020935058594,
+                  "y": 180.0,
+                  "z": 180.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 0.9999999403953552,
+                  "z": 0.9999999403953552
+               }
+            }
+         },
+         {
+            "active": true,
+            "id": 877,
+            "layer": 0,
+            "name": "Dummy001",
+            "parent": 7,
+            "static": true,
             "tag": 0,
             "transform": {
                "position": {
@@ -680,933 +203,38 @@
                {
                   "active": true,
                   "data": {
-                     "importedRoot": 0,
-                     "modelPath": ""
+                     "id": 9,
+                     "materialIndex": 0,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_0.mesh.mesh"
                   },
-                  "id": 183,
-                  "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 70,
-                     "materialIndex": 6,
-                     "meshPath": "2ae46841f6046d9c\\mesh_19.mesh.mesh"
-                  },
-                  "id": 70,
+                  "id": 9,
                   "type": "Mesh"
                },
                {
                   "active": true,
                   "data": {
-                     "asset": 52,
-                     "path": "Materials/Street environment_V02/09 - Default.mat",
-                     "slot": 6
-                  },
-                  "id": 184,
-                  "type": "Material"
-               }
-            ],
-            "id": 182,
-            "layer": 0,
-            "name": "City_building_034",
-            "parent": 104,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": 16.049283981323242,
-                  "y": -20.063819885253906,
-                  "z": 4.136420249938965
-               },
-               "rotation": {
-                  "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 1.0,
-                  "z": 1.0
-               }
-            }
-         },
-         {
-            "active": true,
-            "components": [
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoot": 0,
+                     "importedRoots": [],
                      "modelPath": ""
                   },
-                  "id": 119,
-                  "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 49,
-                     "materialIndex": 3,
-                     "meshPath": "2ae46841f6046d9c\\mesh_3.mesh.mesh"
-                  },
-                  "id": 49,
-                  "type": "Mesh"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "asset": 49,
-                     "path": "Materials/Street environment_V02/building_025.mat",
-                     "slot": 3
-                  },
-                  "id": 120,
-                  "type": "Material"
-               }
-            ],
-            "id": 118,
-            "layer": 0,
-            "name": "City_building_008",
-            "parent": 104,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": 40.97999572753906,
-                  "y": 18.270824432373047,
-                  "z": 1.7103381156921387
-               },
-               "rotation": {
-                  "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 1.0,
-                  "z": 1.0
-               }
-            }
-         },
-         {
-            "active": true,
-            "components": [
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoot": 0,
-                     "modelPath": ""
-                  },
-                  "id": 187,
-                  "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 71,
-                     "materialIndex": 7,
-                     "meshPath": "2ae46841f6046d9c\\mesh_20.mesh.mesh"
-                  },
-                  "id": 71,
-                  "type": "Mesh"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "asset": 53,
-                     "path": "Materials/Street environment_V02/Material #0.mat",
-                     "slot": 7
-                  },
-                  "id": 188,
-                  "type": "Material"
-               }
-            ],
-            "id": 186,
-            "layer": 0,
-            "name": "City_building_035",
-            "parent": 104,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": 13.38798999786377,
-                  "y": -40.80251693725586,
-                  "z": 4.924091815948486
-               },
-               "rotation": {
-                  "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 1.0,
-                  "z": 1.0
-               }
-            }
-         },
-         {
-            "active": true,
-            "components": [
-               {
-                  "active": true,
-                  "data": {
-                     "id": 51,
-                     "materialIndex": 4,
-                     "meshPath": "2ae46841f6046d9c\\mesh_4.mesh.mesh"
-                  },
-                  "id": 51,
-                  "type": "Mesh"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoot": 0,
-                     "modelPath": ""
-                  },
-                  "id": 123,
-                  "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "asset": 50,
-                     "path": "Materials/Street environment_V02/orig_orig_orig_17 - Default.mat",
-                     "slot": 4
-                  },
-                  "id": 124,
-                  "type": "Material"
-               }
-            ],
-            "id": 122,
-            "layer": 0,
-            "name": "City_building_010",
-            "parent": 104,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": 25.154010772705078,
-                  "y": -39.15372085571289,
-                  "z": 5.105422019958496
-               },
-               "rotation": {
-                  "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 1.0,
-                  "z": 1.0
-               }
-            }
-         },
-         {
-            "active": true,
-            "components": [
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoot": 0,
-                     "modelPath": ""
-                  },
-                  "id": 191,
-                  "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "asset": 51,
-                     "path": "Materials/Street environment_V02/3db _ building 06.mat",
-                     "slot": 5
-                  },
-                  "id": 192,
-                  "type": "Material"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 72,
-                     "materialIndex": 5,
-                     "meshPath": "2ae46841f6046d9c\\mesh_21.mesh.mesh"
-                  },
-                  "id": 72,
-                  "type": "Mesh"
-               }
-            ],
-            "id": 190,
-            "layer": 0,
-            "name": "City_building_036",
-            "parent": 104,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": -30.925214767456055,
-                  "y": 33.34199523925781,
-                  "z": 3.645962715148926
-               },
-               "rotation": {
-                  "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 1.0,
-                  "z": 1.0
-               }
-            }
-         },
-         {
-            "active": true,
-            "components": [
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoot": 0,
-                     "modelPath": ""
-                  },
-                  "id": 127,
-                  "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 53,
-                     "materialIndex": 2,
-                     "meshPath": "2ae46841f6046d9c\\mesh_5.mesh.mesh"
-                  },
-                  "id": 53,
-                  "type": "Mesh"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "asset": 48,
-                     "path": "Materials/Street environment_V02/building_16.mat",
-                     "slot": 2
-                  },
-                  "id": 128,
-                  "type": "Material"
-               }
-            ],
-            "id": 126,
-            "layer": 0,
-            "name": "City_building_011",
-            "parent": 104,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": 30.10807991027832,
-                  "y": 37.4932861328125,
-                  "z": 2.392730474472046
-               },
-               "rotation": {
-                  "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 1.0,
-                  "z": 1.0
-               }
-            }
-         },
-         {
-            "active": true,
-            "components": [
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoot": 0,
-                     "modelPath": ""
-                  },
-                  "id": 195,
-                  "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 73,
-                     "materialIndex": 6,
-                     "meshPath": "2ae46841f6046d9c\\mesh_22.mesh.mesh"
-                  },
-                  "id": 73,
-                  "type": "Mesh"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "asset": 52,
-                     "path": "Materials/Street environment_V02/09 - Default.mat",
-                     "slot": 6
-                  },
-                  "id": 196,
-                  "type": "Material"
-               }
-            ],
-            "id": 194,
-            "layer": 0,
-            "name": "City_building_037",
-            "parent": 104,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": -20.689353942871094,
-                  "y": -16.16360855102539,
-                  "z": 4.136420249938965
-               },
-               "rotation": {
-                  "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 1.0,
-                  "z": 1.0
-               }
-            }
-         },
-         {
-            "active": true,
-            "components": [
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoot": 0,
-                     "modelPath": ""
-                  },
-                  "id": 131,
-                  "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 54,
-                     "materialIndex": 5,
-                     "meshPath": "2ae46841f6046d9c\\mesh_6.mesh.mesh"
-                  },
-                  "id": 54,
-                  "type": "Mesh"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "asset": 51,
-                     "path": "Materials/Street environment_V02/3db _ building 06.mat",
-                     "slot": 5
-                  },
-                  "id": 132,
-                  "type": "Material"
-               }
-            ],
-            "id": 130,
-            "layer": 0,
-            "name": "City_building_013",
-            "parent": 104,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": -42.57917404174805,
-                  "y": 33.0611572265625,
-                  "z": 3.645962715148926
-               },
-               "rotation": {
-                  "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 1.0,
-                  "z": 1.0
-               }
-            }
-         },
-         {
-            "active": true,
-            "components": [
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoot": 0,
-                     "modelPath": ""
-                  },
-                  "id": 199,
-                  "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 74,
-                     "materialIndex": 6,
-                     "meshPath": "2ae46841f6046d9c\\mesh_23.mesh.mesh"
-                  },
-                  "id": 74,
-                  "type": "Mesh"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "asset": 52,
-                     "path": "Materials/Street environment_V02/09 - Default.mat",
-                     "slot": 6
-                  },
-                  "id": 200,
-                  "type": "Material"
-               }
-            ],
-            "id": 198,
-            "layer": 0,
-            "name": "City_building_038",
-            "parent": 104,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": -37.605125427246094,
-                  "y": -16.495393753051758,
-                  "z": 4.136420249938965
-               },
-               "rotation": {
-                  "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 1.0,
-                  "z": 1.0
-               }
-            }
-         },
-         {
-            "active": true,
-            "components": [
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoot": 0,
-                     "modelPath": ""
-                  },
-                  "id": 135,
+                  "id": 880,
                   "type": "MeshRenderer"
                },
                {
                   "active": true,
                   "data": {
                      "asset": 47,
-                     "path": "Materials/Street environment_V02/06 - Default.mat",
-                     "slot": 1
-                  },
-                  "id": 136,
-                  "type": "Material"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 56,
-                     "materialIndex": 1,
-                     "meshPath": "2ae46841f6046d9c\\mesh_7.mesh.mesh"
-                  },
-                  "id": 56,
-                  "type": "Mesh"
-               }
-            ],
-            "id": 134,
-            "layer": 0,
-            "name": "City_building_014",
-            "parent": 104,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": -19.439708709716797,
-                  "y": 26.584064483642578,
-                  "z": 2.94736647605896
-               },
-               "rotation": {
-                  "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 1.0,
-                  "z": 1.0
-               }
-            }
-         },
-         {
-            "active": true,
-            "components": [
-               {
-                  "active": true,
-                  "data": {
-                     "id": 75,
-                     "materialIndex": 7,
-                     "meshPath": "2ae46841f6046d9c\\mesh_24.mesh.mesh"
-                  },
-                  "id": 75,
-                  "type": "Mesh"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoot": 0,
-                     "modelPath": ""
-                  },
-                  "id": 203,
-                  "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "asset": 53,
-                     "path": "Materials/Street environment_V02/Material #0.mat",
-                     "slot": 7
-                  },
-                  "id": 204,
-                  "type": "Material"
-               }
-            ],
-            "id": 202,
-            "layer": 0,
-            "name": "City_building_039",
-            "parent": 104,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": -42.8072395324707,
-                  "y": -30.64388656616211,
-                  "z": 4.924091339111328
-               },
-               "rotation": {
-                  "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 1.0,
-                  "z": 1.0
-               }
-            }
-         },
-         {
-            "active": true,
-            "components": [
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoot": 0,
-                     "modelPath": ""
-                  },
-                  "id": 139,
-                  "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 57,
-                     "materialIndex": 4,
-                     "meshPath": "2ae46841f6046d9c\\mesh_8.mesh.mesh"
-                  },
-                  "id": 57,
-                  "type": "Mesh"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "asset": 50,
-                     "path": "Materials/Street environment_V02/orig_orig_orig_17 - Default.mat",
-                     "slot": 4
-                  },
-                  "id": 140,
-                  "type": "Material"
-               }
-            ],
-            "id": 138,
-            "layer": 0,
-            "name": "City_building_016",
-            "parent": 104,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": 34.270423889160156,
-                  "y": -41.972747802734375,
-                  "z": 5.105422019958496
-               },
-               "rotation": {
-                  "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 1.0,
-                  "z": 1.0
-               }
-            }
-         },
-         {
-            "active": true,
-            "components": [
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoot": 0,
-                     "modelPath": ""
-                  },
-                  "id": 207,
-                  "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 76,
-                     "materialIndex": 7,
-                     "meshPath": "2ae46841f6046d9c\\mesh_25.mesh.mesh"
-                  },
-                  "id": 76,
-                  "type": "Mesh"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "asset": 53,
-                     "path": "Materials/Street environment_V02/Material #0.mat",
-                     "slot": 7
-                  },
-                  "id": 208,
-                  "type": "Material"
-               }
-            ],
-            "id": 206,
-            "layer": 0,
-            "name": "City_building_040",
-            "parent": 104,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": -34.679481506347656,
-                  "y": -30.64388656616211,
-                  "z": 4.924091339111328
-               },
-               "rotation": {
-                  "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 1.0,
-                  "z": 1.0
-               }
-            }
-         },
-         {
-            "active": true,
-            "components": [
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoot": 0,
-                     "modelPath": ""
-                  },
-                  "id": 143,
-                  "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 58,
-                     "materialIndex": 4,
-                     "meshPath": "2ae46841f6046d9c\\mesh_9.mesh.mesh"
-                  },
-                  "id": 58,
-                  "type": "Mesh"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "asset": 50,
-                     "path": "Materials/Street environment_V02/orig_orig_orig_17 - Default.mat",
-                     "slot": 4
-                  },
-                  "id": 144,
-                  "type": "Material"
-               }
-            ],
-            "id": 142,
-            "layer": 0,
-            "name": "City_building_017",
-            "parent": 104,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": 44.26008224487305,
-                  "y": -39.15372085571289,
-                  "z": 5.105422019958496
-               },
-               "rotation": {
-                  "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 1.0,
-                  "z": 1.0
-               }
-            }
-         },
-         {
-            "active": true,
-            "components": [
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoot": 0,
-                     "modelPath": ""
-                  },
-                  "id": 211,
-                  "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 77,
-                     "materialIndex": 0,
-                     "meshPath": "2ae46841f6046d9c\\mesh_26.mesh.mesh"
-                  },
-                  "id": 77,
-                  "type": "Mesh"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "asset": 46,
-                     "path": "Materials/Street environment_V02/Building_dnt.mat",
+                     "path": "Materials/Street environment_V01/Building_dnt.mat",
                      "slot": 0
                   },
-                  "id": 212,
+                  "id": 881,
                   "type": "Material"
                }
             ],
-            "id": 210,
+            "id": 879,
             "layer": 0,
-            "name": "City_building_041",
-            "parent": 104,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": 30.69527816772461,
-                  "y": 21.605836868286133,
-                  "z": 2.353924512863159
-               },
-               "rotation": {
-                  "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 1.0,
-                  "z": 1.0
-               }
-            }
-         },
-         {
-            "active": true,
-            "components": [
-               {
-                  "active": true,
-                  "data": {
-                     "id": 59,
-                     "materialIndex": 6,
-                     "meshPath": "2ae46841f6046d9c\\mesh_10.mesh.mesh"
-                  },
-                  "id": 59,
-                  "type": "Mesh"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoot": 0,
-                     "modelPath": ""
-                  },
-                  "id": 147,
-                  "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "asset": 52,
-                     "path": "Materials/Street environment_V02/09 - Default.mat",
-                     "slot": 6
-                  },
-                  "id": 148,
-                  "type": "Material"
-               }
-            ],
-            "id": 146,
-            "layer": 0,
-            "name": "City_building_022",
-            "parent": 104,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": -20.83132553100586,
-                  "y": -32.32640075683594,
-                  "z": 4.136420249938965
-               },
-               "rotation": {
-                  "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 1.0,
-                  "z": 1.0
-               }
-            }
-         },
-         {
-            "active": true,
-            "components": [
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoot": 0,
-                     "modelPath": ""
-                  },
-                  "id": 215,
-                  "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 78,
-                     "materialIndex": 8,
-                     "meshPath": "2ae46841f6046d9c\\mesh_27.mesh.mesh"
-                  },
-                  "id": 78,
-                  "type": "Mesh"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "asset": 54,
-                     "path": "Materials/Street environment_V02/20 - Defaulta.mat",
-                     "slot": 8
-                  },
-                  "id": 216,
-                  "type": "Material"
-               }
-            ],
-            "id": 214,
-            "layer": 0,
-            "name": "Line002",
-            "parent": 104,
+            "name": "City_building_001",
+            "parent": 877,
+            "static": true,
             "tag": 0,
             "transform": {
                "position": {
@@ -1632,93 +260,38 @@
                {
                   "active": true,
                   "data": {
-                     "importedRoot": 0,
+                     "importedRoots": [],
                      "modelPath": ""
                   },
-                  "id": 151,
+                  "id": 884,
                   "type": "MeshRenderer"
                },
                {
                   "active": true,
                   "data": {
-                     "id": 61,
-                     "materialIndex": 2,
-                     "meshPath": "2ae46841f6046d9c\\mesh_11.mesh.mesh"
+                     "id": 817,
+                     "materialIndex": 1,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_1.mesh.mesh"
                   },
-                  "id": 61,
+                  "id": 817,
                   "type": "Mesh"
                },
                {
                   "active": true,
                   "data": {
                      "asset": 48,
-                     "path": "Materials/Street environment_V02/building_16.mat",
-                     "slot": 2
+                     "path": "Materials/Street environment_V01/06 - Default.mat",
+                     "slot": 1
                   },
-                  "id": 152,
+                  "id": 885,
                   "type": "Material"
                }
             ],
-            "id": 150,
+            "id": 883,
             "layer": 0,
-            "name": "City_building_023",
-            "parent": 104,
-            "tag": 0,
-            "transform": {
-               "position": {
-                  "x": 42.10417938232422,
-                  "y": 37.4932861328125,
-                  "z": 2.392730474472046
-               },
-               "rotation": {
-                  "x": 0.0,
-                  "y": 0.0,
-                  "z": 0.0
-               },
-               "scale": {
-                  "x": 1.0,
-                  "y": 1.0,
-                  "z": 1.0
-               }
-            }
-         },
-         {
-            "active": true,
-            "components": [
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoot": 0,
-                     "modelPath": ""
-                  },
-                  "id": 219,
-                  "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 80,
-                     "materialIndex": 9,
-                     "meshPath": "2ae46841f6046d9c\\mesh_28.mesh.mesh"
-                  },
-                  "id": 80,
-                  "type": "Mesh"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "asset": 55,
-                     "path": "Materials/Street environment_V02/21 - Default.mat",
-                     "slot": 9
-                  },
-                  "id": 220,
-                  "type": "Material"
-               }
-            ],
-            "id": 218,
-            "layer": 0,
-            "name": "Object010",
-            "parent": 104,
+            "name": "City_building_004",
+            "parent": 877,
+            "static": true,
             "tag": 0,
             "transform": {
                "position": {
@@ -1744,43 +317,44 @@
                {
                   "active": true,
                   "data": {
-                     "importedRoot": 0,
+                     "importedRoots": [],
                      "modelPath": ""
                   },
-                  "id": 155,
+                  "id": 888,
                   "type": "MeshRenderer"
                },
                {
                   "active": true,
                   "data": {
-                     "id": 62,
-                     "materialIndex": 3,
-                     "meshPath": "2ae46841f6046d9c\\mesh_12.mesh.mesh"
+                     "id": 821,
+                     "materialIndex": 2,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_2.mesh.mesh"
                   },
-                  "id": 62,
+                  "id": 821,
                   "type": "Mesh"
                },
                {
                   "active": true,
                   "data": {
                      "asset": 49,
-                     "path": "Materials/Street environment_V02/building_025.mat",
-                     "slot": 3
+                     "path": "Materials/Street environment_V01/building_16.mat",
+                     "slot": 2
                   },
-                  "id": 156,
+                  "id": 889,
                   "type": "Material"
                }
             ],
-            "id": 154,
+            "id": 887,
             "layer": 0,
-            "name": "City_building_024",
-            "parent": 104,
+            "name": "City_building_007",
+            "parent": 877,
+            "static": true,
             "tag": 0,
             "transform": {
                "position": {
-                  "x": -20.572771072387695,
-                  "y": 43.060829162597656,
-                  "z": 1.6411447525024414
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
                },
                "rotation": {
                   "x": 0.0,
@@ -1800,37 +374,1463 @@
                {
                   "active": true,
                   "data": {
-                     "importedRoot": 0,
+                     "importedRoots": [],
                      "modelPath": ""
                   },
-                  "id": 223,
+                  "id": 892,
                   "type": "MeshRenderer"
                },
                {
                   "active": true,
                   "data": {
-                     "id": 82,
-                     "materialIndex": 10,
-                     "meshPath": "2ae46841f6046d9c\\mesh_29.mesh.mesh"
+                     "id": 824,
+                     "materialIndex": 3,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_3.mesh.mesh"
                   },
-                  "id": 82,
+                  "id": 824,
+                  "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 50,
+                     "path": "Materials/Street environment_V01/building_025.mat",
+                     "slot": 3
+                  },
+                  "id": 893,
+                  "type": "Material"
+               }
+            ],
+            "id": 891,
+            "layer": 0,
+            "name": "City_building_008",
+            "parent": 877,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 896,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 826,
+                     "materialIndex": 4,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_4.mesh.mesh"
+                  },
+                  "id": 826,
+                  "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 51,
+                     "path": "Materials/Street environment_V01/orig_orig_orig_17 - Default.mat",
+                     "slot": 4
+                  },
+                  "id": 897,
+                  "type": "Material"
+               }
+            ],
+            "id": 895,
+            "layer": 0,
+            "name": "City_building_010",
+            "parent": 877,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "id": 828,
+                     "materialIndex": 2,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_5.mesh.mesh"
+                  },
+                  "id": 828,
+                  "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 900,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 49,
+                     "path": "Materials/Street environment_V01/building_16.mat",
+                     "slot": 2
+                  },
+                  "id": 901,
+                  "type": "Material"
+               }
+            ],
+            "id": 899,
+            "layer": 0,
+            "name": "City_building_011",
+            "parent": 877,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 904,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 829,
+                     "materialIndex": 5,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_6.mesh.mesh"
+                  },
+                  "id": 829,
+                  "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 52,
+                     "path": "Materials/Street environment_V01/3db _ building 06.mat",
+                     "slot": 5
+                  },
+                  "id": 905,
+                  "type": "Material"
+               }
+            ],
+            "id": 903,
+            "layer": 0,
+            "name": "City_building_013",
+            "parent": 877,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 908,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 831,
+                     "materialIndex": 1,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_7.mesh.mesh"
+                  },
+                  "id": 831,
+                  "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 48,
+                     "path": "Materials/Street environment_V01/06 - Default.mat",
+                     "slot": 1
+                  },
+                  "id": 909,
+                  "type": "Material"
+               }
+            ],
+            "id": 907,
+            "layer": 0,
+            "name": "City_building_014",
+            "parent": 877,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "id": 832,
+                     "materialIndex": 4,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_8.mesh.mesh"
+                  },
+                  "id": 832,
+                  "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 912,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 51,
+                     "path": "Materials/Street environment_V01/orig_orig_orig_17 - Default.mat",
+                     "slot": 4
+                  },
+                  "id": 913,
+                  "type": "Material"
+               }
+            ],
+            "id": 911,
+            "layer": 0,
+            "name": "City_building_016",
+            "parent": 877,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 916,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 833,
+                     "materialIndex": 4,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_9.mesh.mesh"
+                  },
+                  "id": 833,
+                  "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 51,
+                     "path": "Materials/Street environment_V01/orig_orig_orig_17 - Default.mat",
+                     "slot": 4
+                  },
+                  "id": 917,
+                  "type": "Material"
+               }
+            ],
+            "id": 915,
+            "layer": 0,
+            "name": "City_building_017",
+            "parent": 877,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 920,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 834,
+                     "materialIndex": 6,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_10.mesh.mesh"
+                  },
+                  "id": 834,
+                  "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 53,
+                     "path": "Materials/Street environment_V01/09 - Default.mat",
+                     "slot": 6
+                  },
+                  "id": 921,
+                  "type": "Material"
+               }
+            ],
+            "id": 919,
+            "layer": 0,
+            "name": "City_building_022",
+            "parent": 877,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "id": 836,
+                     "materialIndex": 2,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_11.mesh.mesh"
+                  },
+                  "id": 836,
+                  "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 924,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 49,
+                     "path": "Materials/Street environment_V01/building_16.mat",
+                     "slot": 2
+                  },
+                  "id": 925,
+                  "type": "Material"
+               }
+            ],
+            "id": 923,
+            "layer": 0,
+            "name": "City_building_023",
+            "parent": 877,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 928,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 837,
+                     "materialIndex": 3,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_12.mesh.mesh"
+                  },
+                  "id": 837,
+                  "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 50,
+                     "path": "Materials/Street environment_V01/building_025.mat",
+                     "slot": 3
+                  },
+                  "id": 929,
+                  "type": "Material"
+               }
+            ],
+            "id": 927,
+            "layer": 0,
+            "name": "City_building_024",
+            "parent": 877,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 932,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 838,
+                     "materialIndex": 6,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_13.mesh.mesh"
+                  },
+                  "id": 838,
+                  "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 53,
+                     "path": "Materials/Street environment_V01/09 - Default.mat",
+                     "slot": 6
+                  },
+                  "id": 933,
+                  "type": "Material"
+               }
+            ],
+            "id": 931,
+            "layer": 0,
+            "name": "City_building_026",
+            "parent": 877,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 936,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 839,
+                     "materialIndex": 7,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_14.mesh.mesh"
+                  },
+                  "id": 839,
+                  "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 54,
+                     "path": "Materials/Street environment_V01/Material #0.mat",
+                     "slot": 7
+                  },
+                  "id": 937,
+                  "type": "Material"
+               }
+            ],
+            "id": 935,
+            "layer": 0,
+            "name": "City_building_028",
+            "parent": 877,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 940,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 841,
+                     "materialIndex": 7,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_15.mesh.mesh"
+                  },
+                  "id": 841,
+                  "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 54,
+                     "path": "Materials/Street environment_V01/Material #0.mat",
+                     "slot": 7
+                  },
+                  "id": 941,
+                  "type": "Material"
+               }
+            ],
+            "id": 939,
+            "layer": 0,
+            "name": "City_building_030",
+            "parent": 877,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 944,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 842,
+                     "materialIndex": 7,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_16.mesh.mesh"
+                  },
+                  "id": 842,
+                  "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 54,
+                     "path": "Materials/Street environment_V01/Material #0.mat",
+                     "slot": 7
+                  },
+                  "id": 945,
+                  "type": "Material"
+               }
+            ],
+            "id": 943,
+            "layer": 0,
+            "name": "City_building_031",
+            "parent": 877,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 948,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 843,
+                     "materialIndex": 1,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_17.mesh.mesh"
+                  },
+                  "id": 843,
+                  "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 48,
+                     "path": "Materials/Street environment_V01/06 - Default.mat",
+                     "slot": 1
+                  },
+                  "id": 949,
+                  "type": "Material"
+               }
+            ],
+            "id": 947,
+            "layer": 0,
+            "name": "City_building_032",
+            "parent": 877,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 952,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 844,
+                     "materialIndex": 5,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_18.mesh.mesh"
+                  },
+                  "id": 844,
+                  "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 52,
+                     "path": "Materials/Street environment_V01/3db _ building 06.mat",
+                     "slot": 5
+                  },
+                  "id": 953,
+                  "type": "Material"
+               }
+            ],
+            "id": 951,
+            "layer": 0,
+            "name": "City_building_033",
+            "parent": 877,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 956,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 53,
+                     "path": "Materials/Street environment_V01/09 - Default.mat",
+                     "slot": 6
+                  },
+                  "id": 957,
+                  "type": "Material"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 845,
+                     "materialIndex": 6,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_19.mesh.mesh"
+                  },
+                  "id": 845,
+                  "type": "Mesh"
+               }
+            ],
+            "id": 955,
+            "layer": 0,
+            "name": "City_building_034",
+            "parent": 877,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 960,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 846,
+                     "materialIndex": 7,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_20.mesh.mesh"
+                  },
+                  "id": 846,
+                  "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 54,
+                     "path": "Materials/Street environment_V01/Material #0.mat",
+                     "slot": 7
+                  },
+                  "id": 961,
+                  "type": "Material"
+               }
+            ],
+            "id": 959,
+            "layer": 0,
+            "name": "City_building_035",
+            "parent": 877,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 964,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 847,
+                     "materialIndex": 5,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_21.mesh.mesh"
+                  },
+                  "id": 847,
+                  "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 52,
+                     "path": "Materials/Street environment_V01/3db _ building 06.mat",
+                     "slot": 5
+                  },
+                  "id": 965,
+                  "type": "Material"
+               }
+            ],
+            "id": 963,
+            "layer": 0,
+            "name": "City_building_036",
+            "parent": 877,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "id": 848,
+                     "materialIndex": 6,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_22.mesh.mesh"
+                  },
+                  "id": 848,
+                  "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 968,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 53,
+                     "path": "Materials/Street environment_V01/09 - Default.mat",
+                     "slot": 6
+                  },
+                  "id": 969,
+                  "type": "Material"
+               }
+            ],
+            "id": 967,
+            "layer": 0,
+            "name": "City_building_037",
+            "parent": 877,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 972,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 849,
+                     "materialIndex": 6,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_23.mesh.mesh"
+                  },
+                  "id": 849,
+                  "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 53,
+                     "path": "Materials/Street environment_V01/09 - Default.mat",
+                     "slot": 6
+                  },
+                  "id": 973,
+                  "type": "Material"
+               }
+            ],
+            "id": 971,
+            "layer": 0,
+            "name": "City_building_038",
+            "parent": 877,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 976,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 850,
+                     "materialIndex": 7,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_24.mesh.mesh"
+                  },
+                  "id": 850,
+                  "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 54,
+                     "path": "Materials/Street environment_V01/Material #0.mat",
+                     "slot": 7
+                  },
+                  "id": 977,
+                  "type": "Material"
+               }
+            ],
+            "id": 975,
+            "layer": 0,
+            "name": "City_building_039",
+            "parent": 877,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 980,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 851,
+                     "materialIndex": 7,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_25.mesh.mesh"
+                  },
+                  "id": 851,
+                  "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 54,
+                     "path": "Materials/Street environment_V01/Material #0.mat",
+                     "slot": 7
+                  },
+                  "id": 981,
+                  "type": "Material"
+               }
+            ],
+            "id": 979,
+            "layer": 0,
+            "name": "City_building_040",
+            "parent": 877,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 984,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 852,
+                     "materialIndex": 0,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_26.mesh.mesh"
+                  },
+                  "id": 852,
+                  "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 47,
+                     "path": "Materials/Street environment_V01/Building_dnt.mat",
+                     "slot": 0
+                  },
+                  "id": 985,
+                  "type": "Material"
+               }
+            ],
+            "id": 983,
+            "layer": 0,
+            "name": "City_building_041",
+            "parent": 877,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 988,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 55,
+                     "path": "Materials/Street environment_V01/20 - Defaulta.mat",
+                     "slot": 8
+                  },
+                  "id": 989,
+                  "type": "Material"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 853,
+                     "materialIndex": 8,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_27.mesh.mesh"
+                  },
+                  "id": 853,
+                  "type": "Mesh"
+               }
+            ],
+            "id": 987,
+            "layer": 0,
+            "name": "Line002",
+            "parent": 877,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 992,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 855,
+                     "materialIndex": 9,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_28.mesh.mesh"
+                  },
+                  "id": 855,
                   "type": "Mesh"
                },
                {
                   "active": true,
                   "data": {
                      "asset": 56,
-                     "path": "Materials/Street environment_V02/20 - Default.mat",
-                     "slot": 10
+                     "path": "Materials/Street environment_V01/21 - Default.mat",
+                     "slot": 9
                   },
-                  "id": 224,
+                  "id": 993,
                   "type": "Material"
                }
             ],
-            "id": 222,
+            "id": 991,
             "layer": 0,
-            "name": "Plane001",
-            "parent": 104,
+            "name": "Object010",
+            "parent": 877,
+            "static": true,
             "tag": 0,
             "transform": {
                "position": {
@@ -1856,43 +1856,44 @@
                {
                   "active": true,
                   "data": {
-                     "id": 63,
-                     "materialIndex": 6,
-                     "meshPath": "2ae46841f6046d9c\\mesh_13.mesh.mesh"
-                  },
-                  "id": 63,
-                  "type": "Mesh"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoot": 0,
+                     "importedRoots": [],
                      "modelPath": ""
                   },
-                  "id": 159,
+                  "id": 996,
                   "type": "MeshRenderer"
                },
                {
                   "active": true,
                   "data": {
-                     "asset": 52,
-                     "path": "Materials/Street environment_V02/09 - Default.mat",
-                     "slot": 6
+                     "id": 857,
+                     "materialIndex": 10,
+                     "meshPath": "ce2e4b5c8bcf3e9a\\mesh_29.mesh.mesh"
                   },
-                  "id": 160,
+                  "id": 857,
+                  "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 57,
+                     "path": "Materials/Street environment_V01/20 - Default.mat",
+                     "slot": 10
+                  },
+                  "id": 997,
                   "type": "Material"
                }
             ],
-            "id": 158,
+            "id": 995,
             "layer": 0,
-            "name": "City_building_026",
-            "parent": 104,
+            "name": "Plane001",
+            "parent": 877,
+            "static": true,
             "tag": 0,
             "transform": {
                "position": {
-                  "x": 36.295108795166016,
-                  "y": -16.446016311645508,
-                  "z": 4.136420249938965
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
                },
                "rotation": {
                   "x": 0.0,
@@ -1903,6 +1904,110 @@
                   "x": 1.0,
                   "y": 1.0,
                   "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "id": 999,
+            "layer": 0,
+            "name": "Light",
+            "parent": 7,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 407.6245422363281,
+                  "y": 590.38623046875,
+                  "z": -100.54539489746094
+               },
+               "rotation": {
+                  "x": 37.19465637207031,
+                  "y": 104.5322494506836,
+                  "z": -3.972743034362793
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "id": 1001,
+            "layer": 0,
+            "name": "Sky001",
+            "parent": 7,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 1815.373291015625,
+                  "y": 1.4210854715202004e-12,
+                  "z": 5896.09130859375
+               },
+               "rotation": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 1.0
+               }
+            }
+         },
+         {
+            "active": true,
+            "id": 1003,
+            "layer": 0,
+            "name": "Spot001",
+            "parent": 7,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": -6672.126953125,
+                  "y": 14193.4130859375,
+                  "z": 0.0006204137462191284
+               },
+               "rotation": {
+                  "x": 25.231342315673828,
+                  "y": -89.9999771118164,
+                  "z": 9.438196002520272e-07
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 1.0,
+                  "z": 0.9999999403953552
+               }
+            }
+         },
+         {
+            "active": true,
+            "id": 1005,
+            "layer": 0,
+            "name": "Spot001.Target",
+            "parent": 7,
+            "static": true,
+            "tag": 0,
+            "transform": {
+               "position": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "z": 0.0
+               },
+               "rotation": {
+                  "x": -89.98020935058594,
+                  "y": 180.0,
+                  "z": 180.0
+               },
+               "scale": {
+                  "x": 1.0,
+                  "y": 0.9999999403953552,
+                  "z": 0.9999999403953552
                }
             }
          }

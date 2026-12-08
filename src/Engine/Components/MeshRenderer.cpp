@@ -114,6 +114,8 @@ void MeshRenderer::AddModel(const fs::path& path)
 	}
 
 	modelPath = mPath;
+
+	if (auto scene = SceneManager::GetActiveScene()) scene->MarkOctreeDirty();
 }
 
 void MeshRenderer::DeleteModel()
@@ -139,6 +141,8 @@ void MeshRenderer::DeleteModel()
 	meshes.clear();
 	materials.clear();
 	modelPath = "";
+
+	if (auto scene = SceneManager::GetActiveScene()) scene->MarkOctreeDirty();
 }
 
 std::vector<uint64_t> MeshRenderer::GetImportedRootIds() const

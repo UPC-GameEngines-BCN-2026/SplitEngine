@@ -16,6 +16,17 @@
 #include <Modules/RenderModule.h>
 #include <Utility/Timer.h>
 
+namespace
+{
+	void AppendSubtree(const std::shared_ptr<GameObject>& go, std::vector<std::shared_ptr<GameObject>>& out)
+	{
+		if (!go || go->IsPendingDestroy()) return;
+
+		out.push_back(go);
+		for (const auto& [id, child] : go->GetChildren()) AppendSubtree(child, out);
+	}
+}
+
 // Constructor
 Scene::Scene() : id(ID::GetID()), name("New Scene") {}
 Scene::Scene(std::string name, int id) : name(std::move(name)) 
@@ -47,13 +58,9 @@ void Scene::Start()
 	gameObjectsToInitialize.clear();
 	LOG("GameObjects Start Timer: ", ojTimer.ReadMSec(), "ms");
 
-	Timer aabbTimer = Timer();
-	CreateSceneAABB();
-	LOG("AABB Timer: ", aabbTimer.ReadMSec(), "ms");
-
-	Timer otTimer = Timer();
-	CreateSceneOctree();
-	LOG("Octree Timer: ", otTimer.ReadMSec(), "ms");
+	Timer octreeTimer = Timer();
+	RefreshOctreeAABB();
+	LOG("AABB Timer: ", octreeTimer.ReadMSec(), "ms");
 }
 
 void Scene::PreUpdate(float dt)
@@ -78,6 +85,14 @@ void Scene::PostUpdate(float dt)
 		ForEachRoot([&](auto& go) { if (go->IsActive()) go->PostUpdate(dt); });
 
 	ForEachRoot([](auto& go) { go->ApplyPending(); });
+	if (SceneManager::GetState() == GameState::Play || SceneManager::Get().nextFrame)
+	{
+		for (auto& go : dynamicObjects)
+		{
+			if		(auto* mr = go->TryGetComponent<MeshRenderer>())   mr->UpdateAABB();
+			else if (auto* sr = go->TryGetComponent<SpriteRenderer>()) sr->UpdateAABB();
+		}
+	}
 	ProcessDestroyQueue();
 }
 
@@ -105,6 +120,8 @@ void Scene::Destroy()
 	}
 	gameObjects.clear();
 	destroyQueue.clear();
+	octree.Clear();
+	dynamicObjects.clear();
 }
 
 void Scene::DrawGizmos()
@@ -134,6 +151,7 @@ void Scene::DrawGizmos()
 		};
 
 	ForEachRoot([&](auto& go) { draw(go); });
+	if (drawOctree) octree.DebugDraw();
 	Gizmos::End();
 }
 
@@ -145,7 +163,7 @@ void Scene::AddGameObject(std::shared_ptr<GameObject> gameObject)
 	gameObjects.emplace(gameObject->GetId(), gameObject);
 	gameObjectsToInitialize.push_back(gameObject);
 
-	SelectionManager::Get().parentObjects.push_back(std::make_pair(gameObject->GetId(), gameObject));
+	if (!gameObject->GetParent()) SelectionManager::Get().parentObjects.push_back(std::make_pair(gameObject->GetId(), gameObject));
 }
 
 void Scene::DestroyById(uint64_t id) const
@@ -163,7 +181,6 @@ void Scene::InitializePending()
 		for (auto& o : pending)
 		{
 			if (!o->IsActive() || o->IsPendingDestroy()) continue;
-			octree.Insert(o);
 			o->Init();
 			octreeDirty = true;
 			if (SceneManager::GetState() != GameState::Edit) o->Start();
@@ -229,7 +246,37 @@ const std::unordered_map<uint64_t, std::shared_ptr<GameObject>>& Scene::GetGameO
 
 void Scene::UpdateVisibility(const std::shared_ptr<Frustum>& frustum)
 {
-	if (frustum) octree.UpdateObjectsVisibility(frustum);
+	if (!frustum) return;
+	cullStats = {};
+	cullableObjects = 0;
+
+	ForEachActive([&](const std::shared_ptr<GameObject>& go)
+		{
+			if (!go->TryGetComponent<MeshRenderer>() && !go->TryGetComponent<SpriteRenderer>()) return;
+			go->SetVisible(false);
+			++cullableObjects;
+		});
+
+	// To check dynamic objects that are not stored in the octree
+	auto visible = [&](const std::shared_ptr<GameObject>& go)
+		{
+			if (!go->IsActive()) return;
+			Vector3 a, b;
+			if (!Octree::GetWorldBounds(go, a, b)) { go->SetVisible(true); return; }
+			AABB box = Octree::MakeAABB(a, b);
+			++cullStats.objectTests;
+			if (frustum->IsInFrustum(box)) go->SetVisible(true);
+		};
+
+	if (useOctree)
+	{
+		octree.UpdateObjectsVisibility(frustum, cullStats);
+		for (auto& go : dynamicObjects) visible(go);
+	}
+	else ForEachActive([&](const std::shared_ptr<GameObject>& go)
+		{
+			if (go->TryGetComponent<MeshRenderer>() || go->TryGetComponent<SpriteRenderer>()) visible(go);
+		});
 }
 
 const std::unordered_map<uint64_t, std::shared_ptr<GameObject>> Scene::GetAllGameObjects(std::unordered_map<uint64_t, std::shared_ptr<GameObject>> objects) const
@@ -254,6 +301,32 @@ void Scene::DeleteSelectedObject(uint64_t id) const
 	SelectionManager::Get().DeleteGameObject(gameObject->GetId());
 }
 
+std::vector<std::shared_ptr<GameObject>> Scene::GetObjectsInHierarchyOrder() const
+{
+	std::vector<std::shared_ptr<GameObject>> roots;
+	std::unordered_set<uint64_t> added;
+
+	for (const auto& entry : SelectionManager::Get().parentObjects)
+	{
+		auto it = gameObjects.find(entry.first);
+		if (it == gameObjects.end() || it->second->GetParent()) continue;
+		if (added.insert(entry.first).second) roots.push_back(it->second);
+	}
+
+	std::vector<std::shared_ptr<GameObject>> missing;
+	for (const auto& entry : gameObjects)
+	{
+		if (!entry.second->GetParent() && !added.count(entry.first)) missing.push_back(entry.second);
+	}
+	std::sort(missing.begin(), missing.end(), [](const auto& a, const auto& b) { return a->GetId() < b->GetId(); });
+	roots.insert(roots.end(), missing.begin(), missing.end());
+
+	std::vector<std::shared_ptr<GameObject>> result;
+	result.reserve(gameObjects.size());
+	for (const auto& root : roots) AppendSubtree(root, result);
+	return result;
+}
+
 void Scene::SetDrawMode(DrawMode drawMode)
 {
 	bool wasWireframe	= this->drawMode == DrawMode::WIREFRAME;
@@ -275,51 +348,39 @@ void Scene::SetDrawMode(DrawMode drawMode)
 					if (material) material->ToggleTransparentTexture(isWireframe);
 }
 
-void Scene::RefreshOctreeAABB() {
-	CreateSceneAABB();
-	CreateSceneOctree();
-}
+void Scene::RefreshOctreeAABB()
+{
+	std::vector<std::shared_ptr<GameObject>> statics;
+	dynamicObjects.clear();
+	Vector3 mn(FLT_MAX, FLT_MAX, FLT_MAX), mx(-FLT_MAX, -FLT_MAX, -FLT_MAX);
 
-void Scene::CreateSceneAABB() {
-	Vector3 v;
+	ForEachActive([&](const std::shared_ptr<GameObject>& go)
+		{
+			if (!go->TryGetComponent<MeshRenderer>() && !go->TryGetComponent<SpriteRenderer>()) return;
 
-	float bbMinX = 0, bbMinY = 0, bbMinZ = 0, bbMaxX = 0, bbMaxY = 0, bbMaxZ = 0; //asumes the scene overlaps with point 0,0,0 at some point (could be changed)
-	for (const auto& o : gameObjects)
-	{
-		if (o.second->GetBodyType() == BodyType::STATIC) {
-			std::vector<Vector3> mm;
-			if (auto* mr = o.second->TryGetComponent<MeshRenderer>()) mm = mr->GetAABBsMinMax();
-			else if (auto* sr = o.second->TryGetComponent<SpriteRenderer>()) mm = sr->GetAABBsMinMax();
-			else continue;
-
-			for (const Vector3& p : mm)
+			Vector3 a, b;
+			if (go->GetBodyType() == BodyType::STATIC && Octree::GetWorldBounds(go, a, b))
 			{
-				bbMinX = std::min(bbMinX, p.x); bbMaxX = std::max(bbMaxX, p.x);
-				bbMinY = std::min(bbMinY, p.y); bbMaxY = std::max(bbMaxY, p.y);
-				bbMinZ = std::min(bbMinZ, p.z); bbMaxZ = std::max(bbMaxZ, p.z);
+				statics.push_back(go);
+				mn.x = std::min(mn.x, a.x); mn.y = std::min(mn.y, a.y); mn.z = std::min(mn.z, a.z);
+				mx.x = std::max(mx.x, b.x); mx.y = std::max(mx.y, b.y); mx.z = std::max(mx.z, b.z);
 			}
-		}
-	}
-	std::vector<Vector3> bVertices(8);
+			else dynamicObjects.push_back(go);
+		});
 
-	bVertices[0] = Vector3(bbMinX, bbMinY, bbMinZ);
-	bVertices[1] = Vector3(bbMaxX, bbMinY, bbMinZ);
-	bVertices[2] = Vector3(bbMaxX, bbMaxY, bbMinZ);
-	bVertices[3] = Vector3(bbMinX, bbMaxY, bbMinZ);
-	bVertices[4] = Vector3(bbMinX, bbMinY, bbMaxZ);
-	bVertices[5] = Vector3(bbMaxX, bbMinY, bbMaxZ);
-	bVertices[6] = Vector3(bbMaxX, bbMaxY, bbMaxZ);
-	bVertices[7] = Vector3(bbMinX, bbMaxY, bbMaxZ);
-
-	aabb.SetVertices(bVertices);
+	if (statics.empty()) mn = mx = Vector3(0.0f, 0.0f, 0.0f);
+	aabb = Octree::MakeAABB(mn, mx);
+	octree = Octree(aabb);
+	for (auto& go : statics) octree.Insert(go);
 }
 
-void Scene::CreateSceneOctree() {
-	octree = Octree(aabb);
-	for (auto& o : gameObjects)
+void Scene::CollectRayCandidates(const Vector3& origin, const Vector3& dir, std::vector<std::shared_ptr<GameObject>>& out) const
+{
+	if (!useOctree)
 	{
-		if (o.second->GetBodyType() == BodyType::STATIC) {
-			octree.Insert(o.second);
-		}
+		ForEachActive([&](const std::shared_ptr<GameObject>& go) { out.push_back(go); });
+		return;
 	}
+	octree.CollectIntersectingObjectsWithRay(origin, dir, out);
+	out.insert(out.end(), dynamicObjects.begin(), dynamicObjects.end());
 }

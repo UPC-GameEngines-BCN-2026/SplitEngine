@@ -193,6 +193,9 @@ void Inspector::DrawGameObject(std::shared_ptr<GameObject> object)
     ImGui::SameLine();
 	if (ImGui::Button(ICON_FA_GEAR "##Layers")) WindowsManagerSystem::Get()->GetWindowByName("Layers")->showWindow = true;
 
+    bool isStatic = object->GetBodyType() == BodyType::STATIC;
+    if (ImGui::Checkbox("Static", &isStatic)) object->SetStatic(isStatic);
+
     ImGui::SeparatorText("Components");
 
     DrawComponent(object->transform, false);

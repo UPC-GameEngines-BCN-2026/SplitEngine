@@ -13,6 +13,7 @@
 #include <Geometry/ModelImporter.h>
 #include <Components/MeshRenderer.h>
 #include <Components/CameraComponent.h>
+#include <Components/SpriteRenderer.h>
 
 namespace
 {
@@ -103,6 +104,7 @@ void GameObject::CreateObjectsJSON(const json& oj)
 	gameObject->active	= oj["active"];
 	gameObject->layer	= oj["layer"];
 	gameObject->tag		= oj["tag"];
+	gameObject->SetStatic(oj.value("static", true));
 
 	if (oj.contains("transform")) oj["transform"].get_to(*gameObject->transform);
 
@@ -127,6 +129,7 @@ json GameObject::SaveObjectsJSON()
 	j["active"] = active;
 	j["tag"] = tag;
 	j["layer"] = layer;
+	j["static"] = bodyType == BodyType::STATIC;
 
 	j["transform"] = *transform;
 
@@ -208,6 +211,8 @@ void GameObject::Enable()
 	for (auto& c : components) c.second->Enable();
 	for (auto& o : children)   o.second->Enable();
 	active = true;
+
+	if (scene) scene->MarkOctreeDirty();
 }
 
 void GameObject::Disable()
@@ -215,6 +220,8 @@ void GameObject::Disable()
 	for (auto& c : components) c.second->Disable();
 	for (auto& o : children)   o.second->Disable();
 	active = false;
+
+	if (scene) scene->MarkOctreeDirty();
 }
 
 void GameObject::Destroy()
@@ -520,6 +527,25 @@ uint64_t GameObject::GetId() const { return id; }
 std::string GameObject::GetName() const { return name; }
 bool GameObject::GetSelected() const { return selected; }
 BodyType GameObject::GetBodyType() const { return bodyType; }
+
+void GameObject::SetStatic(bool value)
+{
+	const BodyType type = value ? BodyType::STATIC : BodyType::DYNAMIC;
+	if (bodyType == type) return;
+	bodyType = type;
+	if (scene) scene->MarkOctreeDirty();
+}
+
+void GameObject::RefreshBounds()
+{
+	if		(auto* mr = TryGetComponent<MeshRenderer>())   mr->UpdateAABB();
+	else if (auto* sr = TryGetComponent<SpriteRenderer>()) sr->UpdateAABB();
+
+	for (auto& [id, child] : children) child->RefreshBounds();
+
+	if (scene) scene->MarkOctreeDirty();
+}
+
 void GameObject::SetName(std::string newName) { name = std::move(newName); }
 
 std::string GameObject::GetTagName() const

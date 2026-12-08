@@ -71,23 +71,16 @@ public:
 
 	template<class T> void ForEachActive(T&& t) const;
 
-	const Octree& GetOctree() const { return octree; } 
-
-	void SetCurrentObject(uint64_t id); //set as current object the selected object from the hierarchy
 	void DeleteSelectedObject(uint64_t id) const;
+	std::vector<std::shared_ptr<GameObject>> GetObjectsInHierarchyOrder() const;
 
 	void SetDrawMode(DrawMode drawMode);
 
+	const Octree& GetOctree() const { return octree; }
 	void RefreshOctreeAABB();
 
-private:
-	void DestroyQueue();
-	bool IsInFrustum(const Frustum& frustrum, const Transform& transform) const;
-	void CreateSceneAABB();
-	void CreateSceneOctree();
-
-public:
-	std::string scenePath;
+	void MarkOctreeDirty() { octreeDirty = true; }
+	void CollectRayCandidates(const Vector3& origin, const Vector3& dir, std::vector<std::shared_ptr<GameObject>>& out) const;
 
 private:
 	friend class GameObject;
@@ -98,6 +91,13 @@ private:
 
 	template<class T>
 	void ForEachRoot(T&& t) const;
+
+public:
+	std::string scenePath;
+	bool useOctree = true;
+	bool drawOctree = false;
+	Octree::Stats cullStats;
+	uint32_t cullableObjects = 0;
 
 private:
 	uint64_t id = 0;
@@ -112,6 +112,7 @@ private:
 	bool newCamera = false;
 	bool octreeDirty = false;
 
+	std::vector<std::shared_ptr<GameObject>> dynamicObjects;
 	Octree octree;
 	AABB aabb;
 };

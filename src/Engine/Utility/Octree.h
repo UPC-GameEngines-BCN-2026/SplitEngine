@@ -3,52 +3,68 @@
 #include "AABB.h"
 #include "Camera/Frustum.h"
 #include "GameObject/GameObject.h"
+
+#include <array>
+#include <cstdint>
+#include <memory>
 #include <vector>
 
 class Octree
 {
-private:
-	struct Node
+public:
+	struct Stats
 	{
-		static const size_t CHILD_NODE_COUNT = 8;
-
-		AABB aabb;
-		std::vector<std::shared_ptr<GameObject>> gameObjects = std::vector<std::shared_ptr<GameObject>>(0);
-		std::array<std::shared_ptr<Node>, CHILD_NODE_COUNT> children;
-		bool isLeaf = true;
-
-		Node() = default;
-		Node(const AABB& nodeAABB);
-
-		bool IsLeaf() const;
+		uint32_t nodeTests = 0;
+		uint32_t objectTests = 0;
+		uint32_t Total() const { return nodeTests + objectTests; }
 	};
 
-	std::shared_ptr<Node> root;
-	uint32_t maxDepth;
-	uint32_t maxObjectsPerNode;
-
-	void InsertInternal(std::shared_ptr<Node> node, std::shared_ptr<GameObject> gameObject, uint32_t depth);
-	void RemoveInternal(std::shared_ptr<Node> node, std::shared_ptr<GameObject> gameObject, uint32_t depth);
-	void ClearInternal(std::shared_ptr<Node> node);
-
-	void Subdivide(std::shared_ptr<Node> parentNode);
-
-	void DebugDrawInternal(std::shared_ptr<Node> node, const glm::vec3& color) const;
-
-	void CollectIntersectingObjectsWithRayInternal(std::shared_ptr<Node> node, const Vector3& rayOrigin, const Vector3& rayDirection, std::vector<std::shared_ptr<GameObject>>& objects) const;
-	void UpdateObjectsVisibilityInternal(std::shared_ptr<Node> node, const std::shared_ptr <Frustum> frustum);
-
-public:
-	Octree();
+	Octree() = default;
 	Octree(const AABB& sceneAABB, uint32_t maxDepth = 5, uint32_t maxObjectsPerNode = 5);
-	~Octree();
 
-	void Insert(std::shared_ptr<GameObject> gameObject);
-	void Remove(std::shared_ptr<GameObject> gameObject);
+	bool Insert(const std::shared_ptr<GameObject>& gameObject);
+	bool Remove(const std::shared_ptr<GameObject>& gameObject);
 	void Clear();
-	void DebugDraw(const glm::vec3& color) const;
+
+	void DebugDraw() const;
 
 	void CollectIntersectingObjectsWithRay(const Vector3& rayOrigin, const Vector3& rayDirection, std::vector<std::shared_ptr<GameObject>>& objects) const;
-	void UpdateObjectsVisibility(const std::shared_ptr <Frustum> frustum);
-};
 
+	void UpdateObjectsVisibility(const std::shared_ptr<Frustum>& frustum, Stats& stats);
+
+	static bool GetWorldBounds(const std::shared_ptr<GameObject>& go, Vector3& mn, Vector3& mx);
+	static AABB MakeAABB(const Vector3& mn, const Vector3& mx);
+
+private:
+	struct Entry
+	{
+		std::shared_ptr<GameObject> object;
+		Vector3 min, max;
+		AABB box;
+	};
+
+	struct Node
+	{
+		Vector3 min, max;
+		AABB box;
+		std::vector<Entry> entries;
+		std::array<std::unique_ptr<Node>, 8> children;
+
+		Node(const Vector3& mn, const Vector3& mx) : min(mn), max(mx), box(MakeAABB(mn, mx)) {}
+		bool IsLeaf() const { return !children[0]; }
+	};
+
+	std::unique_ptr<Node> root;
+	uint32_t maxDepth = 5;
+	uint32_t maxObjectsPerNode = 5;
+
+	void InsertInternal(Node& node, Entry entry, uint32_t depth);
+	bool RemoveInternal(Node& node, const std::shared_ptr<GameObject>& gameObject);
+	void Subdivide(Node& node);
+	static Node* ChildContaining(Node& node, const Entry& entry);
+
+	void DebugDrawInternal(const Node& node, uint32_t depth) const;
+	void RayInternal(const Node& node, bool isRoot, const Vector3& origin, const Vector3& dir,
+		std::vector<std::shared_ptr<GameObject>>& objects) const;
+	void VisibilityInternal(Node& node, bool isRoot, Frustum& frustum, Stats& stats);
+};

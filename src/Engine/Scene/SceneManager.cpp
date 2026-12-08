@@ -119,7 +119,11 @@ std::shared_ptr<Scene> SceneManager::FindSceneByName(const std::string& sceneNam
 
 void SceneManager::ChangeActiveScene(fs::path path)
 {
-	if (Get().LoadSceneJSON(path.string().c_str())) Get().activeScene->Init();
+	if (Get().LoadSceneJSON(path.string().c_str()))
+	{
+		GetActiveScene()->Init();
+		GetActiveScene()->Start();
+	}
 }
 
 void SceneManager::ChangeActiveScene(std::shared_ptr<Scene> scene)
@@ -151,8 +155,8 @@ bool SceneManager::SaveActiveScene()
 
 	j["scene"]["gameObjects"] = json::array();
 
-	for (auto& g : GetActiveScene()->GetGameObjects())
-		j["scene"]["gameObjects"].push_back(g.second->SaveObjectsJSON());
+	for (const auto& go : GetActiveScene()->GetObjectsInHierarchyOrder())
+		j["scene"]["gameObjects"].push_back(go->SaveObjectsJSON());
 
 	std::ofstream outFile(sceneFile, std::ofstream::trunc);
 	if (!outFile.good()) return false;

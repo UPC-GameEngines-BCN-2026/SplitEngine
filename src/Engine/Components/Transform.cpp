@@ -9,9 +9,14 @@ REGISTER_COMPONENT(Transform);
 
 void Transform::DrawInspectorFields()
 {
-    ImGui::DragFloat3("Position",   &localPosition.x, 0.05f);
-    ImGui::DragFloat3("Rotation",   &localRotation.x, 0.5f);
-    ImGui::DragFloat3("Scale",      &localScale.x, 0.01f);
+    if (ImGui::DragFloat3("Position", &localPosition.x, 0.05f))
+        if (!gameObject.expired())gameObject.lock()->RefreshBounds();
+
+    if (ImGui::DragFloat3("Rotation",   &localRotation.x, 0.5f))
+        if (!gameObject.expired())gameObject.lock()->RefreshBounds();
+
+    if (ImGui::DragFloat3("Scale",      &localScale.x, 0.01f))
+        if (!gameObject.expired())gameObject.lock()->RefreshBounds();
 }
 
 Quaternion Transform::GetLocalRotation() const

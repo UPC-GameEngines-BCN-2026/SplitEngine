@@ -324,15 +324,7 @@ void FileSystem::ImportAssetsIntoLibrary(fs::path path, std::error_code& ec)
 std::error_code FileSystem::CreateDir(const fs::path& path)
 {
     std::error_code ec;
-    fs::path newPath = path;
-    int i = 0;
-    std::string newName;
-    while (Exists(newPath, ec)) {
-        newName = newPath.filename().string() + " (" + std::to_string(++i) + ")";
-        newPath.replace_extension(newName);
-    }
-    ec.clear();
-    fs::create_directories(newPath, ec);
+    fs::create_directories(UniqueName(path.parent_path(), path.filename().string()), ec);
     return ec;
 }
 

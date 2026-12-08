@@ -2,11 +2,13 @@
 #include "WindowRegistry.h"
 
 #include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <cstdio>
+#include <type_traits>
+#include <unordered_set>
 
 #include "Config.h"
-/*Engine should not include Editor classes*/ #include "Windows/GameWindow.h"
-/*Engine should not include Editor classes*/ #include "Windows/SceneWindow.h"
-/*Engine should not include Editor classes*/ #include "Windows/WindowsManagerSystem.h"
 #include "Utility/SelectionManager.h"
 
 #include "Input/DropHandler.h"
@@ -16,34 +18,94 @@
 #include <Components/MaterialComponent.h>
 #include <Utility/MetaFiles/Meta.h>
 
-Hierarchy::Hierarchy() 
+namespace
+{
+    bool MatchesFilter(const std::string& name, const std::string& lowerFilter)
+    {
+        return FileSystem::ToLower(name).find(lowerFilter) != std::string::npos;
+    }
+
+    constexpr ImGuiDragDropFlags kDropFlags = ImGuiDragDropFlags_AcceptBeforeDelivery | ImGuiDragDropFlags_AcceptNoDrawDefaultRect;
+
+    int RootIndexOf(uint64_t id)
+    {
+        auto& roots = SelectionManager::Get().parentObjects;
+        for (int i = 0; i < (int)roots.size(); i++)
+            if (roots[i].first == id) return i;
+
+        return -1;
+    }
+
+    void RemoveFromRootList(uint64_t id)
+    {
+        auto& roots = SelectionManager::Get().parentObjects;
+        roots.erase(std::remove_if(roots.begin(), roots.end(), [id](const auto& entry) { return entry.first == id; }), roots.end());
+    }
+
+    void InsertInRootList(int pos, uint64_t id, const std::shared_ptr<GameObject>& go)
+    {
+        auto& roots = SelectionManager::Get().parentObjects;
+        pos = std::clamp(pos, 0, (int)roots.size());
+        roots.insert(roots.begin() + pos, std::make_pair(id, go));
+    }
+
+    int SyncRootList(const std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>>& all)
+    {
+        auto& roots = SelectionManager::Get().parentObjects;
+
+        std::unordered_set<uint64_t> validRoots;
+        for (const auto& entry : all)
+            if (entry.second && !entry.second->GetParent()) 
+                validRoots.insert(entry.second->GetId());
+
+        std::remove_reference_t<decltype(roots)> ordered;
+        std::unordered_set<uint64_t> seen;
+
+        for (const auto& entry : roots)
+        {
+            if (!entry.second) continue;
+            const uint64_t id = entry.first;
+            if (!validRoots.count(id)) continue;
+            if (!seen.insert(id).second) continue;
+            ordered.push_back(entry);
+        }
+
+        for (const auto& entry : all)
+        {
+            if (!entry.second) continue;
+            const uint64_t id = entry.second->GetId();
+            if (!validRoots.count(id)) continue;
+            if (!seen.insert(id).second) continue;
+            ordered.push_back(std::make_pair(id, entry.second));
+        }
+
+        roots = std::move(ordered);
+        return (int)roots.size();
+    }
+}
+
+Hierarchy::Hierarchy()
 {
     this->name = "Hierarchy";
-    DropHandler::Get().AddDropHandler(name, [this](DropContext ctx) { /* load ctx.path and add game object */ });
+    DropHandler::Get().AddDropHandler(name, [this](DropContext ctx) {});
     DropHandler::Get().AddHoverHandler(name, [this](DropContext ctx) { hovered = true; });
     base_flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick | ImGuiTreeNodeFlags_SpanAvailWidth;
 }
 
 void Hierarchy::SetScene(std::shared_ptr<Scene> scene)
 {
-    //this->scene = scene; se le está pasando ninguna referencia
 }
 
 void Hierarchy::DrawWindow() 
 {
     if (!showWindow) return;
-    if (scene == nullptr || scene != SceneManager::GetActiveScene()) scene = SceneManager::GetActiveScene(); //de momento
-    if (sceneWindow != nullptr) sceneWindow = static_cast<SceneWindow*>(WindowsManagerSystem::Get()->GetWindowByName("Scene"));
-
-    //*objectIDs = SceneManager::GetActiveScene()->objectIDs; //habría que pasarle la lista desde scene cada vez que se actualice
+    if (scene == nullptr || scene != SceneManager::GetActiveScene()) scene = SceneManager::GetActiveScene();
 
     if (!ImGui::Begin("Hierarchy")) 
     {
         ImGui::End();
         return;
     }
-    
-    ImGui::Text(scene->GetName().c_str());
 
     if (hovered) {
         ImGui::SetWindowFocus();
@@ -53,65 +115,83 @@ void Hierarchy::DrawWindow()
     position = ImGui::GetWindowPos();
     size = ImGui::GetWindowSize();
 
-    // Deselect object if window is hovered and pressed left while ctrl is not holding or right mouse button without an object being pressed
-    if (ImGui::IsWindowHovered() && ((Input::GetMouseButtonDown(SDL_BUTTON_LEFT) && !Input::GetKey(SDL_SCANCODE_LCTRL)) || Input::GetMouseButtonDown(SDL_BUTTON_RIGHT)) && !isItemHoveredAndSelected) {
+    DrawToolbar();
+    ImGui::Separator();
+
+    const float treeStartY = ImGui::GetCursorScreenPos().y;
+    const bool mouseBelowToolbar = ImGui::GetMousePos().y >= treeStartY;
+    const bool modifierHeld = Input::GetKey(SDL_SCANCODE_LCTRL) || Input::GetKey(SDL_SCANCODE_LSHIFT);
+    const bool inspectorLocked = SelectionManager::Get().GetLockInspector();
+
+    if (!inspectorLocked && mouseBelowToolbar && ImGui::IsWindowHovered() 
+        && ((Input::GetMouseButtonDown(SDL_BUTTON_LEFT) && !modifierHeld) 
+            || Input::GetMouseButtonDown(SDL_BUTTON_RIGHT)) && !isItemHoveredAndSelected) 
+    {
         SelectionManager::Get().ClearSelection();
         scene->ClearSelected();
-    }
-    if (Input::GetMouseButtonUp(SDL_BUTTON_LEFT)) isDragging = false;
-
-    if (ImGui::IsWindowHovered() && Input::GetMouseButtonDown(SDL_BUTTON_RIGHT)) ImGui::OpenPopup("my_toggle_popup");
-
-    if (ImGui::BeginPopup("my_toggle_popup"))
-    {
-        auto& selection = SelectionManager::Get().GetSelection();
-
-        if (ImGui::Button("Empty GameObject"))
-        {
-            std::shared_ptr<GameObject>parent = nullptr;
-            if (selection.size() == 1) parent = selection[0];
-			auto go = GameObject::Initialize("GameObject", parent);
-            SelectionManager::Get().ClearSelection();
-            SelectionManager::Get().Select(go);
-            ImGui::CloseCurrentPopup();
-        }
-
-        if (ImGui::BeginMenu("Create 2D Shape"))
-        {
-            Create2DShapeButtons();
-            ImGui::EndMenu();
-        }
-
-        if (ImGui::BeginMenu("Create 3D Shape"))
-        {
-            Create3DShapeButtons();
-            ImGui::EndMenu();
-        }
-
-        if (!selection.empty() && ImGui::Button("Delete")) {
-            gameObjectsToDelete = SelectionManager::Get().GetSelection();
-            ImGui::CloseCurrentPopup(); 
-        }
-
-        ImGui::EndPopup();
     }
 
     isItemHoveredAndSelected = false;
     nodeDropTargeted = false;
+    visibleOrder.clear();
+    rowIndex = 0;
+    hasPendingRange = false;
+
+    gameObjects.assign(scene->GetGameObjects().begin(), scene->GetGameObjects().end());
+    rootCount = SyncRootList(gameObjects);
+
+    HandleShortcuts();
 
     ImGui::PushItemFlag(ImGuiItemFlags_AllowDuplicateId, true);
+    PushTreeStyle();
 
-    auto& selection = SelectionManager::Get().GetSelection();
-    //if (IsInsideWindow(Input::GetMouseScreenPos())) SetAssetDropTarget(selection);
+    if (searchBuffer[0] != '\0') DrawFilteredList();
+    else
+    {
+        const std::string sceneName = scene->GetName() + "###HierarchySceneRoot";
 
-    if (Input::GetKey(SDL_SCANCODE_DELETE))
-        gameObjectsToDelete = SelectionManager::Get().GetSelection();
+        const bool sceneOpen = ImGui::TreeNodeEx(
+            sceneName.c_str(),
+            ImGuiTreeNodeFlags_DefaultOpen |
+            ImGuiTreeNodeFlags_OpenOnArrow |
+            ImGuiTreeNodeFlags_SpanAvailWidth
+        );
 
-    SelectObjects();
+        AcceptRootDrop(rootCount, 1);
+
+        if (sceneOpen)
+        {
+            SelectObjects();
+            ImGui::TreePop();
+        }
+
+        const ImVec2 avail = ImGui::GetContentRegionAvail();
+        ImGui::Dummy(ImVec2(avail.x, std::max(avail.y, 24.0f)));
+
+        AcceptRootDrop(rootCount, 2);
+    }
+
+    PopTreeStyle();
+    ImGui::PopItemFlag();
+
+    ResolveRange();
+
+    if (renaming)
+    {
+        bool found = false;
+        for (auto& go : visibleOrder)
+            if (go->GetId() == renameId) 
+                { found = true; break; }
+        if (!found) renaming = false;
+    }
+
+    if (ImGui::BeginPopupContextWindow("##HierarchyWindowContext", ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems))
+    {
+        DrawCreateMenu(false);
+        ImGui::EndPopup();
+    }
 
     DeleteGameObjects();
-
-    ImGui::PopItemFlag();
 
     SetWindowAssetDropTarget();
 
@@ -126,200 +206,459 @@ bool Hierarchy::IsInsideWindow(Vector2 pos)
         pos.y <= position.y + size.y;
 }
 
-void Hierarchy::Create2DShapeButtons()
+void Hierarchy::DrawToolbar()
 {
-    auto& selection = SelectionManager::Get().GetSelection();
-    std::shared_ptr<GameObject>parent = nullptr;
-    if (selection.size() == 1) parent = selection[0];
+    if (ImGui::Button("+")) ImGui::OpenPopup("##HierarchyCreatePopup");
 
-    std::string shape;
-    if (ImGui::Button("Square"))    shape = "Square";
-    if (ImGui::Button("Triangle"))  shape = "Triangle";
-    if (ImGui::Button("Circle"))    shape = "Circle";
+    if (ImGui::BeginPopup("##HierarchyCreatePopup"))
+    {
+        DrawCreateMenu(false);
+        ImGui::EndPopup();
+    }
 
-    if (shape.empty()) return;
-
-    SelectNewGameObject(Shape2D::Create(shape, parent));
-    ImGui::CloseCurrentPopup();
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(-1.f);
+    ImGui::InputTextWithHint("##HierarchySearch", "Search...", searchBuffer, sizeof(searchBuffer));
 }
 
-void Hierarchy::Create3DShapeButtons()
+void Hierarchy::DrawFilteredList()
+{
+    const std::string filter = FileSystem::ToLower(searchBuffer);
+
+    for (auto& entry : gameObjects)
+    {
+        if (!MatchesFilter(entry.second->GetName(), filter)) continue;
+        ObjectSelection(entry.second, nullptr, 0, true);
+    }
+}
+
+void Hierarchy::PushTreeStyle()
+{
+    ImGui::PushStyleVar(ImGuiStyleVar_IndentSpacing, 14.f);
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ImGui::GetStyle().ItemSpacing.x, 2.f));
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, 2.f));
+    ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(0.17f, 0.36f, 0.53f, 1.f));
+    ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ImVec4(0.22f, 0.42f, 0.60f, 0.55f));
+    ImGui::PushStyleColor(ImGuiCol_HeaderActive, ImVec4(0.17f, 0.36f, 0.53f, 1.f));
+}
+
+void Hierarchy::PopTreeStyle()
+{
+    ImGui::PopStyleColor(3);
+    ImGui::PopStyleVar(3);
+}
+
+void Hierarchy::DrawRowBackground(ImVec2 rectMin, ImVec2 rectMax)
+{
+    const float halfSpacing = ImGui::GetStyle().ItemSpacing.y * 0.5f;
+    const float x0 = ImGui::GetWindowPos().x;
+    const float x1 = x0 + ImGui::GetWindowWidth();
+
+    if (rowIndex % 2 == 1)
+    {
+        const float y0 = std::round(rectMin.y - halfSpacing);
+        const float y1 = std::round(rectMax.y + halfSpacing);
+        ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(x0, y0), ImVec2(x1, y1), ImGui::GetColorU32(ImGuiCol_TableRowBgAlt));
+    }
+
+    rowIndex++;
+}
+
+void Hierarchy::DrawDropIndicator(int zone, ImVec2 rectMin, ImVec2 rectMax)
+{
+    ImDrawList* drawList = ImGui::GetWindowDrawList();
+    const ImU32 color = IM_COL32(90, 160, 255, 255);
+
+    if (zone == 1)
+    {
+        drawList->AddRect(rectMin, rectMax, color, 0.f, 0, 1.5f);
+        return;
+    }
+
+    const float y = zone == 0 ? rectMin.y : rectMax.y;
+    drawList->AddLine(ImVec2(rectMin.x, y), ImVec2(rectMax.x, y), color, 2.f);
+}
+
+bool Hierarchy::CanDrop(const std::shared_ptr<GameObject>& dragged, const std::shared_ptr<GameObject>& destParent)
+{
+    if (!destParent) return true;
+    if (destParent->GetId() == dragged->GetId()) return false;
+    return !destParent->IsDescendantOf(dragged);
+}
+
+void Hierarchy::DrawCreateMenu(bool asChild)
 {
     auto& selection = SelectionManager::Get().GetSelection();
-    std::shared_ptr<GameObject>parent = nullptr;
-    if (selection.size() == 1) parent = selection[0];
+    std::shared_ptr<GameObject> parent = nullptr;
+    if (asChild && selection.size() == 1) parent = selection[0];
 
-    ShapeType type = ShapeType::Null;
-    if (ImGui::Button("Cube"))      type = ShapeType::Cube;
-    if (ImGui::Button("Sphere"))    type = ShapeType::Sphere;
-    if (ImGui::Button("Capsule"))   type = ShapeType::Capsule;
-    if (ImGui::Button("Cilynder"))  type = ShapeType::Cilynder;
-    if (ImGui::Button("Cone"))      type = ShapeType::Cone;
+    if (ImGui::MenuItem("Create Empty"))
+        SelectNewGameObject(GameObject::Initialize("GameObject", parent));
 
-    if (type == ShapeType::Null) return;
+    if (ImGui::BeginMenu("2D Object"))
+    {
+        Create2DShapeButtons(parent);
+        ImGui::EndMenu();
+    }
 
-    SelectNewGameObject(Shape3D::Create(type, parent));
-    ImGui::CloseCurrentPopup();
+    if (ImGui::BeginMenu("3D Object"))
+    {
+        Create3DShapeButtons(parent);
+        ImGui::EndMenu();
+    }
+}
+
+void Hierarchy::DrawItemContextMenu()
+{
+    auto& selection = SelectionManager::Get().GetSelection();
+
+    if (ImGui::MenuItem("Rename", "F2", false, selection.size() == 1)) StartRename(selection[0]);
+    if (ImGui::MenuItem("Delete", "Del", false, !selection.empty())) gameObjectsToDelete = selection;
+
+    ImGui::Separator();
+    DrawCreateMenu(true);
+}
+
+void Hierarchy::AcceptRootDrop(int pos, int zone)
+{
+    if (!ImGui::BeginDragDropTarget()) return;
+
+    if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("MY_TREENODE_PAYLOAD_TYPE", kDropFlags))
+    {
+        const ImVec2 rectMin = ImGui::GetItemRectMin();
+        const ImVec2 rectMax = ImGui::GetItemRectMax();
+
+        DrawDropIndicator(zone, rectMin, rectMax);
+
+        if (payload->IsDelivery())
+        {
+            const uint64_t draggedId = *(const uint64_t*)payload->Data;
+            if (scene->FindGameObjectById(draggedId)) MoveObject(pos, draggedId, nullptr);
+        }
+    }
+
+    ImGui::EndDragDropTarget();
+}
+
+void Hierarchy::Create2DShapeButtons(const std::shared_ptr<GameObject>& parent)
+{
+    if (ImGui::MenuItem("Square"))   SelectNewGameObject(Shape2D::Create("Square", parent));
+    if (ImGui::MenuItem("Triangle")) SelectNewGameObject(Shape2D::Create("Triangle", parent));
+    if (ImGui::MenuItem("Circle"))   SelectNewGameObject(Shape2D::Create("Circle", parent));
+}
+
+void Hierarchy::Create3DShapeButtons(const std::shared_ptr<GameObject>& parent)
+{
+    if (ImGui::MenuItem("Cube"))     SelectNewGameObject(Shape3D::Create(ShapeType::Cube, parent));
+    if (ImGui::MenuItem("Sphere"))   SelectNewGameObject(Shape3D::Create(ShapeType::Sphere, parent));
+    if (ImGui::MenuItem("Capsule"))  SelectNewGameObject(Shape3D::Create(ShapeType::Capsule, parent));
+    if (ImGui::MenuItem("Cilynder")) SelectNewGameObject(Shape3D::Create(ShapeType::Cilynder, parent));
+    if (ImGui::MenuItem("Cone"))     SelectNewGameObject(Shape3D::Create(ShapeType::Cone, parent));
 }
 
 void Hierarchy::SelectNewGameObject(const std::shared_ptr<GameObject>& go)
 {
     if (!go) return;
 
+    ApplySelection({ go });
+    anchorId = go->GetId();
+}
+
+void Hierarchy::ApplySelection(const std::vector<std::shared_ptr<GameObject>>& list)
+{
+    if (SelectionManager::Get().GetLockInspector()) return;
+
     SelectionManager::Get().ClearSelection();
     scene->ClearSelected();
-    SelectionManager::Get().Select(go);
-    go->SetSelected(true);
-}
 
-void Hierarchy::MoveObject(int pos, uint64_t id, std::shared_ptr<GameObject> gameObject) {
-    std::shared_ptr<GameObject> go = scene->FindGameObjectById(id);
-    if (gameObject!= nullptr && (go->HasChild(gameObject->GetId()) || go == gameObject)) return;
-    if (go->GetParent() != nullptr) { //for objects that are children  
-        if (gameObject == nullptr) {
-            go->GetParent()->RemoveChild(id);
-            SelectionManager::Get().parentObjects.insert(SelectionManager::Get().parentObjects.begin() + pos, std::make_pair(id, go));
-        }
-        else {
-            int i = gameObject->GetChildPosition(id);
-            if (go->GetParent() == gameObject && i < pos) {
-                go->GetParent()->RemoveChild(id);
-                gameObject->AddChildInPosition(go, pos-1);
-            }
-            else {
-                go->GetParent()->RemoveChild(id);
-                gameObject->AddChildInPosition(go, pos);
-            }
-        }
-    }
-    else {//for objects in the parentobjects vector in selection manager
-        if (gameObject == nullptr) {
-            int i = SelectionManager::Get().GetPosition(id);
-            if (i < pos) {
-                SelectionManager::Get().DeleteGameObject(id);
-                if (pos - 1 == SelectionManager::Get().parentObjects.size())SelectionManager::Get().parentObjects.push_back(std::make_pair(id, go)); 
-                else SelectionManager::Get().parentObjects.insert(SelectionManager::Get().parentObjects.begin() + pos - 1, std::make_pair(id, go));
-            }
-            else {
-                SelectionManager::Get().DeleteGameObject(id);
-                SelectionManager::Get().parentObjects.insert(SelectionManager::Get().parentObjects.begin() + pos, std::make_pair(id, go));
-            }
-        }
-        else {
-            SelectionManager::Get().DeleteGameObject(id);
-            gameObject->AddChildInPosition(go, pos);
-        }
-    }
-}
-
-void Hierarchy::SelectObjects() //iterates the parentobjects vector in selection manager
-{
-    gameObjects.assign(SceneManager::GetActiveScene()->GetGameObjects().begin(), SceneManager::Get().GetActiveScene()->GetGameObjects().end());
-
-    uint64_t id = 0;
-    int n = 0;
-    for (auto& [id, go] : gameObjects)
+    for (auto& go : list)
     {
-        if (go->GetParent()) continue;
+        if (!go) continue;
+        SelectionManager::Get().Select(go);
+    }
+}
 
-        id = AddSeparator(n, nullptr);
-        if (id != (uint64_t)-1) MoveObject(n, id, nullptr);
+void Hierarchy::HandleItemClick(const std::shared_ptr<GameObject>& go, bool rightClick)
+{
+    const uint64_t goId = go->GetId();
+    const bool ctrl = Input::GetKey(SDL_SCANCODE_LCTRL);
+    const bool shift = Input::GetKey(SDL_SCANCODE_LSHIFT);
+    const bool alreadySelected = go->GetSelected();
 
-        ObjectSelection(id, go);
+    if (rightClick)
+    {
+        if (!alreadySelected) ApplySelection({ go });
+        anchorId = goId;
+        return;
+    }
+
+    if (shift && anchorId != (uint64_t)-1)
+    {
+        pendingRangeId = goId;
+        hasPendingRange = true;
+        return;
+    }
+
+    if (ctrl)
+    {
+        std::vector<std::shared_ptr<GameObject>> current = SelectionManager::Get().GetSelection();
+
+        if (alreadySelected) current.erase(std::remove(current.begin(), current.end(), go), current.end());
+        else current.push_back(go);
+
+        ApplySelection(current);
+        anchorId = goId;
+        return;
+    }
+
+    ApplySelection({ go });
+    anchorId = goId;
+}
+
+void Hierarchy::ResolveRange()
+{
+    if (!hasPendingRange) return;
+    hasPendingRange = false;
+
+    int a = -1;
+    int b = -1;
+    for (int i = 0; i < (int)visibleOrder.size(); i++)
+    {
+        const uint64_t id = visibleOrder[i]->GetId();
+        if (id == anchorId) a = i;
+        if (id == pendingRangeId) b = i;
+    }
+
+    if (b < 0) return;
+    if (a < 0) a = b;
+    if (a > b) std::swap(a, b);
+
+    std::vector<std::shared_ptr<GameObject>> range(visibleOrder.begin() + a, visibleOrder.begin() + b + 1);
+    ApplySelection(range);
+}
+
+void Hierarchy::HandleShortcuts()
+{
+    if (renaming) return;
+    if (!ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows)) return;
+    if (ImGui::GetIO().WantTextInput) return;
+
+    auto& selection = SelectionManager::Get().GetSelection();
+    if (selection.empty()) return;
+
+    if (Input::GetKey(SDL_SCANCODE_DELETE)) gameObjectsToDelete = selection;
+    if (Input::GetKey(SDL_SCANCODE_F2) && selection.size() == 1) StartRename(selection[0]);
+}
+
+void Hierarchy::StartRename(const std::shared_ptr<GameObject>& go)
+{
+    if (!go) return;
+
+    renaming = true;
+    renameFocus = true;
+    renameId = go->GetId();
+    std::snprintf(renameBuffer, sizeof(renameBuffer), "%s", go->GetName().c_str());
+}
+
+void Hierarchy::CommitRename(const std::shared_ptr<GameObject>& go)
+{
+    if (renameBuffer[0] != '\0') go->SetName(renameBuffer);
+    renaming = false;
+}
+
+void Hierarchy::DrawRenameInput(const std::shared_ptr<GameObject>& go, ImVec2 rowMin)
+{
+    ImGui::SetCursorScreenPos(ImVec2(rowMin.x + ImGui::GetTreeNodeToLabelSpacing(), rowMin.y));
+
+    if (renameFocus)
+    {
+        ImGui::SetKeyboardFocusHere();
+        renameFocus = false;
+    }
+
+    ImGui::SetNextItemWidth(-1.f);
+    const bool entered = ImGui::InputText("##HierarchyRename", renameBuffer, sizeof(renameBuffer), ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
+    const bool deactivated = ImGui::IsItemDeactivated();
+
+    if (ImGui::IsKeyPressed(ImGuiKey_Escape)) renaming = false;
+    else if (entered || deactivated) CommitRename(go);
+}
+
+void Hierarchy::MoveObject(int pos, uint64_t id, std::shared_ptr<GameObject> gameObject)
+{
+    std::shared_ptr<GameObject> go = scene->FindGameObjectById(id);
+    if (!go) return;
+
+    scene->MarkOctreeDirty();
+    if (gameObject == nullptr)
+    {
+        const int oldRootIndex = RootIndexOf(id);
+
+        if (auto oldParent = go->GetParent()) oldParent->RemoveChild(id);
+
+        if (oldRootIndex >= 0)
+        {
+            RemoveFromRootList(id);
+            if (oldRootIndex < pos) --pos;
+        }
+
+        InsertInRootList(pos, id, go);
+        return;
+    }
+
+    if (go == gameObject || gameObject->IsDescendantOf(go)) return;
+
+    RemoveFromRootList(id);
+    gameObject->AddChildInPosition(go, pos);
+}
+
+void Hierarchy::SelectObjects()
+{
+    const auto roots = SelectionManager::Get().parentObjects;
+
+    int n = 0;
+    for (const auto& entry : roots)
+    {
+        if (!entry.second) continue;
+        ObjectSelection(entry.second, nullptr, n);
         n++;
     }
-
-    id = AddSeparator(n, nullptr);
-    if (id != -1) MoveObject(n, id, nullptr);
+    rootCount = n;
 }
 
-
-void Hierarchy::ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObject) //recursively draws each of the tree nodes
+void Hierarchy::ObjectSelection(std::shared_ptr<GameObject> gameObject, std::shared_ptr<GameObject> parent, int index, bool flat)
 {
+    const uint64_t goId = gameObject->GetId();
+    visibleOrder.push_back(gameObject);
+
     ImGuiTreeNodeFlags node_flags = base_flags;
-    const bool hasChildren = gameObject->GetChildren().size() != 0;
+    const bool hasChildren = !flat && gameObject->GetChildren().size() != 0;
 
     if (!hasChildren) node_flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
-
     if (gameObject->GetSelected()) node_flags |= ImGuiTreeNodeFlags_Selected;
-    std::string s = gameObject->GetName();
-	                            // changed from id to gameObject->GetId() to avoid duplicate id issues when 
-    bool is_open = ImGui::TreeNodeEx((void*)(intptr_t)gameObject->GetId(), node_flags, s.data(), id);
 
-    if (ImGui::IsItemClicked(0)|| ImGui::IsItemClicked(1)) 
-    {
-        gameObject->SetSelected(true);
-        SelectionManager::Get().Select(scene->FindGameObjectById(gameObject->GetId()));
-    }
+    const bool isRenaming = renaming && renameId == goId;
+    const std::string label = isRenaming ? std::string("##renaming") : gameObject->GetName();
+
+	// Draws the background in a separate channel to avoid overlapping with the tree node's own background.
+    ImDrawList* drawList = ImGui::GetWindowDrawList();
+    ImDrawListSplitter splitter;
+    splitter.Split(drawList, 2);
+    splitter.SetCurrentChannel(drawList, 1);
+
+    bool is_open = ImGui::TreeNodeEx((void*)(intptr_t)goId, node_flags, "%s", label.c_str());
+
+    const ImGuiID nodeId = ImGui::GetItemID();
+    const ImVec2 rowMin = ImGui::GetItemRectMin();
+    const ImVec2 rowMax = ImGui::GetItemRectMax();
+
+    splitter.SetCurrentChannel(drawList, 0);
+    DrawRowBackground(rowMin, rowMax);
+    splitter.Merge(drawList);
+
+    if ((ImGui::IsItemClicked(0) || ImGui::IsItemClicked(1)) && !ImGui::IsItemToggledOpen())
+        HandleItemClick(gameObject, ImGui::IsItemClicked(1));
 
     if (ImGui::IsItemHovered() && gameObject->GetSelected()) isItemHoveredAndSelected = true;
 
-    if (ImGui::BeginDragDropSource())
+    if (ImGui::BeginPopupContextItem())
     {
-        ImGui::SetDragDropPayload("MY_TREENODE_PAYLOAD_TYPE", &id, sizeof(uint64_t));
-        ImGui::Text(gameObject->GetName().data());
-        isDragging = true;
+        DrawItemContextMenu();
+        ImGui::EndPopup();
+    }
+
+    if (!isRenaming && ImGui::BeginDragDropSource())
+    {
+        uint64_t payloadId = goId;
+        ImGui::SetDragDropPayload("MY_TREENODE_PAYLOAD_TYPE", &payloadId, sizeof(uint64_t));
+        ImGui::Text("%s", gameObject->GetName().c_str());
         ImGui::EndDragDropSource();
     }
-    if (ImGui::BeginDragDropTarget())
-    {
-        nodeDropTargeted = true;
-        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("MY_TREENODE_PAYLOAD_TYPE"))
-        {
-            uint64_t id = SelectionManager::Get().GetSelection()[0]->GetId();
-            std::shared_ptr<GameObject> go = scene->FindGameObjectById(id);
 
-            if (go && gameObject != go->GetParent() && !go->HasChild(gameObject->GetId()))
-                gameObject->AddChild(go);
-        }
-        ImGui::EndDragDropTarget();
-    }
-    SetAssetDropTarget({ gameObject });
+    if (!flat && !isRenaming) HandleNodeDrop(gameObject, parent, index, is_open, hasChildren, nodeId);
+
+    if (isRenaming) DrawRenameInput(gameObject, rowMin);
+
     if (is_open && hasChildren)
     {
         auto children = gameObject->GetChildren();
-        int i = 0;
-        for (; i < children.size(); i++) {
-            id = AddSeparator(i, gameObject);
-            if (id != -1) MoveObject(i, id, gameObject);   
-            ObjectSelection(children[i].first, children[i].second);
-        }
-        id = AddSeparator(i, gameObject);
-        if (id != -1) MoveObject(i, id, gameObject);
+        for (int i = 0; i < (int)children.size(); i++)
+            ObjectSelection(children[i].second, gameObject, i);
         ImGui::TreePop();
     }
 }
 
-uint64_t Hierarchy::AddSeparator(int index, std::shared_ptr<GameObject> parent) {
-    uint64_t id = -1;
-    //ImGui::SetNextItemAllowOverlap();
-    ImGuiTreeNodeFlags node_flags = ImGuiTreeNodeFlags_FramePadding | ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_SpanAvailWidth;
-    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(-5.f, -5.f));
+void Hierarchy::HandleNodeDrop(const std::shared_ptr<GameObject>& target, const std::shared_ptr<GameObject>& parent, int index, bool isOpen, bool hasChildren, ImGuiID nodeId)
+{
+    if (!ImGui::BeginDragDropTarget()) return;
+    nodeDropTargeted = true;
 
-        ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ImVec4(0, 0, 0, 0));
-        ImGui::PushStyleColor(ImGuiCol_HeaderActive, ImVec4(0, 0, 0, 0));
-        ImGui::TreeNodeEx(" ", node_flags);
-        ImGui::PopStyleColor();
-        ImGui::PopStyleColor();
- 
-    if (ImGui::BeginDragDropTarget()) 
+    const ImVec2 rmin = ImGui::GetItemRectMin();
+    const ImVec2 rmax = ImGui::GetItemRectMax();
+    const float h = std::max(rmax.y - rmin.y, 1.f);
+    const float ratio = (ImGui::GetMousePos().y - rmin.y) / h;
+
+    int zone = 1;
+    if (ratio < 0.25f) zone = 0;
+    else if (ratio > 0.75f) zone = 2;
+
+    std::shared_ptr<GameObject> destParent = target;
+    int destIndex = (int)target->GetChildren().size();
+
+    if (zone == 0)
     {
-        nodeDropTargeted = true;
-        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("MY_TREENODE_PAYLOAD_TYPE"))
+        destParent = parent;
+        destIndex = index;
+    }
+    else if (zone == 2)
+    {
+        if (isOpen && hasChildren)
         {
-            IM_ASSERT(payload->DataSize == sizeof(uint64_t));
-            uint64_t payload_n = *(const uint64_t*)payload->Data;
-            id = payload_n;
+            destParent = target;
+            destIndex = 0;
         }
-        ImGui::EndDragDropTarget();
+        else
+        {
+            destParent = parent;
+            destIndex = index + 1;
+        }
     }
-    SetAssetDropTargetOrdered(index, parent);
-    ImGui::PopStyleVar();
-    if (isDragging) {
-        ImGui::SameLine();
-        ImGui::Separator();
+
+    if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("MY_TREENODE_PAYLOAD_TYPE", kDropFlags))
+    {
+        DrawDropIndicator(zone, rmin, rmax);
+
+        if (payload->IsDelivery())
+        {
+            const uint64_t draggedId = *(const uint64_t*)payload->Data;
+            std::shared_ptr<GameObject> dragged = scene->FindGameObjectById(draggedId);
+
+            if (dragged && dragged != target && CanDrop(dragged, destParent))
+            {
+                MoveObject(destIndex, draggedId, destParent);
+                if (destParent == target) ImGui::GetStateStorage()->SetInt(nodeId, 1);
+            }
+        }
     }
-    return id;
+
+    if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_PATH", kDropFlags))
+    {
+        DrawDropIndicator(zone, rmin, rmax);
+
+        if (payload->IsDelivery())
+        {
+            fs::path path = (char*)payload->Data;
+
+            if (zone == 1) SelectionManager::Get().AddAssetToObject(path, target);
+            else
+            {
+                auto created = SelectionManager::Get().AddAssetToObject(path);
+                if (created) MoveObject(destIndex, created->GetId(), destParent);
+            }
+        }
+    }
+
+    ImGui::EndDragDropTarget();
 }
 
 void Hierarchy::DeleteGameObjects()
@@ -327,60 +666,8 @@ void Hierarchy::DeleteGameObjects()
     if (gameObjectsToDelete.empty()) return;
 
     SelectionManager::Get().ClearSelection();
-
-    for (auto& object : gameObjectsToDelete)
-    {
-        std::vector<std::shared_ptr<GameObject>> toRemove;
-        GetGameObjectsSons(object, toRemove);
-        toRemove.push_back(object);
-        object->DeleteAllChildren();
-
-        std::unordered_set<uint64_t> ids;
-        for (auto& go : toRemove)
-        {
-            ids.insert(go->GetId());
-            GameObject::Delete(go);
-        }
-
-        gameObjects.erase(
-            std::remove_if(gameObjects.begin(), gameObjects.end(), [&ids](const auto& par) {
-                return ids.count(par.first) > 0;
-                }),
-            gameObjects.end()
-        );
-        GameObject::Delete(object);
-    }
+    for (auto& object : gameObjectsToDelete) GameObject::Delete(object);
     gameObjectsToDelete.clear();
-}
-
-void Hierarchy::SetAssetDropTarget(std::vector<std::shared_ptr<GameObject>> objects)
-{
-    if (ImGui::BeginDragDropTarget())
-    {
-        nodeDropTargeted = true;
-        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_PATH"))
-        {
-            fs::path path = (char*)payload->Data;
-            if (objects.empty()) SelectionManager::Get().AddAssetToObject(path);
-            else for (auto& o : objects) SelectionManager::Get().AddAssetToObject(path, o);
-        }
-        ImGui::EndDragDropTarget();
-    }
-}
-
-void Hierarchy::SetAssetDropTargetOrdered(int index, std::shared_ptr<GameObject> parent)
-{
-    if (ImGui::BeginDragDropTarget())
-    {
-        nodeDropTargeted = true;
-        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_PATH"))
-        {
-            fs::path path = (char*)payload->Data;
-            auto created = SelectionManager::Get().AddAssetToObject(path);
-            if (created) MoveObject(index, created->GetId(), parent);
-        }
-        ImGui::EndDragDropTarget();
-    }
 }
 
 void Hierarchy::SetWindowAssetDropTarget() const
@@ -401,18 +688,7 @@ void Hierarchy::SetWindowAssetDropTarget() const
     }
 }
 
-void Hierarchy::GetGameObjectsSons(const std::shared_ptr<GameObject>& go, std::vector<std::shared_ptr<GameObject>>& out)
-{
-    for (const auto& [id, g] : go->GetChildren())
-    {
-        out.push_back(g);
-        GetGameObjectsSons(g, out);
-    }
-}
-
-// Auto-registration of the Hierarchy in the WindowRegistry
 namespace
 {
     bool registered = WindowRegistry::Register([]() -> std::unique_ptr<WindowsManager> { return std::make_unique<Hierarchy>(); });
 }
-

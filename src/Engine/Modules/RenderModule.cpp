@@ -163,7 +163,6 @@ void RenderModule::RenderScene(Scene& scene, const Matrix4x4& view, const Matrix
             }
 
             glClear(GL_STENCIL_BUFFER_BIT);
-            go->SetVisible(false); // temporary: should only reset when the camera moves
         });
 }
 
