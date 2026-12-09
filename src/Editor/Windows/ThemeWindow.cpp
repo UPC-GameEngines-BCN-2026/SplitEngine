@@ -430,7 +430,7 @@ int ThemeWindow::igThemeV3(int hue07, int alt07, int nav07, int lit01, int compa
     style.Colors[ImGuiCol_Button] = ImVec4(0.10f, 0.11f, 0.14f, 1.00f);
     style.Colors[ImGuiCol_ButtonHovered] = lo;
     style.Colors[ImGuiCol_ButtonActive] = grey5;
-    style.Colors[ImGuiCol_Header] = grey3;
+    style.Colors[ImGuiCol_Header] = ImVec4(alt.x, alt.y, alt.z, 0.35f);
     style.Colors[ImGuiCol_HeaderHovered] = lo;
     style.Colors[ImGuiCol_HeaderActive] = hi;
     style.Colors[ImGuiCol_Separator] = ImVec4(0.13f, 0.15f, 0.19f, 1.00f);

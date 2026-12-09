@@ -22,17 +22,6 @@ void SpriteRenderer::DrawInspectorFields()
 	fs::path current = sprite.texture ? sprite.texture->path : fs::path();
 	textureSelector.Show("Sprite", { ".png", ".jpg", ".jpeg"}, onSelect, onDeselect, current, false);
 
-	// Space field
-	const char* spaces[] = { "World", "Screen" };
-	int s = static_cast<int>(space);
-	if (ImGui::Combo("Space", &s, spaces, IM_ARRAYSIZE(spaces)))
-	{
-		space = static_cast<Space>(s);
-		CreateAABB();
-		SceneManager::GetActiveScene()->RefreshOctreeAABB();
-	}
-	ImGui::Separator();
-
 	ImGui::Text("Texture Settings");
 	const char* Filter[] = { "Linear", "Nearest" };
 	int F = static_cast<int>(sprite.settings.Filter);
@@ -117,7 +106,7 @@ Vector2 SpriteRenderer::GetHalfExtents() const
 bool SpriteRenderer::IntersectsRay(const Vector3& origin, const Vector3& dir, float& t) const
 {
 	auto go = GetGameObject();
-	if (!go || space == Space::Screen || !sprite.texture) return false;
+	if (!go || !sprite.texture) return false;
 
 	const Matrix4x4 inv = go->transform->GetWorldMatrix().Inverse();
 	const Vector3 o = inv.MultiplyPoint(origin);
@@ -135,7 +124,7 @@ bool SpriteRenderer::IntersectsRay(const Vector3& origin, const Vector3& dir, fl
 void SpriteRenderer::CreateAABB()
 {
 	hasAABB = false;
-	if (space == Space::Screen || !sprite.texture) return;
+	if (!sprite.texture) return;
 
 	auto go = GetGameObject();
 	if (!go) return;

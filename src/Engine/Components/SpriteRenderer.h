@@ -8,8 +8,6 @@
 #include <Utility/Json.h>
 /*Engine should not include Editor classes*/ #include "../Editor/Widgets/AssetSelector.h"
 
-enum class Space { World, Screen };
-
 class SpriteRenderer : public Component
 {
 public:
@@ -37,8 +35,6 @@ public:
 	bool DrawsAABB() const { return drawAABB; }
 
 public:
-	Space space = Space::World;
-
 	Sprite sprite;
 	Vector4 uvRect{ 0,0,1,1 };
 
@@ -65,7 +61,6 @@ inline void to_json(json& j, const SpriteRenderer& spriteRenderer)
 
 	j = json
 	{
-		{"space", spriteRenderer.space},
 		{"texturePath", texture ? texture->path : ""},
 		{"uvRect", spriteRenderer.uvRect},
 		{"color", spriteRenderer.color},
@@ -90,7 +85,6 @@ inline void from_json(const json& j, SpriteRenderer& spriteRenderer)
 
 	spriteRenderer.sprite.Load(j["texturePath"], settings);
 	spriteRenderer.color = j["color"];
-	spriteRenderer.space = j["space"];
 	spriteRenderer.uvRect = j["uvRect"];
 	spriteRenderer.sortingOrder = j["sortingOrder"];
 }

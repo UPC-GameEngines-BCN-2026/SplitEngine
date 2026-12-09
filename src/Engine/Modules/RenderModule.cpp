@@ -146,8 +146,7 @@ void RenderModule::RenderScene(Scene& scene, const Matrix4x4& view, const Matrix
             bool visible = !frustum || go->GetVisible();
             if (!visible && sr)
             {
-                if (sr->space == Space::Screen || !sr->HasAABB()) visible = true;
-                else if (go->GetBodyType() != BodyType::STATIC)  visible = frustum->IsInFrustum(sr->GetAABB());
+                if (go->GetBodyType() != BodyType::STATIC)  visible = frustum->IsInFrustum(sr->GetAABB());
             }
             if (visible)
             {
@@ -338,7 +337,11 @@ void RenderModule::DrawSprite(SpriteRenderer& s, const Matrix4x4& view, const Ma
     const float height = s.sprite.GetHeight() * transform->localScale.y;
 
     shader.Bind();
-    if (s.space == Space::World)
+    shader.SetMat4("modelViewProj", projection * view * transform->GetWorldMatrix());
+    shader.SetInt("screenMode", 0);
+
+    // Use when UI is added
+    /*if (s.space == Space::World)
     {
         shader.SetMat4("modelViewProj", projection * view * transform->GetWorldMatrix());
         shader.SetInt("screenMode", 0);
@@ -350,7 +353,7 @@ void RenderModule::DrawSprite(SpriteRenderer& s, const Matrix4x4& view, const Ma
         shader.SetInt("screenMode", 1);
         shader.SetVec2("screenPos", transform->localPosition.x, transform->localPosition.y);
         shader.SetVec2("viewportSize", (float)vp[2], (float)vp[3]);
-    }
+    }*/
 
     const Vector2 h = s.GetHalfExtents();
     shader.SetVec2("screenSize", h.x * 2.0f, h.y * 2.0f);
@@ -362,7 +365,8 @@ void RenderModule::DrawSprite(SpriteRenderer& s, const Matrix4x4& view, const Ma
 
     ScopedCapability blend(GL_BLEND, true);
     ScopedCapability cull(GL_CULL_FACE, false);
-    ScopedCapability depth(GL_DEPTH_TEST, s.space == Space::World ? (bool)glIsEnabled(GL_DEPTH_TEST) : false);
+    ScopedCapability depth(GL_DEPTH_TEST, (bool)glIsEnabled(GL_DEPTH_TEST));
+    //ScopedCapability depth(GL_DEPTH_TEST, s.space == Space::World ? (bool)glIsEnabled(GL_DEPTH_TEST) : false); // UI
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
     unitQuad->Draw();
