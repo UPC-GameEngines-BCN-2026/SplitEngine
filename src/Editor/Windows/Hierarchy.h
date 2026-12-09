@@ -52,6 +52,9 @@ private:
     void ResolveRange();
     void HandleShortcuts();
 
+    void DetectSelectionChange();
+    bool HasSelectedDescendant(const std::shared_ptr<GameObject>& go) const;
+
     void StartRename(const std::shared_ptr<GameObject>& go);
     void DrawRenameInput(const std::shared_ptr<GameObject>& go, ImVec2 rowMin);
     void CommitRename(const std::shared_ptr<GameObject>& go);
@@ -81,6 +84,11 @@ private:
     uint64_t anchorId = (uint64_t)-1;
     uint64_t pendingRangeId = 0;
     bool hasPendingRange = false;
+
+    std::vector<uint64_t> lastSelectionIds;
+    bool revealSelection = false;
+    bool revealScrolled = false;
+    uint64_t revealTargetId = 0;
 
     int rowIndex = 0;
     int rootCount = 0;

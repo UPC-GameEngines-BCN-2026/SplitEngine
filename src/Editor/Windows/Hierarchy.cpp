@@ -115,6 +115,8 @@ void Hierarchy::DrawWindow()
     position = ImGui::GetWindowPos();
     size = ImGui::GetWindowSize();
 
+    DetectSelectionChange();
+
     DrawToolbar();
     ImGui::Separator();
 
@@ -150,6 +152,8 @@ void Hierarchy::DrawWindow()
     {
         const std::string sceneName = scene->GetName() + "###HierarchySceneRoot";
 
+        if (revealSelection) ImGui::SetNextItemOpen(true, ImGuiCond_Always);
+
         const bool sceneOpen = ImGui::TreeNodeEx(
             sceneName.c_str(),
             ImGuiTreeNodeFlags_DefaultOpen |
@@ -169,6 +173,7 @@ void Hierarchy::DrawWindow()
         ImGui::Dummy(ImVec2(avail.x, std::max(avail.y, 24.0f)));
 
         AcceptRootDrop(rootCount, 2);
+        revealSelection = false;
     }
 
     PopTreeStyle();
@@ -204,6 +209,37 @@ bool Hierarchy::IsInsideWindow(Vector2 pos)
         pos.x <= position.x + size.x &&
         pos.y >= position.y &&
         pos.y <= position.y + size.y;
+}
+
+void Hierarchy::DetectSelectionChange()
+{
+    const auto& selection = SelectionManager::Get().GetSelection();
+
+    std::vector<uint64_t> ids;
+    ids.reserve(selection.size());
+    for (const auto& go : selection)
+        if (go) ids.push_back(go->GetId());
+
+    if (ids == lastSelectionIds) return;
+
+    lastSelectionIds = ids;
+    revealScrolled = false;
+
+    if (ids.empty()) return;
+
+    revealSelection = true;
+    revealTargetId = ids.back();
+}
+
+bool Hierarchy::HasSelectedDescendant(const std::shared_ptr<GameObject>& go) const
+{
+    for (const auto& selected : SelectionManager::Get().GetSelection())
+    {
+        if (!selected || selected == go) continue;
+        if (selected->IsDescendantOf(go)) return true;
+    }
+
+    return false;
 }
 
 void Hierarchy::DrawToolbar()
@@ -539,7 +575,10 @@ void Hierarchy::ObjectSelection(std::shared_ptr<GameObject> gameObject, std::sha
     const bool isRenaming = renaming && renameId == goId;
     const std::string label = isRenaming ? std::string("##renaming") : gameObject->GetName();
 
-	// Draws the background in a separate channel to avoid overlapping with the tree node's own background.
+    if (revealSelection && hasChildren && HasSelectedDescendant(gameObject))
+        ImGui::SetNextItemOpen(true, ImGuiCond_Always);
+
+    // Draws the background in a separate channel to avoid overlapping with the tree node's own background.
     ImDrawList* drawList = ImGui::GetWindowDrawList();
     ImDrawListSplitter splitter;
     splitter.Split(drawList, 2);
@@ -550,6 +589,12 @@ void Hierarchy::ObjectSelection(std::shared_ptr<GameObject> gameObject, std::sha
     const ImGuiID nodeId = ImGui::GetItemID();
     const ImVec2 rowMin = ImGui::GetItemRectMin();
     const ImVec2 rowMax = ImGui::GetItemRectMax();
+
+    if (revealSelection && !revealScrolled && goId == revealTargetId)
+    {
+        if (!ImGui::IsItemVisible()) ImGui::SetScrollHereY(0.5f);
+        revealScrolled = true;
+    }
 
     splitter.SetCurrentChannel(drawList, 0);
     DrawRowBackground(rowMin, rowMax);

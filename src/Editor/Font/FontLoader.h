@@ -1,16 +1,22 @@
 #include <imgui.h>
 #include "IconsFontAwesome6.h"
 #include "IconsMaterialDesign.h"
+#include "imgui_freetype.h"
 
 class FontLoader {
 public:
 	static void LoadFonts() {
 		ImGuiIO& io = ImGui::GetIO();
-		const char* mainFont = "fonts/Inter_18pt-Regular.ttf";
+		const char* mainFont = "fonts/Nunito-Medium.ttf";
 		const char* iconFont = "fonts/fa-solid-900.ttf";
 		const char* materialIconFont = "fonts/MaterialIcons-Regular.ttf";
 
-		io.Fonts->AddFontFromFileTTF(mainFont, 17.0f);
+		ImFontConfig mainCfg;
+		mainCfg.PixelSnapH = true;
+		mainCfg.RasterizerMultiply = 1.5f;
+		mainCfg.FontBuilderFlags = ImGuiFreeTypeBuilderFlags_LightHinting | ImGuiFreeTypeBuilderFlags_ForceAutoHint;
+
+		io.Fonts->AddFontFromFileTTF(mainFont, 16.0f, &mainCfg);
 
 		LOG("Font with path '", mainFont, "' loaded successfully.");
 
@@ -19,7 +25,8 @@ public:
 		cfg.MergeMode = true;
 		cfg.PixelSnapH = true;
 		cfg.GlyphMinAdvanceX = 13.0f;
-		cfg.GlyphOffset.y = -0.5f;
+		cfg.GlyphOffset.y = 1.0f;
+		cfg.FontBuilderFlags = ImGuiFreeTypeBuilderFlags_LightHinting;
 
 		io.Fonts->AddFontFromFileTTF(iconFont, 15.0f, &cfg, icons_ranges);
 
@@ -30,8 +37,9 @@ public:
 		ImFontConfig mdCfg;
 		mdCfg.MergeMode = true;
 		mdCfg.PixelSnapH = true;
-		mdCfg.GlyphMinAdvanceX = 13.0f;
-		mdCfg.GlyphOffset.y = 0.0f;
+		mdCfg.GlyphMinAdvanceX = 20.0f;
+		mdCfg.GlyphOffset.y = 4.0f;
+		mdCfg.FontBuilderFlags = ImGuiFreeTypeBuilderFlags_LightHinting;
 
 		io.Fonts->AddFontFromFileTTF(materialIconFont, 15.0f, &mdCfg, mdRange);
 

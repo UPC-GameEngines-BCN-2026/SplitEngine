@@ -295,10 +295,17 @@ void SceneWindow::SceneMenuBar()
         ImGui::MenuItem(ICON_FA_EYE, nullptr, &showFrustum);
         ImGui::SetItemTooltip("Toggle show frustum culling in Scene view");
 
+        ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
+
         auto& scene = SceneManager::Get().GetActiveScene();
         ImGui::MenuItem("Octree", nullptr, &scene->useOctree);
+
+        ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
+
         ImGui::MenuItem("Draw Octree", nullptr, &scene->drawOctree);
-        
+
+        ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
+
         // Draw Gizmos button
         const ImGuiStyle& style = ImGui::GetStyle();
         float iconW = ImGui::CalcTextSize(ICON_MD_VIEW_IN_AR).x;
