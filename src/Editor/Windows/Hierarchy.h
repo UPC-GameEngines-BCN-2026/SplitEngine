@@ -47,6 +47,8 @@ private:
 
     void HandleItemClick(const std::shared_ptr<GameObject>& go, bool rightClick);
     void ApplySelection(const std::vector<std::shared_ptr<GameObject>>& list);
+
+    // To select multiple objects with shift
     void ResolveRange();
     void HandleShortcuts();
 

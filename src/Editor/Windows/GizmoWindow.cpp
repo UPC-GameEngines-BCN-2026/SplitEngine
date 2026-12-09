@@ -49,16 +49,16 @@ void GizmoWindow::DrawWindow()
 
         //ImGui::PushStyleColor(ImGuiCol_Header, (ImVec4)ImColor::HSV(0.02f, 0.8f, 0.8f));
 
-        if (ImGui::Selectable(ICON_FA_ARROWS_LEFT_RIGHT, &isTranslate, selectableFlags, ImVec2(size, size)) || Input::GetKeyDown(SDL_SCANCODE_W)) {
-            SetOperation(TRANSLATE);
-        }
-            
-        if (ImGui::Selectable(ICON_FA_ARROW_ROTATE_RIGHT, &isRotate, selectableFlags, ImVec2(size, size)) || Input::GetKeyDown(SDL_SCANCODE_E)) {
-            SetOperation(ROTATE);
-        }
-        
-        if (ImGui::Selectable(ICON_FA_EXPAND, &isScale, selectableFlags, ImVec2(size, size)) || Input::GetKeyDown(SDL_SCANCODE_R)) {
-            SetOperation(SCALE);
+        if (!ImGui::GetIO().WantTextInput)
+        {
+            if (ImGui::Selectable(ICON_FA_ARROWS_LEFT_RIGHT, &isTranslate, selectableFlags, ImVec2(size, size)) || Input::GetKeyDown(SDL_SCANCODE_W))
+                SetOperation(TRANSLATE);
+
+            if (ImGui::Selectable(ICON_FA_ARROW_ROTATE_RIGHT, &isRotate, selectableFlags, ImVec2(size, size)) || Input::GetKeyDown(SDL_SCANCODE_E))
+                SetOperation(ROTATE);
+
+            if (ImGui::Selectable(ICON_FA_EXPAND, &isScale, selectableFlags, ImVec2(size, size)) || Input::GetKeyDown(SDL_SCANCODE_R))
+                SetOperation(SCALE);
         }
         ImGui::PopStyleColor(0);
         ImGui::PopID();    

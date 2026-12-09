@@ -440,7 +440,6 @@ void Hierarchy::ResolveRange()
 void Hierarchy::HandleShortcuts()
 {
     if (renaming) return;
-    if (!ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows)) return;
     if (ImGui::GetIO().WantTextInput) return;
 
     auto& selection = SelectionManager::Get().GetSelection();
@@ -480,7 +479,7 @@ void Hierarchy::DrawRenameInput(const std::shared_ptr<GameObject>& go, ImVec2 ro
     const bool entered = ImGui::InputText("##HierarchyRename", renameBuffer, sizeof(renameBuffer), ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
     const bool deactivated = ImGui::IsItemDeactivated();
 
-    if (ImGui::IsKeyPressed(ImGuiKey_Escape)) renaming = false;
+    if (Input::GetKey(SDL_SCANCODE_DELETE)) renaming = false;
     else if (entered || deactivated) CommitRename(go);
 }
 

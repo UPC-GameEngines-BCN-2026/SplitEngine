@@ -102,26 +102,29 @@ void SceneWindow::DrawWindow()
             shouldRefresh = true;
         }
 
-        // Update camera only when interacting with Scene
-        if (ImGui::IsWindowHovered())
+        // Update camera only when interacting with Scene and not writing
+        if (!ImGui::GetIO().WantTextInput)
         {
-            if (Input::GetMouseButton(SDL_BUTTON_RIGHT) && !isRotating && !isOrbiting) isRotating = true;
-            if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetMouseButton(SDL_BUTTON_LEFT) && !isOrbiting && !isRotating && !overGizmo) isOrbiting = true;
-            input.wheel = Input::GetMouseWheel();
+            if (ImGui::IsWindowHovered())
+            {
+                if (Input::GetMouseButton(SDL_BUTTON_RIGHT) && !isRotating && !isOrbiting) isRotating = true;
+                if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetMouseButton(SDL_BUTTON_LEFT) && !isOrbiting && !isRotating && !overGizmo) isOrbiting = true;
+                input.wheel = Input::GetMouseWheel();
+            }
+            else input.wheel = 0.0f;
+
+            if (isRotating && !Input::GetMouseButton(SDL_BUTTON_RIGHT)) isRotating = false;
+            if (isOrbiting && (!Input::GetKey(SDL_SCANCODE_LALT) || !Input::GetMouseButton(SDL_BUTTON_LEFT))) isOrbiting = false;
+            isFocus = Input::GetKeyDown(SDL_SCANCODE_F);
+
+            input.mouseDelta = Input::GetMouseDelta();
+            input.orbit = isOrbiting;
+            input.rotate = isRotating;
+            input.focus = isFocus;
+            input.pan = Input::GetMouseButton(SDL_BUTTON_MIDDLE);
+
+            sceneCamera.Update(input, Time::unscaledTime);
         }
-        else input.wheel = 0.0f;
-
-        if (isRotating && !Input::GetMouseButton(SDL_BUTTON_RIGHT)) isRotating = false;
-        if (isOrbiting && (!Input::GetKey(SDL_SCANCODE_LALT) || !Input::GetMouseButton(SDL_BUTTON_LEFT))) isOrbiting = false;
-        isFocus = Input::GetKeyDown(SDL_SCANCODE_F);
-
-        input.mouseDelta = Input::GetMouseDelta();
-        input.orbit = isOrbiting;
-        input.rotate = isRotating;
-        input.focus = isFocus;
-        input.pan = Input::GetMouseButton(SDL_BUTTON_MIDDLE);
-
-        sceneCamera.Update(input, Time::unscaledTime);
 
         // Update camera matrices
         viewMatrix = sceneCamera.GetViewMatrix();
@@ -307,12 +310,15 @@ void SceneWindow::SceneMenuBar()
         ImGui::EndMenuBar();
     }
 
-    if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_G)) showGrid = !showGrid;
-    if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_T)) SetDrawMode(DrawMode::TEXTURED);
-    if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_R)) SetDrawMode(DrawMode::TEXTURED_WIREFRAME);
-    if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_W)) SetDrawMode(DrawMode::WIREFRAME);
-    if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_C)) SetDrawMode(DrawMode::CHECKERS);
-    if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_L)) showLight = !showLight;
+    if (!ImGui::GetIO().WantTextInput)
+    {
+        if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_G)) showGrid = !showGrid;
+        if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_T)) SetDrawMode(DrawMode::TEXTURED);
+        if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_R)) SetDrawMode(DrawMode::TEXTURED_WIREFRAME);
+        if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_W)) SetDrawMode(DrawMode::WIREFRAME);
+        if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_C)) SetDrawMode(DrawMode::CHECKERS);
+        if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_L)) showLight = !showLight;
+    }
 }
 
 void SceneWindow::BeginRender()
