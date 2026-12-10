@@ -1,10 +1,11 @@
 #include "WindowsManagerSystem.h"
 #include "WindowRegistry.h"
-#include "Interfaces/Engine.h"
+#include "Modules/Engine.h"
 #include "Camera/Frustum.h"
 
 #include <algorithm>
 #include <imgui.h>
+#include "ThemeWindow.h"
 
 bool WindowsManagerSystem::Init()
 {
@@ -30,6 +31,9 @@ bool WindowsManagerSystem::Init()
     {
         if (windowModule) config->SetWindow(windowModule->GetWindow());
     }
+
+    auto themeWindow = static_cast<ThemeWindow*>(GetWindowByName("Theme"));
+    themeWindow->LoadTheme();
 
     return true;
 }

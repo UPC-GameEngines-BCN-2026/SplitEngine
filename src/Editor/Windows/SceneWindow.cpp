@@ -1,8 +1,9 @@
-﻿#include "Utility/Time.h"
+#include "Utility/Time.h"
 #include "SceneWindow.h"
 #include "WindowRegistry.h"
 #include "Camera/SceneCameraContoller.h"
 #include "Components/MeshRenderer.h"
+#include "Components/SpriteRenderer.h"
 #include "PrintLog/Log.h"
 #include "Utility/SelectionManager.h"
 #include "Utility/Raycast.h"
@@ -24,6 +25,35 @@
 #include "Font/IconsMaterialDesign.h"
 
 #include <Utility/Gizmos.h>
+#include <Modules/RenderModule.h>
+
+static void AccumulateRendererBounds(const std::shared_ptr<GameObject>& go, Vector3& mn, Vector3& mx, bool& any)
+{
+    auto add = [&](const std::vector<Vector3>& minMax)
+        {
+            for (size_t i = 0; i + 1 < minMax.size(); i += 2)
+            {
+                mn.x = std::min(mn.x, minMax[i].x);     mn.y = std::min(mn.y, minMax[i].y);     mn.z = std::min(mn.z, minMax[i].z);
+                mx.x = std::max(mx.x, minMax[i + 1].x); mx.y = std::max(mx.y, minMax[i + 1].y); mx.z = std::max(mx.z, minMax[i + 1].z);
+                any = true;
+            }
+        };
+
+    if (auto* mr = go->TryGetComponent<MeshRenderer>())   add(mr->GetAABBsMinMax());
+    if (auto* sr = go->TryGetComponent<SpriteRenderer>()) add(sr->GetAABBsMinMax());
+
+    for (const auto& [id, child] : go->GetChildren())
+        if (child && child->IsActive()) AccumulateRendererBounds(child, mn, mx, any);
+}
+
+static Vector3 GetSelectionCenter(const std::vector<std::shared_ptr<GameObject>>& selection, const Vector3& fallback)
+{
+    Vector3 mn(FLT_MAX, FLT_MAX, FLT_MAX), mx(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+    bool any = false;
+    for (const auto& obj : selection) AccumulateRendererBounds(obj, mn, mx, any);
+    if (!any) return fallback;
+    return Vector3((mn.x + mx.x) * 0.5f, (mn.y + mx.y) * 0.5f, (mn.z + mx.z) * 0.5f);
+}
 
 SceneWindow::SceneWindow()
 {
@@ -42,8 +72,10 @@ void SceneWindow::DrawWindow()
 	    hoveredObject = nullptr;
     }
 
+    const bool overGizmo = !SelectionManager::Get().GetSelection().empty() && ImGuizmo::IsOver();
+
     ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_MenuBar;
-    if (ImGuizmo::IsOver() || ImGuizmo::IsUsing()) flags |= ImGuiWindowFlags_NoMove;
+    if (overGizmo || ImGuizmo::IsUsing()) flags |= ImGuiWindowFlags_NoMove;
 
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.f, 0.f));
     // Creates the scene window
@@ -70,33 +102,42 @@ void SceneWindow::DrawWindow()
             shouldRefresh = true;
         }
 
-        // Update camera only when interacting with Scene
-        if (ImGui::IsWindowHovered())
+        // Update camera only when interacting with Scene and not writing
+        if (!ImGui::GetIO().WantTextInput)
         {
-            if (Input::GetMouseButton(SDL_BUTTON_RIGHT) && !isRotating && !isOrbiting) isRotating = true;
-            if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetMouseButton(SDL_BUTTON_LEFT) && !isOrbiting && !isRotating && !ImGuizmo::IsOver()) isOrbiting = true;
-            input.wheel = Input::GetMouseWheel();
+            if (ImGui::IsWindowHovered())
+            {
+                if (Input::GetMouseButton(SDL_BUTTON_RIGHT) && !isRotating && !isOrbiting) isRotating = true;
+                if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetMouseButton(SDL_BUTTON_LEFT) && !isOrbiting && !isRotating && !overGizmo) isOrbiting = true;
+                input.wheel = Input::GetMouseWheel();
+            }
+            else input.wheel = 0.0f;
+
+            if (isRotating && !Input::GetMouseButton(SDL_BUTTON_RIGHT)) isRotating = false;
+            if (isOrbiting && (!Input::GetKey(SDL_SCANCODE_LALT) || !Input::GetMouseButton(SDL_BUTTON_LEFT))) isOrbiting = false;
+            isFocus = Input::GetKeyDown(SDL_SCANCODE_F);
+
+            input.mouseDelta = Input::GetMouseDelta();
+            input.orbit = isOrbiting;
+            input.rotate = isRotating;
+            input.focus = isFocus;
+            input.pan = Input::GetMouseButton(SDL_BUTTON_MIDDLE);
+
+            sceneCamera.Update(input, Time::unscaledTime);
         }
-        else input.wheel = 0.0f;
-
-        if (isRotating && !Input::GetMouseButton(SDL_BUTTON_RIGHT)) isRotating = false;
-        if (isOrbiting && (!Input::GetKey(SDL_SCANCODE_LALT) || !Input::GetMouseButton(SDL_BUTTON_LEFT))) isOrbiting = false;
-        isFocus = Input::GetKeyDown(SDL_SCANCODE_F);
-
-        input.mouseDelta = Input::GetMouseDelta();
-        input.orbit = isOrbiting;
-        input.rotate = isRotating;
-        input.focus = isFocus;
-        input.pan = Input::GetMouseButton(SDL_BUTTON_MIDDLE);
-
-        sceneCamera.Update(input, Time::unscaledTime);
 
         // Update camera matrices
         viewMatrix = sceneCamera.GetViewMatrix();
         projectionMatrix = sceneCamera.GetProjectionMatrix();
 
         // Select Object
-        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGuizmo::IsOver() && ImGui::IsWindowHovered() && !isOrbiting) PickingPhase();
+        if (!Input::GetMouseButton(SDL_BUTTON_LEFT)) waitMouseRelease = false;
+
+        if (Input::GetMouseButtonDown(SDL_BUTTON_LEFT) && !overGizmo && ImGui::IsWindowHovered() && !isOrbiting)
+        {
+            PickingPhase();
+            waitMouseRelease = true;
+        }
 
         // Get the current cursor position and the available content region size for the scene window
         ImVec2 cursorScreenPos = ImGui::GetCursorScreenPos();
@@ -105,13 +146,16 @@ void SceneWindow::DrawWindow()
 
         if (ImGui::BeginDragDropTarget())
         {
-            std::shared_ptr<GameObject> hoveredObject = nullptr;
-            auto hoveredMesh = GetHoveredMesh();
-            if (hoveredMesh) hoveredObject = hoveredMesh->GetGameObject();
+            std::shared_ptr<GameObject> hoveredObject = sceneCamera.Is2D() ? GetHoveredObject2D() : GetHoveredObject3D();
             if (hoveredObject)
             {
                 hoveredObject->SetSelected(true);
 				this->hoveredObject = hoveredObject;
+            }
+            else
+            {
+                this->hoveredObject = nullptr;
+                SelectionManager::Get().ClearSelection();
             }
             if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_PATH"))
             {
@@ -143,6 +187,15 @@ void SceneWindow::DrawWindow()
                 gizmoMat = Matrix4x4::Translate(center / static_cast<float>(selection.size()));
             }
 
+            if (centerMode)
+            {
+                if (!ImGuizmo::IsUsing()) dragCenter = GetSelectionCenter(selection, Vector3(gizmoMat.m[3][0], gizmoMat.m[3][1], gizmoMat.m[3][2]));
+
+                gizmoMat.m[3][0] = dragCenter.x;
+                gizmoMat.m[3][1] = dragCenter.y;
+                gizmoMat.m[3][2] = dragCenter.z;
+            }
+
             const Matrix4x4 before = gizmoMat;
 
             ImGuizmo::SetOrthographic(sceneCamera.GetCamera().GetProjectionType() == Camera::ProjectionType::Orthographic);
@@ -155,26 +208,26 @@ void SceneWindow::DrawWindow()
                 else if (op == ImGuizmo::ROTATE)    op = (ImGuizmo::OPERATION)(ImGuizmo::ROTATE_X    | ImGuizmo::ROTATE_Y | ImGuizmo::ROTATE_Z);
                 else if (op == ImGuizmo::SCALE)     op = (ImGuizmo::OPERATION)(ImGuizmo::SCALE_X | ImGuizmo::SCALE_Y | ImGuizmo::SCALE_Z);
             }
+
+            ImGuizmo::Enable(!waitMouseRelease);
             ImGuizmo::Manipulate(viewMatrix.data(), projectionMatrix.data(), op, gizmoMode, gizmoMat.data());
 
             if (ImGuizmo::IsUsing())
             {
                 gizmoActive = true;
+                if (centerMode) dragCenter = Vector3(gizmoMat.m[3][0], gizmoMat.m[3][1], gizmoMat.m[3][2]);
                 delta = gizmoMat * before.Inverse();
 
                 for (const auto& obj : selection)
                     if (!HasSelectedAncestor(obj, selection))
                         UpdateTransform(obj);
             }
-            else if (gizmoActive){
+            else if (gizmoActive)
+            {
                 gizmoActive = false;
-              /*  if (gizmoType == ImGuizmo::OPERATION::ROTATE) {*/
-                    for (const auto& obj : selection)
-                    {
-                        UpdateAABB(obj);
-                /*    }*/
-                }
-                    SceneManager::Get().GetActiveScene()->RefreshOctreeAABB();
+                for (const auto& obj : selection)
+                    UpdateAABB(obj);
+                SceneManager::Get().GetActiveScene()->RefreshOctreeAABB();
             }
         }
         glEnable(GL_DEPTH_TEST);
@@ -197,9 +250,9 @@ bool SceneWindow::HasSelectedAncestor(const std::shared_ptr<GameObject>& obj, co
 
 void SceneWindow::UpdateAABB(std::shared_ptr<GameObject> obj) {
     if (MeshRenderer* renderer = obj->TryGetComponent<MeshRenderer>())
-    {
         renderer->UpdateAABB();
-    }
+    else if (auto spriteRenderer = obj->TryGetComponent<SpriteRenderer>())
+        spriteRenderer->UpdateAABB();
 
     for (const auto& child : obj->GetChildren()) UpdateAABB(child.second);
 }
@@ -208,6 +261,10 @@ void SceneWindow::SceneMenuBar()
 {
     if (ImGui::BeginMenuBar()) 
     {
+        if (ImGui::MenuItem(centerMode ? "Center" : "Pivot")) centerMode = !centerMode;
+        ImGui::SetItemTooltip("Gizmo position: object pivot or center of its renderers");
+        ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
+
         ImGui::MenuItem(ICON_FA_TABLE_CELLS, "Alt+G", &showGrid);
         ImGui::SetItemTooltip("Toggle grid [Alt+G]");
 
@@ -238,6 +295,17 @@ void SceneWindow::SceneMenuBar()
         ImGui::MenuItem(ICON_FA_EYE, nullptr, &showFrustum);
         ImGui::SetItemTooltip("Toggle show frustum culling in Scene view");
 
+        ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
+
+        auto& scene = SceneManager::Get().GetActiveScene();
+        ImGui::MenuItem("Octree", nullptr, &scene->useOctree);
+
+        ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
+
+        ImGui::MenuItem("Draw Octree", nullptr, &scene->drawOctree);
+
+        ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
+
         // Draw Gizmos button
         const ImGuiStyle& style = ImGui::GetStyle();
         float iconW = ImGui::CalcTextSize(ICON_MD_VIEW_IN_AR).x;
@@ -249,12 +317,15 @@ void SceneWindow::SceneMenuBar()
         ImGui::EndMenuBar();
     }
 
-    if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_G)) showGrid = !showGrid;
-    if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_T)) SetDrawMode(DrawMode::TEXTURED);
-    if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_R)) SetDrawMode(DrawMode::TEXTURED_WIREFRAME);
-    if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_W)) SetDrawMode(DrawMode::WIREFRAME);
-    if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_C)) SetDrawMode(DrawMode::CHECKERS);
-    if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_L)) showLight = !showLight;
+    if (!ImGui::GetIO().WantTextInput)
+    {
+        if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_G)) showGrid = !showGrid;
+        if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_T)) SetDrawMode(DrawMode::TEXTURED);
+        if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_R)) SetDrawMode(DrawMode::TEXTURED_WIREFRAME);
+        if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_W)) SetDrawMode(DrawMode::WIREFRAME);
+        if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_C)) SetDrawMode(DrawMode::CHECKERS);
+        if (Input::GetKey(SDL_SCANCODE_LALT) && Input::GetKeyDown(SDL_SCANCODE_L)) showLight = !showLight;
+    }
 }
 
 void SceneWindow::BeginRender()
@@ -265,28 +336,20 @@ void SceneWindow::BeginRender()
         shouldRefresh = false;
     }
 
-    glBindFramebuffer(GL_FRAMEBUFFER, fbo.FBO_ID);
-    glViewport(0, 0, (int)sceneWindowSize.x, (int)sceneWindowSize.y);
+    RenderContext ctx;
+    ctx.view = viewMatrix;
+    ctx.projection = projectionMatrix;
+    ctx.cameraPos = sceneCamera.GetPosition();
+    ctx.is2D = sceneCamera.Is2D();
+    ctx.worldByPixel = sceneCamera.GetWorldByPixel();
 
-    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-    glDepthMask(GL_TRUE);
-    glStencilMask(0xFF);
-
-    glEnable(GL_DEPTH_TEST);
-    glEnable(GL_STENCIL_TEST);
-    glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
-
-    glStencilFunc(GL_ALWAYS, 1, 0xFF);
-    glStencilOp(GL_KEEP, GL_REPLACE, GL_REPLACE);
-    if (showGrid) DrawGrid();
+    RenderModule::Get().BeginPass(fbo, (int)sceneWindowSize.x, (int)sceneWindowSize.y, ctx);
+    if (showGrid) RenderModule::Get().DrawGrid(ctx);
 }
 
 void SceneWindow::EndRender() const
 {
-    glDisable(GL_STENCIL_TEST);
-    glDisable(GL_DEPTH_TEST);
+    RenderModule::Get().BeginOverlay();
 
     if (showGizmos)
     {
@@ -294,7 +357,7 @@ void SceneWindow::EndRender() const
         Gizmos::Flush(viewMatrix, projectionMatrix);
     }
 
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    RenderModule::Get().EndPass();
 }
 
 void SceneWindow::DrawGrid() const
@@ -354,59 +417,102 @@ void SceneWindow::DrawGrid() const
 
 void SceneWindow::PickingPhase()
 {
-    closestGameObject.first = nullptr;
-    
-    GetHoveredMesh(false);
+    const ImVec2 m = ImGui::GetMousePos();
+
+    if (m.x < viewportPos.x || m.y < viewportPos.y || m.x > viewportPos.x + sceneWindowSize.x || m.y > viewportPos.y + sceneWindowSize.y) 
+        return;
+
+    auto picked = sceneCamera.Is2D() ? GetHoveredObject2D() : GetHoveredObject3D();
 
     SelectionManager::Get().ClearSelection();
-    if (closestGameObject.first != nullptr) {
-        SelectionManager::Get().Select(closestGameObject.first);
-        closestGameObject.first->SetSelected(true);
+    if (picked)
+    {
+        SelectionManager::Get().Select(picked);
+        picked->SetSelected(true);
     }
 }
 
-std::shared_ptr<Mesh> SceneWindow::GetHoveredMesh(bool hasToReturn)
+std::shared_ptr<GameObject> SceneWindow::GetHoveredObject3D()
 {
-    if (sceneCamera.Is2D()) return GetHoveredMesh2D(hasToReturn);
+    const ImVec2 m = ImGui::GetMousePos();
+    const float mx = m.x - viewportPos.x, my = m.y - viewportPos.y;
+    if (mx < 0 || my < 0 || mx > sceneWindowSize.x || my > sceneWindowSize.y) return nullptr;
 
-    Raycast raycast;
-    raycast = Raycast(ImVec2(ImGui::GetMousePos().x - ImGui::GetWindowPos().x, ImGui::GetMousePos().y - ImGui::GetWindowPos().y - 30), sceneWindowSize, sceneCamera.GetPosition(), projectionMatrix, viewMatrix);
-    std::vector<std::shared_ptr<GameObject>> intersectingObjects(0);
-    SceneManager::Get().GetActiveScene()->GetOctree().CollectIntersectingObjectsWithRay(raycast.GetInitialPosition(), raycast.GetDirection(), intersectingObjects);
+    Raycast ray(ImVec2(mx, my), sceneWindowSize, projectionMatrix, viewMatrix);
+    std::vector<std::shared_ptr<GameObject>> candidates;
+    SceneManager::Get().GetActiveScene()->CollectRayCandidates(ray.GetInitialPosition(), ray.GetDirection(), candidates);
 
-    for (auto& object : intersectingObjects) {
-        for (auto& mesh : object->GetComponent<MeshRenderer>()->GetMeshes()) {
-            raycast.IntersectRayAABB(mesh->GetAABB().GetMin(), mesh->GetAABB().GetMax(), closestGameObject, object);
-            if (hasToReturn && closestGameObject.second) return mesh;
+    std::shared_ptr<GameObject> best;
+    float bestT = FLT_MAX;
+    for (auto& obj : candidates)
+    {
+        float t;
+        if (auto* mr = obj->TryGetComponent<MeshRenderer>())
+        {
+            const Matrix4x4 world = obj->transform->GetWorldMatrix();
+            for (auto& mesh : mr->GetMeshes())
+            {
+                if (!mesh || mesh->GetVertices().empty()) continue;
+                const AABB box = mesh->GetAABB();
+                float boxT;
+
+                if (!ray.IntersectRayAABB(box.GetMin(), box.GetMax(), boxT) || boxT >= bestT) continue;
+                if (ray.IntersectRayMesh(*mesh, world, t) && t < bestT) { bestT = t; best = obj; }
+            }
+        }
+        else if (auto* sr = obj->TryGetComponent<SpriteRenderer>())
+        {
+            if (sr->IntersectsRay(ray.GetInitialPosition(), ray.GetDirection(), t) && t < bestT)
+            {
+                bestT = t;
+                best = obj;
+            }
         }
     }
-    return nullptr;
+    return best;
 }
 
-std::shared_ptr<Mesh> SceneWindow::GetHoveredMesh2D(bool hasToReturn)
+std::shared_ptr<GameObject> SceneWindow::GetHoveredObject2D()
 {
-    // Mouse position in pixels, relative to the top-left corner of the scene image
     const ImVec2 mouse = ImGui::GetMousePos();
-    const float mx = mouse.x - viewportPos.x;
-    const float my = mouse.y - viewportPos.y;
+    const float mx = mouse.x - viewportPos.x, my = mouse.y - viewportPos.y;
+    if (mx < 0 || my < 0 || mx > sceneWindowSize.x || my > sceneWindowSize.y) return nullptr;
 
-    if (mx < 0.0f || my < 0.0f || mx > sceneWindowSize.x || my > sceneWindowSize.y) return nullptr;
-
-    const Vector4 ndc(2.0f * mx / sceneWindowSize.x - 1.0f, 1.0f - 2.0f * my / sceneWindowSize.y, 0.0f, 1.0f);
+    const float nx = 2.0f * mx / sceneWindowSize.x - 1.0f;
+    const float ny = 1.0f - 2.0f * my / sceneWindowSize.y;
     const Matrix4x4 invViewProj = (projectionMatrix * viewMatrix).Inverse();
-    const Vector4 world = invViewProj.MultiplyVector4(ndc);
-    const float wx = world.x / world.w;
-    const float wy = world.y / world.w;
+    
+    auto unproject = [&](float z) {
+        const Vector4 p = invViewProj.MultiplyVector4(Vector4(nx, ny, z, 1.0f));
+        return Vector3(p.x / p.w, p.y / p.w, p.z / p.w);
+        };
 
-    // Pick the one closest to the camera
-    std::shared_ptr<Mesh> mesh = nullptr;
-    float bestZ = 0.0f;
+    const Vector3 origin = unproject(-1.0f);
+    Vector3 dir = unproject(1.0f) - origin;
+    dir = dir / sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
 
-    Raycast raycast;
-    raycast = Raycast(ImVec2(ImGui::GetMousePos().x - ImGui::GetWindowPos().x, ImGui::GetMousePos().y - ImGui::GetWindowPos().y - 30), sceneWindowSize, sceneCamera.GetPosition(), projectionMatrix, viewMatrix);
-    std::vector<std::shared_ptr<GameObject>> intersectingObjects(0);
-    SceneManager::Get().GetActiveScene()->GetOctree().CollectIntersectingObjectsWithRay(raycast.GetInitialPosition(), raycast.GetDirection(), intersectingObjects);
-    return mesh;
+    std::vector<std::shared_ptr<GameObject>> candidates;
+    SceneManager::Get().GetActiveScene()->CollectRayCandidates(origin, dir, candidates);
+
+    std::shared_ptr<GameObject> best;
+    float bestT = FLT_MAX;
+    int bestOrder = INT_MIN;
+    for (auto& obj : candidates)
+    {
+        auto* sr = obj->TryGetComponent<SpriteRenderer>();
+        float t;
+        if (!sr || !sr->IntersectsRay(origin, dir, t)) continue;
+
+        const bool closer = t < bestT - 1e-4f;
+        const bool sameDepth = fabsf(t - bestT) <= 1e-4f;
+        if (closer || (sameDepth && sr->sortingOrder > bestOrder))
+        {
+            best = obj;
+            bestT = t;
+            bestOrder = sr->sortingOrder;
+        }
+    }
+    return best;
 }
 
 void SceneWindow::SetDrawMode(DrawMode drawMode) {

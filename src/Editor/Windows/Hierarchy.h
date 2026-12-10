@@ -2,16 +2,17 @@
 
 #include <iostream>
 #include <vector>
+#include <string>
+#include <memory>
+#include <cstdint>
 #include "imgui.h"
 #include <imgui_internal.h>
 #include "PrintLog/LogEntry.h"
 #include "WindowsManager.h"
-/*Engine should not include Editor classes*/ #include "Windows/SceneWindow.h"
 #include "Utility/SelectionManager.h"
 #include "Scene/Scene.h"
 
-// He creado la ventana de la jerarqu�a porque me daba tock que no estuviera xd
-class Hierarchy : public WindowsManager 
+class Hierarchy : public WindowsManager
 {
 public:
     Hierarchy();
@@ -23,41 +24,75 @@ public:
     bool IsInsideWindow(Vector2 pos) override;
 
 private:
-    void Create2DShapeButtons();
-    void Create3DShapeButtons();
+    void DrawToolbar();
+    void DrawFilteredList();
+    void DrawCreateMenu(bool asChild);
+    void DrawItemContextMenu();
+    void AcceptRootDrop(int pos, int zone);
+    void Create2DShapeButtons(const std::shared_ptr<GameObject>& parent);
+    void Create3DShapeButtons(const std::shared_ptr<GameObject>& parent);
     void SelectNewGameObject(const std::shared_ptr<GameObject>& go);
+
+    void PushTreeStyle();
+    void PopTreeStyle();
+    void DrawRowBackground(ImVec2 rectMin, ImVec2 rectMax);
 
     void SelectObjects();
     void MoveObject(int pos, uint64_t id, std::shared_ptr<GameObject> gameObject);
-    void ObjectSelection(uint64_t id, std::shared_ptr<GameObject> gameObject);
+    void ObjectSelection(std::shared_ptr<GameObject> gameObject, std::shared_ptr<GameObject> parent, int index, bool flat = false);
 
-    uint64_t AddSeparator(int index, std::shared_ptr<GameObject> parent = nullptr);
+    void HandleNodeDrop(const std::shared_ptr<GameObject>& target, const std::shared_ptr<GameObject>& parent, int index, bool isOpen, bool hasChildren, ImGuiID nodeId);
+    void DrawDropIndicator(int zone, ImVec2 rectMin, ImVec2 rectMax);
+    bool CanDrop(const std::shared_ptr<GameObject>& dragged, const std::shared_ptr<GameObject>& destParent);
+
+    void HandleItemClick(const std::shared_ptr<GameObject>& go, bool rightClick);
+    void ApplySelection(const std::vector<std::shared_ptr<GameObject>>& list);
+
+    // To select multiple objects with shift
+    void ResolveRange();
+    void HandleShortcuts();
+
+    void DetectSelectionChange();
+    bool HasSelectedDescendant(const std::shared_ptr<GameObject>& go) const;
+
+    void StartRename(const std::shared_ptr<GameObject>& go);
+    void DrawRenameInput(const std::shared_ptr<GameObject>& go, ImVec2 rowMin);
+    void CommitRename(const std::shared_ptr<GameObject>& go);
+
     void DeleteGameObjects();
-    void SetAssetDropTarget(std::vector<std::shared_ptr<GameObject>> objects = {});
-    void SetAssetDropTargetOrdered(int index, std::shared_ptr<GameObject> parent = nullptr);
-    void GetGameObjectsSons(const std::shared_ptr<GameObject>& go, std::vector<std::shared_ptr<GameObject>>& out);
     void SetWindowAssetDropTarget() const;
 
 private:
     SDL_Window* window = nullptr;
     std::shared_ptr<Scene> scene;
-    SceneWindow* sceneWindow;
-    uint64_t selectedID;
-    int item_highlighted_idx = -1; // Here we store our highlighted data as an index.
-    int currentSelected;
 
     bool hovered = false;
-    bool isDragging = false;
-    bool clearSelection = true;
     bool isItemHoveredAndSelected = false;
     bool nodeDropTargeted = false;
     ImGuiTreeNodeFlags base_flags;
     std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> gameObjects;
     std::vector<std::shared_ptr<GameObject>> gameObjectsToDelete;
+    std::vector<std::shared_ptr<GameObject>> visibleOrder;
+
+    char searchBuffer[128] = {};
+
+    bool renaming = false;
+    bool renameFocus = false;
+    uint64_t renameId = 0;
+    char renameBuffer[128] = {};
+
+    uint64_t anchorId = (uint64_t)-1;
+    uint64_t pendingRangeId = 0;
+    bool hasPendingRange = false;
+
+    std::vector<uint64_t> lastSelectionIds;
+    bool revealSelection = false;
+    bool revealScrolled = false;
+    uint64_t revealTargetId = 0;
+
+    int rowIndex = 0;
+    int rootCount = 0;
 
     ImVec2 position;
     ImVec2 size;
-
-    //std::unordered_map<uint64_t, std::shared_ptr<GameObject>>* gameObjects; //reference to map of game objects of the current scene
-    //std::vector<std::pair<uint64_t, std::string>>* objectIDs; //reference to vector with pairs of id and name of game objects of the current scene
 };

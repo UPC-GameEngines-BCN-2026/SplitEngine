@@ -6,14 +6,16 @@
 #include <GameObject/GameObject.h>
 #include <Utility/Json.h>
 #include <PrintLog/Log.h>
-#include <Interfaces/Engine.h>
+#include <Modules/Engine.h>
 #include <Math/Vector3.h>
 #include <Math/Quaternion.h>
 #include "Utility/SelectionManager.h"
 #include <Components/MaterialComponent.h>
 #include <Utility/Time.h>
+#include <Utility/Timer.h>
 #include <set>
 #include <queue>
+#include <Components/ScriptComponent.h>
 
 using json = nlohmann::json;
 
@@ -23,15 +25,16 @@ SceneManager::~SceneManager() { if (Instance == this) Instance = nullptr; }
 // Game loop
 bool SceneManager::Init()
 {
-	
+	LoadPredefinedScene();
+	Get().activeScene->Init();
 	return true;
 }
 
 void SceneManager::Start()
 {
-	LoadPredefinedScene();
-	activeScene->Init();
+	Timer timer = Timer();
 	if (activeScene) activeScene->Start();
+	LOG("Scene Manager Start Timer: ", timer.ReadSec(), "s");
 }
 
 void SceneManager::PreUpdate(float dt)
@@ -54,7 +57,7 @@ void SceneManager::PostUpdate(float dt)
 
 void SceneManager::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum)
 {
-	if (activeScene) activeScene->Render(view, projection);
+	if (activeScene) activeScene->Render(view, projection, frustum);
 }
 
 void SceneManager::Enable()
@@ -116,7 +119,11 @@ std::shared_ptr<Scene> SceneManager::FindSceneByName(const std::string& sceneNam
 
 void SceneManager::ChangeActiveScene(fs::path path)
 {
-	if (Get().LoadSceneJSON(path.string().c_str())) Get().activeScene->Init();
+	if (Get().LoadSceneJSON(path.string().c_str()))
+	{
+		GetActiveScene()->Init();
+		GetActiveScene()->Start();
+	}
 }
 
 void SceneManager::ChangeActiveScene(std::shared_ptr<Scene> scene)
@@ -148,8 +155,8 @@ bool SceneManager::SaveActiveScene()
 
 	j["scene"]["gameObjects"] = json::array();
 
-	for (auto& g : GetActiveScene()->GetGameObjects())
-		j["scene"]["gameObjects"].push_back(g.second->SaveObjectsJSON());
+	for (const auto& go : GetActiveScene()->GetObjectsInHierarchyOrder())
+		j["scene"]["gameObjects"].push_back(go->SaveObjectsJSON());
 
 	std::ofstream outFile(sceneFile, std::ofstream::trunc);
 	if (!outFile.good()) return false;
@@ -206,6 +213,10 @@ void SceneManager::ExitPlay()
 	Time::ResetGameClock();
 	Time::SetTimeScale(1.0f);
 
+	if (!activeScene) return;
+
+	ScriptComponent::ReleaseAllInstances();
+
 	const std::string path = activeScene->scenePath;
 	if (LoadSceneFromJson(playSnapshot, path))
 	{
@@ -231,7 +242,7 @@ void SceneManager::SetNextFrame()
 
 bool SceneManager::LoadInitialScene()
 {
-	if (LoadSceneJSON(sceneSaveFile)) activeScene->Init();
+	//if (LoadSceneJSON(sceneSaveFile)) activeScene->Init();
 	return true;
 }
 
@@ -246,7 +257,7 @@ json SceneManager::SerializeScene(const Scene& scene) const
 	std::function<void(const std::shared_ptr<GameObject>&)> save = [&](const std::shared_ptr<GameObject>& go)
 		{
 			objects.push_back(go->SaveObjectsJSON());
-			for (const auto& [cid, child] : go->GetChildren()) save(child);
+			for (const auto& [id, child] : go->GetChildren()) save(child);
 		};
 	for (auto& root : roots) save(root);
 
@@ -325,6 +336,28 @@ void SceneManager::LoadPredefinedScene()
 	renderer->AddModel("Assets/Meshes/Street/Street environment_V01.fbx");
 }
 
+void SceneManager::AttachNodeMeshes(const std::shared_ptr<Model>& model, const ModelNode& node, const std::shared_ptr<GameObject>& go, MeshRenderer& renderer)
+{
+	renderer.meshes.clear();
+	renderer.materials = model->materials;
+
+	for (int index : node.meshIndices)
+	{
+		if (index < 0 || index >= (int)model->meshes.size()) continue;
+		renderer.meshes.push_back(model->meshes[index]);
+		go->AddComponent(renderer.meshes.back());
+	}
+
+	std::set<int> used;
+	for (auto& mesh : renderer.meshes)
+	{
+		const int materialIndex = mesh->GetMaterialIndex();
+		if (materialIndex >= 0 && materialIndex < (int)renderer.materials.size()) used.insert(materialIndex);
+	}
+
+	for (int i : used) go->AddComponent<MaterialComponent>(renderer.materials[i], i);
+}
+
 // Instantiate
 std::shared_ptr<GameObject> SceneManager::InstantiateNodeGameObject(const std::shared_ptr<Model>& model, const ModelNode& node, std::shared_ptr<GameObject> parent)
 {
@@ -341,25 +374,7 @@ std::shared_ptr<GameObject> SceneManager::InstantiateNodeGameObject(const std::s
 	if (!node.meshIndices.empty())
 	{
 		auto renderer = go->AddComponent<MeshRenderer>();
-		for (auto index : node.meshIndices)
-		{
-			if (index >= 0 && index < model->meshes.size())
-			{
-				renderer->meshes.push_back(model->meshes[index]);
-				go->AddComponent(renderer->meshes.back());
-			}
-		}
-		renderer->materials = model->materials;
-
-		std::set<int> used;
-		for (auto& mesh : renderer->meshes)
-		{
-			const int materialIndex = mesh->GetMaterialIndex();
-			if (materialIndex >= 0 && materialIndex < (int)renderer->materials.size()) used.insert(materialIndex);
-		}
-
-		for (int i : used)
-			go->AddComponent<MaterialComponent>(renderer->materials[i], i);
+		AttachNodeMeshes(model, node, go, *renderer);
 	}
 
 	for (const auto& childNode : node.children)

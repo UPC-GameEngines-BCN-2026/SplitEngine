@@ -143,9 +143,12 @@ public:
 	void SetSelected(bool b);
 	
 	BodyType GetBodyType() const;
+	void SetStatic(bool value);
 
 	bool GetVisible() const { return visible; }
 	void SetVisible(bool _visible) { visible = _visible; }
+
+	void RefreshBounds();
 
 private:
 	friend class Scene;

@@ -10,6 +10,6 @@
    "name": "Baker_house",
    "roughness": 0.6000000238418579,
    "textures": {
-      "0": "Textures\\Baker_house.tex"
+      "0": "Library\\Textures\\Baker_house.png"
    }
 }

@@ -8,7 +8,7 @@
 /*Engine should not include Editor classes*/ #include "../Editor/Widgets/AssetSelector.h"
 #include <Utility/Json.h>
 #include <Utility/IAsset.h>
-#include <Interfaces/MaterialManager.h>
+#include <Modules/MaterialManager.h>
 
 enum class TextureType
 {

@@ -6,9 +6,41 @@
 #include "Utility/TagManager.h"
 #include "Utility/LayerManager.h"
 #include "Widgets/EditorCommands.h"
+#include <Utility/FileSystem.h>
+#include <Components/ScriptComponent.h>
+
+#include <algorithm>
 #include <memory>
 #include <imgui.h>
 #include <imgui_stdlib.h>
+
+namespace
+{
+    std::vector<std::string> FindScriptNames()
+    {
+        std::vector<std::string> names;
+        std::error_code ec;
+        fs::path assets = FileSystem::AssetsPath(ec);
+        if (ec) return names;
+
+        for (fs::recursive_directory_iterator it(assets, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec))
+            if (it->is_regular_file(ec) && FileSystem::ToLower(it->path().extension().string()) == ".cs")
+                names.push_back(it->path().stem().string());
+
+        std::sort(names.begin(), names.end());
+        return names;
+    }
+
+    void AddScriptToObject(const std::string& className, const std::shared_ptr<GameObject>& object)
+    {
+        auto script = object->AddComponent<ScriptComponent>();
+        if (script)
+        {
+            script->className = className;
+            script->Start();
+        }
+    }
+}
 
 Inspector::Inspector()
 {
@@ -178,6 +210,9 @@ void Inspector::DrawGameObject(std::shared_ptr<GameObject> object)
     ImGui::SameLine();
 	if (ImGui::Button(ICON_FA_GEAR "##Layers")) WindowsManagerSystem::Get()->GetWindowByName("Layers")->showWindow = true;
 
+    bool isStatic = object->GetBodyType() == BodyType::STATIC;
+    if (ImGui::Checkbox("Static", &isStatic)) object->SetStatic(isStatic);
+
     ImGui::SeparatorText("Components");
 
     DrawComponent(object->transform, false);
@@ -192,18 +227,38 @@ void Inspector::DrawGameObject(std::shared_ptr<GameObject> object)
     if (ImGui::BeginPopup("component_popup"))
     {
         static ImGuiTextFilter filter;
+        static std::vector<std::string> scriptNames;
         if (ImGui::IsWindowAppearing())
         {
             ImGui::SetKeyboardFocusHere();
             filter.Clear();
+            scriptNames = FindScriptNames();
         }
         ImGui::SetNextItemShortcut(ImGuiMod_Ctrl | ImGuiKey_F);
         filter.Draw("##Filter", -FLT_MIN);
 
-        for (const auto& [name, addFn] : ComponentRegistry::Get().GetEntries())
+        for (const auto& [name, component] : ComponentRegistry::Get().GetEntries())
+        {
+            if (name == "Script") continue;
             if (filter.PassFilter(name.c_str()))
                 if (ImGui::MenuItem(name.c_str()))
-                    addFn(object);
+                    component(object);
+        }
+
+        bool separatorDrawn = false;
+        for (const auto& scriptName : scriptNames)
+        {
+            if (!filter.PassFilter(scriptName.c_str())) continue;
+
+            if (!separatorDrawn)
+            {
+                ImGui::SeparatorText("Scripts");
+                separatorDrawn = true;
+            }
+
+            if (ImGui::MenuItem((std::string(ICON_FA_FILE_CODE " ") + scriptName).c_str()))
+                AddScriptToObject(scriptName, object);
+        }
 
         ImGui::EndPopup();
     }
@@ -244,7 +299,12 @@ void Inspector::DrawComponent(std::shared_ptr<Component> component, bool canBeDi
             PushComponentActiveEdit(component);
 
     ImGui::SameLine();
-    ImGui::Text(ComponentRegistry::Get().GetName(component.get()).c_str());
+    if (component->GetType() == GetTypeId<ScriptComponent>())
+    {
+        const std::string& className = static_cast<ScriptComponent*>(component.get())->className;
+        ImGui::Text("%s (Script)", className.empty() ? "Script" : className.c_str());
+    }
+    else ImGui::Text(ComponentRegistry::Get().GetName(component.get()).c_str());
 
     if (compOpen) {
         ImGui::BeginGroup();
@@ -266,7 +326,11 @@ void Inspector::SetAssetDropTarget(std::shared_ptr<GameObject> object)
         if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_PATH"))
         {
             fs::path path = (char*)payload->Data;
-            SelectionManager::Get().AddAssetToObject(path, object);
+
+            if (FileSystem::ToLower(path.extension().string()) == ".cs")
+                AddScriptToObject(path.stem().string(), object);
+            else 
+                SelectionManager::Get().AddAssetToObject(path, object);
         }
         ImGui::EndDragDropTarget();
     }
@@ -318,8 +382,10 @@ void Inspector::TrackComponentEdit(std::shared_ptr<Component> component)
         if (it != componentEditStart.end())
         {
             json after = ModifyComponentCommand::Snapshot(*component);
-            if (it->second != after)
-                UndoManager::Get().Push(std::make_unique<ModifyComponentCommand>(component->GetGameObject()->GetId(), id, std::move(it->second), std::move(after)));
+            auto go = component->GetGameObject();
+            if (it->second != after && go)
+                UndoManager::Get().Push(std::make_unique<ModifyComponentCommand>(go->GetId(), id, std::move(it->second), std::move(after)));
+			if (!go) LOG_ERROR("No GameObject found for component with ID: ", id);
             componentEditStart.erase(it);
         }
     }

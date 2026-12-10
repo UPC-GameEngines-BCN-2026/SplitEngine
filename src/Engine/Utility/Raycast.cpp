@@ -1,51 +1,91 @@
 #include "Raycast.h"
-#include "PrintLog/Log.h"
+#include <Components/Mesh.h>
 
-Raycast::Raycast(ImVec2 mousePosition, Vector2 windowSize, Vector3 cameraPosition, Matrix4x4 projectionMatrix, Matrix4x4 viewMatrix) {
-    LOG(mousePosition.x," ",mousePosition.y);
-    float x = (2.0f * (float)mousePosition.x) / (float)windowSize.x - 1.0f;
-    float y = 1.0f- (2.0f * (float)mousePosition.y) / (float)windowSize.y;
- 
-    Vector4 mouseClipSpace = Vector4(x, y, -1.0f, 1.0f);
-    Matrix4x4 invertedProjection = projectionMatrix.Inverse();
-    Vector4 eyeCoords = invertedProjection.MultiplyVector4(mouseClipSpace);
-    Vector4 mouseEyeSpace = Vector4(eyeCoords.x, eyeCoords.y, -1.0f, 0.0f);
+#include <algorithm>
+#include <cfloat>
+#include <cmath>
+#include <utility>
 
-    Matrix4x4 invertedView = viewMatrix.Inverse();
-    Vector4 rayWorld = invertedView.MultiplyVector4(mouseEyeSpace);
-    rayDirection = Vector3(rayWorld.x, rayWorld.y, rayWorld.z);
-    rayDirection = rayDirection.normalized();
+Raycast::Raycast(ImVec2 mousePosition, Vector2 viewportSize, const Matrix4x4& projectionMatrix, const Matrix4x4& viewMatrix)
+{
+	const float x = 2.0f * mousePosition.x / viewportSize.x - 1.0f;
+	const float y = 1.0f - 2.0f * mousePosition.y / viewportSize.y;
 
-    rayInitialPosition = cameraPosition;
+	const Matrix4x4 invViewProj = (projectionMatrix * viewMatrix).Inverse();
+	auto unproject = [&](float z) {
+		const Vector4 p = invViewProj.MultiplyVector4(Vector4(x, y, z, 1.0f));
+		return Vector3(p.x / p.w, p.y / p.w, p.z / p.w);
+		};
+
+	rayInitialPosition = unproject(-1.0f);
+	rayDirection = (unproject(1.0f) - rayInitialPosition).normalized();
 }
 
-// slab method for AABB and ray intersection
-// if tNear > tFar then there's no intersection
-void Raycast::IntersectRayAABB(Vector3 boxMin, Vector3 boxMax, std::pair<std::shared_ptr<GameObject>,float>& closestGameObject, const std::shared_ptr<GameObject>& object) {
-    Vector3 tMin = Vector3(
-        (boxMin.x - rayInitialPosition.x) / rayDirection.x,
-        (boxMin.y - rayInitialPosition.y) / rayDirection.y,
-        (boxMin.z - rayInitialPosition.z) / rayDirection.z
-        );
-    Vector3 tMax = Vector3(
-        (boxMax.x - rayInitialPosition.x) / rayDirection.x,
-        (boxMax.y - rayInitialPosition.y) / rayDirection.y,
-        (boxMax.z - rayInitialPosition.z) / rayDirection.z
-        );
+bool Raycast::IntersectRayAABB(const Vector3& boxMin, const Vector3& boxMax, float& t) const
+{
+	float tNear = 0.0f, tFar = FLT_MAX;
+	auto slab = [&](float o, float d, float mn, float mx) {
+		if (fabsf(d) < 1e-8f) return o >= mn && o <= mx;
+		float t1 = (mn - o) / d, t2 = (mx - o) / d;
+		if (t1 > t2) std::swap(t1, t2);
+		tNear = std::max(tNear, t1);
+		tFar = std::min(tFar, t2);
+		return tNear <= tFar;
+		};
 
-    float tNear = std::max(std::max(
-        std::min(tMin.x, tMax.x),
-        std::min(tMin.y, tMax.y)),
-        std::min(tMin.z, tMax.z)
-    );
-    float tFar = std::min(std::min(
-        std::max(tMin.x, tMax.x),
-        std::max(tMin.y, tMax.y)),
-        std::max(tMin.z, tMax.z)
-    );
+	if (!slab(rayInitialPosition.x, rayDirection.x, boxMin.x, boxMax.x) ||
+		!slab(rayInitialPosition.y, rayDirection.y, boxMin.y, boxMax.y) ||
+		!slab(rayInitialPosition.z, rayDirection.z, boxMin.z, boxMax.z)) return false;
+	t = tNear;
+	return true;
+}
 
-    if (tNear <= tFar) {
-        if (closestGameObject.first == nullptr) closestGameObject = std::make_pair(object, tNear);
-        else if (tNear < closestGameObject.second) closestGameObject = std::make_pair(object, tNear);
-    }
+static bool RayTriangle(const Vector3& origin, const Vector3& dir, const Vector3& v0, const Vector3& v1, const Vector3& v2, float& t)
+{
+	const Vector3 edge1 = v1 - v0, edge2 = v2 - v0;
+	const Vector3 p = Vector3::Cross(dir, edge2);
+	const float determinant = Vector3::Dot(edge1, p);
+	if (fabsf(determinant) < 1e-12f) return false;
+
+	const float inv = 1.0f / determinant;
+	const Vector3 s = origin - v0;
+	const float u = Vector3::Dot(s, p) * inv;
+	if (u < 0.0f || u > 1.0f) return false;
+
+	Vector3 q = Vector3::Cross(s, edge1);
+	const float v = Vector3::Dot(dir, q) * inv;
+	if (v < 0.0f || u + v > 1.0f) return false;
+
+	t = Vector3::Dot(edge2, q) * inv;
+	return t >= 0.0f;
+}
+
+bool Raycast::IntersectRayMesh(const Mesh& mesh, const Matrix4x4& world, float& t) const
+{
+	const auto& vertices = mesh.GetVertices();
+	const auto& indices = mesh.GetIndices();
+
+	const Matrix4x4 invWorld = world.Inverse();
+	const Vector3 end(rayInitialPosition.x + rayDirection.x, rayInitialPosition.y + rayDirection.y, rayInitialPosition.z + rayDirection.z);
+	const Vector3 origin = invWorld.MultiplyPoint(rayInitialPosition);
+	const Vector3 dir = invWorld.MultiplyPoint(end) - origin;
+
+	auto position = [&](uint32_t i) {
+		const auto& p = vertices[i].position;
+		return Vector3(p.x, p.y, p.z);
+		};
+
+	bool hit = false;
+	float best = FLT_MAX;
+	for (size_t i = 0; i + 2 < indices.size(); i += 3)
+	{
+		float current;
+		if (RayTriangle(origin, dir, position(indices[i]), position(indices[i + 1]), position(indices[i + 2]), current) && current < best)
+		{
+			best = current;
+			hit = true;
+		}
+	}
+	if (hit) t = best;
+	return hit;
 }

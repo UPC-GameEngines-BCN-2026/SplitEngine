@@ -20,6 +20,16 @@ void MaterialComponent::DrawInspectorFields()
 	if (asset) { ImGui::Separator(); asset->DrawInspectorFields(); }
 	else ImGui::TextDisabled("No Material");
 
+	ImGui::Separator();
+	if (ImGui::BeginMenu("Color"))
+	{
+		auto& c = asset->baseColor;
+		ImGuiColorEditFlags flags = ImGuiColorEditFlags_NoSidePreview;
+		ImGui::ColorPicker3("", &c.r);
+
+		ImGui::EndMenu();
+	}
+
 	ImGui::PopID();
 }
 
@@ -32,6 +42,8 @@ void MaterialComponent::SetAsset(std::shared_ptr<Material> m)
 
 void MaterialComponent::Destroy()
 { 
-	gameObject.lock().get()->TryGetComponent<Mesh>()->DeleteMaterial();
-	asset.reset(); 
+	if (auto go = gameObject.lock())
+		if (auto* mesh = go->TryGetComponent<Mesh>()) 
+			mesh->DeleteMaterial();
+	asset.reset();
 }

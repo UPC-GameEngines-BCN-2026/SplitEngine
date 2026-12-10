@@ -1,4 +1,5 @@
 #pragma once
+#include <sdl3/SDL_timer.h>
 
 class Timer
 {
@@ -8,9 +9,9 @@ public:
 	Timer();
 
 	void Start();
-	int ReadSec() const;
-	float ReadMSec() const;
+	Uint64 ReadSec() const;
+	Uint64 ReadMSec() const;
 
 private:
-	int startTime;
+	Uint64 startTime;
 };

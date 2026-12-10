@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Interfaces/Module.h>
+#include <Modules/Module.h>
 
 class EditorModule : public Module
 {

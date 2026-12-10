@@ -53,7 +53,6 @@ bool Material::DrawInspectorFields()
 }
 
 void Material::AddSelector(const char* name, TextureType slot) {
-	ImGui::Separator();
 	ImGui::Spacing();
 
 	AssetSelector::AssetAction onSelect = [this, slot](fs::path p) {

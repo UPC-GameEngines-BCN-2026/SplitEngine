@@ -1,7 +1,7 @@
 #include "ConfigurationWindow.h"
 #include "WindowRegistry.h"
 #include "Utility/Time.h"
-#include "Interfaces/Engine.h"
+#include "Modules/Engine.h"
 #include <PrintLog/Log.h>
 
 #include <glad/glad.h>

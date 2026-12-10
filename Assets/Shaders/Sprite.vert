@@ -23,6 +23,6 @@ void main()
     }
     else
     {
-        gl_Position = modelViewProj * vec4(aPos, 1.0);
+        gl_Position = modelViewProj * vec4(aPos.xy * screenSize, aPos.z, 1.0);
     }
 }

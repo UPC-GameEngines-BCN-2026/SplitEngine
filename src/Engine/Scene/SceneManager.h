@@ -6,8 +6,9 @@
 #include <unordered_map>
 
 #include "Scene.h"
+#include <Modules/Module.h>
 #include <GameObject/GameObject.h>
-#include "Interfaces/Module.h"
+#include <Components/MeshRenderer.h>
 
 #include "imgui.h"
 
@@ -54,6 +55,7 @@ public:
 	static void ChangeActiveScene(uint64_t sceneID);
 	static std::shared_ptr<Scene> GetActiveScene() { return Get().activeScene; }
 
+	static void AttachNodeMeshes(const std::shared_ptr<Model>& model, const ModelNode& node, const std::shared_ptr<GameObject>& go, MeshRenderer& renderer);
 	static std::shared_ptr<GameObject> InstantiateNodeGameObject(const std::shared_ptr<Model>& model, const ModelNode& node, std::shared_ptr<GameObject> parent = nullptr);
 	static std::shared_ptr<GameObject> InstantiateModel(const std::shared_ptr<Model>& model);
 

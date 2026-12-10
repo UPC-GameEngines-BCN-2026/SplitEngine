@@ -1,64 +1,58 @@
 ﻿#include "Gizmos.h"
 #include <PrintLog/Log.h>
 
-void Gizmos::Init()
+void Gizmos::Init(Shader* s)
 {
-	location = glGetUniformLocation(program, "viewProj");
+	shader = s;
 
-	glGenVertexArrays(1, &VAO);
-	glGenBuffers(1, &VBO);
-	glBindVertexArray(VAO);
-	glBindBuffer(GL_ARRAY_BUFFER, VBO);
+	VertexLayout l{};
+	l.stride = sizeof(Vertex);
+	l.attributes = { {0, 3, 0}, {1, 4, 3 * sizeof(float)} };
 
-	glEnableVertexAttribArray(0);
-	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)0);
-	glEnableVertexAttribArray(1);
-	glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)(3 * sizeof(float)));
-
-	glBindVertexArray(0);
+	vao = std::make_unique<VAO>();
+	vao->AddVBO(std::make_unique<VBO>(nullptr, 0, GL_DYNAMIC_DRAW), l);
+	VAO::Unbind();
 }
 
 void Gizmos::CleanUp()
 {
-	glDeleteBuffers(1, &VBO);
-	glDeleteVertexArrays(1, &VAO);
-	glDeleteProgram(program);
+	vao.reset();
+	shader = nullptr;
+	vertices.clear();
+	triangles.clear();
 }
 
 void Gizmos::Flush(const Matrix4x4& view, const Matrix4x4& projection)
 {
 	if (vertices.empty() && triangles.empty()) return;
+	if (!shader || !shader->IsValid() || !vao) { vertices.clear(); triangles.clear(); return; }
 
-	Matrix4x4 viewProj = projection * view;
-	glUseProgram(program);
-	glUniformMatrix4fv(location, 1, GL_FALSE, viewProj.data());
+	shader->Bind();
+	shader->SetMat4("viewProj", projection * view);
+
+	const GLboolean wasCull = glIsEnabled(GL_CULL_FACE);
+	const GLboolean wasBlend = glIsEnabled(GL_BLEND);
 
 	glDisable(GL_CULL_FACE);
 	glEnable(GL_BLEND);
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
-	glDisable(GL_LINE_SMOOTH);
 	glLineWidth(lineWidth);
 
-	glBindVertexArray(VAO);
-	glBindBuffer(GL_ARRAY_BUFFER, VBO);
-
+	vao->Bind();
 	if (!triangles.empty())
 	{
-		glBufferData(GL_ARRAY_BUFFER, triangles.size() * sizeof(Vertex), triangles.data(), GL_DYNAMIC_DRAW);
+		vao->VB().SetData(triangles.data(), triangles.size() * sizeof(Vertex));
 		glDrawArrays(GL_TRIANGLES, 0, (GLsizei)triangles.size());
 	}
-
 	if (!vertices.empty())
 	{
-		glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(Vertex), vertices.data(), GL_DYNAMIC_DRAW);
+		vao->VB().SetData(vertices.data(), vertices.size() * sizeof(Vertex));
 		glDrawArrays(GL_LINES, 0, (GLsizei)vertices.size());
 	}
+	VAO::Unbind();
 
-	glBindVertexArray(0);
-
-	glDisable(GL_BLEND);
-	glEnable(GL_CULL_FACE);
+	if (!wasBlend) glDisable(GL_BLEND);
+	if (wasCull)   glEnable(GL_CULL_FACE);
 
 	vertices.clear();
 	triangles.clear();
@@ -101,7 +95,7 @@ void Gizmos::DrawLine(Vector3 from, Vector3 to)
 	if (!active) { LOG_WARNING("Gizmos can only be used inside OnDrawGizmos/Selected"); return; }
 
 	from = Transform(from);
-	to	 = Transform(to);
+	to = Transform(to);
 
 	vertices.push_back({ from.x, from.y, from.z, color.r, color.g, color.b, color.a });
 	vertices.push_back({ to.x, to.y, to.z, color.r, color.g, color.b, color.a });
@@ -113,7 +107,7 @@ void Gizmos::DrawCube(Vector3 center, Vector3 size)
 
 	Vector3 p[8];
 	Corners(center, size, p);
-	const int f[6][4] = 
+	const int f[6][4] =
 	{
 		{ 0, 1, 2, 3 }, // front
 		{ 4, 5, 6, 7 }, // back
@@ -151,8 +145,8 @@ void Gizmos::DrawSphere(Vector3 center, float radius)
 
 	const int stacks = 12;
 	const int slices = 24;
-
 	const float pi = 3.14159265359f;
+
 	auto P = [&](int i, int j)
 		{
 			float phi = pi * i / stacks;
@@ -184,7 +178,7 @@ void Gizmos::DrawWireSphere(Vector3 center, float radius)
 	if (!active) { LOG_WARNING("Gizmos can only be used inside OnDrawGizmos/Selected"); return; }
 
 	const int segments = 32;
-	const float step = 6.28318530717 / segments;
+	const float step = 6.28318530717f / segments;
 
 	for (int i = 0; i < segments; ++i)
 	{

@@ -7,7 +7,7 @@
 #include "WindowsManager.h"
 #include "Console.h"
 #include "SceneWindow.h"
-#include <Interfaces/Module.h>
+#include <Modules/Module.h>
 #include "GameWindow.h"
 
 class WindowsManagerSystem : public Module

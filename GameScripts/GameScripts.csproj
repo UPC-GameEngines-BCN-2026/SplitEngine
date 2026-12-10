@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+	<LangVersion>9.0</LangVersion>
+    <AssemblyName>GameScripts</AssemblyName>
+    <OutputType>Library</OutputType>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(ScriptsDir)' != ''">
+    <Compile Include="$(ScriptsDir)\**\*.cs" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(CoreDll)' != ''">
+    <Reference Include="ScriptingCore">
+      <HintPath>$(CoreDll)</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

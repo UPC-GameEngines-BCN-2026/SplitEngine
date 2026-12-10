@@ -83,7 +83,7 @@ void EditorIcons::EnsureLoaded()
     Register("font",        { ".ttf", ".otf" });
 
     std::error_code ec;
-    fs::path folder = FileSystem::BasePath(ec) / FileSystem::ASSETS_FOLDER_NAME / "Sprites" / "Icons";
+    fs::path folder = FileSystem::BasePath(ec) / FileSystem::ASSETS_FOLDER_NAME / "Primitives" / "2D" / "Icons";
     for (fs::directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec))
     {
         if (!it->is_regular_file(ec)) continue;

@@ -6,13 +6,14 @@
 #include "Math/Vector2.h"
 #include <Math/Vector4.h>
 #include <Utility/Json.h>
-
-enum class Space { World, Screen };
+/*Engine should not include Editor classes*/ #include "../Editor/Widgets/AssetSelector.h"
 
 class SpriteRenderer : public Component
 {
 public:
 	SpriteRenderer();
+
+	void DrawInspectorFields() override;
 
 	virtual bool Init() override;
 	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum = nullptr) override;
@@ -20,61 +21,47 @@ public:
 	virtual void Disable() override { active = false; }
 	virtual void Destroy() override;
 
-	void DrawInspectorFields() override;
-	void BindVAO();
-	void CacheUniforms();
+	void OnDrawGizmos() override;
+
+	Vector2 GetHalfExtents() const;
+	bool IntersectsRay(const Vector3& origin, const Vector3& dir, float& t) const;
+
+	bool HasAABB() const { return hasAABB; }
+	const AABB& GetAABB() const { return aabb; }
+
+	void CreateAABB();
+	void UpdateAABB() { CreateAABB(); }
+	std::vector<Vector3> GetAABBsMinMax() const;
+	bool DrawsAABB() const { return drawAABB; }
 
 public:
-	Space space = Space::World;
-
 	Sprite sprite;
-	Vector4 uvRect{ 0,0,1,1 }; // For an Sprite Sheet
+	Vector4 uvRect{ 0,0,1,1 };
 
+	float pixelsPerUnit = 256.0f;
 	Color color = Color::white;
 	int sortingOrder = 0;
 
-	GLuint shaderProgram = 0;
 
+	AssetSelector textureSelector;
 private:
-	GLuint VAO = 0;
-	GLuint VBO = 0;
-	GLuint EBO = 0;
-	unsigned int NUM_INDICES = 0;
+	AABB aabb;
+	bool hasAABB = false;
+	bool drawAABB = false;
 
-	GLint modelViewProjLocation = -1;
-	GLint colorLocation = -1;
-	GLint textureLocation = -1;
-	GLint uvRectLocation = -1;
-	GLint flipLocation = -1;
-
-	GLint screenModeLocation = -1;
-	GLint screenPosLocation = -1;
-	GLint screenSizeLocation = -1;
-	GLint viewportSizeLocation = -1;
-
-	Matrix4x4 modelViewProj = Matrix4x4::identity;
-
-	// pos (x, y, z) + uv (u, v)
-	static constexpr float quadVertices[] = {
-		-0.5f, -0.5f, 0.0f,  0.0f, 0.0f,
-		 0.5f, -0.5f, 0.0f,  1.0f, 0.0f,
-		 0.5f,  0.5f, 0.0f,  1.0f, 1.0f,
-		-0.5f,  0.5f, 0.0f,  0.0f, 1.0f,
-	};
-	static constexpr unsigned int quadIndices[] = { 0, 1, 2, 2, 3, 0 };
-
-	int r = 0;
-	int g = 0;
-	int b = 0;
-	int a = 0;
+	int r = 255;
+	int g = 255;
+	int b = 255;
+	int a = 255;
 };
 
 inline void to_json(json& j, const SpriteRenderer& spriteRenderer)
 {
+	auto& texture = spriteRenderer.sprite.texture;
+
 	j = json
 	{
-		{"space", spriteRenderer.space},
-		{"texturePath", spriteRenderer.sprite.texture->path},
+		{"texturePath", texture ? texture->path : ""},
 		{"uvRect", spriteRenderer.uvRect},
 		{"color", spriteRenderer.color},
 		{"sortingOrder", spriteRenderer.sortingOrder},
@@ -98,7 +85,6 @@ inline void from_json(const json& j, SpriteRenderer& spriteRenderer)
 
 	spriteRenderer.sprite.Load(j["texturePath"], settings);
 	spriteRenderer.color = j["color"];
-	spriteRenderer.space = j["space"];
 	spriteRenderer.uvRect = j["uvRect"];
 	spriteRenderer.sortingOrder = j["sortingOrder"];
 }

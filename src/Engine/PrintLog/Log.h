@@ -29,13 +29,13 @@ void Log(const char file[], int line, const Args&... args)
 template<typename... Args>
 void LogWarning(const char file[], int line, const Args&... args)
 {
-    LogImproved(0, file, line, BuildMessage(args...));
+    LogImproved(1, file, line, BuildMessage(args...));
 }
 
 template<typename... Args>
 void LogError(const char file[], int line, const Args&... args)
 {
-    LogImproved(0, file, line, BuildMessage(args...));
+    LogImproved(2, file, line, BuildMessage(args...));
 }
 
 // Log levels

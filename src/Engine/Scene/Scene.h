@@ -5,6 +5,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <functional>
 
 #include "Utility/FileSystem.h"
 #include "GameObject/GameObject.h"
@@ -65,23 +66,21 @@ public:
 	const std::unordered_map<uint64_t, std::shared_ptr<GameObject>> GetAllGameObjects(std::unordered_map<uint64_t, std::shared_ptr<GameObject>> objects = {}) const;
 	const std::unordered_map<uint64_t, std::shared_ptr<GameObject>>& GetGameObjects() const;
 
-	const Octree& Scene::GetOctree() const { return octree; }
+	DrawMode GetDrawMode() const { return drawMode; }
+	void UpdateVisibility(const std::shared_ptr<Frustum>& frustum);
 
-	void SetCurrentObject(uint64_t id); //set as current object the selected object from the hierarchy
+	template<class T> void ForEachActive(T&& t) const;
+
 	void DeleteSelectedObject(uint64_t id) const;
+	std::vector<std::shared_ptr<GameObject>> GetObjectsInHierarchyOrder() const;
 
 	void SetDrawMode(DrawMode drawMode);
 
+	const Octree& GetOctree() const { return octree; }
 	void RefreshOctreeAABB();
 
-private:
-	void DestroyQueue();
-	bool IsInFrustum(const Frustum& frustrum, const Transform& transform) const;
-	void CreateSceneAABB();
-	void CreateSceneOctree();
-
-public:
-	std::string scenePath;
+	void MarkOctreeDirty() { octreeDirty = true; }
+	void CollectRayCandidates(const Vector3& origin, const Vector3& dir, std::vector<std::shared_ptr<GameObject>>& out) const;
 
 private:
 	friend class GameObject;
@@ -90,8 +89,15 @@ private:
 	void ProcessDestroyQueue();
 	void Unregister(const std::shared_ptr<GameObject>& go);
 
-	template<class F>
-	void ForEachRoot(F&& f) const;
+	template<class T>
+	void ForEachRoot(T&& t) const;
+
+public:
+	std::string scenePath;
+	bool useOctree = true;
+	bool drawOctree = false;
+	Octree::Stats cullStats;
+	uint32_t cullableObjects = 0;
 
 private:
 	uint64_t id = 0;
@@ -104,7 +110,9 @@ private:
 
 	std::vector<std::shared_ptr<GameObject>> cameras;
 	bool newCamera = false;
+	bool octreeDirty = false;
 
+	std::vector<std::shared_ptr<GameObject>> dynamicObjects;
 	Octree octree;
 	AABB aabb;
 };
@@ -149,13 +157,24 @@ inline std::vector<std::shared_ptr<T>> Scene::FindAnyObjectsByType(bool findInac
 	return result;
 }
 
-template<class F>
-void Scene::ForEachRoot(F&& f) const
+template<class T>
+void Scene::ForEachRoot(T&& t) const
 {
 	std::vector<std::shared_ptr<GameObject>> roots;
 	roots.reserve(gameObjects.size());
 	for (const auto& [id, go] : gameObjects)
 		if (!go->GetParent()) roots.push_back(go);
 
-	for (auto& go : roots) f(go);
+	for (auto& go : roots) t(go);
+}
+
+template<class T>
+void Scene::ForEachActive(T&& t) const
+{
+	std::function<void(const std::shared_ptr<GameObject>&)> visit = [&](const std::shared_ptr<GameObject>& go) {
+			if (!go->IsActive()) return;
+			t(go);
+			for (const auto& child : go->GetChildren()) visit(child.second);
+		};
+	ForEachRoot(visit);
 }

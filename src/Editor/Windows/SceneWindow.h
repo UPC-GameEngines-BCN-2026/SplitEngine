@@ -51,8 +51,8 @@ public:
 	bool IsFrustumCullingEnabled() const { return showFrustum; }
 
 private:
-	std::shared_ptr<Mesh> GetHoveredMesh(bool hasToReturn = true);
-	std::shared_ptr<Mesh> GetHoveredMesh2D(bool hasToReturn);
+	std::shared_ptr<GameObject> GetHoveredObject3D();
+	std::shared_ptr<GameObject> GetHoveredObject2D();
 
 	void PickingPhase(); //testing
 	bool HasSelectedAncestor(const std::shared_ptr<GameObject>& obj, const std::vector<std::shared_ptr<GameObject>>& selection);
@@ -97,9 +97,12 @@ private:
 
 	bool gizmoActive = false;
 
-	std::pair<std::shared_ptr<GameObject>, float> closestGameObject; //the float is the object's distance from the ray
 	std::shared_ptr<GameObject> hoveredObject = nullptr;
 	ImVec2 viewportPos = ImVec2(0.0f, 0.0f);
+
+	bool waitMouseRelease = false;
+	bool centerMode = true;
+	Vector3 dragCenter;
 
 public:
 	SceneCameraController sceneCamera;

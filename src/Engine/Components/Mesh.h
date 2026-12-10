@@ -1,11 +1,12 @@
 #pragma once
+#include <memory>
 #include <vector>
 #include <Geometry/Vertex.h>
-#include <glad/glad.h>
 #include "Utility/Json.h"
 #include "Utility/FileSystem.h"
 #include "Component/Component.h"
 #include "Utility/AABB.h"
+#include <Render/GPUMesh.h>
 /*Engine should not include Editor classes*/ #include "../Editor/Widgets/AssetSelector.h"
 
 class Material;
@@ -16,7 +17,7 @@ public:
 	Mesh() { typeId = GetTypeId<Mesh>(); }
 
 	Mesh(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex = -1, int numberOfFaces = 0, std::string name = "Mesh", VertexLayoutType type = VertexLayoutType::Pos);
-	~Mesh();
+	~Mesh() = default;
 
 	Mesh(const Mesh&) = delete;
 	Mesh& operator=(const Mesh&) = delete;
@@ -25,12 +26,10 @@ public:
 
 	virtual bool Init() override;
 
-	void Draw() const;
-	void DrawColor() const;
-	void DrawNormals() const;
-	void DrawWireframe() const;
-	void DrawBoundingBox() const;
-	void DrawOutline() const;
+	void Draw(GLenum mode = GL_TRIANGLES) const { if (gpu) gpu->Draw(mode); }
+
+	const GPUMesh* GetGPU() const { return gpu.get(); }
+	const GPUMesh* GetAABBGPU() const { return aabbGpu.get(); }
 
 	const std::vector<Vertex>& GetVertices() const { return vertices; }
 	const std::vector<uint32_t>& GetIndices() const { return indices; }
@@ -40,6 +39,7 @@ public:
 	int GetMaterialIndex() const { return materialIndex; }
 	VertexLayoutType GetLayoutType() const { return layoutType; }
 	AABB GetAABB() const { return aabb; }
+
 	void CreateAABB();
 	void UpdateAABB();
 	void UpdateAABBVBO();
@@ -51,6 +51,7 @@ public:
 
 	bool LoadFromLibrary();
 	void SetData(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex, int numberOfFaces, std::string name, VertexLayoutType type);
+
 	Vector3 pickingColor;
 	std::string materialPath;
 	std::string meshPath;
@@ -67,17 +68,12 @@ private:
 
 	AABB aabb;
 
-	GLuint VAO = 0, VBO = 0, EBO = 0;
-	GLuint VAOb = 0, VBOb = 0, EBOb = 0; //bounding box
-	GLuint VAOc = 0, VBOc = 0, EBOc = 0; //color buffer
-	GLuint mapBuffer;
+	std::unique_ptr<GPUMesh> gpu;      // VAO + VBO + EBO of the mesh
+	std::unique_ptr<GPUMesh> aabbGpu;  // VAO + VBO + EBO of the bounding box
 
 	std::string meshName;
-	int indexCount = 0;
-	int bboxIndexCount = 36;
 	int materialIndex = -1;
 	int numberOfFaces = 0;
-	std::vector<Vector3> bbox;
 
 	AssetSelector materialSelector;
 };

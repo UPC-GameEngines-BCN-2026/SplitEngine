@@ -1,26 +1,26 @@
 #include "SpriteRenderer.h"
 #include <PrintLog/Log.h>
-/*Engine should not include Editor classes*/ #include <../Editor/Windows/Config.h>
-
-#include <glad/glad.h>
-
 #include "Component/ComponentRegistry.h"
+#include <Modules/RenderModule.h>
 #include <imgui.h>
+#include <Utility/Gizmos.h>
+#include <Scene/SceneManager.h>
 
 REGISTER_COMPONENT_WITH_NAME(SpriteRenderer, Sprite Renderer);
 
+SpriteRenderer::SpriteRenderer() {}
+
 void SpriteRenderer::DrawInspectorFields()
 {
-	// Space field
-	const char* spaces[] = { "World", "Screen" };
-	int s = static_cast<int>(space);
-	if (ImGui::Combo("Space", &s, spaces, IM_ARRAYSIZE(spaces)))
-		space = static_cast<Space>(s);
-	ImGui::Separator();
+	AssetSelector::AssetAction onSelect = [this](fs::path p) {
+		sprite.SetPath(p.string());
+		CreateAABB();
+		SceneManager::GetActiveScene()->RefreshOctreeAABB();
+		};
+	AssetSelector::AssetAction onDeselect = [](fs::path) {};
 
-	// I will have to reload the texture when at least one of this settings is changed
-	// Sprite field
-	// Add change sprite (when file manager is finished)
+	fs::path current = sprite.texture ? sprite.texture->path : fs::path();
+	textureSelector.Show("Sprite", { ".png", ".jpg", ".jpeg"}, onSelect, onDeselect, current, false);
 
 	ImGui::Text("Texture Settings");
 	const char* Filter[] = { "Linear", "Nearest" };
@@ -40,137 +40,126 @@ void SpriteRenderer::DrawInspectorFields()
 	ImGui::Separator();
 
 	// Color field
-	ImGui::Text("Color");
 	ImGui::Separator();
-	if (ImGui::DragInt("R", &r, 1, 0.0f, 255)) color.r = r / static_cast<float>(255);
-	if (ImGui::DragInt("G", &g, 1, 0.0f, 255)) color.g = g / static_cast<float>(255);
-	if (ImGui::DragInt("B", &b, 1, 0.0f, 255)) color.b = b / static_cast<float>(255);
-	if (ImGui::DragInt("A", &a, 1, 0.0f, 255)) color.a = a / static_cast<float>(255);
+	if (ImGui::BeginMenu("Color"))
+	{
+		float color[4] = { r / 255.0f, g / 255.0f, b / 255.0f, a / 255.0f };
+		ImGuiColorEditFlags flags = ImGuiColorEditFlags_NoSidePreview | ImGuiColorEditFlags_AlphaBar;
+		if (ImGui::ColorPicker4("", color, flags))
+		{
+			r = static_cast<int>(color[0] * 255.0f);
+			g = static_cast<int>(color[1] * 255.0f);
+			b = static_cast<int>(color[2] * 255.0f);
+			a = static_cast<int>(color[3] * 255.0f);
+
+			this->color.r = r / 255.0f;
+			this->color.g = g / 255.0f;
+			this->color.b = b / 255.0f;
+			this->color.a = a / 255.0f;
+		}
+
+		ImGui::EndMenu();
+	}
 
 	ImGui::DragInt("Sorting Order", &sortingOrder);
-}
 
-SpriteRenderer::SpriteRenderer() {}
+	ImGui::Separator();
+	ImGui::Checkbox("Draw AABB", &drawAABB);
+}
 
 bool SpriteRenderer::Init()
 {
-	if (shaderProgram == 0) shaderProgram = Config::spriteShaderProgram;
+	r = int(255 * color.r);
+	g = int(255 * color.g);
+	b = int(255 * color.b);
+	a = int(255 * color.a);
 
-	CacheUniforms();
-	BindVAO();
-
-	r = 255 * color.r;
-	g = 255 * color.g;
-	b = 255 * color.b;
-	a = 255 * color.a;
+	CreateAABB();
 
 	return true;
 }
 
-void SpriteRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum)
+void SpriteRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr<Frustum> frustum)
 {
-	if (VAO == 0 || shaderProgram == 0 || sprite.texture == 0) return;
-
-	CacheUniforms();
-
-	std::shared_ptr<Transform> transform = GetGameObject()->transform;
-
-	glUseProgram(shaderProgram);
-
-	if (space == Space::World)
-	{
-		modelViewProj = projection * view * transform->GetWorldMatrix();
-		glUniformMatrix4fv(modelViewProjLocation, 1, GL_FALSE, modelViewProj.data());
-		glUniform1i(screenModeLocation, 0);
-	}
-	else
-	{
-		GLint vp[4];
-		glGetIntegerv(GL_VIEWPORT, vp);
-
-		glUniform1i(screenModeLocation, 1);
-		glUniform2f(screenPosLocation, transform->localPosition.x, transform->localPosition.y);
-		glUniform2f(screenSizeLocation, sprite.GetWidth() * transform->localScale.x, sprite.GetHeight() * transform->localScale.y);
-		glUniform2f(viewportSizeLocation, (float)vp[2], (float)vp[3]);
-	}
-
-	glUniform4f(colorLocation, color.r, color.g, color.b, color.a);
-	glUniform4f(uvRectLocation, uvRect.x, uvRect.y, uvRect.z, uvRect.w);
-	glUniform2f(screenSizeLocation, sprite.GetWidth() * transform->localScale.x, sprite.GetHeight() * transform->localScale.y);
-
-	sprite.texture->Bind(0);
-	glUniform1i(textureLocation, 0);
-
-	// To avoid changing the state of the OpenGL context, the current state is saved and is restored after rendering the sprite
-	const GLboolean wasBlend = glIsEnabled(GL_BLEND);
-	const GLboolean wasCull = glIsEnabled(GL_CULL_FACE);
-	const GLboolean wasDepth = glIsEnabled(GL_DEPTH_TEST);
-
-	glEnable(GL_BLEND);
-	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-	glDisable(GL_CULL_FACE);
-
-	if (space == Space::Screen) glDisable(GL_DEPTH_TEST);
-
-	glBindVertexArray(VAO);
-	glDrawElements(GL_TRIANGLES, NUM_INDICES, GL_UNSIGNED_INT, 0);
-
-	if (!wasBlend) glDisable(GL_BLEND);
-	if (wasCull)   glEnable(GL_CULL_FACE);
-	if (wasDepth)  glEnable(GL_DEPTH_TEST);
-	else           glDisable(GL_DEPTH_TEST);
+	RenderModule::Get().DrawSprite(*this, view, projection);
 }
 
 void SpriteRenderer::Destroy()
 {
 	sprite.Destroy();
-
-	if (VAO) { glDeleteVertexArrays(1, &VAO); VAO = 0; }
-	if (VBO) { glDeleteBuffers(1, &VBO); VBO = 0; }
-	if (EBO) { glDeleteBuffers(1, &EBO); EBO = 0; }
 }
 
-void SpriteRenderer::BindVAO()
+void SpriteRenderer::OnDrawGizmos()
 {
-	if (VAO != 0) return;
-
-	glGenVertexArrays(1, &VAO);
-	glGenBuffers(1, &VBO);
-	glGenBuffers(1, &EBO);
-
-	glBindVertexArray(VAO);
-
-	glBindBuffer(GL_ARRAY_BUFFER, VBO);
-	glBufferData(GL_ARRAY_BUFFER, sizeof(quadVertices), quadVertices, GL_STATIC_DRAW);
-
-	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-	glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(quadIndices), quadIndices, GL_STATIC_DRAW);
-
-	glEnableVertexAttribArray(0);
-	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
-
-	glEnableVertexAttribArray(1);
-	glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
-
-	glBindVertexArray(0);
-	glBindBuffer(GL_ARRAY_BUFFER, 0);
-
-	NUM_INDICES = 6;
+	if (!drawAABB || !hasAABB) return;
+	const Vector3 mn = aabb.GetMin(), mx = aabb.GetMax();
+	const float z = (mn.z + mx.z) * 0.5f;
+	const Vector3 a(mn.x, mn.y, z), b(mx.x, mn.y, z), c(mx.x, mx.y, z), d(mn.x, mx.y, z);
+	Gizmos::DrawLine(a, b); Gizmos::DrawLine(b, c);
+	Gizmos::DrawLine(c, d); Gizmos::DrawLine(d, a);
+}
+Vector2 SpriteRenderer::GetHalfExtents() const
+{
+	return Vector2(sprite.GetWidth() * 0.5f / pixelsPerUnit, sprite.GetHeight() * 0.5f / pixelsPerUnit);
 }
 
-// Gets the location of the uniforms only the first time as it is slow
-void SpriteRenderer::CacheUniforms()
+bool SpriteRenderer::IntersectsRay(const Vector3& origin, const Vector3& dir, float& t) const
 {
-	if (modelViewProjLocation >= 0) return;
+	auto go = GetGameObject();
+	if (!go || !sprite.texture) return false;
 
-	modelViewProjLocation = glGetUniformLocation(shaderProgram, "modelViewProj");
-	colorLocation = glGetUniformLocation(shaderProgram, "color");
-	textureLocation = glGetUniformLocation(shaderProgram, "spriteTexture");
-	uvRectLocation = glGetUniformLocation(shaderProgram, "uvRect");
-	flipLocation = glGetUniformLocation(shaderProgram, "flip");
+	const Matrix4x4 inv = go->transform->GetWorldMatrix().Inverse();
+	const Vector3 o = inv.MultiplyPoint(origin);
+	const Vector3 d = inv.MultiplyPoint(origin + dir) - o;
+	if (fabsf(d.z) < 1e-8f) return false;
 
-	screenModeLocation = glGetUniformLocation(shaderProgram, "screenMode");
-	screenPosLocation = glGetUniformLocation(shaderProgram, "screenPos");
-	screenSizeLocation = glGetUniformLocation(shaderProgram, "screenSize");
-	viewportSizeLocation = glGetUniformLocation(shaderProgram, "viewportSize");
+	t = -o.z / d.z;
+
+	if (t < 0) return false;
+	const Vector3 p = o + d * t;
+	const Vector2 h = GetHalfExtents();
+	return fabsf(p.x) <= h.x && fabsf(p.y) <= h.y;
+}
+
+void SpriteRenderer::CreateAABB()
+{
+	hasAABB = false;
+	if (!sprite.texture) return;
+
+	auto go = GetGameObject();
+	if (!go) return;
+
+	const auto transform = go->transform;
+	const Vector2 h = GetHalfExtents();
+	const float hx = h.x;
+	const float hy = h.y;
+
+	const Vector3 corners[4] = { {-hx,-hy,0}, {hx,-hy,0}, {hx,hy,0}, {-hx,hy,0} };
+	const Matrix4x4 world = transform->GetWorldMatrix();
+	Vector3 mn(FLT_MAX, FLT_MAX, FLT_MAX), mx(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+
+	for (const Vector3& c : corners)
+	{
+		Vector3 p = world.MultiplyPoint(c);
+		mn.x = std::min(mn.x, p.x); mx.x = std::max(mx.x, p.x);
+		mn.y = std::min(mn.y, p.y); mx.y = std::max(mx.y, p.y);
+		mn.z = std::min(mn.z, p.z); mx.z = std::max(mx.z, p.z);
+	}
+
+	const float eps = 0.01f;
+	mn.z -= eps; mx.z += eps;
+
+	std::vector<Vector3> v(8);
+	v[0] = { mn.x, mn.y, mn.z }; v[1] = { mx.x, mn.y, mn.z };
+	v[2] = { mx.x, mx.y, mn.z }; v[3] = { mn.x, mx.y, mn.z };
+	v[4] = { mn.x, mn.y, mx.z }; v[5] = { mx.x, mn.y, mx.z };
+	v[6] = { mx.x, mx.y, mx.z }; v[7] = { mn.x, mx.y, mx.z };
+	aabb.SetVertices(v);
+	hasAABB = true;
+}
+
+std::vector<Vector3> SpriteRenderer::GetAABBsMinMax() const
+{
+	if (!hasAABB) return {};
+	return { aabb.GetMin(), aabb.GetMax() };
 }
