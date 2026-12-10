@@ -4,7 +4,7 @@
 
 ResourceModule::ResourceModule()
 {
-    assetModule = AddResourceModule<AssetModule>();
+    shaderManager = AddResourceModule<ShaderManager>();
     materialManager = AddResourceModule<MaterialManager>();
 }
 
@@ -30,6 +30,7 @@ void ResourceModule::Destroy()
     for (auto it = resourcesList.rbegin(); it != resourcesList.rend(); ++it)
         (*it)->Destroy();
 
-    assetModule.reset();
+    shaderManager.reset();
+    materialManager.reset();
     resourcesList.clear();
 }

@@ -1,16 +1,16 @@
-#include "AssetModule.h"
+#include "ShaderManager.h"
 #include <Utility/MainThread.h>
 #include <Components/SubComponents/TextureManager.h>
 #include <il.h>
 #include <ilu.h>
 
-void AssetModule::Init()
+void ShaderManager::Init()
 {
 	ilInit();
 	iluInit();
 }
 
-void AssetModule::Destroy()
+void ShaderManager::Destroy()
 {
 	MainThread::ClearTasks();
 	TextureManager::Clear();

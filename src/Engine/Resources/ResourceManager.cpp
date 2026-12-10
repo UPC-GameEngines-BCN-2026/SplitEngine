@@ -1,7 +1,7 @@
 #include "ResourceManager.h"
 #include <Geometry/ModelImporter.h>
 #include <type_traits>
-#include "Interfaces/Engine.h"
+#include "Modules/Engine.h"
 #include <Utility/AssetRegistry.h>
 
 bool ResourceManager::Init() {

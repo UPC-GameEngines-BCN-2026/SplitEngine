@@ -12,9 +12,8 @@
 #include <Utility/Json.h>
 #include <Geometry/ModelImporter.h>
 #include "MetaFiles/ModelMeta.h"
-#include "Interfaces/Engine.h"
-#include "Resources/ResourceManager.h"
 #include "Modules/Engine.h"
+#include "Resources/ResourceManager.h"
 
 const fs::path FileSystem::ASSETS_FOLDER_NAME = "Assets";
 const fs::path FileSystem::LIBRARY_FOLDER_NAME = "Library";
