@@ -100,6 +100,7 @@ private:
 	std::shared_ptr<GameObject> hoveredObject = nullptr;
 	ImVec2 viewportPos = ImVec2(0.0f, 0.0f);
 
+	const float snapValues[3] = { 15.0f, 15.0f, 15.0f };
 	bool waitMouseRelease = false;
 	bool centerMode = true;
 	Vector3 dragCenter;
