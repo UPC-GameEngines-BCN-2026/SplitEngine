@@ -1,7 +1,9 @@
 #include "RenderModule.h"
 
 #include <algorithm>
+#include <cfloat>
 #include <cmath>
+#include <vector>
 
 #include <PrintLog/Log.h>
 #include <Utility/ShaderUtils.h>
@@ -24,6 +26,13 @@ namespace
     };
     constexpr uint32_t kQuadIndices[] = { 0, 1, 2, 2, 3, 0 };
 
+    // Where the gradient of the outline arrives
+    constexpr float kOutlineRadius = 5.0f;
+    constexpr float kOutlineThickness = 1.0f;
+    constexpr float kOutlineAlpha = 1.0f;
+
+    constexpr bool kOutlineUseScissor = true;
+
     class ScopedCapability
     {
     public:
@@ -44,6 +53,279 @@ namespace
     Matrix4x4 ModelViewProj(const Component& c, const Matrix4x4& view, const Matrix4x4& projection)
     {
         return projection * view * c.GetGameObject()->transform->GetWorldMatrix();
+    }
+
+    struct NdcBounds
+    {
+        float minX = 0.f;
+        float minY = 0.f;
+        float maxX = 0.f;
+        float maxY = 0.f;
+        bool valid = false;
+    };
+
+	// Item queued for outline rendering
+    struct OutlineItem
+    {
+        MeshRenderer* renderer;
+        Matrix4x4 modelViewProj;
+        NdcBounds bounds;
+    };
+
+	// The mask used to draw outlines
+    struct OutlineMask
+    {
+        GLuint fbo = 0;
+        GLuint tex = 0;
+        int width = 0;
+        int height = 0;
+    };
+
+    std::vector<OutlineItem>& OutlineQueue()
+    {
+        static std::vector<OutlineItem> queue;
+        return queue;
+    }
+
+    OutlineMask& GetOutlineMask()
+    {
+        static OutlineMask mask;
+        return mask;
+    }
+
+    void ReleaseOutlineMask()
+    {
+        OutlineMask& mask = GetOutlineMask();
+        if (mask.fbo) glDeleteFramebuffers(1, &mask.fbo);
+        if (mask.tex) glDeleteTextures(1, &mask.tex);
+        mask = OutlineMask{};
+    }
+
+    // Create the mask
+    bool EnsureOutlineMask(int width, int height)
+    {
+        OutlineMask& mask = GetOutlineMask();
+        if (mask.fbo && mask.width == width && mask.height == height) return true;
+
+        ReleaseOutlineMask();
+
+        glCreateTextures(GL_TEXTURE_2D, 1, &mask.tex);
+        glTextureStorage2D(mask.tex, 1, GL_R8, width, height);
+        glTextureParameteri(mask.tex, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTextureParameteri(mask.tex, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTextureParameteri(mask.tex, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTextureParameteri(mask.tex, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+        glCreateFramebuffers(1, &mask.fbo);
+        glNamedFramebufferTexture(mask.fbo, GL_COLOR_ATTACHMENT0, mask.tex, 0);
+
+        if (glCheckNamedFramebufferStatus(mask.fbo, GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+        {
+            LOG_ERROR("Outline mask framebuffer is incomplete.");
+            ReleaseOutlineMask();
+            return false;
+        }
+
+        mask.width = width;
+        mask.height = height;
+        return true;
+    }
+
+    // Calculate the rectangle that the object occupies on the screen 
+    NdcBounds ComputeNdcBounds(const MeshRenderer& mr, const Matrix4x4& matrix)
+    {
+        NdcBounds out;
+
+        const std::vector<Vector3> minMax = mr.GetAABBsMinMax();
+        if (minMax.empty()) return out;
+
+        Matrix4x4 copy = matrix;
+        const float* d = copy.data();
+
+        float minX = FLT_MAX;
+        float minY = FLT_MAX;
+        float maxX = -FLT_MAX;
+        float maxY = -FLT_MAX;
+
+        for (size_t i = 0; i + 1 < minMax.size(); i += 2)
+        {
+            const Vector3& lo = minMax[i];
+            const Vector3& hi = minMax[i + 1];
+
+            for (int corner = 0; corner < 8; corner++)
+            {
+                const float x = (corner & 1) ? hi.x : lo.x;
+                const float y = (corner & 2) ? hi.y : lo.y;
+                const float z = (corner & 4) ? hi.z : lo.z;
+
+                const float cx = d[0] * x + d[4] * y + d[8] * z + d[12];
+                const float cy = d[1] * x + d[5] * y + d[9] * z + d[13];
+                const float cw = d[3] * x + d[7] * y + d[11] * z + d[15];
+
+                if (cw <= 0.0001f) return out;
+
+                const float nx = std::clamp(cx / cw, -1000.f, 1000.f);
+                const float ny = std::clamp(cy / cw, -1000.f, 1000.f);
+
+                minX = std::min(minX, nx);
+                minY = std::min(minY, ny);
+                maxX = std::max(maxX, nx);
+                maxY = std::max(maxY, ny);
+            }
+        }
+
+        out.minX = minX;
+        out.minY = minY;
+        out.maxX = maxX;
+        out.maxY = maxY;
+        out.valid = true;
+        return out;
+    }
+
+	// Draws all the queued objects into the outline mask, then draws the outline over the scene
+    void FlushOutlines(Shader& maskShader, Shader& outlineShader, VAO& fullscreenVao)
+    {
+        std::vector<OutlineItem>& queue = OutlineQueue();
+        if (queue.empty()) return;
+
+        if (!maskShader.IsValid() || !outlineShader.IsValid())
+        {
+            queue.clear();
+            return;
+        }
+
+        GLint currentFbo = 0;
+        GLint viewport[4];
+        glGetIntegerv(GL_FRAMEBUFFER_BINDING, &currentFbo);
+        glGetIntegerv(GL_VIEWPORT, viewport);
+
+        if (viewport[2] <= 0 || viewport[3] <= 0 || !EnsureOutlineMask(viewport[2], viewport[3]))
+        {
+            queue.clear();
+            return;
+        }
+
+        int scissorX = 0;
+        int scissorY = 0;
+        int scissorW = viewport[2];
+        int scissorH = viewport[3];
+        bool useScissor = kOutlineUseScissor;
+
+        if (useScissor)
+        {
+            float minX = FLT_MAX;
+            float minY = FLT_MAX;
+            float maxX = -FLT_MAX;
+            float maxY = -FLT_MAX;
+
+			// Unify all the rectangles of all objects
+            for (const OutlineItem& item : queue)
+            {
+                if (!item.bounds.valid)
+                {
+                    useScissor = false;
+                    break;
+                }
+
+                minX = std::min(minX, item.bounds.minX);
+                minY = std::min(minY, item.bounds.minY);
+                maxX = std::max(maxX, item.bounds.maxX);
+                maxY = std::max(maxY, item.bounds.maxY);
+            }
+
+            if (useScissor)
+            {
+                const float w = (float)viewport[2];
+                const float h = (float)viewport[3];
+
+                const int pad = (int)std::ceil(kOutlineRadius) + 2;
+
+                const int x0 = std::max(0, (int)std::floor((minX * 0.5f + 0.5f) * w) - pad);
+                const int y0 = std::max(0, (int)std::floor((minY * 0.5f + 0.5f) * h) - pad);
+                const int x1 = std::min(viewport[2], (int)std::ceil((maxX * 0.5f + 0.5f) * w) + pad);
+                const int y1 = std::min(viewport[3], (int)std::ceil((maxY * 0.5f + 0.5f) * h) + pad);
+
+                if (x1 <= x0 || y1 <= y0)
+                {
+                    queue.clear();
+                    return;
+                }
+
+                scissorX = x0;
+                scissorY = y0;
+                scissorW = x1 - x0;
+                scissorH = y1 - y0;
+            }
+        }
+
+        OutlineMask& mask = GetOutlineMask();
+
+		// Draws the selected objects into the mask texture
+        {
+            ScopedCapability depth(GL_DEPTH_TEST, false);
+            ScopedCapability stencil(GL_STENCIL_TEST, false);
+            ScopedCapability blend(GL_BLEND, false);
+            ScopedCapability cull(GL_CULL_FACE, false);
+            ScopedCapability scissor(GL_SCISSOR_TEST, false);
+
+            glBindFramebuffer(GL_FRAMEBUFFER, mask.fbo);
+            glViewport(0, 0, viewport[2], viewport[3]);
+            glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+
+            const GLfloat clear[4] = { 0.f, 0.f, 0.f, 0.f };
+            glClearNamedFramebufferfv(mask.fbo, GL_COLOR, 0, clear);
+
+            maskShader.Bind();
+            maskShader.SetVec3("pickingColor", 1.f, 1.f, 1.f);
+
+            for (const OutlineItem& item : queue)
+            {
+                maskShader.SetMat4("modelViewProj", item.modelViewProj);
+
+                if (item.renderer->IsModel())
+                {
+                    for (const auto& m : item.renderer->GetMeshes())
+                        if (m) m->Draw();
+                }
+                else if (GPUMesh* primitive = item.renderer->GetPrimitive())
+                    primitive->Draw();
+            }
+        }
+
+        glBindFramebuffer(GL_FRAMEBUFFER, (GLuint)currentFbo);
+        glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+
+		// Draws the outline over the scene, using the mask texture and the scissor rectangle
+        {
+            ScopedCapability depth(GL_DEPTH_TEST, false);
+            ScopedCapability stencil(GL_STENCIL_TEST, false);
+            ScopedCapability blend(GL_BLEND, true);
+            ScopedCapability cull(GL_CULL_FACE, false);
+            ScopedCapability scissor(GL_SCISSOR_TEST, useScissor);
+
+            GLint previousScissor[4];
+            glGetIntegerv(GL_SCISSOR_BOX, previousScissor);
+
+            if (useScissor) glScissor(viewport[0] + scissorX, viewport[1] + scissorY, scissorW, scissorH);
+
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+            glBindTextureUnit(0, mask.tex);
+
+            outlineShader.Bind();
+            outlineShader.SetInt("maskTex", 0);
+            outlineShader.SetVec3("outlineColor", 0.2f, 0.9f, 0.7f);
+            outlineShader.SetFloat("radius", kOutlineRadius);
+            outlineShader.SetFloat("thickness", kOutlineThickness);
+            outlineShader.SetFloat("maxAlpha", kOutlineAlpha);
+
+            fullscreenVao.Bind();
+            glDrawArrays(GL_TRIANGLES, 0, 3);
+            VAO::Unbind();
+
+            glScissor(previousScissor[0], previousScissor[1], previousScissor[2], previousScissor[3]);
+
+            queue.clear();
+        }
     }
 }
 
@@ -68,14 +350,14 @@ bool RenderModule::Init()
             shaders[(size_t)id] = Shader::FromFiles(v, f, g);
         };
 
-    load(ShaderId::Gizmos,      "Assets/Shaders/Gizmos.vert", "Assets/Shaders/Gizmos.frag");
-    load(ShaderId::Primitive,   "Assets/Shaders/Source.vert", "Assets/Shaders/Source.frag");
-    load(ShaderId::Sprite,      "Assets/Shaders/Sprite.vert", "Assets/Shaders/Sprite.frag");
-    load(ShaderId::Mesh,        "Assets/Shaders/Mesh.vert", "Assets/Shaders/Mesh.frag");
-    load(ShaderId::Normals,     "Assets/Shaders/Normals.vert", "Assets/Shaders/Normals.frag", "Assets/Shaders/Normals.geom");
-    load(ShaderId::Color,       "Assets/Shaders/Color.vert", "Assets/Shaders/Color.frag");
-    load(ShaderId::Outline,     "Assets/Shaders/Color.vert", "Assets/Shaders/Outline.frag");
-    load(ShaderId::Grid,        "Assets/Shaders/Grid.vert", "Assets/Shaders/Grid.frag");
+    load(ShaderId::Gizmos,      "Assets/Shaders/Gizmos.vert",   "Assets/Shaders/Gizmos.frag");
+    load(ShaderId::Primitive,   "Assets/Shaders/Source.vert",   "Assets/Shaders/Source.frag");
+    load(ShaderId::Sprite,      "Assets/Shaders/Sprite.vert",   "Assets/Shaders/Sprite.frag");
+    load(ShaderId::Mesh,        "Assets/Shaders/Mesh.vert",     "Assets/Shaders/Mesh.frag");
+    load(ShaderId::Normals,     "Assets/Shaders/Normals.vert",  "Assets/Shaders/Normals.frag", "Assets/Shaders/Normals.geom");
+    load(ShaderId::Color,       "Assets/Shaders/Color.vert",    "Assets/Shaders/Color.frag");
+    load(ShaderId::Outline,     "Assets/Shaders/Outline.vert",  "Assets/Shaders/Outline.frag");
+    load(ShaderId::Grid,        "Assets/Shaders/Grid.vert",     "Assets/Shaders/Grid.frag");
 
     meshMaterialUniforms.CacheUniforms(GetShader(ShaderId::Mesh).Id());
 
@@ -92,6 +374,8 @@ bool RenderModule::Init()
 
 void RenderModule::Destroy()
 {
+    ReleaseOutlineMask();
+    OutlineQueue().clear();
     Gizmos::CleanUp();
     unitQuad.reset();
     emptyVao.reset();
@@ -161,8 +445,10 @@ void RenderModule::RenderScene(Scene& scene, const Matrix4x4& view, const Matrix
                 }
             }
 
-            glClear(GL_STENCIL_BUFFER_BIT);
+            //glClear(GL_STENCIL_BUFFER_BIT); I think it is not necessary
         });
+
+    FlushOutlines(GetShader(ShaderId::Color), GetShader(ShaderId::Outline), *emptyVao);
 }
 
 void RenderModule::DrawGrid(const RenderContext& c)
@@ -271,29 +557,14 @@ void RenderModule::DrawWireframe(MeshRenderer& r, const Matrix4x4& view, const M
 
 void RenderModule::DrawOutline(MeshRenderer& r, const Matrix4x4& view, const Matrix4x4& projection)
 {
-    if (!r.IsModel()) return;
+    if (!r.IsModel() && !r.GetPrimitive()) return;
 
-    Shader& shader = GetShader(ShaderId::Outline);
-    if (!shader.IsValid()) return;
+    const Matrix4x4 modelViewProj = ModelViewProj(r, view, projection);
 
-    glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
-    glStencilMask(0x00);
-    {
-        ScopedCapability depth(GL_DEPTH_TEST, false);
+    NdcBounds bounds;
+    if (kOutlineUseScissor) bounds = ComputeNdcBounds(r, projection * view);
 
-        shader.Bind();
-        shader.SetMat4("modelViewProj", ModelViewProj(r, view, projection));
-        shader.SetVec3("pickingColor", 0.2f, 0.9f, 0.7f);
-
-        glLineWidth(10.f);
-        glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
-        for (const auto& m : r.GetMeshes()) if (m) m->Draw();
-        glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-        glLineWidth(1.f);
-    }
-    glStencilOp(GL_KEEP, GL_REPLACE, GL_REPLACE);
-    glStencilFunc(GL_ALWAYS, 1, 0xFF);
-    glStencilMask(0xFF);
+    OutlineQueue().push_back({ &r, modelViewProj, bounds });
 }
 
 void RenderModule::DrawNormals(const MeshRenderer& r, const Matrix4x4& modelViewProj)

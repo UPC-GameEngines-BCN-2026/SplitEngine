@@ -221,14 +221,17 @@ void SceneWindow::DrawWindow()
                 delta = gizmoMat * before.Inverse();
 
                 for (const auto& obj : selection)
+                {
                     if (!HasSelectedAncestor(obj, selection))
+                    {
                         UpdateTransform(obj);
+                        UpdateAABB(obj);
+                    }
+                }
             }
             else if (gizmoActive)
             {
                 gizmoActive = false;
-                for (const auto& obj : selection)
-                    UpdateAABB(obj);
                 SceneManager::Get().GetActiveScene()->RefreshOctreeAABB();
             }
         }
@@ -426,7 +429,7 @@ void SceneWindow::PickingPhase()
 
     auto picked = sceneCamera.Is2D() ? GetHoveredObject2D() : GetHoveredObject3D();
 
-    SelectionManager::Get().ClearSelection();
+    if (!Input::GetKey(SDL_SCANCODE_LCTRL)) SelectionManager::Get().ClearSelection();
     if (picked)
     {
         SelectionManager::Get().Select(picked);

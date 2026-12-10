@@ -1,13 +1,7 @@
 #version 460 core
 
-layout (location = 0) in vec3 aPosition;
-layout (location = 1) in vec3 aNormal;
-
-uniform mat4 modelViewProj;
-
-float outlineSize = 1.0f;
-
 void main()
 {
-	gl_Position = modelViewProj * vec4(aPosition, 1) + vec4(aNormal * outlineSize, 1);
+    vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+    gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
 }
