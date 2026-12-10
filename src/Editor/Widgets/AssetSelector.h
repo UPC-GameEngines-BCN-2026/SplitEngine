@@ -253,7 +253,7 @@ inline bool AssetSelector::AssetSelectorList(const std::vector<Asset>& assets, c
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
 
-                const bool isSelected = selected && asset.id == selected->id;
+                const bool isSelected = selected && asset.path == selected->path;
                 const bool clicked = ImGui::Selectable(asset.name.c_str(), isSelected, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowDoubleClick);
 
                 if (clicked)

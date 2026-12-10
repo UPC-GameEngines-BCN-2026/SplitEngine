@@ -48,7 +48,11 @@ void MaterialManager::CreateModelMaterials(std::vector<std::shared_ptr<Material>
 	{
 		if (!src) continue;
 		const fs::path file = folder / (FileSystem::SanitizeFileName(src->name) + ".mat");
-		if (fs::exists(file, ec)) continue;
+		if (fs::exists(file, ec))
+		{
+			src->SetAssetPath(file);
+			continue;
+		}
 
 		auto mat = CreateMaterial(file);
 		if (!mat) continue;

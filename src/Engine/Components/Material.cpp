@@ -24,6 +24,22 @@ bool Material::DrawInspectorFields()
 	ImGui::Spacing();
 	ImGui::Spacing();
 
+	float colorArray[4] = {
+		baseColor.r,
+		baseColor.g,
+		baseColor.b,
+		baseColor.a
+	};
+	if (ImGui::ColorEdit4("Base color", colorArray)) {
+		baseColor.r = colorArray[0];
+		baseColor.g = colorArray[1];
+		baseColor.b = colorArray[2];
+		baseColor.a = colorArray[3];
+		Save();
+	}
+
+	ImGui::SeparatorText("Textures");
+
 	AddSelector("Albedo Map", TextureType::Diffuse);
 	AddSelector("Normal Map", TextureType::Normal);
 	AddSelector("Metallic Map", TextureType::Metallic);

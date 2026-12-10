@@ -8,7 +8,7 @@ void ModelMeta::DrawInspector() {
 
 	ImGui::SeparatorText("Transform");
 
-	ImGui::SliderFloat("Scale", &scale, 1.f, 1000.f);
+	ImGui::DragFloat("Scale", &scale, 0.01f, 0.01f, 1000.f, "%.2f");
 	ImGui::Checkbox("Center Pivots", &centerPivots);
 	ImGui::Checkbox("Flip UVs", &flipUVs);
 

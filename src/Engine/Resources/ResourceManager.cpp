@@ -101,7 +101,13 @@ void ResourceManager::RegisterResource(AssetMeta importSettings) {
 
 	// if already loaded, update the pointer
 	auto it = m_loadedResources.find(rMeta.id);
-	if (it != m_loadedResources.end()) *(it->second) = *InstantiateResource(rMeta.libraryPath, rMeta.id, rMeta.resourceType);
+	if (it != m_loadedResources.end()) {
+		auto fresh = InstantiateResource(rMeta.libraryPath, rMeta.id, rMeta.resourceType);
+		if (!fresh) return;
+		auto freshModel = std::static_pointer_cast<Model>(fresh);
+		auto oldModel = std::static_pointer_cast<Model>(it->second);
+		*oldModel = std::move(*freshModel);
+	}
 }
 
 int ResourceManager::GetRefernceCount(UID uuid)
