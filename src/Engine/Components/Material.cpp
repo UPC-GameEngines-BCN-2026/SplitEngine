@@ -24,19 +24,17 @@ bool Material::DrawInspectorFields()
 	ImGui::Spacing();
 	ImGui::Spacing();
 
-	float colorArray[4] = {
-		baseColor.r,
-		baseColor.g,
-		baseColor.b,
-		baseColor.a
-	};
+	float colorArray[4] = { baseColor.r, baseColor.g, baseColor.b, baseColor.a };
 	if (ImGui::ColorEdit4("Base color", colorArray)) {
 		baseColor.r = colorArray[0];
 		baseColor.g = colorArray[1];
 		baseColor.b = colorArray[2];
 		baseColor.a = colorArray[3];
-		Save();
+		changed = true;
 	}
+
+	if (ImGui::DragFloat("Metallic", &metallic, 0.01f, 0.f, 1.f, "%.2f")) changed = true;
+	if (ImGui::DragFloat("Roughness", &roughness, 0.01f, 0.f, 1.f, "%.2f")) changed = true;
 
 	ImGui::SeparatorText("Textures");
 
@@ -50,7 +48,7 @@ bool Material::DrawInspectorFields()
 	if (ImGui::Checkbox("Activate Checkers Texture", &drawCheckerTexture))
 		ToggleCheckersTexture(drawCheckerTexture);
 
-	if (changed) MarkDirty();
+	if (changed) Save();//MarkDirty();
 	return changed;
 }
 
