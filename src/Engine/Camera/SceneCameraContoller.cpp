@@ -220,9 +220,7 @@ void SceneCameraController::UpdateOrbitPosition()
 
 void SceneCameraController::ApplyRotation(Vector2 delta)
 {
-	int dir = 1;
-	if (std::abs(orientation.EulerAngles().z) >= 179.98) dir = -1;
-	LOG(orientation.EulerAngles().z);
+	const float dir = GetUp().y > 0.0f ? 1.0f : -1.0f;
 	const float yawAmount = -delta.x * dir * mouseSensitivity;
 	const float pitchAmount = delta.y * mouseSensitivity;
 
