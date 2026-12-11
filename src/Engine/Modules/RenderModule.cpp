@@ -350,14 +350,15 @@ bool RenderModule::Init()
             shaders[(size_t)id] = Shader::FromFiles(v, f, g);
         };
 
-    load(ShaderId::Gizmos,      "Assets/Shaders/Gizmos.vert",   "Assets/Shaders/Gizmos.frag");
-    load(ShaderId::Primitive,   "Assets/Shaders/Source.vert",   "Assets/Shaders/Source.frag");
-    load(ShaderId::Sprite,      "Assets/Shaders/Sprite.vert",   "Assets/Shaders/Sprite.frag");
-    load(ShaderId::Mesh,        "Assets/Shaders/Mesh.vert",     "Assets/Shaders/Mesh.frag");
-    load(ShaderId::Normals,     "Assets/Shaders/Normals.vert",  "Assets/Shaders/Normals.frag", "Assets/Shaders/Normals.geom");
-    load(ShaderId::Color,       "Assets/Shaders/Color.vert",    "Assets/Shaders/Color.frag");
-    load(ShaderId::Outline,     "Assets/Shaders/Outline.vert",  "Assets/Shaders/Outline.frag", "Assets/Shaders/Outline.geom");
-    load(ShaderId::Grid,        "Assets/Shaders/Grid.vert",     "Assets/Shaders/Grid.frag");
+    load(ShaderId::Gizmos,        "Assets/Shaders/Gizmos.vert",     "Assets/Shaders/Gizmos.frag");
+    load(ShaderId::Primitive,     "Assets/Shaders/Source.vert",     "Assets/Shaders/Source.frag");
+    load(ShaderId::Sprite,        "Assets/Shaders/Sprite.vert",     "Assets/Shaders/Sprite.frag");
+    load(ShaderId::Mesh,          "Assets/Shaders/Mesh.vert",       "Assets/Shaders/Mesh.frag");
+    load(ShaderId::Normals,       "Assets/Shaders/Normals.vert",    "Assets/Shaders/Normals.frag", "Assets/Shaders/Normals.geom");
+    load(ShaderId::Color,         "Assets/Shaders/Color.vert",      "Assets/Shaders/Color.frag");
+    load(ShaderId::MeshOutline,   "Assets/Shaders/Outline3D.vert",  "Assets/Shaders/Outline3D.frag");
+    load(ShaderId::SpriteOutline, "Assets/Shaders/Outline2D.vert",  "Assets/Shaders/Outline2D.frag");
+    load(ShaderId::Grid,          "Assets/Shaders/Grid.vert",       "Assets/Shaders/Grid.frag");
 
     meshMaterialUniforms.CacheUniforms(GetShader(ShaderId::Mesh).Id());
 
@@ -453,7 +454,7 @@ void RenderModule::RenderScene(Scene& scene, const Matrix4x4& view, const Matrix
             //glClear(GL_STENCIL_BUFFER_BIT); I think it is not necessary
         });
 
-    //FlushOutlines(GetShader(ShaderId::Color), GetShader(ShaderId::Outline), *emptyVao);
+    FlushOutlines(GetShader(ShaderId::Color), GetShader(ShaderId::MeshOutline), *emptyVao);
 }
 
 void RenderModule::DrawGrid(const RenderContext& c)
@@ -650,46 +651,30 @@ void RenderModule::DrawSprite(SpriteRenderer& s, const Matrix4x4& view, const Ma
 
 void RenderModule::Draw2DOutline(SpriteRenderer& s, const Matrix4x4& view, const Matrix4x4& projection)
 {
-    Shader& shader = GetShader(ShaderId::Sprite);
-    glStencilFunc(GL_ALWAYS, 1, 0xFF);
-    glStencilMask(0xFF);
+    Shader& shader = GetShader(ShaderId::SpriteOutline);
+    if (!shader.IsValid() || !unitQuad || !s.sprite.texture) return;
 
-    shader.SetMat4("transform", s.GetGameObject()->transform->GetWorldMatrix());
-    shader.SetVec4("color", 0.2f, 0.9f, 0.7f, 1.0f);
+    const auto transform = s.GetGameObject()->transform;
+    const float width = s.sprite.GetWidth() * transform->localScale.x;
+    const float height = s.sprite.GetHeight() * transform->localScale.y;
 
-    // Rebind the VAO to be able to modify its VBOs
-    glBindVertexArray(vao);
+    shader.Bind();
+    shader.SetMat4("modelViewProj", projection * view * transform->GetWorldMatrix());
 
-    // Reset vertex data to class array
-    glBindBuffer(GL_ARRAY_BUFFER, vbo);
-    glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(s.GetAABB().GetVertices()), s.GetAABB().GetVertices());
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    const Vector2 h = s.GetHalfExtents();
+    shader.SetVec2("flip", 0.0f, 0.0f);
+    shader.SetFloat("outlineWidth", 5 * ctx.worldByPixel);
+    shader.SetVec3("outlineColor", 0.2f, 0.9f, 0.7f);
+    shader.SetVec2("screenSize", h.x * 2.0f, h.y * 2.0f);
+    shader.SetVec4("uvRect", s.uvRect.x, s.uvRect.y, s.uvRect.z, s.uvRect.w);
 
-    // Bind texture
-    tex->bind();
+    s.sprite.texture->Bind(0);
+    shader.SetInt("spriteTexture", 0);
 
-    // Draw
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);
-    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+    ScopedCapability blend(GL_BLEND, true);
+    ScopedCapability cull(GL_CULL_FACE, false);
+    ScopedCapability depth(GL_DEPTH_TEST, (bool)glIsEnabled(GL_DEPTH_TEST));
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-    // If the outline width is 0 return
-    if (outlineWidth == 0) {
-        return;
-    }
-
-    // Draw outline
-    glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
-    glStencilMask(0x00);
-    glDisable(GL_DEPTH_TEST);
-
-    outlineShader->setVec4("color", outlineRGBA.asVec4());
-    // Temporary transform matrix to prevent pollution of user-set transforms
-    glm::mat4 tempTransform = trans;
-    tempTransform = glm::scale(tempTransform, glm::vec3(outlineWidth + 1, outlineWidth + 1, outlineWidth + 1));
-    outlineShader->setMat4("transform", tempTransform);
-    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
-
-    glStencilMask(0xFF);
-    glEnable(GL_DEPTH_TEST);
-    glStencilFunc(GL_ALWAYS, 1, 0xFF);
+    unitQuad->Draw();
 }
