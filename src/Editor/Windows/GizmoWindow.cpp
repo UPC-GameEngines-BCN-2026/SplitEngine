@@ -17,10 +17,15 @@ void GizmoWindow::DrawWindow()
     if (!showWindow) return;
     /*if (sceneWindow == nullptr)*/ sceneWindow = static_cast<SceneWindow*>(WindowsManagerSystem::Get()->GetWindowByName("Scene"));
 
-    static ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize;
-    if (ImGui::Begin(" ", nullptr, flags))
+    static ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse | 
+                                        ImGuiWindowFlags_NoScrollbar | 
+                                        ImGuiWindowFlags_NoScrollWithMouse | 
+                                        ImGuiWindowFlags_NoTitleBar | 
+                                        ImGuiWindowFlags_AlwaysAutoResize |
+                                        ImGuiWindowFlags_NoDocking;
+    if (ImGui::Begin("###transform", nullptr, flags))
     {
-        ImGuiSelectableFlags selectableFlags = NULL;
+        ImGuiSelectableFlags selectableFlags = ImGuiSelectableFlags_None;
 
         const float size = ImGui::CalcTextSize(ICON_FA_O).x * 2;
 
