@@ -663,8 +663,8 @@ void RenderModule::Draw2DOutline(SpriteRenderer& s, const Matrix4x4& view, const
 
     const Vector2 h = s.GetHalfExtents();
     shader.SetVec2("flip", 0.0f, 0.0f);
-    shader.SetFloat("outlineWidth", 5 * ctx.worldByPixel);
-    shader.SetVec3("outlineColor", 0.2f, 0.9f, 0.7f);
+    shader.SetFloat("outlineWidth", kOutlineThickness * ctx.worldByPixel);
+    shader.SetVec4("outlineColor", 0.2f, 0.9f, 0.7f, 1.0f);
     shader.SetVec2("screenSize", h.x * 2.0f, h.y * 2.0f);
     shader.SetVec4("uvRect", s.uvRect.x, s.uvRect.y, s.uvRect.z, s.uvRect.w);
 
