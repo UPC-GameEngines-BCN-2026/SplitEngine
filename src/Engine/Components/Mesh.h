@@ -22,6 +22,9 @@ public:
 	Mesh(const Mesh&) = delete;
 	Mesh& operator=(const Mesh&) = delete;
 
+	Mesh(Mesh&&) noexcept = default;
+	Mesh& operator=(Mesh&&) noexcept = default;
+
 	virtual void DrawInspectorFields() override;
 
 	virtual bool Init() override;
@@ -49,6 +52,7 @@ public:
 	void AddMaterial(std::shared_ptr<Material> material);
 	void DeleteMaterial();
 
+	void UpdateFrom(const Mesh& other);
 	bool LoadFromLibrary();
 	void SetData(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex, int numberOfFaces, std::string name, VertexLayoutType type);
 

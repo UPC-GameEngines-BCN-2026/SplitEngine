@@ -25,13 +25,13 @@ SceneManager::~SceneManager() { if (Instance == this) Instance = nullptr; }
 // Game loop
 bool SceneManager::Init()
 {
-	LoadPredefinedScene();
-	Get().activeScene->Init();
 	return true;
 }
 
 void SceneManager::Start()
 {
+	LoadPredefinedScene();
+	Get().activeScene->Init();
 	Timer timer = Timer();
 	if (activeScene) activeScene->Start();
 	LOG("Scene Manager Start Timer: ", timer.ReadSec(), "s");

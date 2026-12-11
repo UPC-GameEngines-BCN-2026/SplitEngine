@@ -111,7 +111,7 @@ private:
 	static ModelNode ProcessNode(const aiNode* node);
 
 	// Recieves the information of the vertices & the faces of the mesh
-	static std::shared_ptr<Mesh> ProcessMesh(const aiMesh* mesh);
+	static std::shared_ptr<Mesh> ProcessMesh(const aiMesh* mesh, float scale = 1.f);
 
 	// Search the material of the model
 	static std::shared_ptr<Material> ProcessMaterial(const aiScene* scene, const aiMaterial* material, const std::filesystem::path&);

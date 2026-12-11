@@ -58,6 +58,7 @@ public:
 	void AddSelector(const char* name, TextureType slot);
 	void Bind(const MaterialUniforms& uniforms) const;
 
+	void UpdateFrom(const Material& other);
 	void Save() override;
 	bool Reload();
 	void MarkDirty() { dirty = true; dirtyTimer = 0.f; }

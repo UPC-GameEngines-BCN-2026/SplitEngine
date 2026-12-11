@@ -478,14 +478,13 @@ std::shared_ptr<Model> ModelImporter::Load(const std::string& meshPath, ModelMet
 	}
 
 	for (unsigned int i = 0; i < scene->mNumMeshes; ++i)
-		model->meshes.push_back(ProcessMesh(scene->mMeshes[i]));
+		model->meshes.push_back(ProcessMesh(scene->mMeshes[i], settings.scale));
 
 	if (settings.importMaterials)
 		for (unsigned int i = 0; i < scene->mNumMaterials; ++i)
 			model->materials.push_back(ProcessMaterial(scene, scene->mMaterials[i], dir));
 
 	model->node = ProcessNode(scene->mRootNode);
-	model->node.transform = model->node.transform.Scale({ settings.scale, settings.scale, settings.scale });
 
 	LOG("Model with path '", meshPath, "' loaded successfully");
 
@@ -514,7 +513,7 @@ ModelNode ModelImporter::ProcessNode(const aiNode* node)
 	return modelNode;
 }
 
-std::shared_ptr<Mesh> ModelImporter::ProcessMesh(const aiMesh* mesh)
+std::shared_ptr<Mesh> ModelImporter::ProcessMesh(const aiMesh* mesh, float scale)
 {
 	std::vector<Vertex> vertices;
 	std::vector<uint32_t> indices;
@@ -528,7 +527,7 @@ std::shared_ptr<Mesh> ModelImporter::ProcessMesh(const aiMesh* mesh)
 	for (unsigned int i = 0; i < mesh->mNumVertices; ++i)
 	{
 		Vertex v{};
-		v.position = { mesh->mVertices[i].x, mesh->mVertices[i].y, mesh->mVertices[i].z };
+		v.position = { mesh->mVertices[i].x * scale, mesh->mVertices[i].y * scale, mesh->mVertices[i].z * scale };
 
 		if (mesh->HasNormals())			v.normal	= { mesh->mNormals[i].x, mesh->mNormals[i].y, mesh->mNormals[i].z };
 		if (mesh->mTextureCoords[0])	v.uv		= { mesh->mTextureCoords[0][i].x, mesh->mTextureCoords[0][i].y };

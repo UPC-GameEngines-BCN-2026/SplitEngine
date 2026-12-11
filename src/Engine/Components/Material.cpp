@@ -165,6 +165,26 @@ void Material::Bind(const MaterialUniforms& uniforms) const
 	glUniform3f(uniforms.baseColor, baseColor.r, baseColor.g, baseColor.b);
 }
 
+void Material::UpdateFrom(const Material& other)
+{
+	name = other.name;
+	baseColor = other.baseColor;
+	shader = other.shader;
+	metallic = other.metallic;
+	roughness = other.roughness;
+
+	for (int i = 0; i < TextureTypeLength; ++i)
+	{
+		if (textures[i].path != other.textures[i].path)
+			textures[i].SetPath(other.textures[i].path);
+	}
+
+	lastWrite = other.lastWrite;
+	dirty = false;
+	dirtyTimer = 0.0f;
+	assetPath = other.assetPath;
+}
+
 void Material::Save()
 {
 	MaterialManager::Get().SaveMaterial(*this, assetPath, true);

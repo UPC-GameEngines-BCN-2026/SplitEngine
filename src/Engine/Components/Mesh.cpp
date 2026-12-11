@@ -156,6 +156,26 @@ void Mesh::DeleteMaterial()
 	materialPath = "";
 }
 
+void Mesh::UpdateFrom(const Mesh& other)
+{
+	vertices = other.vertices;
+	indices = other.indices;
+
+	materialIndex = other.materialIndex;
+	numberOfFaces = other.numberOfFaces;
+	meshName = other.meshName;
+	layoutType = other.layoutType;
+
+	materialPath = other.materialPath;
+	meshPath = other.meshPath;
+
+	gpu.reset();
+	aabbGpu.reset();
+
+	Upload();
+	UpdateAABB();
+}
+
 bool Mesh::LoadFromLibrary()
 {
 	std::error_code ec;
