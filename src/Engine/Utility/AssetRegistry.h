@@ -32,7 +32,10 @@ public:
 
     std::shared_ptr<IAsset> LoadAsset(const std::filesystem::path& path) const
     {
-        auto it = assetLoaders.find(path.extension().string());
+        std::string ext = path.extension().string();
+        for (auto& c : ext) c = std::tolower(c);
+
+        auto it = assetLoaders.find(ext);
         if (it == assetLoaders.end()) return nullptr;
 
         auto asset = it->second(path);
@@ -42,7 +45,10 @@ public:
 
     Meta* LoadMeta(const std::filesystem::path& path) const
     {
-        auto it = metaLoaders.find(path.extension().string());
+        std::string ext = path.extension().string();
+        for (auto& c : ext) c = std::tolower(c);
+
+        auto it = metaLoaders.find(ext);
         if (it == metaLoaders.end()) return nullptr;
 
         auto asset = it->second(path);
@@ -52,12 +58,16 @@ public:
 
     bool IsAsset(const std::filesystem::path& path) const
     {
-        return assetLoaders.count(path.extension().string()) > 0;
+        std::string ext = path.extension().string();
+		for (auto& c : ext) c = std::tolower(c);
+        return assetLoaders.count(ext) > 0;
     }
 
     bool IsMeta(const std::filesystem::path& path) const
     {
-        return metaLoaders.count(path.extension().string()) > 0;
+        std::string ext = path.extension().string();
+        for (auto& c : ext) c = std::tolower(c);
+        return metaLoaders.count(ext) > 0;
     }
 
 private:

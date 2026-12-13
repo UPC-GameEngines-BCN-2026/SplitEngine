@@ -7,17 +7,17 @@
 class TextureManager
 {
 public:
-	static void LoadTexture(std::shared_ptr<Texture> texture, const std::string& path, const TextureSettings& settings = {})
+	static void LoadTexture(std::shared_ptr<Texture> texture, const std::string& path, const TextureMeta& settings = {})
 	{
 		texture->Load(path, settings);
 	}
 
-	static std::shared_ptr<Texture> Get(const std::string& path, const TextureSettings& settings = {})
+	static std::shared_ptr<Texture> Get(const std::string& path, const TextureMeta& settings = {})
 	{
 		auto it = map.find(path);
 		if (it != map.end()) return it->second;
 
-		std::shared_ptr<Texture> texture = std::make_shared<Texture>();
+		std::shared_ptr<Texture> texture = std::make_shared<Texture>(fs::path(path).stem().string(), path);
 		if (!texture->Load(path, settings)) return nullptr;
 
 		return map[path] = texture;

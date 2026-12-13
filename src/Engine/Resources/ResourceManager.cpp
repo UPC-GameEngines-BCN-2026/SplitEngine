@@ -54,9 +54,8 @@ void ResourceManager::SaveResourcesDB(fs::path dbPath) {
 	Json::Save(path.string().c_str(), db);
 }
 
-void ResourceManager::RegisterResource(AssetMeta importSettings) {
+void ResourceManager::RegisterResource(const AssetMeta& importSettings) {
 	fs::path libPath = "";
-	std::vector<std::shared_ptr<Material>> materials;
 
 	std::visit([&](const auto& meta) {
 		using T = std::decay_t<decltype(meta)>;
@@ -64,6 +63,8 @@ void ResourceManager::RegisterResource(AssetMeta importSettings) {
 		switch (meta.m_type)
 		{
 		case TEXTURE:
+			if constexpr (std::is_same_v<T, TextureMeta>) 
+				libPath = ModelImporter::SerializeTexture(meta.m_assetPath, meta.m_guid, meta);
 			break;
 
 		case MESH:
@@ -112,18 +113,28 @@ void ResourceManager::RegisterResource(AssetMeta importSettings) {
 			auto oldModel = std::static_pointer_cast<Model>(it->second);
 			oldModel->UpdateFrom(*freshModel);
 		}
+		if (rMeta.resourceType == TEXTURE)
+		{
+			auto freshTex = std::static_pointer_cast<Texture>(fresh);
+			auto oldTex = std::static_pointer_cast<Texture>(it->second);
+			oldTex->UpdateFrom(*freshTex);
+		}
 	}
 }
 
 int ResourceManager::GetRefernceCount(UID uuid)
 {
 	if (m_loadedResources.count(uuid) == 0) return 0;
-	m_loadedResources[uuid]->GetReferenceCount();
+	return m_loadedResources[uuid]->GetReferenceCount();
 }
 
 void ResourceManager::RegisterResourcesOnRegistry() {
-	// Registers this resource type as a .fbx so it can be seen in inspector
+	// Registers resource types as by extension so they can be seen in inspector
+
 	AssetRegistry::Get().RegisterMeta(".fbx", [this](const fs::path& path)->Meta* { return new ModelMeta(Json::Load<ModelMeta>(FileSystem::GetMetaPath(path, std::error_code()).string().c_str())); });
+
+	for (auto& ext : Texture::textureExtensions)
+		AssetRegistry::Get().RegisterMeta(ext.string(), [this](const fs::path& path)->Meta* { return new TextureMeta(Json::Load<TextureMeta>(FileSystem::GetMetaPath(path, std::error_code()).string().c_str())); });
 
 	// register the rest of resource types
 }
@@ -157,7 +168,7 @@ std::shared_ptr<Resource> ResourceManager::InstantiateResource(fs::path libraryF
 	switch (type)
 	{
 	case TEXTURE:
-		res = nullptr;
+		res = ModelImporter::DeserializeTexture(libraryFile.string());
 		break;
 	case MESH:
 		res = nullptr;

@@ -59,12 +59,9 @@ void MaterialManager::CreateModelMaterials(std::vector<std::shared_ptr<Material>
 		mat->baseColor = src->baseColor;
 		mat->metallic = src->metallic;
 		mat->roughness = src->roughness;
-		for (int i = 0; i < TextureTypeLength; ++i) {
-			if (!src->textures[i].path.empty()) {
-				fs::path libPath = FileSystem::LibraryPath(ec) / src->textures[i].path;
-				mat->textures[i].SetPath(libPath.string());
-			}
-		}
+		for (int i = 0; i < TextureTypeLength; ++i)
+			if (!src->textures[i].path.empty())
+				mat->textures[i].SetPath(src->textures[i].path);
 		mat->Save();
 		src = mat;
 	}

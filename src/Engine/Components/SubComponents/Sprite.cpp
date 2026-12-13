@@ -1,10 +1,12 @@
 #include "Sprite.h"
 #include "TextureManager.h"
 #include <PrintLog/Log.h>
+#include "Resources/ResourceManager.h"
 
-bool Sprite::Load(const std::string& path, const TextureSettings& settings)
+bool Sprite::Load(const std::string& path, const TextureMeta& settings)
 {
-    auto texture = TextureManager::Get(path, settings);
+	
+	auto texture = ResourceManager::Get().RequestResource<Texture>(Json::Load<Meta>(FileSystem::GetMetaPath(path, std::error_code()).string().c_str()).m_guid);
     if (!texture) 
     { 
         LOG_ERROR("Could not load texture with path: ", path);

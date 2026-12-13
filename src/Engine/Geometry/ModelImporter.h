@@ -89,7 +89,7 @@ public:
 		VertexLayoutType type = VertexLayoutType::Pos;
 	};
 
-	static std::string SerializeModel(const std::string& path, const UID& guid, ModelMeta settings);
+	static std::string SerializeModel(const std::string& path, const UID& guid, const ModelMeta& settings);
 	static std::shared_ptr<Model> DeserializeModel(const std::string& path);
 
 	static std::string SerializeMaterial(std::shared_ptr<Material> material, const std::string& filePath);
@@ -99,10 +99,10 @@ public:
 	static std::shared_ptr<Mesh> DeserializeMesh(const std::string& path);
 	static bool ReadMeshFile(const std::string& path, MeshData& out);
 
-	static std::string SerializeTexture(std::shared_ptr<Texture> texture);
+	static std::string SerializeTexture(const std::string& path, const UID& guid, TextureMeta settings);
 	static std::shared_ptr<Texture> DeserializeTexture(const std::string& path);
 
-	static std::shared_ptr<Model> Load(const std::string& path, ModelMeta settings);
+	static std::shared_ptr<Model> Load(const std::string& path, const ModelMeta& settings);
 
 private:
 	ModelImporter() = default;

@@ -67,7 +67,7 @@ static Assimp::Importer importer;
 
 ModelImporter::~ModelImporter() {}
 
-std::string ModelImporter::SerializeModel(const std::string& path, const UID& guid, ModelMeta settings)
+std::string ModelImporter::SerializeModel(const std::string& path, const UID& guid, const ModelMeta& settings)
 {
 	auto model = Load(path, settings);
 	if (!model) return "";
@@ -188,7 +188,7 @@ std::string ModelImporter::SerializeMaterial(std::shared_ptr<Material> material,
 	auto serializeTextureSlot = [&](TextureType type, std::string& destination) -> bool {
 		TextureSlot& slot = material->Slot(type);
 		if (!slot.texture || !slot.texture->IsValid()) return true;
-		std::string texturePath = SerializeTexture(slot.texture);
+		std::string texturePath = "";//SerializeTexture(slot.texture);
 		if (texturePath.empty()) return false;
 		destination = FileSystem::Relative(texturePath, ec, library).string();
 		switch (type)
@@ -357,26 +357,31 @@ bool ModelImporter::ReadMeshFile(const std::string& path, MeshData& out)
 	return true;
 }
 
-std::string ModelImporter::SerializeTexture(std::shared_ptr<Texture> texture) {
-	/*
+std::string ModelImporter::SerializeTexture(const std::string& path, const UID& guid, TextureMeta settings) {
+	
+	std::shared_ptr<Texture> texture = std::make_shared<Texture>(fs::path(path).stem().string(), path);
+	if (!texture->Load(path, settings)) return "";
+
 	if (!texture || !texture->IsValid()) return "";
 	if (texture->width <= 0 || texture->height <= 0) return "";
 	if (texture->width > 65535 || texture->height > 65535) return "";
 	if (texture->channels < 1 || texture->channels > 4) return "";
-	*/
+	
 	std::error_code ec;
 	fs::path library = FileSystem::LibraryPath(ec);
 	if (ec) return "";
 
-	fs::path directory = library / "Textures";
+	/*fs::path directory = library / "Textures";
 	FileSystem::CrateDirIfNotExists(directory, ec);
-	if (ec) return "";
+	if (ec) return "";*/
 
-	fs::path filename = fs::path(texture->path).filename();
-	//filename.replace_extension(".tex");
+	fs::path filename = fs::path(texture->GetPath()).filename();
+	filename.replace_extension(".tex");
 
+	fs::path directory = library / std::to_string(guid);
+	FileSystem::CrateDirIfNotExists(directory, ec);
 	fs::path newPath = directory / filename;
-	/*
+	
 	TextureHeader header;
 	header.width = static_cast<uint16_t>(texture->width);
 	header.height = static_cast<uint16_t>(texture->height);
@@ -387,7 +392,7 @@ std::string ModelImporter::SerializeTexture(std::shared_ptr<Texture> texture) {
 
 	GLint previousTexture = 0;
 	glGetIntegerv(GL_TEXTURE_BINDING_2D, &previousTexture);
-	glBindTexture(GL_TEXTURE_2D, texture->GetID());
+	glBindTexture(GL_TEXTURE_2D, texture->id);
 
 	GLenum format;
 	switch (header.channels)
@@ -416,8 +421,8 @@ std::string ModelImporter::SerializeTexture(std::shared_ptr<Texture> texture) {
 	if (!Binary::WriteArray(file, pixels.data(), pixels.size())) return "";
 
 	file.close();
-	*/
-	FileSystem::Copy(texture->path, newPath);
+	
+	//FileSystem::Copy(texture->path, newPath);
 	return newPath.string();
 }
 
@@ -439,14 +444,13 @@ std::shared_ptr<Texture> ModelImporter::DeserializeTexture(const std::string& pa
 	if (!Binary::ReadArray(file, pixels.data(), pixels.size())) return nullptr;
 	if (file.peek() != EOF) return nullptr;
 
-	auto texture = std::make_shared<Texture>();
+	auto texture = std::make_shared<Texture>(fs::path(path).stem().string(), path);
 	if (!texture->LoadRaw(header.width, header.height, header.channels, pixels.data())) return nullptr;
-	texture->path = path;
 
 	return texture;
 }
 
-std::shared_ptr<Model> ModelImporter::Load(const std::string& meshPath, ModelMeta settings)
+std::shared_ptr<Model> ModelImporter::Load(const std::string& meshPath, const ModelMeta& settings)
 {
 	importer.FreeScene();
 

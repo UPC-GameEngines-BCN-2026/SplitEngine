@@ -95,7 +95,6 @@ private:
 	AssetSelector emissiveSelector;
 
 private:
-	const std::unordered_set<fs::path> textureExtensions = { ".png", ".jpg", ".jpeg", ".dds", ".tga", ".bmp"};
 	bool drawCheckerTexture = false;
 	std::string albedoPath;
 	std::string checkerPath;

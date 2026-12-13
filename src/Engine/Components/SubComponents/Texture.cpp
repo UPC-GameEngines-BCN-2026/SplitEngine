@@ -5,7 +5,39 @@
 #include <PrintLog/Log.h>
 #include <filesystem>
 
-bool Texture::Load(const std::string& filePath, const TextureSettings& settings)
+const std::unordered_set<fs::path> Texture::textureExtensions = { ".png", ".jpg", ".jpeg", ".dds", ".tga", ".bmp" };
+
+void Texture::Release()
+{
+	Destroy();
+}
+
+void Texture::UpdateFrom(const Texture& other)
+{
+    if (!other.IsValid()) return;
+
+    if (width != other.width || height != other.height)
+    {
+        Destroy();
+
+        glGenTextures(1, &id);
+        glBindTexture(GL_TEXTURE_2D, id);
+
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, other.width, other.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+        glBindTexture(GL_TEXTURE_2D, 0);
+    }
+
+    glCopyImageSubData(other.id, GL_TEXTURE_2D, 0, 0, 0, 0, id, GL_TEXTURE_2D, 0, 0, 0, 0, other.width, other.height, 1);
+
+    width = other.width;
+    height = other.height;
+    channels = other.channels;
+	m_id = other.m_id;
+	m_name = other.m_name;
+	m_path = other.m_path;
+}
+
+bool Texture::Load(const std::string& filePath, const TextureMeta& settings)
 {
 	ILuint ImgId = 0;
 	ilGenImages(1, &ImgId);
@@ -58,7 +90,7 @@ bool Texture::Load(const std::string& filePath, const TextureSettings& settings)
 	ilDeleteImages(1, &ImgId);
 	glBindTexture(GL_TEXTURE_2D, 0);
 
-	this->path = filePath;
+	SetPath(filePath);
 	return true;
 }
 
@@ -105,7 +137,7 @@ void Texture::Destroy()
 		id = 0;
 	}
 	width = height = 0;
-	path.clear();
+	SetPath("");
 }
 
 void Texture::Bind(unsigned int unit) const

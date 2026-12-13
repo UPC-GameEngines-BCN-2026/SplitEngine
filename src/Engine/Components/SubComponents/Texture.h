@@ -2,37 +2,20 @@
 #include <string>
 #include <glad/glad.h>
 #include "Resources/Resource.h"
+#include "Utility/FileSystem.h"
+#include <unordered_set>
 
-enum class TextureFilter
-{
-	Linear,
-	Nearest
-};
-
-enum class TextureWrap
-{
-	Clamp,
-	Repeat
-};
-
-struct TextureSettings
-{
-	TextureFilter Filter = TextureFilter::Linear;
-	TextureWrap Wrap = TextureWrap::Clamp;
-
-	bool generateMipmaps = false;
-	bool flipVertical = false;
-	bool flipHorizontal = false;
-};
-
-class Texture
+class Texture : public Resource
 {
 public:
-	Texture() = default;
+	Texture(std::string name, std::string path) : Resource(name, path) {}
 	//Texture(const Texture&) = delete; // Value access needed for import logic on FileManagerWindow.cpp
 	Texture& operator=(const Texture&) = delete;
+	
+	void Release() override;
+	void UpdateFrom(const Texture& other);
 
-	bool Load(const std::string& path, const TextureSettings& settings = {});
+	bool Load(const std::string& path, const TextureMeta& settings = {});
 	bool LoadRaw(int width, int height, unsigned char channels, const unsigned char* data);
 	void Destroy();
 
@@ -44,8 +27,8 @@ public:
 
 public:
 	GLuint id = 0;
-	std::string path;
 	int width = 0;
 	int height = 0;
 	unsigned char channels = 4;
+	const static std::unordered_set<fs::path> textureExtensions;
 };

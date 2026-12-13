@@ -19,8 +19,8 @@ void SpriteRenderer::DrawInspectorFields()
 		};
 	AssetSelector::AssetAction onDeselect = [](fs::path) {};
 
-	fs::path current = sprite.texture ? sprite.texture->path : fs::path();
-	textureSelector.Show("Sprite", { ".png", ".jpg", ".jpeg"}, onSelect, onDeselect, current, false);
+	fs::path current = sprite.texture ? sprite.texture->GetPath() : fs::path();
+	textureSelector.Show("Sprite", Texture::textureExtensions, onSelect, onDeselect, current, false);
 
 	ImGui::Text("Texture Settings");
 	const char* Filter[] = { "Linear", "Nearest" };

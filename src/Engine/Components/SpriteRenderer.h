@@ -61,7 +61,7 @@ inline void to_json(json& j, const SpriteRenderer& spriteRenderer)
 
 	j = json
 	{
-		{"texturePath", texture ? texture->path : ""},
+		{"texturePath", texture ? texture->GetPath() : ""},
 		{"uvRect", spriteRenderer.uvRect},
 		{"color", spriteRenderer.color},
 		{"sortingOrder", spriteRenderer.sortingOrder},
@@ -76,7 +76,7 @@ inline void to_json(json& j, const SpriteRenderer& spriteRenderer)
 
 inline void from_json(const json& j, SpriteRenderer& spriteRenderer)
 {
-	TextureSettings settings;
+	TextureMeta settings;
 	settings.Filter = j["filter"];
 	settings.Wrap = j["wrap"];
 	settings.generateMipmaps = j["generateMipmaps"];

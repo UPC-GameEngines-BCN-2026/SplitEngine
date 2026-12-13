@@ -4,7 +4,8 @@
 void ModelMeta::DrawInspector() {
 	if (m_guid == 0) return;
 
-	ImGui::Text("Model Settings");
+	ImGui::Text("Model Settings: %s", fs::path(m_assetPath).stem().string().c_str());
+	ImGui::Text("References: %d", ResourceManager::Get().GetRefernceCount(m_guid));
 
 	ImGui::SeparatorText("Transform");
 

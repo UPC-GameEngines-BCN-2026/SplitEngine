@@ -1,6 +1,7 @@
 #include "Material.h"
 #include <imgui.h>
 #include <PrintLog/Log.h>
+#include "Resources/ResourceManager.h"
 
 Material::Material()
 {
@@ -70,22 +71,22 @@ void Material::AddSelector(const char* name, TextureType slot) {
 	switch (slot)
 	{
 	case TextureType::Diffuse: 
-		albedoSelector.Show(name, textureExtensions, onSelect, onDeselect, fs::path(Slot(slot).path));
+		albedoSelector.Show(name, Texture::textureExtensions, onSelect, onDeselect, fs::path(Slot(slot).path));
 		break;
 	case TextureType::Normal:
-		normalSelector.Show(name, textureExtensions, onSelect, onDeselect, fs::path(Slot(slot).path));
+		normalSelector.Show(name, Texture::textureExtensions, onSelect, onDeselect, fs::path(Slot(slot).path));
 		break;
 	case TextureType::Metallic:
-		metallicSelector.Show(name, textureExtensions, onSelect, onDeselect, fs::path(Slot(slot).path));
+		metallicSelector.Show(name, Texture::textureExtensions, onSelect, onDeselect, fs::path(Slot(slot).path));
 		break;
 	case TextureType::Roughness:
-		roughnessSelector.Show(name, textureExtensions, onSelect, onDeselect, fs::path(Slot(slot).path));
+		roughnessSelector.Show(name, Texture::textureExtensions, onSelect, onDeselect, fs::path(Slot(slot).path));
 		break;
 	case TextureType::Ambient:
-		ambientSelector.Show(name, textureExtensions, onSelect, onDeselect, fs::path(Slot(slot).path));
+		ambientSelector.Show(name, Texture::textureExtensions, onSelect, onDeselect, fs::path(Slot(slot).path));
 		break;
 	case TextureType::Emissive:
-		emissiveSelector.Show(name, textureExtensions, onSelect, onDeselect, fs::path(Slot(slot).path));
+		emissiveSelector.Show(name, Texture::textureExtensions, onSelect, onDeselect, fs::path(Slot(slot).path));
 		break;
 	default:
 		break;
@@ -109,11 +110,11 @@ void TextureSlot::SetPath(const std::string& newPath)
 		return;
 	}
 
-	TextureSettings settings;
+	/*TextureMeta settings = Json::Load<TextureMeta>(FileSystem::GetMetaPath(path, std::error_code()).string().c_str());
 	settings.Wrap = TextureWrap::Repeat;
-	settings.generateMipmaps = true;
+	settings.generateMipmaps = true;*/
 
-	texture = TextureManager::Get(path, settings);
+	texture = ResourceManager::Get().RequestResource<Texture>(Json::Load<TextureMeta>(FileSystem::GetMetaPath(path, std::error_code()).string().c_str()).m_guid);
 }
 
 void MaterialUniforms::CacheUniforms(GLuint program)

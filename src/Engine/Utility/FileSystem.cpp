@@ -11,7 +11,7 @@
 #include <PrintLog/Log.h>
 #include <Utility/Json.h>
 #include <Geometry/ModelImporter.h>
-#include "MetaFiles/ModelMeta.h"
+#include "MetaFiles/AssetMeta.h"
 #include "Modules/Engine.h"
 #include "Resources/ResourceManager.h"
 
@@ -72,7 +72,9 @@ std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs:
 
         e2.clear();
 
-        if (!ext.count(dirEntry.path().extension())) continue;
+        std::string extension = dirEntry.path().extension().string();
+        for (auto& c : extension) c = std::tolower(c);
+        if (!ext.count(extension)) continue;
 
         fs::path root = assetsDir;
         if (fromLib) root = LibraryPath(ec);
@@ -266,7 +268,14 @@ AssetMeta FileSystem::GetMetaForAsset(const fs::path& assetPath, std::error_code
         modelMeta.m_assetPath = assetPath.string();
         return modelMeta;
     }
-	// else if (texture) ... return TextureMeta();
+    else if (Texture::textureExtensions.count(extension))
+    {
+		TextureMeta textureMeta;
+        if (exists) textureMeta = Json::Load<TextureMeta>(FileSystem::GetMetaPath(assetPath, ec).string().c_str());
+		else textureMeta = TextureMeta();
+		textureMeta.m_assetPath = assetPath.string();
+        return textureMeta;
+    }
 	// else if (audio) ... return AudioMeta();
     // ...
     return Meta(ResourceType::UNKNOWN);
@@ -327,10 +336,10 @@ void FileSystem::ImportAssetsIntoLibrary(fs::path path, std::error_code& ec)
         if (entry.isDir) { ImportAssetsIntoLibrary(entry.path, ecE); continue; }
 
         const std::string ext = ToLower(entry.path.extension().string());
-        if (ext != ".fbx" && ext != ".mat") continue;
+        //if (ext != ".fbx" && ext != ".mat") continue;
 
         if (!HasValidMetaFile(entry.path, ecE) && AddMetaFile(entry.path, ecE).empty())
-            LOG_ERROR("Error importing ", ToUtf8(entry.path), " to the /Library folder");
+            LOG_WARNING("File ", ToUtf8(entry.path), " not imported to the /Library folder");
     }
 }
 

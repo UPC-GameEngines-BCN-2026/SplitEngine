@@ -6,7 +6,7 @@
 class Sprite
 {
 public:
-	bool Load(const std::string& path, const TextureSettings& settings = {});
+	bool Load(const std::string& path, const TextureMeta& settings = {});
 	void Destroy();
 
 	bool IsValid() const { return texture && texture->IsValid(); }
@@ -17,7 +17,7 @@ public:
 
 public:
 	std::shared_ptr<Texture> texture = nullptr;
-	TextureSettings settings = {};
+	TextureMeta settings = {};
 
 private:
 	std::string path;
