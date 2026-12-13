@@ -209,8 +209,10 @@ void SceneWindow::DrawWindow()
                 else if (op == ImGuizmo::SCALE)     op = (ImGuizmo::OPERATION)(ImGuizmo::SCALE_X | ImGuizmo::SCALE_Y | ImGuizmo::SCALE_Z);
             }
 
+            const bool jPressed = Input::GetKey(SDL_SCANCODE_J);
+            const float* snap = jPressed && (ImGuizmo::OPERATION)gizmoType == ImGuizmo::ROTATE ? snapValues : nullptr;
             ImGuizmo::Enable(!waitMouseRelease);
-            ImGuizmo::Manipulate(viewMatrix.data(), projectionMatrix.data(), op, gizmoMode, gizmoMat.data());
+            ImGuizmo::Manipulate(viewMatrix.data(), projectionMatrix.data(), op, gizmoMode, gizmoMat.data(), nullptr, snap);
 
             if (ImGuizmo::IsUsing())
             {
@@ -219,14 +221,17 @@ void SceneWindow::DrawWindow()
                 delta = gizmoMat * before.Inverse();
 
                 for (const auto& obj : selection)
+                {
                     if (!HasSelectedAncestor(obj, selection))
+                    {
                         UpdateTransform(obj);
+                        UpdateAABB(obj);
+                    }
+                }
             }
             else if (gizmoActive)
             {
                 gizmoActive = false;
-                for (const auto& obj : selection)
-                    UpdateAABB(obj);
                 SceneManager::Get().GetActiveScene()->RefreshOctreeAABB();
             }
         }
@@ -424,7 +429,7 @@ void SceneWindow::PickingPhase()
 
     auto picked = sceneCamera.Is2D() ? GetHoveredObject2D() : GetHoveredObject3D();
 
-    SelectionManager::Get().ClearSelection();
+    if (!Input::GetKey(SDL_SCANCODE_LCTRL)) SelectionManager::Get().ClearSelection();
     if (picked)
     {
         SelectionManager::Get().Select(picked);
@@ -499,17 +504,33 @@ std::shared_ptr<GameObject> SceneWindow::GetHoveredObject2D()
     int bestOrder = INT_MIN;
     for (auto& obj : candidates)
     {
-        auto* sr = obj->TryGetComponent<SpriteRenderer>();
         float t;
-        if (!sr || !sr->IntersectsRay(origin, dir, t)) continue;
-
-        const bool closer = t < bestT - 1e-4f;
-        const bool sameDepth = fabsf(t - bestT) <= 1e-4f;
-        if (closer || (sameDepth && sr->sortingOrder > bestOrder))
+        if (auto* sr = obj->TryGetComponent<SpriteRenderer>())
         {
-            best = obj;
-            bestT = t;
-            bestOrder = sr->sortingOrder;
+            if (!sr || !sr->IntersectsRay(origin, dir, t)) continue;
+
+            const bool closer = t < bestT - 1e-4f;
+            const bool sameDepth = fabsf(t - bestT) <= 1e-4f;
+            if (closer || (sameDepth && sr->sortingOrder > bestOrder))
+            {
+                best = obj;
+                bestT = t;
+                bestOrder = sr->sortingOrder;
+            }
+        }
+        else if (auto* mr = obj->TryGetComponent<MeshRenderer>())
+        {
+            const Matrix4x4 world = obj->transform->GetWorldMatrix();
+            for (auto& mesh : mr->GetMeshes())
+            {
+                if (!mesh || mesh->GetVertices().empty()) continue;
+                const AABB box = mesh->GetAABB();
+                float boxT;
+
+                Raycast ray(ImVec2(mx, my), sceneWindowSize, projectionMatrix, viewMatrix);
+                if (!ray.IntersectRayAABB(box.GetMin(), box.GetMax(), boxT) || boxT >= bestT) continue;
+                if (ray.IntersectRayMesh(*mesh, world, t) && t < bestT) { bestT = t; best = obj; }
+            }
         }
     }
     return best;

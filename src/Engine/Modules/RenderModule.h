@@ -22,7 +22,8 @@ enum class ShaderId
     Primitive,
     Mesh,
     Normals,
-    Outline,
+    MeshOutline,
+    SpriteOutline,
     Color,
     Sprite,
     Grid,
@@ -64,6 +65,7 @@ public:
     void DrawWireframe(MeshRenderer& r, const Matrix4x4& view, const Matrix4x4& projection);
     void DrawOutline(MeshRenderer& r, const Matrix4x4& view, const Matrix4x4& projection);
     void DrawSprite(SpriteRenderer& s, const Matrix4x4& view, const Matrix4x4& projection);
+    void Draw2DOutline(SpriteRenderer& s, const Matrix4x4& view, const Matrix4x4& projection);
 
 private:
     void DrawNormals(const MeshRenderer& r, const Matrix4x4& modelViewProj);

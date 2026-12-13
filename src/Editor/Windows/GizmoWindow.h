@@ -17,7 +17,6 @@ private:
 	void SetMode(MODE mode);
 
 private:
-	SDL_Window* window = nullptr;
 	SceneWindow* sceneWindow = nullptr;
 
 	bool isTranslate = true;

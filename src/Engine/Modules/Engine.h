@@ -108,7 +108,6 @@ private:
 	const int ENGINE_VERSION = 001;
 
 	GameWindow* gameWindow = nullptr;
-	SDL_Window* window = nullptr;
 	SDL_GLContext glContext;
 
 	bool showDemoWindow = false;

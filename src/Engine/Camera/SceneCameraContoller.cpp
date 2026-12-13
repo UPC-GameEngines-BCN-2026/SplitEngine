@@ -220,7 +220,8 @@ void SceneCameraController::UpdateOrbitPosition()
 
 void SceneCameraController::ApplyRotation(Vector2 delta)
 {
-	const float yawAmount = -delta.x * mouseSensitivity;
+	const float dir = GetUp().y > 0.0f ? 1.0f : -1.0f;
+	const float yawAmount = -delta.x * dir * mouseSensitivity;
 	const float pitchAmount = delta.y * mouseSensitivity;
 
 	orientation = Quaternion::AngleAxis(yawAmount, Vector3::up) * orientation; // Yaw

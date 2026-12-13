@@ -63,7 +63,6 @@ private:
     void SetWindowAssetDropTarget() const;
 
 private:
-    SDL_Window* window = nullptr;
     std::shared_ptr<Scene> scene;
 
     bool hovered = false;
