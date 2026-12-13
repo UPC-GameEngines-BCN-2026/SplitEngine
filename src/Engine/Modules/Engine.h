@@ -21,6 +21,7 @@
 #include <Resources/ResourceManager.h>
 #include "RenderModule.h"
 #include "ScriptModule.h"
+#include <Utility/BackgroundTask.h>
 
 class Engine
 {
@@ -113,4 +114,7 @@ private:
 	bool showDemoWindow = false;
 
 	bool quitEngine = false;
+
+	BackgroundTask syncTask;
+
 };

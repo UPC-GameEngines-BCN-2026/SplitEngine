@@ -80,6 +80,8 @@ bool Engine::Awake()
     SyncLibrary();
     sceneManager->LoadInitialScene();
 
+    syncTask.Start([&]() { SyncLibrary(); }, 1000);
+
     LOG("====== Time to Load Engine Awake: ", timer.ReadMSec(), "ms ======");
 
     return true;
@@ -171,6 +173,8 @@ bool Engine::CleanUp()
 
     while (!moduleList.empty())
         moduleList.pop_back();
+
+	syncTask.Stop();
 
     LOG("====== Time to Load Engine Clean Up: ", timer.ReadMSec(), "ms ======");
 

@@ -41,7 +41,7 @@ public:
 	std::shared_ptr<Resource> RequestResource(UID uuid);
 	void ReleaseResource(UID uuid);
 
-	void RegisterResource(const AssetMeta& importSettings);
+	void RegisterResource(const AssetMeta& importSettings, bool override = true);
 
 	int GetRefernceCount(UID uuid);
 

@@ -54,8 +54,16 @@ void ResourceManager::SaveResourcesDB(fs::path dbPath) {
 	Json::Save(path.string().c_str(), db);
 }
 
-void ResourceManager::RegisterResource(const AssetMeta& importSettings) {
+void ResourceManager::RegisterResource(const AssetMeta& importSettings, bool override) {
 	fs::path libPath = "";
+	
+	if (!override) {
+		std::error_code ec;
+		fs::path library = FileSystem::LibraryPath(ec);
+		UID id = std::visit([&](const auto& meta) { return meta.m_guid; }, importSettings);
+		fs::path libDir = library / std::to_string(id);
+		if (FileSystem::Exists(libDir, ec) && FileSystem::ListDirectory(libDir, ec).size() > 0) return;
+	}
 
 	std::visit([&](const auto& meta) {
 		using T = std::decay_t<decltype(meta)>;
