@@ -14,6 +14,7 @@
 #include "MetaFiles/AssetMeta.h"
 #include "Modules/Engine.h"
 #include "Resources/ResourceManager.h"
+#include <Audio/AudioClip.h>
 
 const fs::path FileSystem::ASSETS_FOLDER_NAME = "Assets";
 const fs::path FileSystem::LIBRARY_FOLDER_NAME = "Library";
@@ -276,7 +277,15 @@ AssetMeta FileSystem::GetMetaForAsset(const fs::path& assetPath, std::error_code
 		textureMeta.m_assetPath = assetPath.string();
         return textureMeta;
     }
-	// else if (audio) ... return AudioMeta();
+    else if (AudioClip::audioExtensions.count(extension))
+    {
+        AudioMeta audioMeta;
+        if (exists) audioMeta = Json::Load<AudioMeta>(FileSystem::GetMetaPath(assetPath, ec).string().c_str());
+        else audioMeta = AudioMeta();
+        audioMeta.m_assetPath = assetPath.string();
+        return audioMeta;
+    }
+	// else if (scene) ... return SceneMeta();
     // ...
     return Meta(ResourceType::UNKNOWN);
 }

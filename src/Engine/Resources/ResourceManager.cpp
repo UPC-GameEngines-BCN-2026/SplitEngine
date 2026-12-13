@@ -3,6 +3,7 @@
 #include <type_traits>
 #include "Modules/Engine.h"
 #include <Utility/AssetRegistry.h>
+#include <Audio/AudioImporter.h>
 
 bool ResourceManager::Init() {
 	RegisterResourcesOnRegistry();
@@ -90,6 +91,8 @@ void ResourceManager::RegisterResource(const AssetMeta& importSettings, bool ove
 			break;
 
 		case AUDIO:
+			if constexpr (std::is_same_v<T, AudioMeta>) 
+				libPath = AudioImporter::Serialize(meta.m_assetPath, meta.m_guid, meta);
 			break;
 
 		default:
@@ -127,6 +130,12 @@ void ResourceManager::RegisterResource(const AssetMeta& importSettings, bool ove
 			auto oldTex = std::static_pointer_cast<Texture>(it->second);
 			oldTex->UpdateFrom(*freshTex);
 		}
+		if (rMeta.resourceType == AUDIO)
+		{
+			auto freshAudio = std::static_pointer_cast<Texture>(fresh);
+			auto oldAudio = std::static_pointer_cast<Texture>(it->second);
+			oldAudio->UpdateFrom(*freshAudio);
+		}
 	}
 }
 
@@ -139,10 +148,16 @@ int ResourceManager::GetRefernceCount(UID uuid)
 void ResourceManager::RegisterResourcesOnRegistry() {
 	// Registers resource types as by extension so they can be seen in inspector
 
+	// models
 	AssetRegistry::Get().RegisterMeta(".fbx", [this](const fs::path& path)->Meta* { return new ModelMeta(Json::Load<ModelMeta>(FileSystem::GetMetaPath(path, std::error_code()).string().c_str())); });
 
+	// textures
 	for (auto& ext : Texture::textureExtensions)
 		AssetRegistry::Get().RegisterMeta(ext.string(), [this](const fs::path& path)->Meta* { return new TextureMeta(Json::Load<TextureMeta>(FileSystem::GetMetaPath(path, std::error_code()).string().c_str())); });
+
+	// audios
+	for (auto& ext : AudioClip::audioExtensions)
+		AssetRegistry::Get().RegisterMeta(ext.string(), [this](const fs::path& path)->Meta* { return new AudioMeta(Json::Load<AudioMeta>(FileSystem::GetMetaPath(path, std::error_code()).string().c_str())); });
 
 	// register the rest of resource types
 }
@@ -191,7 +206,7 @@ std::shared_ptr<Resource> ResourceManager::InstantiateResource(fs::path libraryF
 		res = nullptr;
 		break;
 	case AUDIO:
-		res = nullptr;
+		res = AudioImporter::Deserialize(libraryFile.string());
 		break;
 	case UNKNOWN:
 	default:
