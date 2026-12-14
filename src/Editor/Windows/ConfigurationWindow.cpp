@@ -32,6 +32,7 @@ using Microsoft::WRL::ComPtr;
 ConfigurationWindow::ConfigurationWindow()
 {
 	this->name = "Configuration";
+    brightness = glGetUniformLocation(Config::meshShaderProgram, "ambientStrength");
 }
 
 void ConfigurationWindow::DrawWindow()
