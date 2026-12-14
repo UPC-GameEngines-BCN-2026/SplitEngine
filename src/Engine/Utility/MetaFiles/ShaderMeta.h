@@ -1,0 +1,25 @@
+#pragma once
+#include <cstdint>
+#include "Meta.h"
+
+class ShaderMeta : public Meta
+{
+public:
+	ShaderMeta() : Meta(ResourceType::SHADER) {}
+	ShaderMeta(UID id) : Meta(id, ResourceType::SHADER) {}
+
+	void DrawInspector() override;
+
+	std::string SaveLib();
+
+	std::string m_name = "";
+
+	std::string m_vertFile = "";
+	std::string m_fragFile = "";
+	std::string m_geomFile = "";
+
+	std::string m_error = "";
+	
+};
+
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(AudioMeta, m_type, m_guid, m_assetPath, m_version, m_sourceSize, m_sourceTime, m_vertFile, m_fragFile, m_geomFile);

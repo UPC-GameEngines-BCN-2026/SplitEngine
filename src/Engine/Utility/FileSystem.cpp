@@ -285,6 +285,16 @@ AssetMeta FileSystem::GetMetaForAsset(const fs::path& assetPath, std::error_code
         audioMeta.m_assetPath = assetPath.string();
         return audioMeta;
     }
+    else if (shader) {
+        ShaderMeta shaderMeta;
+         assetPath
+        if (Exists(GetMetaPath)) 
+        std::string name = m_fragFile.empty() ? fs::path(m_vertFile).stem().string() : fs::path(m_fragFile).stem().string();
+        if (exists) shaderMeta = Json::Load<ShaderMeta>(FileSystem::GetMetaPath(assetPath, ec).string().c_str());
+        else shaderMeta = ShaderMeta();
+        shaderMeta.m_assetPath = "";
+        return shaderMeta;
+    }
 	// else if (scene) ... return SceneMeta();
     // ...
     return Meta(ResourceType::UNKNOWN);

@@ -4,11 +4,12 @@
 #include <string>
 #include <unordered_map>
 #include "Math/Matrix4x4.h"
+#include "Resources/Resource.h"
 
-class Shader
+class Shader : public Resource
 {
 public:
-    explicit Shader(GLuint program = 0) : id(program) {}
+    explicit Shader(GLuint program = 0, std::string name, std::string path) : Resource(name, path), id(program) {}
     ~Shader() { if (id) glDeleteProgram(id); }
 
     Shader(const Shader&) = delete;

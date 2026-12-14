@@ -37,12 +37,13 @@ void ResourceManager::Destroy() {
 void ResourceManager::LoadResourcesDB(fs::path dbPath) {
 	std::error_code ec;
 	fs::path path = FileSystem::BasePath(ec) / dbPath;
-	auto db = Json::Load<ResourceDB>(path.string().c_str());
+	ResourceDB db;
 	if (!FileSystem::Exists(path, ec))
 	{
 		db.version = Engine::Get().GetEngineVersion();
 		Json::Save(path.string().c_str(), db);
 	}
+	db = Json::Load<ResourceDB>(path.string().c_str());
 	for (ResourceMetadata rMeta : db.resources) m_resourceDB.emplace(rMeta.id, rMeta);
 }
 
@@ -85,6 +86,8 @@ void ResourceManager::RegisterResource(const AssetMeta& importSettings, bool ove
 			break;
 
 		case SHADER:
+			if constexpr (std::is_same_v<T, ShaderMeta>)
+				libPath = ((ShaderMeta)meta).SaveLib();
 			break;
 
 		case SCENE:
