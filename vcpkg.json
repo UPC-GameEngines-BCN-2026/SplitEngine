@@ -1,5 +1,7 @@
 {
   "dependencies": [
+    "assimp",
+    "devil",
     "glad",
     "glm",
     {
@@ -13,11 +15,10 @@
     },
     "imguizmo",
     "implot",
+    "mono",
+    "nlohmann-json",
     "opengl",
     "sdl3",
-    "devil",
-    "nlohmann-json",
-    "assimp",
-    "mono"
+    "drlibs"
   ]
 }

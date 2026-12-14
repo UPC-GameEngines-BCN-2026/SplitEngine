@@ -27,10 +27,8 @@ public:
                 while (running)
                 {
                     task();
-
                     std::unique_lock<std::mutex> lock(mutex);
-                    cv.wait_for(lock, std::chrono::milliseconds(intervalMs),
-                        [this]() { return !running; });
+                    cv.wait_for(lock, std::chrono::milliseconds(intervalMs), [this]() { return !running; });
                 }
             });
     }
@@ -40,8 +38,7 @@ public:
         running = false;
         cv.notify_all();
 
-        if (worker.joinable())
-            worker.join();
+        if (worker.joinable()) worker.join();
     }
 
     bool IsRunning() const
