@@ -36,12 +36,13 @@ void ResourceManager::Destroy() {
 void ResourceManager::LoadResourcesDB(fs::path dbPath) {
 	std::error_code ec;
 	fs::path path = FileSystem::BasePath(ec) / dbPath;
-	auto db = Json::Load<ResourceDB>(path.string().c_str());
-	if (!FileSystem::Exists(path, ec))
+	ResourceDB db;
+	if (!FileSystem::Exists(path, ec) || fs::is_empty(path))
 	{
 		db.version = Engine::Get().GetEngineVersion();
 		Json::Save(path.string().c_str(), db);
 	}
+	else db = Json::Load<ResourceDB>(path.string().c_str());
 	for (ResourceMetadata rMeta : db.resources) m_resourceDB.emplace(rMeta.id, rMeta);
 }
 

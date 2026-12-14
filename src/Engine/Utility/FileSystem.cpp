@@ -340,8 +340,8 @@ void FileSystem::ImportAssetsIntoLibrary(fs::path path, std::error_code& ec)
 
         if (HasValidMetaFile(entry.path, ecE)) 
             ResourceManager::Get().RegisterResource(Json::Load<Meta>(GetMetaPath(entry.path, ecE).string().c_str()), false);
-        else if (AddMetaFile(entry.path, ecE).empty()) 
-            LOG_WARNING("File ", ToUtf8(entry.path), " not imported to the /Library folder");
+       /* else if (AddMetaFile(entry.path, ecE).empty()) 
+            LOG_WARNING("File ", ToUtf8(entry.path), " not imported to the /Library folder");*/
     }
 }
 

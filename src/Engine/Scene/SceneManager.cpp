@@ -30,8 +30,8 @@ bool SceneManager::Init()
 
 void SceneManager::Start()
 {
-	LoadPredefinedScene();
-	Get().activeScene->Init();
+	//LoadPredefinedScene();
+	//Get().activeScene->Init();
 	Timer timer = Timer();
 	if (activeScene) activeScene->Start();
 	LOG("Scene Manager Start Timer: ", timer.ReadSec(), "s");
@@ -242,7 +242,7 @@ void SceneManager::SetNextFrame()
 
 bool SceneManager::LoadInitialScene()
 {
-	//if (LoadSceneJSON(sceneSaveFile)) activeScene->Init();
+	if (LoadSceneJSON(sceneSaveFile)) activeScene->Init();
 	return true;
 }
 

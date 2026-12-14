@@ -167,8 +167,6 @@ void Inspector::DrawAsset(std::shared_ptr<IAsset> asset)
     ImGui::Separator();
 
     asset->DrawInspector();
-
-    //if (ImGui::Button("Apply")) asset->Save();
 }
 
 void Inspector::DrawResource(Meta* resource)
@@ -195,8 +193,6 @@ void Inspector::DrawGameObject(std::shared_ptr<GameObject> object)
 
     ImGui::SameLine();
     if (ImGui::Button(ICON_FA_GEAR "##Tags")) WindowsManagerSystem::Get()->GetWindowByName("Tags")->showWindow = true;
-
-    //ImGui::SameLine();
     
     const auto& layerMap = LayerManager::Get().GetLayers();
 
@@ -343,7 +339,7 @@ void Inspector::DrawActiveAndName(const std::shared_ptr<GameObject>& object)
     if (ImGui::Checkbox("##Active", &object->active)) CommitObjectEdit(object, before);
 
     ImGui::SameLine();
-    ImGui::SetNextItemWidth(300.0f);
+    ImGui::SetNextItemWidth(ImGui::GetWindowWidth() - 20.0f);
     ImGui::InputText("##Name", &object->name);
 
     if (ImGui::IsItemActivated())

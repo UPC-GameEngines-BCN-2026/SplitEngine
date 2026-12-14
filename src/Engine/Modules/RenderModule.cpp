@@ -340,7 +340,8 @@ bool RenderModule::Init()
     glDebugMessageCallback([](GLenum, GLenum type, GLuint id, GLenum severity, GLsizei, const GLchar* msg, const void*)
         {
             if (severity == GL_DEBUG_SEVERITY_NOTIFICATION) return;
-            LOG_ERROR("OpenGL [", id, "] ", (type == GL_DEBUG_TYPE_ERROR ? "ERROR: " : ""), msg);
+            //while (glGetError() != GL_NO_ERROR) {}
+            LOG_ERROR("OpenGL [", id, "] ", (type == GL_DEBUG_TYPE_ERROR ? "ERROR: " : ""), msg, glGetError());
         }, nullptr);
 
     glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE);
