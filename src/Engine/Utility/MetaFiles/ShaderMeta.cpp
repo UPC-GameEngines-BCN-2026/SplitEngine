@@ -5,7 +5,7 @@
 void ShaderMeta::DrawInspector() {
 	if (m_guid == 0) return;
 
-	ImGui::Text("Shader Settings: %s", m_name.c_str());
+	ImGui::Text("Shader Settings: %s", fs::path(m_assetPath).stem().string().c_str());
 	ImGui::Text("References: %d", ResourceManager::Get().GetRefernceCount(m_guid));
 
 	if (ImGui::Button("Apply Settings"))
@@ -22,7 +22,12 @@ void ShaderMeta::DrawInspector() {
 
 std::string ShaderMeta::SaveLib() {
 	std::error_code ec;
-	fs::path libPath = FileSystem::LibraryPath(ec) / std::to_string(m_guid) / fs::path(m_assetPath).filename().replace_extension(".shader");
+	fs::path directory = FileSystem::LibraryPath(ec) / std::to_string(m_guid);
+	fs::remove_all(directory, ec);
+	FileSystem::CrateDirIfNotExists(directory, ec);
+	if (ec) return "";
+
+	fs::path libPath = directory / fs::path(m_assetPath).filename().replace_extension(".shader");
 	Json::Save(libPath.string().c_str(), *this);
 	return libPath.string();
 }

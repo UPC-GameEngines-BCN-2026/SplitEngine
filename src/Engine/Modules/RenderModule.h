@@ -49,6 +49,7 @@ public:
     ~RenderModule();
 
     bool Init() override;
+    void Start() override;
     void Destroy() override;
 
     Shader& GetShader(ShaderId id) { return *shaders[(size_t)id]; }
@@ -75,7 +76,7 @@ private:
     inline static RenderModule* Instance = nullptr;
 
     RenderContext ctx;
-    std::array<std::unique_ptr<Shader>, (size_t)ShaderId::Count> shaders;
+    std::array<std::shared_ptr<Shader>, (size_t)ShaderId::Count> shaders;
     MaterialUniforms meshMaterialUniforms;
 
     std::unique_ptr<GPUMesh> unitQuad;

@@ -12,8 +12,6 @@ public:
 
 	std::string SaveLib();
 
-	std::string m_name = "";
-
 	std::string m_vertFile = "";
 	std::string m_fragFile = "";
 	std::string m_geomFile = "";
@@ -22,4 +20,4 @@ public:
 	
 };
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(AudioMeta, m_type, m_guid, m_assetPath, m_version, m_sourceSize, m_sourceTime, m_vertFile, m_fragFile, m_geomFile);
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ShaderMeta, m_type, m_guid, m_assetPath, m_version, m_sourceSize, m_sourceTime, m_vertFile, m_fragFile, m_geomFile);

@@ -5,11 +5,14 @@
 #include <unordered_map>
 #include "Math/Matrix4x4.h"
 #include "Resources/Resource.h"
+#include <unordered_set>
+#include "Utility/MetaFiles/ShaderMeta.h"
+#include "Utility/FileSystem.h"
 
 class Shader : public Resource
 {
 public:
-    explicit Shader(GLuint program = 0, std::string name, std::string path) : Resource(name, path), id(program) {}
+    explicit Shader(GLuint program = 0, std::string name = "", std::string path = "") : Resource(name, path), id(program) {}
     ~Shader() { if (id) glDeleteProgram(id); }
 
     Shader(const Shader&) = delete;
@@ -37,7 +40,11 @@ public:
     void SetFloat(const char* n, float v) const                             { glUniform1f(Loc(n), v); }
     void SetInt(const char* n, int v) const                                 { glUniform1i(Loc(n), v); }
 
-    static std::unique_ptr<Shader> FromFiles(const char* vert, const char* frag, const char* geom = nullptr);
+    void Release() override;
+
+    static std::shared_ptr<Shader> FromFile(std::string libPath);
+
+    const static std::unordered_set<fs::path> shaderExtensions;
 
 private:
     GLuint id = 0;
