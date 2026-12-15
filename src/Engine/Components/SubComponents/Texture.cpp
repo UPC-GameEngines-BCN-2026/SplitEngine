@@ -29,6 +29,11 @@ void Texture::UpdateFrom(const Texture& other)
 
     glCopyImageSubData(other.id, GL_TEXTURE_2D, 0, 0, 0, 0, id, GL_TEXTURE_2D, 0, 0, 0, 0, other.width, other.height, 1);
 
+	m_settings = other.m_settings;
+	glBindTexture(GL_TEXTURE_2D, id);
+	ApplySampling(m_settings);
+	glBindTexture(GL_TEXTURE_2D, 0);
+
     width = other.width;
     height = other.height;
     channels = other.channels;
@@ -37,96 +42,97 @@ void Texture::UpdateFrom(const Texture& other)
 	m_path = other.m_path;
 }
 
-bool Texture::Load(const std::string& filePath, const TextureMeta& settings)
+bool Texture::DecodeImage(const std::string& filePath, const TextureMeta& settings, std::vector<unsigned char>& pixels, int& width, int& height)
 {
 	ILuint ImgId = 0;
 	ilGenImages(1, &ImgId);
 	ilBindImage(ImgId);
 
-	ILboolean image = ilLoadImage(filePath.c_str());
+	bool image  = ilLoadImage(filePath.c_str()) && ilConvertImage(IL_RGBA, IL_UNSIGNED_BYTE);
 	if (!image)
 	{
-		LOG_ERROR("Could not load texture: ", filePath);
+		LOG_ERROR("Could not load/convert texture: ", filePath);
 		ilDeleteImages(1, &ImgId);
 		return false;
 	}
 
-	// Set to RGBA format for OpenGL
-	if (!ilConvertImage(IL_RGBA, IL_UNSIGNED_BYTE))
-	{
-		LOG_ERROR("Could not convert texture to RGBA");
-		ilDeleteImages(1, &ImgId);
-		return false;
-	}
-
-	std::filesystem::path path = filePath;
-	if (settings.flipVertical || path.extension() == ".tga") iluFlipImage();
+	if (settings.flipVertical || FileSystem::ToLower(fs::path(filePath).extension().string()) == ".tga") iluFlipImage();
 	if (settings.flipHorizontal) iluMirror();
-
-	Destroy();
 
 	width = ilGetInteger(IL_IMAGE_WIDTH);
 	height = ilGetInteger(IL_IMAGE_HEIGHT);
 
+	const unsigned char* data = ilGetData();
+	pixels.assign(data, data + static_cast<size_t>(width) * height * 4);
+
+	ilDeleteImages(1, &ImgId);
+	return true;
+}
+
+bool Texture::Load(const std::string& filePath, const TextureMeta& settings)
+{
+	std::vector<unsigned char> pixels;
+	int w = 0, h = 0;
+	if (!DecodeImage(filePath, settings, pixels, w, h)) return false;
+	if (!LoadRaw(w, h, 4, pixels.data(), settings)) return false;
+
+	SetPath(filePath);
+	return true;
+}
+
+bool Texture::LoadRaw(int width, int height, unsigned char channels, const unsigned char* data, const TextureMeta& settings)
+{
+	if (!data || width <= 0 || height <= 0) return false;
+
+	GLenum format;
+	GLint internalFormat;
+	switch (channels)
+	{
+	case 1: format = GL_RED;  internalFormat = GL_R8;    break;
+	case 2: format = GL_RG;   internalFormat = GL_RG8;   break;
+	case 3: format = GL_RGB;  internalFormat = GL_RGB8;  break;
+	case 4: format = GL_RGBA; internalFormat = GL_RGBA8; break;
+	default: return false;
+	}
+
+	Destroy();
+
 	glGenTextures(1, &id);
 	glBindTexture(GL_TEXTURE_2D, id);
 
+	GLint prevAlign = 4;
+	glGetIntegerv(GL_UNPACK_ALIGNMENT, &prevAlign);
+	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+	glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, width, height, 0, format, GL_UNSIGNED_BYTE, data);
+	glPixelStorei(GL_UNPACK_ALIGNMENT, prevAlign);
+
+	m_settings = settings;
+	ApplySampling(settings);
+
+	glBindTexture(GL_TEXTURE_2D, 0);
+
+	this->width = width;
+	this->height = height;
+	this->channels = channels;
+
+	return glGetError() == GL_NO_ERROR;
+}
+
+void Texture::ApplySampling(const TextureMeta& settings)
+{
 	const GLint wrap = (settings.Wrap == TextureWrap::Clamp) ? GL_CLAMP_TO_EDGE : GL_REPEAT;
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap);
 
 	const bool isLinear = (settings.Filter == TextureFilter::Linear);
 	GLint minFilter = isLinear ? GL_LINEAR : GL_NEAREST;
-
-	if (settings.generateMipmaps) minFilter = isLinear ? GL_LINEAR_MIPMAP_LINEAR : GL_NEAREST_MIPMAP_NEAREST;
+	if (settings.generateMipmaps)
+		minFilter = isLinear ? GL_LINEAR_MIPMAP_LINEAR : GL_NEAREST_MIPMAP_NEAREST;
 
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, minFilter);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, isLinear ? GL_LINEAR : GL_NEAREST);
 
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, ilGetData());
-
 	if (settings.generateMipmaps) glGenerateMipmap(GL_TEXTURE_2D);
-
-	ilDeleteImages(1, &ImgId);
-	glBindTexture(GL_TEXTURE_2D, 0);
-
-	SetPath(filePath);
-	return true;
-}
-
-bool Texture::LoadRaw(int width, int height, unsigned char channels, const unsigned char* data) {
-    if (!data || width <= 0 || height <= 0) return false;
-
-    GLenum format;
-
-    switch (channels)
-    {
-        case 1: format = GL_RED; break;
-        case 2: format = GL_RG; break;
-        case 3: format = GL_RGB; break;
-        case 4: format = GL_RGBA; break;
-        default: return false;
-    }
-
-    Destroy();
-
-    glGenTextures(1, &id);
-    glBindTexture(GL_TEXTURE_2D, id);
-
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-
-    glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, format, GL_UNSIGNED_BYTE, data);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-    glBindTexture(GL_TEXTURE_2D, 0);
-
-    this->width = width;
-    this->height = height;
-    this->channels = channels;
-
-    return glGetError() == GL_NO_ERROR;
 }
 
 void Texture::Destroy()

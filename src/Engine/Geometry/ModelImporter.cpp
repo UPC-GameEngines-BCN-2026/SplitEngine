@@ -358,71 +358,44 @@ bool ModelImporter::ReadMeshFile(const std::string& path, MeshData& out)
 }
 
 std::string ModelImporter::SerializeTexture(const std::string& path, const UID& guid, TextureMeta settings) {
-	
-	std::shared_ptr<Texture> texture = std::make_shared<Texture>(fs::path(path).stem().string(), path);
-	if (!texture->Load(path, settings)) return "";
+	std::vector<unsigned char> pixels;
+	int w = 0, h = 0;
+	if (!Texture::DecodeImage(path, settings, pixels, w, h)) return "";
+	if (w <= 0 || h <= 0 || w > 65535 || h > 65535) return "";
 
-	if (!texture || !texture->IsValid()) return "";
-	if (texture->width <= 0 || texture->height <= 0) return "";
-	if (texture->width > 65535 || texture->height > 65535) return "";
-	if (texture->channels < 1 || texture->channels > 4) return "";
-	
 	std::error_code ec;
 	fs::path library = FileSystem::LibraryPath(ec);
 	if (ec) return "";
 
-	/*fs::path directory = library / "Textures";
-	FileSystem::CrateDirIfNotExists(directory, ec);
-	if (ec) return "";*/
-
-	fs::path filename = fs::path(texture->GetPath()).filename();
-	filename.replace_extension(".tex");
-
 	fs::path directory = library / std::to_string(guid);
 	FileSystem::CrateDirIfNotExists(directory, ec);
+	if (ec) return "";
+
+	fs::path filename = fs::path(path).filename();
+	filename.replace_extension(".tex");
 	fs::path newPath = directory / filename;
-	
+	fs::path tmpPath = newPath;
+	tmpPath += ".tmp";
+
 	TextureHeader header;
-	header.width = static_cast<uint16_t>(texture->width);
-	header.height = static_cast<uint16_t>(texture->height);
-	header.channels = texture->channels;
+	header.width = static_cast<uint16_t>(w);
+	header.height = static_cast<uint16_t>(h);
+	header.channels = 4;
+	header.wrap = static_cast<uint8_t>(settings.Wrap);
+	header.filter = static_cast<uint8_t>(settings.Filter);
+	header.generateMipmaps = settings.generateMipmaps ? 1 : 0;
 
-	size_t dataSize = static_cast<size_t>(header.width) * header.height * header.channels;
-	std::vector<unsigned char> pixels(dataSize);
-
-	GLint previousTexture = 0;
-	glGetIntegerv(GL_TEXTURE_BINDING_2D, &previousTexture);
-	glBindTexture(GL_TEXTURE_2D, texture->id);
-
-	GLenum format;
-	switch (header.channels)
-	{
-		case 1: format = GL_RED; break;
-		case 2: format = GL_RG; break;
-		case 3: format = GL_RGB; break;
-		case 4: format = GL_RGBA; break;
-		default: glBindTexture(GL_TEXTURE_2D, previousTexture); return "";
-	}
-
-	GLint previousPackAlignment;
-	glGetIntegerv(GL_PACK_ALIGNMENT, &previousPackAlignment);
-	glPixelStorei(GL_PACK_ALIGNMENT, 1);
-
-	glGetTexImage(GL_TEXTURE_2D, 0, format, GL_UNSIGNED_BYTE, pixels.data());
-	glBindTexture(GL_TEXTURE_2D, previousTexture);
-
-	glPixelStorei(GL_PACK_ALIGNMENT, previousPackAlignment);
-
-	std::ofstream file(newPath, std::ios::binary);
+	std::ofstream file(tmpPath, std::ios::binary);
 	if (!file.is_open()) return "";
-
 	if (!Binary::Write(file, header)) return "";
-
 	if (!Binary::WriteArray(file, pixels.data(), pixels.size())) return "";
 
 	file.close();
-	
-	//FileSystem::Copy(texture->path, newPath);
+	if (file.fail()) return "";
+
+	fs::rename(tmpPath, newPath, ec);
+	if (ec) { fs::remove(tmpPath, ec); return ""; }
+
 	return newPath.string();
 }
 
@@ -431,7 +404,6 @@ std::shared_ptr<Texture> ModelImporter::DeserializeTexture(const std::string& pa
 	if (!file.is_open()) return nullptr;
 
 	TextureHeader header;
-
 	if (!Binary::Read(file, header)) return nullptr;
 	if (std::memcmp(header.identifier, "LTXR", 4) != 0) return nullptr;
 	if (header.version != 1) return nullptr;
@@ -444,8 +416,13 @@ std::shared_ptr<Texture> ModelImporter::DeserializeTexture(const std::string& pa
 	if (!Binary::ReadArray(file, pixels.data(), pixels.size())) return nullptr;
 	if (file.peek() != EOF) return nullptr;
 
+	TextureMeta settings;
+	settings.Wrap = static_cast<TextureWrap>(header.wrap);
+	settings.Filter = static_cast<TextureFilter>(header.filter);
+	settings.generateMipmaps = header.generateMipmaps != 0;
+
 	auto texture = std::make_shared<Texture>(fs::path(path).stem().string(), path);
-	if (!texture->LoadRaw(header.width, header.height, header.channels, pixels.data())) return nullptr;
+	if (!texture->LoadRaw(header.width, header.height, header.channels, pixels.data(), settings)) return nullptr;
 
 	return texture;
 }

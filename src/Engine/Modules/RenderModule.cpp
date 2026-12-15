@@ -340,6 +340,7 @@ bool RenderModule::Init()
     glDebugMessageCallback([](GLenum, GLenum type, GLuint id, GLenum severity, GLsizei, const GLchar* msg, const void*)
         {
             if (severity == GL_DEBUG_SEVERITY_NOTIFICATION) return;
+			while (glGetError() != GL_NO_ERROR) {}
             LOG_ERROR("OpenGL [", id, "] ", (type == GL_DEBUG_TYPE_ERROR ? "ERROR: " : ""), msg);
         }, nullptr);
 

@@ -78,6 +78,9 @@ public:
 		uint16_t width = 0;
 		uint16_t height = 0;
 		uint8_t channels = 4;
+		uint8_t  wrap = 0;
+		uint8_t  filter = 0;
+		uint8_t  generateMipmaps = 1;
 	};
 
 	struct MeshData 

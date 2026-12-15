@@ -8,6 +8,7 @@
 #include <shellapi.h>
 #include <iostream>
 #include <fstream>
+#include <thread>
 #include <PrintLog/Log.h>
 #include <Utility/Json.h>
 #include <Geometry/ModelImporter.h>
@@ -19,11 +20,16 @@
 const fs::path FileSystem::ASSETS_FOLDER_NAME = "Assets";
 const fs::path FileSystem::LIBRARY_FOLDER_NAME = "Library";
 
+static bool IsImportableExtension(const std::string& ext)
+{
+    return ext == ".fbx" || Texture::textureExtensions.count(ext) || AudioClip::audioExtensions.count(ext);
+}
+
 static void RemoveLibraryData(const fs::path& metaFile)
 {
     Meta m = Json::Load<Meta>(metaFile.string().c_str());
     std::error_code ec;
-    if (m.m_type == MODEL && m.m_guid != 0) fs::remove_all(FileSystem::LibraryPath(ec) / std::to_string(m.m_guid), ec);
+    if (m.m_guid != 0) fs::remove_all(FileSystem::LibraryPath(ec) / std::to_string(m.m_guid), ec);
 }
 
 void FileSystem::SetWorkingDirectory(const char* basePath)
@@ -81,7 +87,9 @@ std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs:
         if (fromLib) root = LibraryPath(ec);
 
         fs::path p = dirEntry.path();
-        fs::path metaP = HasValidMetaFile(p, ec) ? GetMetaPath(p, ec) : AddMetaFile(p, ec);
+        if (!HasValidMetaFile(p, ec)) continue;
+        fs::path metaP = GetMetaPath(p, ec);
+
         Asset asset;
         asset.id = Json::Load<Meta>(metaP.string().c_str()).m_guid;
         asset.path = p;
@@ -300,7 +308,7 @@ fs::path FileSystem::AddMetaFile(const fs::path& assetPath, std::error_code& ec)
     AssetMeta metaInfo = GetMetaForAsset(assetPath, ec);
     if (std::visit([](const auto& meta) { return meta.m_type == UNKNOWN; }, metaInfo)) return "";
 
-	ResourceManager::Get().RegisterResource(metaInfo);
+    if (!ResourceManager::Get().RegisterResource(metaInfo)) return "";
 
     std::visit([&](auto& meta) {
         meta.m_assetPath = assetPath.string();
@@ -345,10 +353,10 @@ void FileSystem::ImportAssetsIntoLibrary(fs::path path, std::error_code& ec)
         if (entry.isDir) { ImportAssetsIntoLibrary(entry.path, ecE); continue; }
 
         const std::string ext = ToLower(entry.path.extension().string());
-        //if (ext != ".fbx" && ext != ".mat") continue;
+        if (!IsImportableExtension(ext)) continue;
 
         if (HasValidMetaFile(entry.path, ecE)) 
-            ResourceManager::Get().RegisterResource(Json::Load<Meta>(GetMetaPath(entry.path, ecE).string().c_str()), false);
+            ResourceManager::Get().RegisterResource(GetMetaForAsset(entry.path, ecE), false);
         else if (AddMetaFile(entry.path, ecE).empty()) 
             LOG_WARNING("File ", ToUtf8(entry.path), " not imported to the /Library folder");
     }

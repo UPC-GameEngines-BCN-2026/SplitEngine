@@ -4,6 +4,7 @@
 #include "Modules/Engine.h"
 #include <Utility/AssetRegistry.h>
 #include <Audio/AudioImporter.h>
+#include <PrintLog/Log.h>
 
 bool ResourceManager::Init() {
 	RegisterResourcesOnRegistry();
@@ -37,12 +38,13 @@ void ResourceManager::Destroy() {
 void ResourceManager::LoadResourcesDB(fs::path dbPath) {
 	std::error_code ec;
 	fs::path path = FileSystem::BasePath(ec) / dbPath;
-	auto db = Json::Load<ResourceDB>(path.string().c_str());
+	ResourceDB db;
 	if (!FileSystem::Exists(path, ec))
 	{
 		db.version = Engine::Get().GetEngineVersion();
 		Json::Save(path.string().c_str(), db);
 	}
+	db = Json::Load<ResourceDB>(path.string().c_str());
 	for (ResourceMetadata rMeta : db.resources) m_resourceDB.emplace(rMeta.id, rMeta);
 }
 
@@ -55,15 +57,16 @@ void ResourceManager::SaveResourcesDB(fs::path dbPath) {
 	Json::Save(path.string().c_str(), db);
 }
 
-void ResourceManager::RegisterResource(const AssetMeta& importSettings, bool override) {
+bool ResourceManager::RegisterResource(const AssetMeta& importSettings, bool override) {
 	fs::path libPath = "";
-	
+	UID id = std::visit([](const auto& meta) { return meta.m_guid; }, importSettings);
+
 	if (!override) {
+		std::lock_guard<std::recursive_mutex> lock(m_mutex);
 		std::error_code ec;
-		fs::path library = FileSystem::LibraryPath(ec);
-		UID id = std::visit([&](const auto& meta) { return meta.m_guid; }, importSettings);
-		fs::path libDir = library / std::to_string(id);
-		if (FileSystem::Exists(libDir, ec) && FileSystem::ListDirectory(libDir, ec).size() > 0) return;
+		auto it = m_resourceDB.find(id);
+		if (it != m_resourceDB.end() && !it->second.libraryPath.empty() && FileSystem::Exists(it->second.libraryPath, ec))
+			return true;
 	}
 
 	std::visit([&](const auto& meta) {
@@ -100,23 +103,32 @@ void ResourceManager::RegisterResource(const AssetMeta& importSettings, bool ove
 		}
 	}, importSettings);
 
+	if (libPath.empty()) {
+		std::string assetPath;
+		int type = 0;
+		std::visit([&](const auto& meta) { assetPath = meta.m_assetPath; type = (int)meta.m_type; }, importSettings);
+		LOG_ERROR("Import failed: ", assetPath, " (type ", type, ", id ", id, ")");
+		return false;
+	}
+
 	ResourceMetadata rMeta;
+	rMeta.id = id;
 	std::visit([&](const auto& meta) {
-		rMeta.id = meta.m_guid;
 		rMeta.resourceType = meta.m_type;
 	}, importSettings);
 	
 	rMeta.libraryPath = libPath.string();
 
+	std::lock_guard<std::recursive_mutex> lock(m_mutex);
 	m_resourceDB[rMeta.id] = rMeta;
-	SaveResourcesDB(RESOURCE_DB_PATH);
+	m_dbDirty = true;
 
 	// if already loaded, update the pointer
 	auto it = m_loadedResources.find(rMeta.id);
 	if (it != m_loadedResources.end())
 	{
 		auto fresh = InstantiateResource(rMeta.libraryPath, rMeta.id, rMeta.resourceType);
-		if (!fresh) return;
+		if (!fresh) return true;
 
 		if (rMeta.resourceType == MODEL)
 		{
@@ -132,11 +144,19 @@ void ResourceManager::RegisterResource(const AssetMeta& importSettings, bool ove
 		}
 		if (rMeta.resourceType == AUDIO)
 		{
-			auto freshAudio = std::static_pointer_cast<Texture>(fresh);
-			auto oldAudio = std::static_pointer_cast<Texture>(it->second);
+			auto freshAudio = std::static_pointer_cast<AudioClip>(fresh);
+			auto oldAudio = std::static_pointer_cast<AudioClip>(it->second);
 			oldAudio->UpdateFrom(*freshAudio);
 		}
 	}
+	return true;
+}
+
+void ResourceManager::SaveIfDirty() {
+	std::lock_guard<std::recursive_mutex> lock(m_mutex);
+	if (!m_dbDirty) return;
+	SaveResourcesDB(RESOURCE_DB_PATH);
+	m_dbDirty = false;
 }
 
 int ResourceManager::GetRefernceCount(UID uuid)
@@ -166,7 +186,7 @@ std::shared_ptr<Resource> ResourceManager::RequestResource(UID id) {
 	if (m_loadedResources.count(id) == 0) {
 		if (m_resourceDB.count(id) == 0) return nullptr;
 		ResourceMetadata rMeta = m_resourceDB[id];
-		auto& instantiatedRes = InstantiateResource(rMeta.libraryPath.c_str(), id, rMeta.resourceType);
+		auto instantiatedRes = InstantiateResource(rMeta.libraryPath.c_str(), id, rMeta.resourceType);
 		if (!instantiatedRes) return nullptr;
 		m_loadedResources.emplace(id, instantiatedRes);
 	}

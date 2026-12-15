@@ -12,7 +12,6 @@ Console::Console() {
     showErrors = true;
     logs = std::vector<LogEntry>();
     reloadCache = true;
-    filteredLogsCache = std::vector<const LogEntry*>();
 }
 
 void Console::printInfo(std::string text) {
@@ -28,8 +27,9 @@ void Console::printError(std::string text) {
 }
 
 void Console::clearConsole() {
+    std::lock_guard<std::mutex> lock(logMutex);
     logs.clear();
-    invalidateCache();
+    reloadCache = true;
 }
 
 void Console::DrawWindow() {
@@ -44,8 +44,9 @@ void Console::DrawWindow() {
 }
 
 void Console::addLog(LogEntry log) {
-    logs.push_back(log);
-    invalidateCache();
+    std::lock_guard<std::mutex> lock(logMutex);
+    logs.push_back(std::move(log));
+    reloadCache = true;
 }
 
 void Console::ShowWindow() {
@@ -90,13 +91,13 @@ void Console::ShowWindow() {
     for (auto& log : getFilteredLogs()) {
         ImVec4 color;
         bool hasColor = true;
-        switch (log->level) {
+        switch (log.level) {
         case LogLevel::WARNING: color = warningColor; break;
         case LogLevel::ERRORS:  color = errorColor; break;
         default: hasColor = false; break; // INFO stays default (white) text
         }
         if (hasColor) ImGui::PushStyleColor(ImGuiCol_Text, color);
-        ImGui::TextUnformatted(log->print().c_str());
+        ImGui::TextUnformatted(log.print().c_str());
         if (hasColor) ImGui::PopStyleColor();
     }
 
@@ -114,22 +115,22 @@ void Console::invalidateCache() {
     reloadCache = true;
 }
 
-const std::vector<const LogEntry*>& Console::getFilteredLogs() {
+const std::vector<LogEntry>& Console::getFilteredLogs() {
     if (!reloadCache)
         return filteredLogsCache;
 
+    std::lock_guard<std::mutex> lock(logMutex);
     filteredLogsCache.clear();
     infoLogCount = 0;
     warningLogCount = 0;
     errorLogCount = 0;
 
-    for (auto& log : logs) {
+    std::string lowerFilter = textFilter;
+    std::transform(lowerFilter.begin(), lowerFilter.end(), lowerFilter.begin(), [](unsigned char c) { return std::tolower(c); });
 
+    for (const auto& log : logs) {
         std::string lowerText = log.text;
         std::transform(lowerText.begin(), lowerText.end(), lowerText.begin(), [](unsigned char c) { return std::tolower(c); });
-
-        std::string lowerFilter = textFilter;
-        std::transform(lowerFilter.begin(), lowerFilter.end(), lowerFilter.begin(), [](unsigned char c) { return std::tolower(c); });
 
         bool matchesFilter = true;
         if (textFilter[0] != '\0' && lowerText.find(lowerFilter) == std::string::npos) matchesFilter = false;
@@ -137,26 +138,25 @@ const std::vector<const LogEntry*>& Console::getFilteredLogs() {
         switch (log.level) {
         case LogLevel::INFO:
             ++infoLogCount;
-            if (showInfo && matchesFilter) filteredLogsCache.push_back(&log);
+            if (showInfo && matchesFilter) filteredLogsCache.push_back(log);
             break;
         case LogLevel::WARNING:
             ++warningLogCount;
-            if (showWarnings && matchesFilter) filteredLogsCache.push_back(&log);
+            if (showWarnings && matchesFilter) filteredLogsCache.push_back(log);
             break;
         case LogLevel::ERRORS:
             ++errorLogCount;
-            if (showErrors && matchesFilter) filteredLogsCache.push_back(&log);
+            if (showErrors && matchesFilter) filteredLogsCache.push_back(log);
             break;
         }
     }
-
     reloadCache = false;
     return filteredLogsCache;
 }
 
-std::string Console::logsToString(const std::vector<const LogEntry*>& logs) {
+std::string Console::logsToString(const std::vector<LogEntry>& logs) {
     std::string logsStr = "";
-    for (auto* log : logs) logsStr += log->print() + "\n";
+    for (auto& log : logs) logsStr += log.print() + "\n";
     return logsStr;
 }
 

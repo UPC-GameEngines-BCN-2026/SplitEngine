@@ -1,0 +1,13 @@
+{
+   "baseColor": {
+      "a": 1.0,
+      "b": 1.0,
+      "g": 1.0,
+      "r": 1.0
+   },
+   "id": 3395343115539480767,
+   "metallic": 0.0,
+   "name": "openPBR_shader5",
+   "roughness": 0.6000000238418579,
+   "textures": {}
+}
