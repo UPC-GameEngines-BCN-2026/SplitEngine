@@ -78,13 +78,15 @@ std::string ModelImporter::SerializeModel(const std::string& path, const UID& gu
 	fs::path library = FileSystem::LibraryPath(ec);
 	fs::path assets = FileSystem::AssetsPath(ec);
 	if (ec) return "";
-
+	
 	fs::path directory = library / std::to_string(guid);
 	fs::remove_all(directory, ec);
 	FileSystem::CrateDirIfNotExists(directory, ec);
 	if (ec) return "";
 
-	settings.directoryId = guid;
+	settings.meshesId.resize(model->meshes.size(), 0);
+	for (auto& id : settings.meshesId)
+		if (id == 0) id = ID::GetID();
 
 	fs::path newPath = directory / p.filename().replace_extension(".model");
 
@@ -104,9 +106,11 @@ std::string ModelImporter::SerializeModel(const std::string& path, const UID& gu
 		if (materialIndex >= 0 && materialIndex < static_cast<int>(model->materials.size())) material = model->materials[materialIndex];
 
 		lMesh lmesh;
-		std::string meshPath = SerializeMesh(mesh, (directory / ("mesh_" + std::to_string(i) + ".mesh")).string());
+		const std::string relative = MeshRelativePath(guid, settings.meshesId[i]);
+		std::string meshPath = SerializeMesh(mesh, (library / relative).string());
 		if (meshPath.empty()) return "";
-		lmesh.mesh = FileSystem::Relative(meshPath, ec, library).string();
+		lmesh.mesh = relative;
+
 		if (ec) return "";
 
 		if (material)
@@ -472,6 +476,11 @@ std::shared_ptr<Model> ModelImporter::Load(const std::string& meshPath, const Mo
 	LOG("Model with path '", meshPath, "' loaded successfully");
 
 	return model;
+}
+
+std::string ModelImporter::MeshRelativePath(UID directoryId, UID meshId)
+{
+	return (fs::path(std::to_string(directoryId)) / (std::to_string(meshId) + ".mesh")).generic_string();
 }
 
 ModelNode ModelImporter::ProcessNode(const aiNode* node)

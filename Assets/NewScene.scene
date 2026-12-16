@@ -54,22 +54,22 @@
                   "active": true,
                   "data": {
                      "importedRoots": [
-                        1830218410716090381,
-                        8188431600251609309,
-                        17563888421457141482,
-                        3714363737779326269,
-                        16566319899347840103,
-                        7515780295665618006,
-                        14284506340497490668,
-                        9081130125105864375
+                        11064032614277064901,
+                        9582180329291007841,
+                        14123675085080921182,
+                        3808495789055548684,
+                        4510856296706526010,
+                        10646407550494339243,
+                        1122760865463518292,
+                        8757161681799603885
                      ],
                      "modelPath": "..\\Assets\\Meshes\\Street\\Street environment_V01.FBX"
                   },
-                  "id": 696730723734688787,
+                  "id": 3933321071372816031,
                   "type": "MeshRenderer"
                }
             ],
-            "id": 6782583489614157791,
+            "id": 12279303441382844853,
             "layer": 0,
             "name": "Street environment_V01",
             "parent": 18446744073709551615,
@@ -95,10 +95,10 @@
          },
          {
             "active": true,
-            "id": 1830218410716090381,
+            "id": 11064032614277064901,
             "layer": 0,
             "name": "Camera",
-            "parent": 6782583489614157791,
+            "parent": 12279303441382844853,
             "static": true,
             "tag": 0,
             "transform": {
@@ -121,10 +121,10 @@
          },
          {
             "active": true,
-            "id": 8188431600251609309,
+            "id": 9582180329291007841,
             "layer": 0,
             "name": "Camera001",
-            "parent": 6782583489614157791,
+            "parent": 12279303441382844853,
             "static": true,
             "tag": 0,
             "transform": {
@@ -147,10 +147,10 @@
          },
          {
             "active": true,
-            "id": 17563888421457141482,
+            "id": 14123675085080921182,
             "layer": 0,
             "name": "Camera001.Target",
-            "parent": 6782583489614157791,
+            "parent": 12279303441382844853,
             "static": true,
             "tag": 0,
             "transform": {
@@ -173,10 +173,10 @@
          },
          {
             "active": true,
-            "id": 3714363737779326269,
+            "id": 3808495789055548684,
             "layer": 0,
             "name": "Dummy001",
-            "parent": 6782583489614157791,
+            "parent": 12279303441382844853,
             "static": true,
             "tag": 0,
             "transform": {
@@ -206,18 +206,8 @@
                      "importedRoots": [],
                      "modelPath": ""
                   },
-                  "id": 16586061209192122199,
+                  "id": 9272567470553983447,
                   "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 2634062517392668766,
-                     "materialIndex": 0,
-                     "meshPath": "14135170567453755335\\mesh_0.mesh"
-                  },
-                  "id": 2634062517392668766,
-                  "type": "Mesh"
                },
                {
                   "active": true,
@@ -226,14 +216,24 @@
                      "path": "Materials/Street environment_V01/Building_dnt.mat",
                      "slot": 0
                   },
-                  "id": 18068805527752662437,
+                  "id": 8731824904365635585,
                   "type": "Material"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 15378349154620187485,
+                     "materialIndex": 0,
+                     "meshPath": "9082909838035231945/16353179307184059613.mesh"
+                  },
+                  "id": 15378349154620187485,
+                  "type": "Mesh"
                }
             ],
-            "id": 5078985172685156700,
+            "id": 15290245438073114507,
             "layer": 0,
-            "name": "asdf",
-            "parent": 3714363737779326269,
+            "name": "City_building_001",
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -260,37 +260,37 @@
                {
                   "active": true,
                   "data": {
-                     "asset": 14450881462287743815,
-                     "path": "Materials/Street environment_V01/06 - Default.mat",
-                     "slot": 1
-                  },
-                  "id": 12386096151166454786,
-                  "type": "Material"
-               },
-               {
-                  "active": true,
-                  "data": {
                      "importedRoots": [],
                      "modelPath": ""
                   },
-                  "id": 14370785814953313635,
+                  "id": 6346186059518448464,
                   "type": "MeshRenderer"
                },
                {
                   "active": true,
                   "data": {
-                     "id": 17288894834929119333,
+                     "id": 7633342182604241157,
                      "materialIndex": 1,
-                     "meshPath": "14135170567453755335\\mesh_1.mesh"
+                     "meshPath": "9082909838035231945/2681075082326317017.mesh"
                   },
-                  "id": 17288894834929119333,
+                  "id": 7633342182604241157,
                   "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 14450881462287743815,
+                     "path": "Materials/Street environment_V01/06 - Default.mat",
+                     "slot": 1
+                  },
+                  "id": 1255778067978449746,
+                  "type": "Material"
                }
             ],
-            "id": 18376185743104245448,
+            "id": 17493201094785522455,
             "layer": 0,
             "name": "City_building_004",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -321,7 +321,7 @@
                      "path": "Materials/Street environment_V01/building_16.mat",
                      "slot": 2
                   },
-                  "id": 13516725293122320141,
+                  "id": 11307496192610521890,
                   "type": "Material"
                },
                {
@@ -330,24 +330,24 @@
                      "importedRoots": [],
                      "modelPath": ""
                   },
-                  "id": 11609014516223470924,
+                  "id": 15613740407272645470,
                   "type": "MeshRenderer"
                },
                {
                   "active": true,
                   "data": {
-                     "id": 10675639626680763185,
+                     "id": 13703015386038643569,
                      "materialIndex": 2,
-                     "meshPath": "14135170567453755335\\mesh_2.mesh"
+                     "meshPath": "9082909838035231945/9859033831397779593.mesh"
                   },
-                  "id": 10675639626680763185,
+                  "id": 13703015386038643569,
                   "type": "Mesh"
                }
             ],
-            "id": 3638311372353083306,
+            "id": 5917256632426015028,
             "layer": 0,
             "name": "City_building_007",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -374,37 +374,37 @@
                {
                   "active": true,
                   "data": {
-                     "asset": 7798448170943598991,
-                     "path": "Materials/Street environment_V01/building_025.mat",
-                     "slot": 3
-                  },
-                  "id": 7124038739750209595,
-                  "type": "Material"
-               },
-               {
-                  "active": true,
-                  "data": {
                      "importedRoots": [],
                      "modelPath": ""
                   },
-                  "id": 16793386106446855178,
+                  "id": 3345963528156518359,
                   "type": "MeshRenderer"
                },
                {
                   "active": true,
                   "data": {
-                     "id": 6955471786151184590,
+                     "id": 8982556845508010579,
                      "materialIndex": 3,
-                     "meshPath": "14135170567453755335\\mesh_3.mesh"
+                     "meshPath": "9082909838035231945/1562236044002944311.mesh"
                   },
-                  "id": 6955471786151184590,
+                  "id": 8982556845508010579,
                   "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "asset": 7798448170943598991,
+                     "path": "Materials/Street environment_V01/building_025.mat",
+                     "slot": 3
+                  },
+                  "id": 15954002859680357314,
+                  "type": "Material"
                }
             ],
-            "id": 11326404625318028452,
+            "id": 4459373311957465079,
             "layer": 0,
             "name": "City_building_008",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -434,17 +434,17 @@
                      "importedRoots": [],
                      "modelPath": ""
                   },
-                  "id": 14951575526277811426,
+                  "id": 12928918947694305728,
                   "type": "MeshRenderer"
                },
                {
                   "active": true,
                   "data": {
-                     "id": 6478354415119321675,
+                     "id": 6649221789972110150,
                      "materialIndex": 4,
-                     "meshPath": "14135170567453755335\\mesh_4.mesh"
+                     "meshPath": "9082909838035231945/13751054773693587257.mesh"
                   },
-                  "id": 6478354415119321675,
+                  "id": 6649221789972110150,
                   "type": "Mesh"
                },
                {
@@ -454,14 +454,14 @@
                      "path": "Materials/Street environment_V01/orig_orig_orig_17 - Default.mat",
                      "slot": 4
                   },
-                  "id": 5929212600566824235,
+                  "id": 15292959933377440079,
                   "type": "Material"
                }
             ],
-            "id": 4053137301288301520,
+            "id": 8988776620849441411,
             "layer": 0,
             "name": "City_building_010",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -485,15 +485,6 @@
          {
             "active": true,
             "components": [
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoots": [],
-                     "modelPath": ""
-                  },
-                  "id": 1697519123459543564,
-                  "type": "MeshRenderer"
-               },
                {
                   "active": true,
                   "data": {
@@ -501,24 +492,33 @@
                      "path": "Materials/Street environment_V01/building_16.mat",
                      "slot": 2
                   },
-                  "id": 3941163362467316954,
+                  "id": 476784934220436168,
                   "type": "Material"
                },
                {
                   "active": true,
                   "data": {
-                     "id": 10330106152596087554,
-                     "materialIndex": 2,
-                     "meshPath": "14135170567453755335\\mesh_5.mesh"
+                     "importedRoots": [],
+                     "modelPath": ""
                   },
-                  "id": 10330106152596087554,
+                  "id": 4904271231426078051,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 15896033803975214942,
+                     "materialIndex": 2,
+                     "meshPath": "9082909838035231945/16897304576404224094.mesh"
+                  },
+                  "id": 15896033803975214942,
                   "type": "Mesh"
                }
             ],
-            "id": 14466094180919431964,
+            "id": 1459931473981720966,
             "layer": 0,
             "name": "City_building_011",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -548,17 +548,17 @@
                      "importedRoots": [],
                      "modelPath": ""
                   },
-                  "id": 10430940267521539547,
+                  "id": 11575789955296316315,
                   "type": "MeshRenderer"
                },
                {
                   "active": true,
                   "data": {
-                     "id": 15340591328231754749,
+                     "id": 1388216878421082490,
                      "materialIndex": 5,
-                     "meshPath": "14135170567453755335\\mesh_6.mesh"
+                     "meshPath": "9082909838035231945/16656057660695881170.mesh"
                   },
-                  "id": 15340591328231754749,
+                  "id": 1388216878421082490,
                   "type": "Mesh"
                },
                {
@@ -568,14 +568,14 @@
                      "path": "Materials/Street environment_V01/3db _ building 06.mat",
                      "slot": 5
                   },
-                  "id": 3536697996196200579,
+                  "id": 2240673368351250592,
                   "type": "Material"
                }
             ],
-            "id": 11912143097063868947,
+            "id": 7819919366026123724,
             "layer": 0,
             "name": "City_building_013",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -605,17 +605,17 @@
                      "importedRoots": [],
                      "modelPath": ""
                   },
-                  "id": 8055362816963843095,
+                  "id": 15584953085684577516,
                   "type": "MeshRenderer"
                },
                {
                   "active": true,
                   "data": {
-                     "id": 1540349504315979543,
+                     "id": 17680052423851800818,
                      "materialIndex": 1,
-                     "meshPath": "14135170567453755335\\mesh_7.mesh"
+                     "meshPath": "9082909838035231945/6721936507738064350.mesh"
                   },
-                  "id": 1540349504315979543,
+                  "id": 17680052423851800818,
                   "type": "Mesh"
                },
                {
@@ -625,14 +625,14 @@
                      "path": "Materials/Street environment_V01/06 - Default.mat",
                      "slot": 1
                   },
-                  "id": 13536127018460605740,
+                  "id": 11601680054932740644,
                   "type": "Material"
                }
             ],
-            "id": 15650816413007908398,
+            "id": 5572817268171005143,
             "layer": 0,
             "name": "City_building_014",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -662,17 +662,17 @@
                      "importedRoots": [],
                      "modelPath": ""
                   },
-                  "id": 14799753756753418393,
+                  "id": 15817147546394645114,
                   "type": "MeshRenderer"
                },
                {
                   "active": true,
                   "data": {
-                     "id": 18165428568250985825,
+                     "id": 147950886481657730,
                      "materialIndex": 4,
-                     "meshPath": "14135170567453755335\\mesh_8.mesh"
+                     "meshPath": "9082909838035231945/8325501075596365572.mesh"
                   },
-                  "id": 18165428568250985825,
+                  "id": 147950886481657730,
                   "type": "Mesh"
                },
                {
@@ -682,14 +682,14 @@
                      "path": "Materials/Street environment_V01/orig_orig_orig_17 - Default.mat",
                      "slot": 4
                   },
-                  "id": 18024843560666304953,
+                  "id": 16065905038898689522,
                   "type": "Material"
                }
             ],
-            "id": 2779672126517196384,
+            "id": 10636985199310682280,
             "layer": 0,
             "name": "City_building_016",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -716,10 +716,20 @@
                {
                   "active": true,
                   "data": {
+                     "id": 6112848081041983260,
+                     "materialIndex": 4,
+                     "meshPath": "9082909838035231945/8069787081724484750.mesh"
+                  },
+                  "id": 6112848081041983260,
+                  "type": "Mesh"
+               },
+               {
+                  "active": true,
+                  "data": {
                      "importedRoots": [],
                      "modelPath": ""
                   },
-                  "id": 6344343819843341110,
+                  "id": 16725792098051565939,
                   "type": "MeshRenderer"
                },
                {
@@ -729,24 +739,14 @@
                      "path": "Materials/Street environment_V01/orig_orig_orig_17 - Default.mat",
                      "slot": 4
                   },
-                  "id": 8128378595417523746,
+                  "id": 5599044957572143118,
                   "type": "Material"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 10562470003334247235,
-                     "materialIndex": 4,
-                     "meshPath": "14135170567453755335\\mesh_9.mesh"
-                  },
-                  "id": 10562470003334247235,
-                  "type": "Mesh"
                }
             ],
-            "id": 14260368297910939142,
+            "id": 6602083927091536686,
             "layer": 0,
             "name": "City_building_017",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -773,21 +773,21 @@
                {
                   "active": true,
                   "data": {
-                     "id": 17327804269487868272,
-                     "materialIndex": 6,
-                     "meshPath": "14135170567453755335\\mesh_10.mesh"
+                     "importedRoots": [],
+                     "modelPath": ""
                   },
-                  "id": 17327804269487868272,
-                  "type": "Mesh"
+                  "id": 15702633997002663023,
+                  "type": "MeshRenderer"
                },
                {
                   "active": true,
                   "data": {
-                     "importedRoots": [],
-                     "modelPath": ""
+                     "id": 2821148872727110756,
+                     "materialIndex": 6,
+                     "meshPath": "9082909838035231945/9453443458653737606.mesh"
                   },
-                  "id": 5048093626777395928,
-                  "type": "MeshRenderer"
+                  "id": 2821148872727110756,
+                  "type": "Mesh"
                },
                {
                   "active": true,
@@ -796,14 +796,14 @@
                      "path": "Materials/Street environment_V01/09 - Default.mat",
                      "slot": 6
                   },
-                  "id": 11260711630378260120,
+                  "id": 3278948104759243131,
                   "type": "Material"
                }
             ],
-            "id": 16468788532199996322,
+            "id": 3016346708668976261,
             "layer": 0,
             "name": "City_building_022",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -830,21 +830,21 @@
                {
                   "active": true,
                   "data": {
-                     "importedRoots": [],
-                     "modelPath": ""
+                     "id": 11894733667416525585,
+                     "materialIndex": 2,
+                     "meshPath": "9082909838035231945/1220698273379733792.mesh"
                   },
-                  "id": 15589391672126643057,
-                  "type": "MeshRenderer"
+                  "id": 11894733667416525585,
+                  "type": "Mesh"
                },
                {
                   "active": true,
                   "data": {
-                     "id": 4212699772912113152,
-                     "materialIndex": 2,
-                     "meshPath": "14135170567453755335\\mesh_11.mesh"
+                     "importedRoots": [],
+                     "modelPath": ""
                   },
-                  "id": 4212699772912113152,
-                  "type": "Mesh"
+                  "id": 5993249721290806100,
+                  "type": "MeshRenderer"
                },
                {
                   "active": true,
@@ -853,14 +853,14 @@
                      "path": "Materials/Street environment_V01/building_16.mat",
                      "slot": 2
                   },
-                  "id": 4345484320979486198,
+                  "id": 1423468164368345476,
                   "type": "Material"
                }
             ],
-            "id": 17904043421177697917,
+            "id": 11936063021557374017,
             "layer": 0,
             "name": "City_building_023",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -890,17 +890,17 @@
                      "importedRoots": [],
                      "modelPath": ""
                   },
-                  "id": 13144909720008544239,
+                  "id": 12363304268231203567,
                   "type": "MeshRenderer"
                },
                {
                   "active": true,
                   "data": {
-                     "id": 5210441465504889147,
+                     "id": 1454279763244943491,
                      "materialIndex": 3,
-                     "meshPath": "14135170567453755335\\mesh_12.mesh"
+                     "meshPath": "9082909838035231945/14072457782958980634.mesh"
                   },
-                  "id": 5210441465504889147,
+                  "id": 1454279763244943491,
                   "type": "Mesh"
                },
                {
@@ -910,14 +910,14 @@
                      "path": "Materials/Street environment_V01/building_025.mat",
                      "slot": 3
                   },
-                  "id": 16735572819954661309,
+                  "id": 8588879603157795721,
                   "type": "Material"
                }
             ],
-            "id": 13818482591800714555,
+            "id": 6235852929932609104,
             "layer": 0,
             "name": "City_building_024",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -947,18 +947,8 @@
                      "importedRoots": [],
                      "modelPath": ""
                   },
-                  "id": 15854682034050514206,
+                  "id": 8405987254009253440,
                   "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 543685121431672897,
-                     "materialIndex": 6,
-                     "meshPath": "14135170567453755335\\mesh_13.mesh"
-                  },
-                  "id": 543685121431672897,
-                  "type": "Mesh"
                },
                {
                   "active": true,
@@ -967,14 +957,24 @@
                      "path": "Materials/Street environment_V01/09 - Default.mat",
                      "slot": 6
                   },
-                  "id": 9473645987128415709,
+                  "id": 8677559965349839530,
                   "type": "Material"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 6336999530060735271,
+                     "materialIndex": 6,
+                     "meshPath": "9082909838035231945/1801949560002747703.mesh"
+                  },
+                  "id": 6336999530060735271,
+                  "type": "Mesh"
                }
             ],
-            "id": 15335017218590451578,
+            "id": 6606816071294498512,
             "layer": 0,
             "name": "City_building_026",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -1004,8 +1004,18 @@
                      "importedRoots": [],
                      "modelPath": ""
                   },
-                  "id": 2571619380132131555,
+                  "id": 5296407218910418036,
                   "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 8864649622832872230,
+                     "materialIndex": 7,
+                     "meshPath": "9082909838035231945/2961896401655979144.mesh"
+                  },
+                  "id": 8864649622832872230,
+                  "type": "Mesh"
                },
                {
                   "active": true,
@@ -1014,24 +1024,14 @@
                      "path": "Materials/Street environment_V01/Material #0.mat",
                      "slot": 7
                   },
-                  "id": 12158892555178428727,
+                  "id": 10256817967877856637,
                   "type": "Material"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 15075997597181820389,
-                     "materialIndex": 7,
-                     "meshPath": "14135170567453755335\\mesh_14.mesh"
-                  },
-                  "id": 15075997597181820389,
-                  "type": "Mesh"
                }
             ],
-            "id": 12103924968059366233,
+            "id": 10539650331646050105,
             "layer": 0,
             "name": "City_building_028",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -1061,8 +1061,18 @@
                      "importedRoots": [],
                      "modelPath": ""
                   },
-                  "id": 7722985731896960822,
+                  "id": 18096091736335525037,
                   "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 8718705080362330113,
+                     "materialIndex": 7,
+                     "meshPath": "9082909838035231945/2019619024244304088.mesh"
+                  },
+                  "id": 8718705080362330113,
+                  "type": "Mesh"
                },
                {
                   "active": true,
@@ -1071,24 +1081,14 @@
                      "path": "Materials/Street environment_V01/Material #0.mat",
                      "slot": 7
                   },
-                  "id": 8891732116258361964,
+                  "id": 6606769714270634508,
                   "type": "Material"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 3795565067806522014,
-                     "materialIndex": 7,
-                     "meshPath": "14135170567453755335\\mesh_15.mesh"
-                  },
-                  "id": 3795565067806522014,
-                  "type": "Mesh"
                }
             ],
-            "id": 6793709308610239987,
+            "id": 15535915309669725990,
             "layer": 0,
             "name": "City_building_030",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -1118,17 +1118,17 @@
                      "importedRoots": [],
                      "modelPath": ""
                   },
-                  "id": 3772605064775550416,
+                  "id": 7358640064982294858,
                   "type": "MeshRenderer"
                },
                {
                   "active": true,
                   "data": {
-                     "id": 7972405320349157580,
+                     "id": 2892169375541255103,
                      "materialIndex": 7,
-                     "meshPath": "14135170567453755335\\mesh_16.mesh"
+                     "meshPath": "9082909838035231945/3196437469394819074.mesh"
                   },
-                  "id": 7972405320349157580,
+                  "id": 2892169375541255103,
                   "type": "Mesh"
                },
                {
@@ -1138,14 +1138,14 @@
                      "path": "Materials/Street environment_V01/Material #0.mat",
                      "slot": 7
                   },
-                  "id": 13684551846486275710,
+                  "id": 9851275774046791806,
                   "type": "Material"
                }
             ],
-            "id": 9939233378679162567,
+            "id": 16168393228764093304,
             "layer": 0,
             "name": "City_building_031",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -1175,17 +1175,17 @@
                      "importedRoots": [],
                      "modelPath": ""
                   },
-                  "id": 10151000114991467970,
+                  "id": 18239023774427995565,
                   "type": "MeshRenderer"
                },
                {
                   "active": true,
                   "data": {
-                     "id": 6827407551159978512,
+                     "id": 7321905849599560248,
                      "materialIndex": 1,
-                     "meshPath": "14135170567453755335\\mesh_17.mesh"
+                     "meshPath": "9082909838035231945/4778054077205258014.mesh"
                   },
-                  "id": 6827407551159978512,
+                  "id": 7321905849599560248,
                   "type": "Mesh"
                },
                {
@@ -1195,14 +1195,14 @@
                      "path": "Materials/Street environment_V01/06 - Default.mat",
                      "slot": 1
                   },
-                  "id": 883782008903280015,
+                  "id": 4309161514059666117,
                   "type": "Material"
                }
             ],
-            "id": 4647023972925341054,
+            "id": 5879794877630210663,
             "layer": 0,
             "name": "City_building_032",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -1232,17 +1232,17 @@
                      "importedRoots": [],
                      "modelPath": ""
                   },
-                  "id": 1595462406507070341,
+                  "id": 15911134318310942272,
                   "type": "MeshRenderer"
                },
                {
                   "active": true,
                   "data": {
-                     "id": 12881776345607642724,
+                     "id": 8958065629172332863,
                      "materialIndex": 5,
-                     "meshPath": "14135170567453755335\\mesh_18.mesh"
+                     "meshPath": "9082909838035231945/13686474865262155641.mesh"
                   },
-                  "id": 12881776345607642724,
+                  "id": 8958065629172332863,
                   "type": "Mesh"
                },
                {
@@ -1252,14 +1252,14 @@
                      "path": "Materials/Street environment_V01/3db _ building 06.mat",
                      "slot": 5
                   },
-                  "id": 2226704853246846798,
+                  "id": 13277672453844930955,
                   "type": "Material"
                }
             ],
-            "id": 6355868644203760251,
+            "id": 12559264165019948122,
             "layer": 0,
             "name": "City_building_033",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -1289,8 +1289,18 @@
                      "importedRoots": [],
                      "modelPath": ""
                   },
-                  "id": 12530633153105065313,
+                  "id": 16991916610786310078,
                   "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 160125124310820914,
+                     "materialIndex": 6,
+                     "meshPath": "9082909838035231945/96650576244310450.mesh"
+                  },
+                  "id": 160125124310820914,
+                  "type": "Mesh"
                },
                {
                   "active": true,
@@ -1299,24 +1309,14 @@
                      "path": "Materials/Street environment_V01/09 - Default.mat",
                      "slot": 6
                   },
-                  "id": 13324009935287351588,
+                  "id": 8610066737290257761,
                   "type": "Material"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 8786969925791046904,
-                     "materialIndex": 6,
-                     "meshPath": "14135170567453755335\\mesh_19.mesh"
-                  },
-                  "id": 8786969925791046904,
-                  "type": "Mesh"
                }
             ],
-            "id": 14745287071009921459,
+            "id": 12231526259159514552,
             "layer": 0,
             "name": "City_building_034",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -1343,21 +1343,21 @@
                {
                   "active": true,
                   "data": {
-                     "id": 15256284274182523221,
-                     "materialIndex": 7,
-                     "meshPath": "14135170567453755335\\mesh_20.mesh"
+                     "importedRoots": [],
+                     "modelPath": ""
                   },
-                  "id": 15256284274182523221,
-                  "type": "Mesh"
+                  "id": 18186367354869462309,
+                  "type": "MeshRenderer"
                },
                {
                   "active": true,
                   "data": {
-                     "importedRoots": [],
-                     "modelPath": ""
+                     "id": 1614001157976943127,
+                     "materialIndex": 7,
+                     "meshPath": "9082909838035231945/8383895188794332912.mesh"
                   },
-                  "id": 9332304912846529833,
-                  "type": "MeshRenderer"
+                  "id": 1614001157976943127,
+                  "type": "Mesh"
                },
                {
                   "active": true,
@@ -1366,14 +1366,14 @@
                      "path": "Materials/Street environment_V01/Material #0.mat",
                      "slot": 7
                   },
-                  "id": 5517476675431534470,
+                  "id": 10360432445336991296,
                   "type": "Material"
                }
             ],
-            "id": 6745827380758968714,
+            "id": 4929872324921841129,
             "layer": 0,
             "name": "City_building_035",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -1403,17 +1403,17 @@
                      "importedRoots": [],
                      "modelPath": ""
                   },
-                  "id": 5653427880892329660,
+                  "id": 15308632036776848977,
                   "type": "MeshRenderer"
                },
                {
                   "active": true,
                   "data": {
-                     "id": 10658295586265626953,
+                     "id": 10022407576838547514,
                      "materialIndex": 5,
-                     "meshPath": "14135170567453755335\\mesh_21.mesh"
+                     "meshPath": "9082909838035231945/13627340908438965408.mesh"
                   },
-                  "id": 10658295586265626953,
+                  "id": 10022407576838547514,
                   "type": "Mesh"
                },
                {
@@ -1423,14 +1423,14 @@
                      "path": "Materials/Street environment_V01/3db _ building 06.mat",
                      "slot": 5
                   },
-                  "id": 845904373096750454,
+                  "id": 17026480146562636198,
                   "type": "Material"
                }
             ],
-            "id": 16870383365709925630,
+            "id": 16223127401243707444,
             "layer": 0,
             "name": "City_building_036",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -1457,37 +1457,37 @@
                {
                   "active": true,
                   "data": {
+                     "asset": 2153385554557078393,
+                     "path": "Materials/Street environment_V01/09 - Default.mat",
+                     "slot": 6
+                  },
+                  "id": 15372885214774604587,
+                  "type": "Material"
+               },
+               {
+                  "active": true,
+                  "data": {
                      "importedRoots": [],
                      "modelPath": ""
                   },
-                  "id": 12312339802918606031,
+                  "id": 2501049256503674978,
                   "type": "MeshRenderer"
                },
                {
                   "active": true,
                   "data": {
-                     "id": 6357320078494992894,
+                     "id": 12267500310356551528,
                      "materialIndex": 6,
-                     "meshPath": "14135170567453755335\\mesh_22.mesh"
+                     "meshPath": "9082909838035231945/44308590531058404.mesh"
                   },
-                  "id": 6357320078494992894,
+                  "id": 12267500310356551528,
                   "type": "Mesh"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "asset": 2153385554557078393,
-                     "path": "Materials/Street environment_V01/09 - Default.mat",
-                     "slot": 6
-                  },
-                  "id": 10551795696005123367,
-                  "type": "Material"
                }
             ],
-            "id": 3120284392728136487,
+            "id": 1842579465522184504,
             "layer": 0,
             "name": "City_building_037",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -1517,17 +1517,17 @@
                      "importedRoots": [],
                      "modelPath": ""
                   },
-                  "id": 4983799287861672348,
+                  "id": 54577139219532021,
                   "type": "MeshRenderer"
                },
                {
                   "active": true,
                   "data": {
-                     "id": 15996976939181677605,
+                     "id": 15704403550910267074,
                      "materialIndex": 6,
-                     "meshPath": "14135170567453755335\\mesh_23.mesh"
+                     "meshPath": "9082909838035231945/1988490604423251235.mesh"
                   },
-                  "id": 15996976939181677605,
+                  "id": 15704403550910267074,
                   "type": "Mesh"
                },
                {
@@ -1537,14 +1537,14 @@
                      "path": "Materials/Street environment_V01/09 - Default.mat",
                      "slot": 6
                   },
-                  "id": 35073514898893141,
+                  "id": 8419572968090770783,
                   "type": "Material"
                }
             ],
-            "id": 11873775058356476615,
+            "id": 10370825310317844787,
             "layer": 0,
             "name": "City_building_038",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -1571,21 +1571,21 @@
                {
                   "active": true,
                   "data": {
-                     "id": 14183177786778659664,
-                     "materialIndex": 7,
-                     "meshPath": "14135170567453755335\\mesh_24.mesh"
+                     "importedRoots": [],
+                     "modelPath": ""
                   },
-                  "id": 14183177786778659664,
-                  "type": "Mesh"
+                  "id": 2787891954745421591,
+                  "type": "MeshRenderer"
                },
                {
                   "active": true,
                   "data": {
-                     "importedRoots": [],
-                     "modelPath": ""
+                     "id": 1086603988939739919,
+                     "materialIndex": 7,
+                     "meshPath": "9082909838035231945/9569155935166307469.mesh"
                   },
-                  "id": 5238227918876266123,
-                  "type": "MeshRenderer"
+                  "id": 1086603988939739919,
+                  "type": "Mesh"
                },
                {
                   "active": true,
@@ -1594,14 +1594,14 @@
                      "path": "Materials/Street environment_V01/Material #0.mat",
                      "slot": 7
                   },
-                  "id": 5493011211769157171,
+                  "id": 16309131670355533643,
                   "type": "Material"
                }
             ],
-            "id": 10417221600920324691,
+            "id": 8945723651446718244,
             "layer": 0,
             "name": "City_building_039",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -1631,17 +1631,17 @@
                      "importedRoots": [],
                      "modelPath": ""
                   },
-                  "id": 16226492677379973041,
+                  "id": 10445509056197245046,
                   "type": "MeshRenderer"
                },
                {
                   "active": true,
                   "data": {
-                     "id": 14223337288079275919,
+                     "id": 15207834417379178874,
                      "materialIndex": 7,
-                     "meshPath": "14135170567453755335\\mesh_25.mesh"
+                     "meshPath": "9082909838035231945/17915968570704333809.mesh"
                   },
-                  "id": 14223337288079275919,
+                  "id": 15207834417379178874,
                   "type": "Mesh"
                },
                {
@@ -1651,14 +1651,14 @@
                      "path": "Materials/Street environment_V01/Material #0.mat",
                      "slot": 7
                   },
-                  "id": 12803913966312162960,
+                  "id": 12991327250454613878,
                   "type": "Material"
                }
             ],
-            "id": 4397981986807641990,
+            "id": 15487559408450263161,
             "layer": 0,
             "name": "City_building_040",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -1682,6 +1682,25 @@
          {
             "active": true,
             "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 14852370248265087283,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 11595617148010348255,
+                     "materialIndex": 0,
+                     "meshPath": "9082909838035231945/16433322046195877757.mesh"
+                  },
+                  "id": 11595617148010348255,
+                  "type": "Mesh"
+               },
                {
                   "active": true,
                   "data": {
@@ -1689,33 +1708,14 @@
                      "path": "Materials/Street environment_V01/Building_dnt.mat",
                      "slot": 0
                   },
-                  "id": 10875039214579323622,
+                  "id": 10714362651308756747,
                   "type": "Material"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 17837473366827059270,
-                     "materialIndex": 0,
-                     "meshPath": "14135170567453755335\\mesh_26.mesh"
-                  },
-                  "id": 17837473366827059270,
-                  "type": "Mesh"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoots": [],
-                     "modelPath": ""
-                  },
-                  "id": 7035902244343442985,
-                  "type": "MeshRenderer"
                }
             ],
-            "id": 7402151269573567718,
+            "id": 7350968611274434978,
             "layer": 0,
             "name": "City_building_041",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -1739,25 +1739,6 @@
          {
             "active": true,
             "components": [
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoots": [],
-                     "modelPath": ""
-                  },
-                  "id": 12315450904028327317,
-                  "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 10163028750760880126,
-                     "materialIndex": 8,
-                     "meshPath": "14135170567453755335\\mesh_27.mesh"
-                  },
-                  "id": 10163028750760880126,
-                  "type": "Mesh"
-               },
                {
                   "active": true,
                   "data": {
@@ -1765,14 +1746,33 @@
                      "path": "Materials/Street environment_V01/20 - Defaulta.mat",
                      "slot": 8
                   },
-                  "id": 3555218435815047381,
+                  "id": 10201776601288502026,
                   "type": "Material"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 14675573326531778509,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 3366853840750681863,
+                     "materialIndex": 8,
+                     "meshPath": "9082909838035231945/11982449819455720296.mesh"
+                  },
+                  "id": 3366853840750681863,
+                  "type": "Mesh"
                }
             ],
-            "id": 13589306568296554576,
+            "id": 11210034647927981281,
             "layer": 0,
             "name": "Line002",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -1796,6 +1796,25 @@
          {
             "active": true,
             "components": [
+               {
+                  "active": true,
+                  "data": {
+                     "importedRoots": [],
+                     "modelPath": ""
+                  },
+                  "id": 17235630541562498568,
+                  "type": "MeshRenderer"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 8194412754745137994,
+                     "materialIndex": 9,
+                     "meshPath": "9082909838035231945/11807897685893333043.mesh"
+                  },
+                  "id": 8194412754745137994,
+                  "type": "Mesh"
+               },
                {
                   "active": true,
                   "data": {
@@ -1803,33 +1822,14 @@
                      "path": "Materials/Street environment_V01/21 - Default.mat",
                      "slot": 9
                   },
-                  "id": 4584148261966999003,
+                  "id": 14219223667403246544,
                   "type": "Material"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "importedRoots": [],
-                     "modelPath": ""
-                  },
-                  "id": 7730571560110801223,
-                  "type": "MeshRenderer"
-               },
-               {
-                  "active": true,
-                  "data": {
-                     "id": 10703649101334766677,
-                     "materialIndex": 9,
-                     "meshPath": "14135170567453755335\\mesh_28.mesh"
-                  },
-                  "id": 10703649101334766677,
-                  "type": "Mesh"
                }
             ],
-            "id": 18069333499924361043,
+            "id": 3857329113070978303,
             "layer": 0,
             "name": "Object010",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -1856,37 +1856,37 @@
                {
                   "active": true,
                   "data": {
-                     "asset": 8039689511639515965,
-                     "path": "Materials/Street environment_V01/20 - Default.mat",
-                     "slot": 10
-                  },
-                  "id": 3695414779608808732,
-                  "type": "Material"
-               },
-               {
-                  "active": true,
-                  "data": {
                      "importedRoots": [],
                      "modelPath": ""
                   },
-                  "id": 3239212834136606441,
+                  "id": 16192481368244208945,
                   "type": "MeshRenderer"
                },
                {
                   "active": true,
                   "data": {
-                     "id": 11211603604166354426,
-                     "materialIndex": 10,
-                     "meshPath": "14135170567453755335\\mesh_29.mesh"
+                     "asset": 8039689511639515965,
+                     "path": "Materials/Street environment_V01/20 - Default.mat",
+                     "slot": 10
                   },
-                  "id": 11211603604166354426,
+                  "id": 4711323473978569687,
+                  "type": "Material"
+               },
+               {
+                  "active": true,
+                  "data": {
+                     "id": 8171372149862816278,
+                     "materialIndex": 10,
+                     "meshPath": "9082909838035231945/13877855798371547378.mesh"
+                  },
+                  "id": 8171372149862816278,
                   "type": "Mesh"
                }
             ],
-            "id": 9435999782562906142,
+            "id": 2413419036101326500,
             "layer": 0,
             "name": "Plane001",
-            "parent": 3714363737779326269,
+            "parent": 3808495789055548684,
             "static": true,
             "tag": 0,
             "transform": {
@@ -1909,10 +1909,10 @@
          },
          {
             "active": true,
-            "id": 16566319899347840103,
+            "id": 4510856296706526010,
             "layer": 0,
             "name": "Light",
-            "parent": 6782583489614157791,
+            "parent": 12279303441382844853,
             "static": true,
             "tag": 0,
             "transform": {
@@ -1935,10 +1935,10 @@
          },
          {
             "active": true,
-            "id": 7515780295665618006,
+            "id": 10646407550494339243,
             "layer": 0,
             "name": "Sky001",
-            "parent": 6782583489614157791,
+            "parent": 12279303441382844853,
             "static": true,
             "tag": 0,
             "transform": {
@@ -1961,10 +1961,10 @@
          },
          {
             "active": true,
-            "id": 14284506340497490668,
+            "id": 1122760865463518292,
             "layer": 0,
             "name": "Spot001",
-            "parent": 6782583489614157791,
+            "parent": 12279303441382844853,
             "static": true,
             "tag": 0,
             "transform": {
@@ -1987,10 +1987,10 @@
          },
          {
             "active": true,
-            "id": 9081130125105864375,
+            "id": 8757161681799603885,
             "layer": 0,
             "name": "Spot001.Target",
-            "parent": 6782583489614157791,
+            "parent": 12279303441382844853,
             "static": true,
             "tag": 0,
             "transform": {

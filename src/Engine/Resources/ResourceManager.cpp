@@ -111,6 +111,14 @@ bool ResourceManager::RegisterResource(AssetMeta& importSettings, bool override)
 		return false;
 	}
 
+	if (auto* model = std::get_if<ModelMeta>(&importSettings))
+	{
+		std::error_code ec;
+		fs::path metaPath = FileSystem::GetMetaPath(model->m_assetPath.c_str(), ec);
+		if (FileSystem::Exists(metaPath, ec))
+			Json::Save(metaPath.string().c_str(), *model);
+	}
+
 	ResourceMetadata rMeta;
 	rMeta.id = id;
 	std::visit([&](const auto& meta) {

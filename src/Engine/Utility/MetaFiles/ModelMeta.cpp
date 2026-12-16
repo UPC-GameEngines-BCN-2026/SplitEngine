@@ -29,5 +29,6 @@ void ModelMeta::DrawInspector() {
 		Json::Save(FileSystem::GetMetaPath(m_assetPath, ec).string().c_str(), *this);
 		AssetMeta meta = *this;
 		ResourceManager::Get().RegisterResource(meta);
+		*this = std::get<ModelMeta>(meta);
 	}
 }

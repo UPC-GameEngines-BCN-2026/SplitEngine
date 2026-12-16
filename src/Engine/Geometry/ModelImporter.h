@@ -107,6 +107,8 @@ public:
 
 	static std::shared_ptr<Model> Load(const std::string& path, const ModelMeta& settings);
 
+	static std::string MeshRelativePath(UID directoryId, UID meshId);
+
 private:
 	ModelImporter() = default;
 
