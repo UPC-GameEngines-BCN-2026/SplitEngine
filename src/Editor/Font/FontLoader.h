@@ -2,6 +2,7 @@
 #include "IconsFontAwesome6.h"
 #include "IconsMaterialDesign.h"
 #include "imgui_freetype.h"
+#include <PrintLog/Log.h>
 
 class FontLoader {
 public:

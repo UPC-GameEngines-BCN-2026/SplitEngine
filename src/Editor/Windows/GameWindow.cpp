@@ -27,7 +27,6 @@ void GameWindow::DrawWindow()
 
     if (ImGui::Begin("Game", nullptr, flags)) 
     {
-        UpdateCamera();
         DrawGameMenuBar();
 
         // If there is no camera, black screen with a text

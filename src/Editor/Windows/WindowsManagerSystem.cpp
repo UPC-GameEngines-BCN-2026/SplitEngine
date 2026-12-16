@@ -52,6 +52,7 @@ void WindowsManagerSystem::EndFrame()
     auto scene = Engine::Get().sceneManager->GetActiveScene();
     if (scene)
     {
+		if (!gameWindow->HasCamera()) gameWindow->UpdateCamera();
         if (gameWindow->HasCamera()) gameWindow->GetMainCamera()->UpdateFrsutum(gameWindow->GetView(), gameWindow->GetProjection()); //should only be created on creating camera and when moving the camera
 
         const bool hasFrustum = sceneWindow->IsFrustumCullingEnabled() && gameWindow->HasCamera();
