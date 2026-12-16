@@ -479,6 +479,19 @@ std::error_code FileSystem::Cut(const fs::path& origin, const fs::path& destinat
     return ec;
 }
 
+std::error_code FileSystem::NewFile(const fs::path& path, const std::string text) {
+    std::error_code ec;
+    
+    if (fs::is_directory(path, ec)) return std::make_error_code(std::errc::bad_address);
+
+    fs::create_directories(path.parent_path(), ec);
+    if (ec) return ec;
+
+    std::ofstream outfile(path);
+    outfile << text.c_str() << std::endl;
+    outfile.close();
+}
+
 bool FileSystem::Exists(const fs::path& path, std::error_code& ec)
 {
     bool exists = fs::exists(path, ec);

@@ -2,6 +2,14 @@
 #include <cstdint>
 #include "Meta.h"
 
+class AssetSelector;
+
+enum ShaderFileType {
+	VERT,
+	FRAG,
+	GEOM
+};
+
 class ShaderMeta : public Meta
 {
 public:
@@ -10,6 +18,7 @@ public:
 
 	void DrawInspector() override;
 
+
 	std::string SaveLib();
 
 	std::string m_vertFile = "";
@@ -17,7 +26,7 @@ public:
 	std::string m_geomFile = "";
 
 	std::string m_error = "";
-	
+
 };
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ShaderMeta, m_type, m_guid, m_assetPath, m_version, m_sourceSize, m_sourceTime, m_vertFile, m_fragFile, m_geomFile);

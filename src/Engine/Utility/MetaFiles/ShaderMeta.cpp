@@ -8,7 +8,19 @@ void ShaderMeta::DrawInspector() {
 	ImGui::Text("Shader Settings: %s", fs::path(m_assetPath).stem().string().c_str());
 	ImGui::Text("References: %d", ResourceManager::Get().GetRefernceCount(m_guid));
 
-	if (ImGui::Button("Apply Settings"))
+	if (ImGui::Button("Edit vertex file")) FileSystem::Open(m_vertFile, false);
+	if (ImGui::Button("Edit fragment file")) FileSystem::Open(m_fragFile, false);
+	if (m_geomFile.empty()) {
+		if (ImGui::Button("Create geometry file")) {
+			std::error_code ec;
+			m_geomFile = fs::path(m_assetPath).replace_extension(".geom").string();
+			FileSystem::NewFile(m_geomFile, "");
+			Json::Save(FileSystem::GetMetaPath(m_assetPath, ec).string().c_str(), *this);
+		}
+	}
+	else if (ImGui::Button("Edit geometry file")) FileSystem::Open(m_geomFile, false);
+
+	if (ImGui::Button("Apply Changes"))
 	{
 		GLuint p = m_geomFile.empty() ? LoadShaderProgram(m_vertFile, m_fragFile) : LoadShaderProgram(m_vertFile, m_fragFile, m_geomFile);
 		if (p == 0) m_error = "NOT SAVED: Could not compile the shader program, check the code.";
