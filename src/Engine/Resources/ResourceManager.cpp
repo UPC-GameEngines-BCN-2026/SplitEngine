@@ -57,7 +57,7 @@ void ResourceManager::SaveResourcesDB(fs::path dbPath) {
 	Json::Save(path.string().c_str(), db);
 }
 
-bool ResourceManager::RegisterResource(const AssetMeta& importSettings, bool override) {
+bool ResourceManager::RegisterResource(AssetMeta& importSettings, bool override) {
 	fs::path libPath = "";
 	UID id = std::visit([](const auto& meta) { return meta.m_guid; }, importSettings);
 
@@ -69,7 +69,7 @@ bool ResourceManager::RegisterResource(const AssetMeta& importSettings, bool ove
 			return true;
 	}
 
-	std::visit([&](const auto& meta) {
+	std::visit([&](auto& meta) {
 		using T = std::decay_t<decltype(meta)>;
 
 		switch (meta.m_type)
@@ -118,7 +118,7 @@ bool ResourceManager::RegisterResource(const AssetMeta& importSettings, bool ove
 	}, importSettings);
 	
 	rMeta.libraryPath = libPath.string();
-
+	
 	std::lock_guard<std::recursive_mutex> lock(m_mutex);
 	m_resourceDB[rMeta.id] = rMeta;
 	m_dbDirty = true;

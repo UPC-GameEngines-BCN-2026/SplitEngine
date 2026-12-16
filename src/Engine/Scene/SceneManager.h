@@ -71,7 +71,7 @@ private:
 	void PickingPhase(); //clicking on the scene
 
 	// To save the gameObjects of the active scene
-	bool SaveActiveScene();
+	bool SaveActiveScene() const;
 
 	void ApplyStateRequest();
 	void EnterPlay();

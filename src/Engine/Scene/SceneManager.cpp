@@ -145,8 +145,13 @@ void SceneManager::ChangeActiveScene(uint64_t sceneID)
 	self.activeScene = it->second;
 }
 
-bool SceneManager::SaveActiveScene()
+bool SceneManager::SaveActiveScene() const
 {
+	if (state == GameState::Play)
+	{
+		LOG_WARNING("CANNOT SAVE SCENE WHILE IN PLAY MODE");
+		return true;
+	}
 	const auto& sceneFile = GetActiveScene()->scenePath;
 
 	json j;

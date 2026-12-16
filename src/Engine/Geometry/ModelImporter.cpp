@@ -67,7 +67,7 @@ static Assimp::Importer importer;
 
 ModelImporter::~ModelImporter() {}
 
-std::string ModelImporter::SerializeModel(const std::string& path, const UID& guid, const ModelMeta& settings)
+std::string ModelImporter::SerializeModel(const std::string& path, const UID& guid, ModelMeta& settings)
 {
 	auto model = Load(path, settings);
 	if (!model) return "";
@@ -83,6 +83,8 @@ std::string ModelImporter::SerializeModel(const std::string& path, const UID& gu
 	fs::remove_all(directory, ec);
 	FileSystem::CrateDirIfNotExists(directory, ec);
 	if (ec) return "";
+
+	settings.directoryId = guid;
 
 	fs::path newPath = directory / p.filename().replace_extension(".model");
 
