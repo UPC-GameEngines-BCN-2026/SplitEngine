@@ -2,7 +2,7 @@
 #include <Utility/ShaderUtils.h>
 #include <PrintLog/Log.h>
 
-const std::unordered_set<fs::path> Shader::shaderExtensions = { ".vert", ".frag", ".geom" };
+const std::unordered_set<fs::path> Shader::shaderExtensions = { ".vert", ".frag", ".geom", ".shader"};
 
 void Shader::Release() {
 	Unbind();

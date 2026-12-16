@@ -366,15 +366,21 @@ void FileSystem::ImportAssetsIntoLibrary(fs::path path, std::error_code& ec)
     for (auto& entry : entries)
     {
         std::error_code ecE;
-        if (entry.isDir) { ImportAssetsIntoLibrary(entry.path, ecE); continue; }
+        fs::path p = entry.path;
+        if (entry.isDir) { ImportAssetsIntoLibrary(p, ecE); continue; }
 
-        const std::string ext = ToLower(entry.path.extension().string());
-        //if (ext != ".fbx" && ext != ".mat") continue;
+        const std::string ext = ToLower(p.extension().string());
+        // hardcoded exception for shaders TODO: improve this
+        if (ext == ".frag" || ext == ".vert" || ext == ".geom")
+        {
+            p.replace_extension(".shader");
+        }
+        // end of exception
 
-        if (HasValidMetaFile(entry.path, ecE)) 
-            ResourceManager::Get().RegisterResource(Json::Load<Meta>(GetMetaPath(entry.path, ecE).string().c_str()), false);
-        else if (AddMetaFile(entry.path, ecE).empty()) 
-            LOG_WARNING("File ", ToUtf8(entry.path), " not imported to the /Library folder");
+        if (HasValidMetaFile(p, ecE))
+            ResourceManager::Get().RegisterResource(Json::Load<Meta>(GetMetaPath(p, ecE).string().c_str()), false);
+        else if (AddMetaFile(p, ecE).empty())
+            LOG_WARNING("File ", ToUtf8(p), " not imported to the /Library folder");
     }
 }
 
