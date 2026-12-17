@@ -269,12 +269,14 @@ AssetMeta FileSystem::GetMetaForAsset(const fs::path& assetPath, std::error_code
 {
     const std::string extension = FileSystem::ToLower(assetPath.extension().string());
     bool exists = Exists(GetMetaPath(assetPath, ec), ec);
+    fs::path path = FileSystem::Relative(assetPath, ec);
+
     if (extension == ".fbx")
     {
         ModelMeta modelMeta;
 		if (exists) modelMeta = Json::Load<ModelMeta>(FileSystem::GetMetaPath(assetPath, ec).string().c_str());
         else modelMeta = ModelMeta();
-        modelMeta.m_assetPath = assetPath.string();
+        modelMeta.m_assetPath = path.string();
         return modelMeta;
     }
     else if (Texture::textureExtensions.count(extension))
@@ -282,7 +284,7 @@ AssetMeta FileSystem::GetMetaForAsset(const fs::path& assetPath, std::error_code
 		TextureMeta textureMeta;
         if (exists) textureMeta = Json::Load<TextureMeta>(FileSystem::GetMetaPath(assetPath, ec).string().c_str());
 		else textureMeta = TextureMeta();
-		textureMeta.m_assetPath = assetPath.string();
+		textureMeta.m_assetPath = path.string();
         return textureMeta;
     }
     else if (AudioClip::audioExtensions.count(extension))
@@ -290,7 +292,7 @@ AssetMeta FileSystem::GetMetaForAsset(const fs::path& assetPath, std::error_code
         AudioMeta audioMeta;
         if (exists) audioMeta = Json::Load<AudioMeta>(FileSystem::GetMetaPath(assetPath, ec).string().c_str());
         else audioMeta = AudioMeta();
-        audioMeta.m_assetPath = assetPath.string();
+        audioMeta.m_assetPath = path.string();
         return audioMeta;
     }
 	// else if (scene) ... return SceneMeta();
@@ -304,16 +306,17 @@ fs::path FileSystem::AddMetaFile(const fs::path& assetPath, std::error_code& ec)
     const std::string extension = ToLower(assetPath.extension().string());
     if (extension == ".meta") return "";
 
-	fs::path metaPath = GetMetaPath(assetPath, ec);
-    AssetMeta metaInfo = GetMetaForAsset(assetPath, ec);
+    fs::path path = FileSystem::Relative(assetPath, ec);
+	fs::path metaPath = GetMetaPath(path, ec);
+    AssetMeta metaInfo = GetMetaForAsset(path, ec);
     if (std::visit([](const auto& meta) { return meta.m_type == UNKNOWN; }, metaInfo)) return "";
 
     if (!ResourceManager::Get().RegisterResource(metaInfo)) return "";
 
     std::visit([&](auto& meta) {
-        meta.m_assetPath = assetPath.string();
-        meta.m_sourceTime = fs::last_write_time(assetPath, ec).time_since_epoch().count();
-        meta.m_sourceSize = GetSize(assetPath, ec);
+        meta.m_assetPath = path.string();
+        meta.m_sourceTime = fs::last_write_time(path, ec).time_since_epoch().count();
+        meta.m_sourceSize = GetSize(path, ec);
         meta.m_version = Engine::Get().GetEngineVersion();
         Json::Save(metaPath.string().c_str(), meta);
     }, metaInfo);
@@ -323,16 +326,16 @@ fs::path FileSystem::AddMetaFile(const fs::path& assetPath, std::error_code& ec)
     {
         fs::path finalPath;
         
-        std::ifstream file(assetPath);
+        std::ifstream file(path);
         if (file.is_open()) {
             json j = json::parse(file, nullptr, false);
             if (!j.is_discarded() && j.contains("id")) {
-                auto material = std::make_shared<Material>(assetPath.stem().string());
+                auto material = std::make_shared<Material>(path.stem().string());
                 j.get_to(*material);
-                finalPath = ModelImporter::SerializeMaterial(material, assetPath.string());
+                finalPath = ModelImporter::SerializeMaterial(material, path.string());
             }
         }
-        if (finalPath.empty()) finalPath = assetPath;
+        if (finalPath.empty()) finalPath = path;
         metaInfo.libPath = Relative(fs::absolute(finalPath, ec), ec).string();
         metaInfo.type = MetaType::MATERIAL;
     }

@@ -44,7 +44,7 @@ void FileManagerWindow::DrawWindow()
     openFile = false;
 
     ImGui::SetNextWindowSize(ImVec2(760, 500), ImGuiCond_FirstUseEver);
-    if (!ImGui::Begin("Assets manager", &showWindow))
+    if (!ImGui::Begin("Assets", &showWindow))
     {
         ImGui::End();
         return;

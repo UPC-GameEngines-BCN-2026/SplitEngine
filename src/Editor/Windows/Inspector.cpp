@@ -87,7 +87,7 @@ void Inspector::DrawWindow()
 
             DrawActiveAndName(object);
 
-            ImGui::SameLine(ImGui::GetContentRegionAvail().x - 15);
+            ImGui::SameLine(ImGui::GetContentRegionAvail().x - 20);
 
             if (ImGui::Button(lockLabel, { 20,20 }))
             {
@@ -343,7 +343,7 @@ void Inspector::DrawActiveAndName(const std::shared_ptr<GameObject>& object)
     if (ImGui::Checkbox("##Active", &object->active)) CommitObjectEdit(object, before);
 
     ImGui::SameLine();
-    ImGui::SetNextItemWidth(300.0f);
+    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 25);
     ImGui::InputText("##Name", &object->name);
 
     if (ImGui::IsItemActivated())
