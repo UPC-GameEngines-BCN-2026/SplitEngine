@@ -54,7 +54,8 @@ private:
 	std::shared_ptr<GameObject> GetHoveredObject3D();
 	std::shared_ptr<GameObject> GetHoveredObject2D();
 
-	void PickingPhase(); //testing
+	void PickingPhase();
+	void SelectMultiple();
 	bool HasSelectedAncestor(const std::shared_ptr<GameObject>& obj, const std::vector<std::shared_ptr<GameObject>>& selection);
 	void UpdateTransform(std::shared_ptr<GameObject> obj);
 	void UpdateAABB(std::shared_ptr<GameObject> obj);
@@ -102,6 +103,9 @@ private:
 
 	const float snapValues[3] = { 15.0f, 15.0f, 15.0f };
 	bool waitMouseRelease = false;
+	bool singlePicking = true;
+	ImVec2 initialPickingPosition;
+	ImVec2 endPickingPosition;
 	bool centerMode = true;
 	Vector3 dragCenter;
 

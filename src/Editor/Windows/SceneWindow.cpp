@@ -131,7 +131,15 @@ void SceneWindow::DrawWindow()
         projectionMatrix = sceneCamera.GetProjectionMatrix();
 
         // Select Object
-        if (!Input::GetMouseButton(SDL_BUTTON_LEFT)) waitMouseRelease = false;
+        if (!Input::GetMouseButton(SDL_BUTTON_LEFT)) {
+            if (waitMouseRelease) {
+                waitMouseRelease = false;
+                if (!singlePicking) {
+                    SelectMultiple();
+                }
+            }
+           
+        }
 
         if (Input::GetMouseButtonDown(SDL_BUTTON_LEFT) && !overGizmo && ImGui::IsWindowHovered() && !isOrbiting)
         {
@@ -143,6 +151,17 @@ void SceneWindow::DrawWindow()
         ImVec2 cursorScreenPos = ImGui::GetCursorScreenPos();
 
         ImGui::Image(fbo.RENDER_TO_TEXTURE_ID, newSceneWindowSize, ImVec2(0, 1), ImVec2(1, 0));
+
+        // Draw the selection square if dragging the mouse (has to be drawn after Imgui::Image)
+        if (waitMouseRelease) {
+            endPickingPosition = ImGui::GetMousePos();
+            if (initialPickingPosition.x != endPickingPosition.x || initialPickingPosition.y != endPickingPosition.y) singlePicking = false;
+            if (!singlePicking) {
+
+                ImDrawList* draw_list = ImGui::GetWindowDrawList();
+                draw_list->AddRectFilled(initialPickingPosition, endPickingPosition, IM_COL32(50, 100, 255, 40));
+            }
+        }
 
         if (ImGui::BeginDragDropTarget())
         {
@@ -422,7 +441,12 @@ void SceneWindow::DrawGrid() const
 
 void SceneWindow::PickingPhase()
 {
+    Matrix4x4 viewProj = GetView();
+
+    LOG(viewProj);
+
     const ImVec2 m = ImGui::GetMousePos();
+    initialPickingPosition = m;
 
     if (m.x < viewportPos.x || m.y < viewportPos.y || m.x > viewportPos.x + sceneWindowSize.x || m.y > viewportPos.y + sceneWindowSize.y) 
         return;
@@ -435,6 +459,42 @@ void SceneWindow::PickingPhase()
         SelectionManager::Get().Select(picked);
         picked->SetSelected(true);
     }
+}
+
+void SceneWindow::SelectMultiple() {
+    float xCenter = (initialPickingPosition.x + endPickingPosition.x) / 2;
+    float yCenter = (initialPickingPosition.y + endPickingPosition.y) / 2;
+    float xLeft, xRight, yTop, yBottom;
+    if (initialPickingPosition.x > endPickingPosition.x) {
+        xLeft = endPickingPosition.x;
+        xRight = initialPickingPosition.x;
+    }
+    else {
+        xLeft = initialPickingPosition.x;
+        xRight = endPickingPosition.x;
+    }
+    if (initialPickingPosition.y > endPickingPosition.y) {
+        yBottom = endPickingPosition.y;
+        yTop = initialPickingPosition.y;
+    }
+    else {
+        yBottom = initialPickingPosition.y;
+        yTop = endPickingPosition.y;
+    }
+
+    Raycast top(ImVec2(xCenter, yTop), sceneWindowSize, projectionMatrix, viewMatrix);
+    Raycast bottom(ImVec2(xCenter, yBottom), sceneWindowSize, projectionMatrix, viewMatrix);
+    Raycast left(ImVec2(xLeft, yCenter), sceneWindowSize, projectionMatrix, viewMatrix);
+    Raycast right(ImVec2(xRight, yCenter), sceneWindowSize, projectionMatrix, viewMatrix);
+    Raycast center(ImVec2(xCenter, yCenter), sceneWindowSize, projectionMatrix, viewMatrix);
+
+    Frustum selectionFrustum;
+  /*  selectionFrustum.SetNearFace();
+    selectionFrustum.SetFarFace();
+    selectionFrustum.SetRightFace(Vector4(right.GetDirection(), right.GetInitialPosition().magnitude()));
+    selectionFrustum.SetLeftFace();
+    selectionFrustum.SetTopFace();
+    selectionFrustum.SetBottomFace();*/
 }
 
 std::shared_ptr<GameObject> SceneWindow::GetHoveredObject3D()
