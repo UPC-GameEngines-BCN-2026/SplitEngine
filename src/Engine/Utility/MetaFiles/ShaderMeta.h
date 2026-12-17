@@ -27,6 +27,8 @@ public:
 
 	std::string m_error = "";
 
+
+	const static std::string SHADER_TEXT;
 };
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ShaderMeta, m_type, m_guid, m_assetPath, m_version, m_sourceSize, m_sourceTime, m_vertFile, m_fragFile, m_geomFile);
