@@ -14,6 +14,7 @@
 #include <Components/MeshRenderer.h>
 #include <Components/MaterialComponent.h>
 #include <Scene/SceneManager.h>
+#include "Utility/AABB.h"
 
 enum class SelectionType
 {
@@ -249,6 +250,31 @@ public:
 		Select(gameObject);
 
 		return gameObject;
+	}
+
+	std::vector<Vector3> GetBoundingBox()
+	{
+		Vector3 min, max;
+		std::vector<Vector3> minMax = selection[0]->TryGetComponent<MeshRenderer>()->GetAABBsMinMax();
+		if (minMax.size() == 0) return minMax;
+		min.x = minMax[0].x;
+		min.y = minMax[0].y;
+		min.z = minMax[0].z;
+		max.x = minMax[1].x;
+		max.y = minMax[1].y;
+		max.z = minMax[1].z;
+		for (auto go : selection) {
+			minMax = go->TryGetComponent<MeshRenderer>()->GetAABBsMinMax();
+			if (minMax[0].x < min.x) min.x = minMax[0].x;
+			if (minMax[0].y < min.y) min.y = minMax[0].y;
+			if (minMax[0].z < min.z) min.z = minMax[0].z;
+			if (minMax[1].x > max.x) max.x = minMax[1].x;
+			if (minMax[1].y > max.y) max.y = minMax[1].y;
+			if (minMax[1].z > max.z) max.z = minMax[1].z;
+		}
+		minMax[0] = min;
+		minMax[1] = max;
+		return (minMax);
 	}
 
 private:

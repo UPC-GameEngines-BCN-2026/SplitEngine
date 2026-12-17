@@ -196,14 +196,18 @@ void SceneWindow::DrawWindow()
             ImGuizmo::SetDrawlist();
 
             Matrix4x4 gizmoMat;
-            if (selection.size() == 1) gizmoMat = selection[0]->transform->GetWorldMatrix();
+            Vector3 center;
+            if (selection.size() == 1) {
+                center = selection[0]->transform->GetWorldPosition();
+                gizmoMat = selection[0]->transform->GetWorldMatrix();
+            }
             else
             {
-                Vector3 center = Vector3::zero;
+                center = Vector3::zero;
                 for (const auto& obj : selection) 
                     center += obj->transform->GetWorldPosition();
-
-                gizmoMat = Matrix4x4::Translate(center / static_cast<float>(selection.size()));
+                center = center / static_cast<float>(selection.size());
+                gizmoMat = Matrix4x4::Translate(center);
             }
 
             if (centerMode)
@@ -229,9 +233,33 @@ void SceneWindow::DrawWindow()
             }
 
             const bool jPressed = Input::GetKey(SDL_SCANCODE_J);
-            const float* snap = jPressed && (ImGuizmo::OPERATION)gizmoType == ImGuizmo::ROTATE ? snapValues : nullptr;
+            const float* snap = nullptr;
+            switch (op) {
+            case  ImGuizmo::TRANSLATE:
+                snap = jPressed ? snapValuesTranslation : nullptr;
+                break;
+            case  ImGuizmo::ROTATE:
+                snap = jPressed ? snapValuesRotation : nullptr;
+                break;
+            case  ImGuizmo::SCALE:
+                snap = jPressed ? snapValuesScale : nullptr;
+                break;
+            }
             ImGuizmo::Enable(!waitMouseRelease);
-            ImGuizmo::Manipulate(viewMatrix.data(), projectionMatrix.data(), op, gizmoMode, gizmoMat.data(), nullptr, snap);
+
+            //get the local bounds, work in progress
+            float* localBounds = nullptr;
+            std::vector<Vector3> selectionAABB = SelectionManager::Get().GetBoundingBox();
+
+            if (selectionAABB.size() != 0) {
+                float localBoundsAux[] = {
+                    selectionAABB[0].x - center.x, selectionAABB[0].y - center.y, selectionAABB[0].z - center.z,
+                    selectionAABB[1].x - center.x, selectionAABB[1].y - center.y, selectionAABB[1].z - center.z
+                };
+                localBounds = localBoundsAux;
+            }
+            
+            ImGuizmo::Manipulate(viewMatrix.data(), projectionMatrix.data(), op, gizmoMode, gizmoMat.data(), nullptr, snap, localBounds, snap);
 
             if (ImGuizmo::IsUsing())
             {
@@ -239,6 +267,7 @@ void SceneWindow::DrawWindow()
                 if (centerMode) dragCenter = Vector3(gizmoMat.m[3][0], gizmoMat.m[3][1], gizmoMat.m[3][2]);
                 delta = gizmoMat * before.Inverse();
 
+                //if (op == ImGuizmo::TRANSLATE && snap != nullptr && )
                 for (const auto& obj : selection)
                 {
                     if (!HasSelectedAncestor(obj, selection))
@@ -489,7 +518,7 @@ void SceneWindow::SelectMultiple() {
     Raycast center(ImVec2(xCenter, yCenter), sceneWindowSize, projectionMatrix, viewMatrix);
 
     Frustum selectionFrustum;
-  /*  selectionFrustum.SetNearFace();
+  /*selectionFrustum.SetNearFace();
     selectionFrustum.SetFarFace();
     selectionFrustum.SetRightFace(Vector4(right.GetDirection(), right.GetInitialPosition().magnitude()));
     selectionFrustum.SetLeftFace();
