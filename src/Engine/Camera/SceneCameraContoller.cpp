@@ -1,10 +1,23 @@
 #include "SceneCameraContoller.h"
 #include "PrintLog/Log.h"
-
-#include <imgui.h>
 #include <Math/Vector3.h>
 #include <Math/Mathf.h>
 #include <Input/Input.h>
+
+#include <imgui.h>
+#include <algorithm>
+#include <cmath>
+
+namespace
+{
+	Bounds SelectionBounds(const std::vector<std::shared_ptr<GameObject>>& selection)
+	{
+		Bounds b;
+		for (const auto& go : selection)
+			if (go) b.Encapsulate(go->GetWorldBounds());
+		return b;
+	}
+}
 
 SceneCameraController::SceneCameraController()
 {
@@ -57,35 +70,27 @@ void SceneCameraController::SetViewportSize(float width, float height)
 	camera.SetAspectRatio(width / height);
 }
 
-void SceneCameraController::FocusOnTarget(const std::vector<std::shared_ptr<GameObject>> selection)
+void SceneCameraController::FocusOnTarget(const std::vector<std::shared_ptr<GameObject>>& selection)
 {
-	Vector3 targetPosition = Vector3::zero;
-	Vector3 averageScale = Vector3::zero;
+	const Bounds b = SelectionBounds(selection);
+	if (!b.valid) return;
 
-	float nearPos = nearZoomDistance;
-	float farPos = farZoomDistance;
+	const Vector3 center = b.Center();
+	const float radius = std::max(b.Extents().magnitude(), 0.5f);
 
-	if (!selection.empty())
-	{
-		for (auto& s : selection)
-		{
-			targetPosition += s->transform->GetWorldPosition();
-			averageScale += s->transform->GetWorldScale();
-		}
-		targetPosition /= selection.size();
+	const float vFov = Mathf::Radians(camera.GetFieldOfView());
+	const float hFov = 2.0f * atanf(tanf(vFov * 0.5f) * camera.GetAspectRatio());
+	const float halfFit = std::min(vFov, hFov) * 0.5f;
 
-		nearPos *= averageScale.LengthSquared() * 0.1f;
-		farPos *= averageScale.LengthSquared() * 0.1f;
-	}
+	constexpr float padding = 1.2f;
+	const float farPos = std::clamp(radius / sinf(halfFit) * padding, minDistance, maxDistance);
+	const float nearPos = std::clamp(farPos * 0.5f, minDistance, maxDistance);
 
-	if (target == targetPosition)
-	{
-		if (distance == nearPos) distance = farPos;
-		else distance = nearPos;
-	}
-	else distance = farPos;
+	const bool sameTarget = (target - center).LengthSquared() < 1e-6f;
+	const bool atFar = fabsf(distance - farPos) < 1e-3f * farPos;
+	distance = (sameTarget && atFar) ? nearPos : farPos;
 
-	target = targetPosition;
+	target = center;
 	UpdateOrbitPosition();
 }
 
@@ -205,12 +210,16 @@ void SceneCameraController::Zoom2D(float wheel)
 
 void SceneCameraController::Focus2D(const std::vector<std::shared_ptr<GameObject>>& selection)
 {
-	if (selection.empty()) return;
+	const Bounds b = SelectionBounds(selection);
+	if (!b.valid) return;
 
-	Vector3 sum = Vector3::zero;
-	for (auto& s : selection) sum += s->transform->GetWorldPosition();
-	sum /= (float)selection.size();
-	center2D = Vector2(sum.x, sum.y);
+	const Vector3 c = b.Center();
+	const Vector3 e = b.Extents();
+	center2D = Vector2(c.x, c.y);
+
+	const float needed = std::max(e.y, e.x / camera.GetAspectRatio());
+	size2D = Mathf::Clamp(std::max(needed, 0.5f) * 1.2f, 0.05f, 100000.0f);
+	camera.SetOrthographicSize(size2D);
 }
 
 void SceneCameraController::UpdateOrbitPosition()
