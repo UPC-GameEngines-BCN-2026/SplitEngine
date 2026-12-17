@@ -68,12 +68,17 @@ void Inspector::DrawWindow()
             return;
         }
 
-        auto& selection = selectionManager.GetSelection();
+        std::vector<std::shared_ptr<GameObject>> selection = selectionManager.GetSelection();
 
         if (selection.empty()) {
-            ImGui::Text("No object selected");
-            ImGui::End();
-            return;
+            if (objectSelected)
+                selection[0] = objectSelected;
+            else
+            {
+                ImGui::Text("No object selected");
+                ImGui::End();
+                return;
+            }
         }
 
         if (selection.size() == 1) {
@@ -91,8 +96,17 @@ void Inspector::DrawWindow()
 
             if (ImGui::Button(lockLabel, { 20,20 }))
             {
-                SelectionManager::Get().ToogleLockInspector();
-                lockLabel = SelectionManager::Get().GetLockInspector() ? ICON_FA_LOCK : ICON_FA_UNLOCK;
+                selectionManager.ToogleLockInspector();
+                if (selectionManager.GetLockInspector())
+                {
+                    lockLabel = ICON_FA_LOCK;
+                    objectSelected = selection[0];
+                }
+                else
+                {
+                    lockLabel = ICON_FA_UNLOCK;
+                    objectSelected = nullptr;
+                }
             }
 
             ImGui::Separator();
