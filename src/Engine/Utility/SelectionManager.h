@@ -252,28 +252,27 @@ public:
 		return gameObject;
 	}
 
-	std::vector<Vector3> GetBoundingBox()
+	Bounds GetBoundingBox()
 	{
 		Vector3 min, max;
-		std::vector<Vector3> minMax = selection[0]->TryGetComponent<MeshRenderer>()->GetAABBsMinMax();
-		if (minMax.size() == 0) return minMax;
-		min.x = minMax[0].x;
-		min.y = minMax[0].y;
-		min.z = minMax[0].z;
-		max.x = minMax[1].x;
-		max.y = minMax[1].y;
-		max.z = minMax[1].z;
+		Bounds minMax = selection[0]->TryGetComponent<MeshRenderer>()->GetWorldBounds();
+		min.x = minMax.min.x;
+		min.y = minMax.min.y;
+		min.z = minMax.min.z;
+		max.x = minMax.max.x;
+		max.y = minMax.max.y;
+		max.z = minMax.max.z;
 		for (auto go : selection) {
-			minMax = go->TryGetComponent<MeshRenderer>()->GetAABBsMinMax();
-			if (minMax[0].x < min.x) min.x = minMax[0].x;
-			if (minMax[0].y < min.y) min.y = minMax[0].y;
-			if (minMax[0].z < min.z) min.z = minMax[0].z;
-			if (minMax[1].x > max.x) max.x = minMax[1].x;
-			if (minMax[1].y > max.y) max.y = minMax[1].y;
-			if (minMax[1].z > max.z) max.z = minMax[1].z;
+			minMax = go->TryGetComponent<MeshRenderer>()->GetWorldBounds();
+			if (minMax.min.x < min.x) min.x = minMax.min.x;
+			if (minMax.min.y < min.y) min.y = minMax.min.y;
+			if (minMax.min.z < min.z) min.z = minMax.min.z;
+			if (minMax.max.x > max.x) max.x = minMax.max.x;
+			if (minMax.max.y > max.y) max.y = minMax.max.y;
+			if (minMax.max.z > max.z) max.z = minMax.max.z;
 		}
-		minMax[0] = min;
-		minMax[1] = max;
+		minMax.min = min;
+		minMax.max = max;
 		return (minMax);
 	}
 

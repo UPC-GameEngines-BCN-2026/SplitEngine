@@ -240,15 +240,14 @@ void SceneWindow::DrawWindow()
 
             //get the local bounds, work in progress
             float* localBounds = nullptr;
-            std::vector<Vector3> selectionAABB = SelectionManager::Get().GetBoundingBox();
-
-            if (selectionAABB.size() != 0) {
-                float localBoundsAux[] = {
-                    selectionAABB[0].x - center.x, selectionAABB[0].y - center.y, selectionAABB[0].z - center.z,
-                    selectionAABB[1].x - center.x, selectionAABB[1].y - center.y, selectionAABB[1].z - center.z
-                };
-                localBounds = localBoundsAux;
-            }
+            Bounds selectionAABB = SelectionManager::Get().GetBoundingBox();
+          
+            float localBoundsAux[] = {
+                selectionAABB.min.x - center.x, selectionAABB.min.y - center.y, selectionAABB.min.z - center.z,
+                selectionAABB.max.x - center.x, selectionAABB.max.y - center.y, selectionAABB.max.z - center.z
+            };
+            localBounds = localBoundsAux;
+           
             
             ImGuizmo::Manipulate(viewMatrix.data(), projectionMatrix.data(), op, gizmoMode, gizmoMat.data(), nullptr, snap, localBounds, snap);
 
