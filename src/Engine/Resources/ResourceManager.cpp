@@ -4,6 +4,7 @@
 #include "Modules/Engine.h"
 #include <Utility/AssetRegistry.h>
 #include <Audio/AudioImporter.h>
+//#include "PrintLog/Log.h"
 
 bool ResourceManager::Init() {
 	RegisterResourcesOnRegistry();
@@ -110,6 +111,13 @@ void ResourceManager::RegisterResource(const AssetMeta& importSettings, bool ove
 	}, importSettings);
 	
 	rMeta.libraryPath = libPath.string();
+
+	if (libPath.empty())
+	{
+		//std::string assetPath = std::visit([&](const auto& meta) { return meta.m_assetPath; }, importSettings);
+		//LOG_WARNING("File ", assetPath, " not imported to the /Library folder");
+		return;
+	}
 
 	m_resourceDB[rMeta.id] = rMeta;
 	SaveResourcesDB(RESOURCE_DB_PATH);

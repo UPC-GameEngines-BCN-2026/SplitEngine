@@ -321,8 +321,10 @@ fs::path FileSystem::AddMetaFile(const fs::path& assetPath, std::error_code& ec)
         { 
             metaAssetPath = meta.m_assetPath; 
             metaPath = GetMetaPath(meta.m_assetPath, ec); 
-            hasType = meta.m_type == UNKNOWN; 
+            hasType = meta.m_type != UNKNOWN; 
         }, metaInfo);
+
+    if (!hasType) return "";
 
 	ResourceManager::Get().RegisterResource(metaInfo);
 
@@ -379,8 +381,7 @@ void FileSystem::ImportAssetsIntoLibrary(fs::path path, std::error_code& ec)
 
         if (HasValidMetaFile(p, ecE))
             ResourceManager::Get().RegisterResource(Json::Load<Meta>(GetMetaPath(p, ecE).string().c_str()), false);
-        else if (AddMetaFile(p, ecE).empty())
-            LOG_WARNING("File ", ToUtf8(p), " not imported to the /Library folder");
+        else AddMetaFile(p, ecE);
     }
 }
 
