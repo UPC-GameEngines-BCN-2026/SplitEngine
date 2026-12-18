@@ -4,6 +4,8 @@
 #include <stb_image.h>
 #include <algorithm>
 
+using FileSystem = Engine::FileSystem;
+
 namespace
 {
     constexpr int thumbnailSize = 256;
@@ -45,7 +47,7 @@ namespace
     }
 }
 
-EditorIcons::~EditorIcons()
+Editor::EditorIcons::~EditorIcons()
 {
     {
         std::lock_guard<std::mutex> lock(mutex);
@@ -55,7 +57,7 @@ EditorIcons::~EditorIcons()
     if (worker.joinable()) worker.join();
 }
 
-IconTexture EditorIcons::GetIcon(const FileEntry& entry)
+Editor::IconTexture Editor::EditorIcons::GetIcon(const Engine::FileEntry& entry)
 {
     EnsureLoaded();
     if (entry.isDir) return Find("folder");
@@ -64,7 +66,7 @@ IconTexture EditorIcons::GetIcon(const FileEntry& entry)
     return Find(it != extensionToIcon.end() ? it->second : "file");
 }
 
-void EditorIcons::EnsureLoaded()
+void Editor::EditorIcons::EnsureLoaded()
 {
     if (loaded) return;
     loaded = true;
@@ -94,7 +96,7 @@ void EditorIcons::EnsureLoaded()
     }
 }
 
-IconTexture EditorIcons::Find(const std::string& iconName)
+Editor::IconTexture Editor::EditorIcons::Find(const std::string& iconName)
 {
     auto it = icons.find(iconName);
     if (it != icons.end()) return it->second;
@@ -103,12 +105,12 @@ IconTexture EditorIcons::Find(const std::string& iconName)
     return fallback != icons.end() ? fallback->second : IconTexture{};
 }
 
-void EditorIcons::Register(const char* iconName, std::initializer_list<const char*> extensions)
+void Editor::EditorIcons::Register(const char* iconName, std::initializer_list<const char*> extensions)
 {
     for (const char* e : extensions) extensionToIcon[e] = iconName;
 }
 
-IconTexture EditorIcons::UploadTexture(const unsigned char* rgba, int width, int height)
+Editor::IconTexture Editor::EditorIcons::UploadTexture(const unsigned char* rgba, int width, int height)
 {
     GLint previous = 0;
     glGetIntegerv(GL_TEXTURE_BINDING_2D, &previous);
@@ -130,7 +132,7 @@ IconTexture EditorIcons::UploadTexture(const unsigned char* rgba, int width, int
     return { tex, width, height };
 }
 
-IconTexture EditorIcons::LoadTexture(const fs::path& path)
+Editor::IconTexture Editor::EditorIcons::LoadTexture(const fs::path& path)
 {
     int w = 0, h = 0, channels = 0;
     stbi_uc* data = stbi_load(FileSystem::ToUtf8(path).c_str(), &w, &h, &channels, 4);
@@ -141,7 +143,7 @@ IconTexture EditorIcons::LoadTexture(const fs::path& path)
     return tex;
 }
 
-IconTexture EditorIcons::GetThumbnail(const fs::path& path)
+Editor::IconTexture Editor::EditorIcons::GetThumbnail(const fs::path& path)
 {
     static const char* thumbnailable[] = { ".png", ".jpg", ".jpeg", ".bmp", ".tga", ".gif", ".psd" };
 
@@ -167,7 +169,7 @@ IconTexture EditorIcons::GetThumbnail(const fs::path& path)
     return {};
 }
 
-bool EditorIcons::DecodeThumbnail(const fs::path& path, std::vector<unsigned char>& out, int& outW, int& outH)
+bool Editor::EditorIcons::DecodeThumbnail(const fs::path& path, std::vector<unsigned char>& out, int& outW, int& outH)
 {
     std::error_code ec;
     const auto bytes = fs::file_size(path, ec);
@@ -195,13 +197,13 @@ bool EditorIcons::DecodeThumbnail(const fs::path& path, std::vector<unsigned cha
     return true;
 }
 
-void EditorIcons::StartWorker()
+void Editor::EditorIcons::StartWorker()
 {
     if (!worker.joinable())
         worker = std::thread(&EditorIcons::WorkerLoop, this);
 }
 
-void EditorIcons::WorkerLoop()
+void Editor::EditorIcons::WorkerLoop()
 {
     while (true)
     {
@@ -226,7 +228,7 @@ void EditorIcons::WorkerLoop()
     }
 }
 
-void EditorIcons::Update()
+void Editor::EditorIcons::Update()
 {
     if (!garbage.empty())
     {
@@ -251,12 +253,12 @@ void EditorIcons::Update()
     }
 }
 
-void EditorIcons::Discard(GLuint id)
+void Editor::EditorIcons::Discard(GLuint id)
 {
     if (id) garbage.push_back(id);
 }
 
-void EditorIcons::Invalidate(const fs::path& path)
+void Editor::EditorIcons::Invalidate(const fs::path& path)
 {
     const std::string key = FileSystem::ToUtf8(path);
     auto it = thumbnails.find(key);
@@ -268,7 +270,7 @@ void EditorIcons::Invalidate(const fs::path& path)
     requested.erase(key);
 }
 
-void EditorIcons::ClearThumbnails()
+void Editor::EditorIcons::ClearThumbnails()
 {
     std::lock_guard<std::mutex> lock(mutex);
     jobs.clear();

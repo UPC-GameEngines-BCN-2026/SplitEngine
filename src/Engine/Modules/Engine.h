@@ -11,8 +11,6 @@
 #include <Utility/EditorSettings.h>
 
 /*Engine should not include Editor classes*/ #include <../Editor/Windows/WindowsManagerSystem.h>
-/*Engine should not include Editor classes*/ #include <../Editor/Windows/SceneWindow.h>
-/*Engine should not include Editor classes*/ #include <../Editor/Windows/GameWindow.h>
 
 #include <Scene/SceneManager.h>
 #include "WindowModule.h"
@@ -23,97 +21,98 @@
 #include "ScriptModule.h"
 #include <Utility/BackgroundTask.h>
 
-class Engine
+namespace Engine
 {
-public:
-
-	static Engine& Get()
+	class Engine
 	{
-		static Engine instance;
-		return instance;
-	}
+	public:
 
-	template<typename T, typename... Args>
-	std::shared_ptr<T> AddModule(Args&&... args)
-	{
-		auto module = std::make_shared<T>(std::forward<Args>(args)...);
-		moduleList.push_back(module);
-		return module;
-	}
+		static Engine& Get()
+		{
+			static Engine instance;
+			return instance;
+		}
 
-	bool Create();
-	bool Awake();
-	bool Start();
-	bool Update();
-	bool CleanUp();
+		template<typename T, typename... Args>
+		std::shared_ptr<T> AddModule(Args&&... args)
+		{
+			auto module = std::make_shared<T>(std::forward<Args>(args)...);
+			moduleList.push_back(module);
+			return module;
+		}
 
-	void QuitEngine() { quitEngine = true; }
-	bool GetEditorMode() const { return EDITOR_MODE; }
-	void SaveEditorSettings() const;
+		bool Create();
+		bool Awake();
+		bool Start();
+		bool Update();
+		bool CleanUp();
 
-	int GetEngineVersion() const { return ENGINE_VERSION; }
+		void QuitEngine() { quitEngine = true; }
+		bool GetEditorMode() const { return EDITOR_MODE; }
+		void SaveEditorSettings() const;
 
-private:
-	// Private constructor to prevent instantiation
-	Engine();
-	Engine(const Engine&) = delete;
-	Engine& operator=(const Engine&) = delete;
+		int GetEngineVersion() const { return ENGINE_VERSION; }
 
-	void PrepareUpdate();
-	void PreUpdate();
-	void DoUpdate();
-	void PostUpdate();
-	void EndFrame();
-	void FinishUpdate();
+	private:
+		// Private constructor to prevent instantiation
+		Engine();
+		Engine(const Engine&) = delete;
+		Engine& operator=(const Engine&) = delete;
 
-	bool LoadSettings();
+		void PrepareUpdate();
+		void PreUpdate();
+		void DoUpdate();
+		void PostUpdate();
+		void EndFrame();
+		void FinishUpdate();
 
-	void SetupFileSystem();
-	void SyncLibrary();
+		bool LoadSettings();
 
-public:
+		void SetupFileSystem();
+		void SyncLibrary();
 
-	enum EngineState
-	{
-		CREATE = 1,
-		AWAKE,
-		START,
-		LOOP,
-		CLEAN,
-		FAIL,
-		EXIT
+	public:
+
+		enum EngineState
+		{
+			CREATE = 1,
+			AWAKE,
+			START,
+			LOOP,
+			CLEAN,
+			FAIL,
+			EXIT
+		};
+
+		std::shared_ptr<WindowModule> windowModule;
+		std::shared_ptr<RenderModule> renderModule;
+		std::shared_ptr<Input> input;
+		std::shared_ptr<ResourceModule> resourceModule;
+		std::shared_ptr<EditorModule> editorModule;
+		std::shared_ptr<ScriptModule> scriptModule;
+		std::shared_ptr<SceneManager> sceneManager;
+		std::shared_ptr<Editor::WindowsManagerSystem> windowsManagerSystem;
+		std::shared_ptr<ResourceManager> resourceManagerSystem;
+
+		int targetFrameRate = 60;
+		RenderSettings renderSettings;
+		EditorSettings editorSettings;
+
+	private:
+		std::list<std::shared_ptr<Module>> moduleList;
+
+		int SCREEN_WIDTH;
+		int SCREEN_HEIGHT;
+		bool EDITOR_MODE;
+
+		const int ENGINE_VERSION = 001;
+
+		SDL_GLContext glContext;
+
+		bool showDemoWindow = false;
+
+		bool quitEngine = false;
+
+		BackgroundTask syncTask;
 	};
-
-	std::shared_ptr<WindowModule> windowModule;
-	std::shared_ptr<RenderModule> renderModule;
-	std::shared_ptr<Input> input;
-	std::shared_ptr<ResourceModule> resourceModule;
-	std::shared_ptr<EditorModule> editorModule;
-	std::shared_ptr<ScriptModule> scriptModule;
-	std::shared_ptr<SceneManager> sceneManager;
-	std::shared_ptr<WindowsManagerSystem> windowsManagerSystem;
-	std::shared_ptr<ResourceManager> resourceManagerSystem;
-
-	int targetFrameRate = 60;
-	RenderSettings renderSettings;
-	EditorSettings editorSettings;
-
-private:
-	std::list<std::shared_ptr<Module>> moduleList;
-
-	int SCREEN_WIDTH;
-	int SCREEN_HEIGHT;
-	bool EDITOR_MODE;
-
-	const int ENGINE_VERSION = 001;
-
-	GameWindow* gameWindow = nullptr;
-	SDL_GLContext glContext;
-
-	bool showDemoWindow = false;
-
-	bool quitEngine = false;
-
-	BackgroundTask syncTask;
-
-};
+}

@@ -27,9 +27,21 @@
 #include <Utility/Gizmos.h>
 #include <Modules/RenderModule.h>
 
-static void AccumulateRendererBounds(const std::shared_ptr<GameObject>& go, Vector3& mn, Vector3& mx, bool& any)
+using SceneWindow = Editor::SceneWindow;
+using GameObject = Engine::GameObject;
+using Matrix4x4 = Engine::Matrix4x4;
+using Vector4 = Engine::Vector4;
+using Vector3 = Engine::Vector3;
+using Vector2 = Engine::Vector2;
+using Input = Engine::Input;
+using Time = Engine::Time;
+using SceneManager = Engine::SceneManager;
+using SelectionManager = Engine::SelectionManager;
+using RenderModule = Engine::RenderModule;
+
+static void AccumulateRendererBounds(const std::shared_ptr<Engine::GameObject>& go, Vector3& mn, Vector3& mx, bool& any)
 {
-    const Bounds b = go->GetRendererBounds(true, true);
+    const Engine::Bounds b = go->GetRendererBounds(true, true);
     if (!b.valid) return;
 
     mn = Vector3(std::min(mn.x, b.min.x), std::min(mn.y, b.min.y), std::min(mn.z, b.min.z));
@@ -51,8 +63,8 @@ SceneWindow::SceneWindow()
 	this->name = "Scene";
     gizmoType = ImGuizmo::OPERATION::TRANSLATE;
     mode = ImGuizmo::MODE::LOCAL;
-    DropHandler::Get().AddDropHandler(name, [this](DropContext ctx) { /* load ctx.path and add game object */ });
-    DropHandler::Get().AddHoverHandler(name, [this](DropContext ctx) { hovered = true; });
+    Engine::DropHandler::Get().AddDropHandler(name, [this](Engine::DropContext ctx) { /* load ctx.path and add game object */ });
+    Engine::DropHandler::Get().AddHoverHandler(name, [this](Engine::DropContext ctx) { hovered = true; });
     glGenVertexArrays(1, &gridVAO);
 }
 
@@ -63,7 +75,7 @@ void SceneWindow::DrawWindow()
 	    hoveredObject = nullptr;
     }
 
-    const bool overGizmo = !SelectionManager::Get().GetSelection().empty() && ImGuizmo::IsOver();
+    const bool overGizmo = !Engine::SelectionManager::Get().GetSelection().empty() && ImGuizmo::IsOver();
 
     ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_MenuBar;
     if (overGizmo || ImGuizmo::IsUsing()) flags |= ImGuiWindowFlags_NoMove;
@@ -434,7 +446,7 @@ std::shared_ptr<GameObject> SceneWindow::GetHoveredObject3D()
     const float mx = m.x - viewportPos.x, my = m.y - viewportPos.y;
     if (mx < 0 || my < 0 || mx > sceneWindowSize.x || my > sceneWindowSize.y) return nullptr;
 
-    Raycast ray(ImVec2(mx, my), sceneWindowSize, projectionMatrix, viewMatrix);
+    Engine::Raycast ray(ImVec2(mx, my), sceneWindowSize, projectionMatrix, viewMatrix);
     std::vector<std::shared_ptr<GameObject>> candidates;
     SceneManager::Get().GetActiveScene()->CollectRayCandidates(ray.GetInitialPosition(), ray.GetDirection(), candidates);
 
@@ -449,7 +461,7 @@ std::shared_ptr<GameObject> SceneWindow::GetHoveredObject3D()
             for (auto& mesh : mr->GetMeshes())
             {
                 if (!mesh || mesh->GetVertices().empty()) continue;
-                const AABB box = mesh->GetAABB();
+                const Engine::AABB box = mesh->GetAABB();
                 float boxT;
 
                 if (!ray.IntersectRayAABB(box.GetMin(), box.GetMax(), boxT) || boxT >= bestT) continue;
@@ -515,10 +527,10 @@ std::shared_ptr<GameObject> SceneWindow::GetHoveredObject2D()
             for (auto& mesh : mr->GetMeshes())
             {
                 if (!mesh || mesh->GetVertices().empty()) continue;
-                const AABB box = mesh->GetAABB();
+                const Engine::AABB box = mesh->GetAABB();
                 float boxT;
 
-                Raycast ray(ImVec2(mx, my), sceneWindowSize, projectionMatrix, viewMatrix);
+                Engine::Raycast ray(ImVec2(mx, my), sceneWindowSize, projectionMatrix, viewMatrix);
                 if (!ray.IntersectRayAABB(box.GetMin(), box.GetMax(), boxT) || boxT >= bestT) continue;
                 if (ray.IntersectRayMesh(*mesh, world, t) && t < bestT) { bestT = t; best = obj; }
             }
@@ -527,7 +539,7 @@ std::shared_ptr<GameObject> SceneWindow::GetHoveredObject2D()
     return best;
 }
 
-void SceneWindow::SetDrawMode(DrawMode drawMode) {
+void SceneWindow::SetDrawMode(Engine::DrawMode drawMode) {
     auto& scene = SceneManager::Get().GetActiveScene();
     switch (drawMode)
     {
@@ -570,7 +582,7 @@ void SceneWindow::SetMode(ImGuizmo::MODE _mode) {
     mode = _mode;
 }
 
-bool SceneWindow::IsInsideWindow(Vector2 pos)
+bool SceneWindow::IsInsideWindow(Engine::Vector2 pos)
 {
     return pos.x >= position.x &&
         pos.x <= position.x + size.x &&
@@ -581,5 +593,5 @@ bool SceneWindow::IsInsideWindow(Vector2 pos)
 // Auto-registration of the SceneWindow in the WindowRegistry
 namespace
 {
-    bool registered = WindowRegistry::Register([]() -> std::unique_ptr<WindowsManager> { return std::make_unique<SceneWindow>(); });
+    bool registered = Editor::WindowRegistry::Register([]() -> std::unique_ptr<Editor::WindowsManager> { return std::make_unique<Editor::SceneWindow>(); });
 }

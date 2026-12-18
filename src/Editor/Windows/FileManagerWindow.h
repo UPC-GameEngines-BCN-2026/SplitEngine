@@ -7,121 +7,124 @@
 #include <vector>
 #include <unordered_map>
 
-enum ContextMenuResult {
-    OPEN,
-    DEL,
-    RENAME,
-    NONE
-};
-
-struct CopyData {
-    fs::path src;
-    bool cut = false;
-};
-
-class FileManagerWindow : public WindowsManager
+namespace Editor
 {
-public:
-	FileManagerWindow();
+    enum ContextMenuResult {
+        OPEN,
+        DEL,
+        RENAME,
+        NONE
+    };
 
-    void DrawWindow() override;
-	bool IsInsideWindow(Vector2 pos) override;
+    struct CopyData {
+        fs::path src;
+        bool cut = false;
+    };
 
-	bool Navigate(const fs::path& dir);
+    class FileManagerWindow : public WindowsManager
+    {
+    public:
+        FileManagerWindow();
 
-    void SetExtensions(std::vector<std::string> extensions);
+        void DrawWindow() override;
+        bool IsInsideWindow(Vector2 pos) override;
 
-    void HandleDroppedFile(fs::path path);
-    void ImportFile(fs::path path);
-    void ImportFileTask(fs::path path, bool deleteAfter);
+        bool Navigate(const fs::path& dir);
 
-    ContextMenuResult ShowContextMenu(fs::path path, bool isDir, bool clickedOnEmpty = false);
-    
-    bool ShowDeletePopup(fs::path path);
-    void ShowDeleteOriginalPopup(fs::path path);
-    void ShowRenamePopup(fs::path path);
+        void SetExtensions(std::vector<std::string> extensions);
 
-    void CopyOrCutFile(fs::path sourcePath, fs::path destinationPath, bool cut = false);
+        void HandleDroppedFile(fs::path path);
+        void ImportFile(fs::path path);
+        void ImportFileTask(fs::path path, bool deleteAfter);
 
-    void OpenFolder(fs::path path);
+        ContextMenuResult ShowContextMenu(fs::path path, bool isDir, bool clickedOnEmpty = false);
 
-    void SetLoading(bool loading, const char* message = "");
+        bool ShowDeletePopup(fs::path path);
+        void ShowDeleteOriginalPopup(fs::path path);
+        void ShowRenamePopup(fs::path path);
 
-    const std::string GetFileLabel(const FileEntry& entry);
+        void CopyOrCutFile(fs::path sourcePath, fs::path destinationPath, bool cut = false);
 
-	const fs::path& GetSelected() const { return selected; }
-	const fs::path& GetDirectory() const { return current; }
+        void OpenFolder(fs::path path);
 
-private:
-    void WindowSetUp();
-    void Reload();
-    void Sort();
-    void Filter();
-    void MoveFiles();
-    void DeleteFiles();
-    void LoadingDeletingPopUp();
-    void FilesChild();
-    void TreeChild();
-    void DrawToolbar();
-    void DrawBreadcrumb();
-    void DrawFiles();
-    void DrawFile(const FileEntry& entry, int index);
-    void ProjectFolderTree(const fs::path& path);
+        void SetLoading(bool loading, const char* message = "");
 
-    void SelectEntry(const FileEntry& entry);
-    void ActivateEntry(const FileEntry& entry);
-    void AcceptMoveDrop(const fs::path& destinationFolder);
+        const std::string GetFileLabel(const FileEntry& entry);
 
-    void CreateFolder();
-    void CreateScene();
-    void CreateMaterial();
-    void CreateImported3DModel(UID id);
-    void CreateImportedMaterial(const std::vector<std::shared_ptr<Material>>& materials, const fs::path& folder);
+        const fs::path& GetSelected() const { return selected; }
+        const fs::path& GetDirectory() const { return current; }
 
-    void StartCreateScript();
-    void DrawNewScriptItem();
-    void ConfirmCreateScript();
-    void CompileScripts();
+    private:
+        void WindowSetUp();
+        void Reload();
+        void Sort();
+        void Filter();
+        void MoveFiles();
+        void DeleteFiles();
+        void LoadingDeletingPopUp();
+        void FilesChild();
+        void TreeChild();
+        void DrawToolbar();
+        void DrawBreadcrumb();
+        void DrawFiles();
+        void DrawFile(const FileEntry& entry, int index);
+        void ProjectFolderTree(const fs::path& path);
 
-private:
-    fs::path assetsPath;
+        void SelectEntry(const FileEntry& entry);
+        void ActivateEntry(const FileEntry& entry);
+        void AcceptMoveDrop(const fs::path& destinationFolder);
 
-    fs::path current;
-    fs::path selected;
-    fs::path pendingDir;
+        void CreateFolder();
+        void CreateScene();
+        void CreateMaterial();
+        void CreateImported3DModel(UID id);
+        void CreateImportedMaterial(const std::vector<std::shared_ptr<Material>>& materials, const fs::path& folder);
 
-    std::vector<FileEntry> entries;
-    std::vector<int> visible;
-    std::string error;
+        void StartCreateScript();
+        void DrawNewScriptItem();
+        void ConfirmCreateScript();
+        void CompileScripts();
 
-    std::vector<fs::path> toDelete;
-    std::unordered_map<fs::path, fs::path> toMove; // source, destination
-    std::error_code ec;
+    private:
+        fs::path assetsPath;
 
-    CopyData copyData;
-    FilterOptions filter;
-    SortColumn sortColumn = SortColumn::Name;
+        fs::path current;
+        fs::path selected;
+        fs::path pendingDir;
 
-    bool sortAscending = true;
-    char pathBuf[1024] = {};
-    char filterBuf[128] = {};
+        std::vector<FileEntry> entries;
+        std::vector<int> visible;
+        std::string error;
 
-	bool shouldShowDeleteOriginalPopup = false;
-	
-    bool loading = false;
-	std::string loadingMessage;
+        std::vector<fs::path> toDelete;
+        std::unordered_map<fs::path, fs::path> toMove; // source, destination
+        std::error_code ec;
 
-	bool hovered = false;
-    bool openFile = false;
+        CopyData copyData;
+        FilterOptions filter;
+        SortColumn sortColumn = SortColumn::Name;
 
-	ImVec2 position;
-	ImVec2 size;
-    float iconFileSize = 80.0f;
+        bool sortAscending = true;
+        char pathBuf[1024] = {};
+        char filterBuf[128] = {};
 
-    bool creatingScript = false;
-    bool focusNewScript = false;
-    std::string newScriptName;
+        bool shouldShowDeleteOriginalPopup = false;
 
-public:
-    bool anyItemHovered = false;
-};
+        bool loading = false;
+        std::string loadingMessage;
+
+        bool hovered = false;
+        bool openFile = false;
+
+        ImVec2 position;
+        ImVec2 size;
+        float iconFileSize = 80.0f;
+
+        bool creatingScript = false;
+        bool focusNewScript = false;
+        std::string newScriptName;
+
+    public:
+        bool anyItemHovered = false;
+    };
+}

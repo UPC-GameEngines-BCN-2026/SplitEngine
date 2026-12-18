@@ -1,7 +1,10 @@
 #pragma once
 
-enum SelectorAction {
-    ASSET_SELECTED,
-    ASSET_DESELECTED,
-    NO_ACTION
-};
+namespace Editor
+{
+    enum SelectorAction {
+        ASSET_SELECTED,
+        ASSET_DESELECTED,
+        NO_ACTION
+    };
+}

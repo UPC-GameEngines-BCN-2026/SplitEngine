@@ -16,100 +16,103 @@
 #include "Math/Vector3.h"
 #include "Math/Vector4.h"
 
-enum OPERATION {
-	TRANSLATE,
-	ROTATE,
-	SCALE,
-};
-
-enum MODE {
-	LOCAL,
-	WORLD,
-};
-
-class SceneWindow : public WindowsManager
+namespace Editor
 {
-public:
-	SceneWindow();
+	enum OPERATION {
+		TRANSLATE,
+		ROTATE,
+		SCALE,
+	};
 
-	void DrawWindow() override;
-	void SceneMenuBar();
+	enum MODE {
+		LOCAL,
+		WORLD,
+	};
 
-	void BeginRender();
-	void EndRender() const;
+	class SceneWindow : public WindowsManager
+	{
+	public:
+		SceneWindow();
 
-	void DrawGrid() const;
+		void DrawWindow() override;
+		void SceneMenuBar();
 
-	bool IsInsideWindow(Vector2 pos) override;
+		void BeginRender();
+		void EndRender() const;
 
-	const Matrix4x4& GetView() const { return viewMatrix; }
-	const Matrix4x4& GetProjection() const { return projectionMatrix; }
+		void DrawGrid() const;
 
-	void SetOperation(ImGuizmo::OPERATION _operation);
-	void SetMode(ImGuizmo::MODE _mode);
+		bool IsInsideWindow(Engine::Vector2 pos) override;
 
-	bool IsFrustumCullingEnabled() const { return showFrustum; }
+		const Engine::Matrix4x4& GetView() const { return viewMatrix; }
+		const Engine::Matrix4x4& GetProjection() const { return projectionMatrix; }
 
-private:
-	std::shared_ptr<GameObject> GetHoveredObject3D();
-	std::shared_ptr<GameObject> GetHoveredObject2D();
+		void SetOperation(ImGuizmo::OPERATION _operation);
+		void SetMode(ImGuizmo::MODE _mode);
 
-	void PickingPhase(); //testing
-	bool HasSelectedAncestor(const std::shared_ptr<GameObject>& obj, const std::vector<std::shared_ptr<GameObject>>& selection);
-	void UpdateTransform(std::shared_ptr<GameObject> obj);
-	void UpdateAABB(std::shared_ptr<GameObject> obj);
+		bool IsFrustumCullingEnabled() const { return showFrustum; }
 
-	void SetDrawMode(DrawMode drawMode);
+	private:
+		std::shared_ptr<GameObject> GetHoveredObject3D();
+		std::shared_ptr<GameObject> GetHoveredObject2D();
 
-private:
-	FrameBufferObject fbo;
+		void PickingPhase(); //testing
+		bool HasSelectedAncestor(const std::shared_ptr<GameObject>& obj, const std::vector<std::shared_ptr<GameObject>>& selection);
+		void UpdateTransform(std::shared_ptr<GameObject> obj);
+		void UpdateAABB(std::shared_ptr<GameObject> obj);
 
-	Matrix4x4 viewMatrix		= Matrix4x4::identity;
-	Matrix4x4 projectionMatrix	= Matrix4x4::identity;
-	Matrix4x4 modelMatrix		= Matrix4x4::identity;
+		void SetDrawMode(Engine::DrawMode drawMode);
 
-	Matrix4x4 delta = Matrix4x4::identity;
+	private:
+		Engine::FrameBufferObject fbo;
 
-	Vector2 sceneWindowSize = { 1920, 1080 };
-	bool shouldRefresh = false;
-	bool isOrbiting = false;
-	bool isRotating = false;
-	bool isfreeMoving = false;
-	bool isFocus = false;
+		Engine::Matrix4x4 viewMatrix = Engine::Matrix4x4::identity;
+		Engine::Matrix4x4 projectionMatrix = Engine::Matrix4x4::identity;
+		Engine::Matrix4x4 modelMatrix = Engine::Matrix4x4::identity;
 
-	Vector3 rot;
+		Engine::Matrix4x4 delta = Engine::Matrix4x4::identity;
 
-	bool hovered = false;
+		Engine::Vector2 sceneWindowSize = { 1920, 1080 };
+		bool shouldRefresh = false;
+		bool isOrbiting = false;
+		bool isRotating = false;
+		bool isfreeMoving = false;
+		bool isFocus = false;
 
-	ImVec2 position;
-	ImVec2 size;
+		Engine::Vector3 rot;
 
-	bool textured = true;
-	bool texturedWireframe = false;
-	bool wireframe = false;
-	bool checkers = false;
+		bool hovered = false;
 
-	bool showLight = true;
-	bool showGizmos = true;
-	bool showFrustum = true;
+		ImVec2 position;
+		ImVec2 size;
 
-	CameraInput input;
+		bool textured = true;
+		bool texturedWireframe = false;
+		bool wireframe = false;
+		bool checkers = false;
 
-	bool gizmoActive = false;
+		bool showLight = true;
+		bool showGizmos = true;
+		bool showFrustum = true;
 
-	std::shared_ptr<GameObject> hoveredObject = nullptr;
-	ImVec2 viewportPos = ImVec2(0.0f, 0.0f);
+		Engine::CameraInput input;
 
-	const float snapValues[3] = { 15.0f, 15.0f, 15.0f };
-	bool waitMouseRelease = false;
-	bool centerMode = true;
-	Vector3 dragCenter;
+		bool gizmoActive = false;
 
-public:
-	SceneCameraController sceneCamera;
-	int gizmoType = -1;
-	int mode = -1;
+		std::shared_ptr<GameObject> hoveredObject = nullptr;
+		ImVec2 viewportPos = ImVec2(0.0f, 0.0f);
 
-	bool showGrid = true;
-	GLuint gridVAO = 0;
-};
+		const float snapValues[3] = { 15.0f, 15.0f, 15.0f };
+		bool waitMouseRelease = false;
+		bool centerMode = true;
+		Engine::Vector3 dragCenter;
+
+	public:
+		Engine::SceneCameraController sceneCamera;
+		int gizmoType = -1;
+		int mode = -1;
+
+		bool showGrid = true;
+		GLuint gridVAO = 0;
+	};
+}

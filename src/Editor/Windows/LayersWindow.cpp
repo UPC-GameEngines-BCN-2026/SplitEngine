@@ -7,6 +7,8 @@
 #include "Utility/LayerManager.h"
 /*Engine should not include Editor classes*/ #include "Font/IconsFontAwesome6.h"
 
+using LayersWindow = Editor::LayersWindow;
+
 LayersWindow::LayersWindow()
 {
     this->name = "Layers";
@@ -17,7 +19,7 @@ void LayersWindow::DrawWindow()
 {
 	if (!showWindow) return;
 
-    auto& layerManager = LayerManager::Get();
+    auto& layerManager = Engine::LayerManager::Get();
 
     static std::string newLayerName;
     static int nextLayerId = 0;
@@ -112,5 +114,5 @@ void LayersWindow::DrawWindow()
 // Auto-registration of the LayersWindow in the WindowRegistry
 namespace
 {
-    bool registered = WindowRegistry::Register([]() -> std::unique_ptr<WindowsManager> { return std::make_unique<LayersWindow>(); });
+    bool registered = Editor::WindowRegistry::Register([]() -> std::unique_ptr<Editor::WindowsManager> { return std::make_unique<Editor::LayersWindow>(); });
 }

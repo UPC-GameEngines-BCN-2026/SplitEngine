@@ -2,9 +2,12 @@
 
 #include "AssetManager.h"
 
-// Loads SDL, creates the window & loads opengl
-class ShaderManager : public AssetManager
+namespace Engine
 {
-	void Init() override;
-	void Destroy() override;
-};
+	// Loads SDL, creates the window & loads opengl
+	class ShaderManager : public AssetManager
+	{
+		void Init() override;
+		void Destroy() override;
+	};
+}

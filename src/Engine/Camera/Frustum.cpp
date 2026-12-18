@@ -1,6 +1,8 @@
 #include "Frustum.h"
 #include <vector>
 
+using Frustum = Engine::Frustum;
+
 bool Frustum::IsInFrustum(AABB aabb) const
 {
 	std::vector<Vector3> vertices = aabb.GetVertices();

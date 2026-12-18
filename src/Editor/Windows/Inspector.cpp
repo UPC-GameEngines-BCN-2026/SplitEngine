@@ -16,6 +16,17 @@
 
 namespace
 {
+    using Inspector = Editor::Inspector;
+    using FileSystem = Engine::FileSystem;
+    using SelectionManager = Engine::SelectionManager;
+    using SelectionType = Engine::SelectionType;
+    using GameObject = Engine::GameObject;
+    using ModifyComponentCommand = Editor::ModifyComponentCommand;
+    using Component = Engine::Component;
+}
+
+namespace
+{
     std::vector<std::string> FindScriptNames()
     {
         std::vector<std::string> names;
@@ -33,7 +44,7 @@ namespace
 
     void AddScriptToObject(const std::string& className, const std::shared_ptr<GameObject>& object)
     {
-        auto script = object->AddComponent<ScriptComponent>();
+        auto script = object->AddComponent<Engine::ScriptComponent>();
         if (script)
         {
             script->className = className;
@@ -69,7 +80,7 @@ void Inspector::DrawWindow()
             return;
         }
 
-        std::vector<std::shared_ptr<GameObject>> selection = selectionManager.GetSelection();
+        std::vector<std::shared_ptr<Engine::GameObject>> selection = selectionManager.GetSelection();
 
         if (selection.empty() && !objectSelected) {
             ImGui::Text("No object selected");
@@ -77,7 +88,7 @@ void Inspector::DrawWindow()
             return;
         }
 
-        std::shared_ptr<GameObject> object;
+        std::shared_ptr<Engine::GameObject> object;
         if (objectSelected) object = objectSelected;
         else object = selection.front();
 
@@ -169,7 +180,7 @@ void Inspector::DrawWindow()
     ImGui::End();
 }
 
-void Inspector::DrawAsset(std::shared_ptr<IAsset> asset)
+void Inspector::DrawAsset(std::shared_ptr<Engine::IAsset> asset)
 {
     if (!asset) return;
     
@@ -181,7 +192,7 @@ void Inspector::DrawAsset(std::shared_ptr<IAsset> asset)
     //if (ImGui::Button("Apply")) asset->Save();
 }
 
-void Inspector::DrawResource(Meta* resource)
+void Inspector::DrawResource(Engine::Meta* resource)
 {
     if (!resource) return;
 
@@ -191,9 +202,9 @@ void Inspector::DrawResource(Meta* resource)
     resource->DrawInspector();
 }
 
-void Inspector::DrawGameObject(std::shared_ptr<GameObject> object)
+void Inspector::DrawGameObject(std::shared_ptr<Engine::GameObject> object)
 {
-    const auto& tagMap = TagManager::Get().GetTags();
+    const auto& tagMap = Engine::TagManager::Get().GetTags();
 
     std::vector<const char*> tags;
     tags.reserve(tagMap.size());
@@ -204,11 +215,11 @@ void Inspector::DrawGameObject(std::shared_ptr<GameObject> object)
     if (ImGui::Combo("Tag", &object->tag, tags.data(), (int)tags.size())) CommitObjectEdit(object, before);
 
     ImGui::SameLine();
-    if (ImGui::Button(ICON_FA_GEAR "##Tags")) WindowsManagerSystem::Get()->GetWindowByName("Tags")->showWindow = true;
+    if (ImGui::Button(ICON_FA_GEAR "##Tags")) Editor::WindowsManagerSystem::Get()->GetWindowByName("Tags")->showWindow = true;
 
     //ImGui::SameLine();
     
-    const auto& layerMap = LayerManager::Get().GetLayers();
+    const auto& layerMap = Engine::LayerManager::Get().GetLayers();
 
     std::vector<const char*> layers;
     layers.reserve(layerMap.size());
@@ -218,9 +229,9 @@ void Inspector::DrawGameObject(std::shared_ptr<GameObject> object)
     if (ImGui::Combo("Layer", &object->layer, layers.data(), (int)layers.size())) CommitObjectEdit(object, before);
 
     ImGui::SameLine();
-	if (ImGui::Button(ICON_FA_GEAR "##Layers")) WindowsManagerSystem::Get()->GetWindowByName("Layers")->showWindow = true;
+	if (ImGui::Button(ICON_FA_GEAR "##Layers")) Editor::WindowsManagerSystem::Get()->GetWindowByName("Layers")->showWindow = true;
 
-    bool isStatic = object->GetBodyType() == BodyType::STATIC;
+    bool isStatic = object->GetBodyType() == Engine::BodyType::STATIC;
     if (ImGui::Checkbox("Static", &isStatic)) object->SetStatic(isStatic);
 
     ImGui::SeparatorText("Components");
@@ -247,7 +258,7 @@ void Inspector::DrawGameObject(std::shared_ptr<GameObject> object)
         ImGui::SetNextItemShortcut(ImGuiMod_Ctrl | ImGuiKey_F);
         filter.Draw("##Filter", -FLT_MIN);
 
-        for (const auto& [name, component] : ComponentRegistry::Get().GetEntries())
+        for (const auto& [name, component] : Engine::ComponentRegistry::Get().GetEntries())
         {
             if (name == "Script") continue;
             if (filter.PassFilter(name.c_str()))
@@ -309,12 +320,12 @@ void Inspector::DrawComponent(std::shared_ptr<Component> component, bool canBeDi
             PushComponentActiveEdit(component);
 
     ImGui::SameLine();
-    if (component->GetType() == GetTypeId<ScriptComponent>())
+    if (component->GetType() == Engine::GetTypeId<Engine::ScriptComponent>())
     {
-        const std::string& className = static_cast<ScriptComponent*>(component.get())->className;
+        const std::string& className = static_cast<Engine::ScriptComponent*>(component.get())->className;
         ImGui::Text("%s (Script)", className.empty() ? "Script" : className.c_str());
     }
-    else ImGui::Text(ComponentRegistry::Get().GetName(component.get()).c_str());
+    else ImGui::Text(Engine::ComponentRegistry::Get().GetName(component.get()).c_str());
 
     if (compOpen) {
         ImGui::BeginGroup();
@@ -329,7 +340,7 @@ void Inspector::DrawComponent(std::shared_ptr<Component> component, bool canBeDi
     ImGui::PopID();
 }
 
-void Inspector::SetAssetDropTarget(std::shared_ptr<GameObject> object)
+void Inspector::SetAssetDropTarget(std::shared_ptr<Engine::GameObject> object)
 {
     if (ImGui::BeginDragDropTarget())
     {
@@ -346,7 +357,7 @@ void Inspector::SetAssetDropTarget(std::shared_ptr<GameObject> object)
     }
 }
 
-void Inspector::DrawActiveAndName(const std::shared_ptr<GameObject>& object)
+void Inspector::DrawActiveAndName(const std::shared_ptr<Engine::GameObject>& object)
 {
     const json before = ModifyGameObjectCommand::Snapshot(*object);
 
@@ -365,7 +376,7 @@ void Inspector::DrawActiveAndName(const std::shared_ptr<GameObject>& object)
         CommitObjectEdit(object, objectEditStart);
 }
 
-void Inspector::CommitObjectEdit(const std::shared_ptr<GameObject>& object, json before)
+void Inspector::CommitObjectEdit(const std::shared_ptr<Engine::GameObject>& object, json before)
 {
     json after = ModifyGameObjectCommand::Snapshot(*object);
     if (before == after) return;
@@ -384,7 +395,7 @@ void Inspector::PushComponentActiveEdit(std::shared_ptr<Component> component)
 
 void Inspector::TrackComponentEdit(std::shared_ptr<Component> component)
 {
-    const uint64_t id = ModifyComponentCommand::Key(*component);
+    const uint64_t id = Editor::ModifyComponentCommand::Key(*component);
 
     if (ImGui::IsItemDeactivatedAfterEdit())
     {
@@ -395,7 +406,7 @@ void Inspector::TrackComponentEdit(std::shared_ptr<Component> component)
             auto go = component->GetGameObject();
             if (it->second != after && go)
                 UndoManager::Get().Push(std::make_unique<ModifyComponentCommand>(go->GetId(), id, std::move(it->second), std::move(after)));
-			if (!go) LOG_ERROR("No GameObject found for component with ID: ", id);
+			if (!go) Engine::LOG_ERROR("No GameObject found for component with ID: ", id);
             componentEditStart.erase(it);
         }
     }
@@ -407,5 +418,5 @@ void Inspector::TrackComponentEdit(std::shared_ptr<Component> component)
 // Auto-registration of the Hierarchy in the WindowRegistry
 namespace
 {
-    bool registered = WindowRegistry::Register([]() -> std::unique_ptr<WindowsManager> { return std::make_unique<Inspector>(); });
+    bool registered = Editor::WindowRegistry::Register([]() -> std::unique_ptr<Editor::WindowsManager> { return std::make_unique<Editor::Inspector>(); });
 }

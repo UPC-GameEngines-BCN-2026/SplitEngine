@@ -7,12 +7,15 @@
 #include "TextureMeta.h"
 #include "AudioMeta.h"
 
-using AssetMeta = std::variant<
-	Meta,
-	ModelMeta,
-	TextureMeta,
-	AudioMeta
-	// ShaderMeta,
-	// SceneMeta,
-	// ...
->;
+namespace Engine
+{
+	using AssetMeta = std::variant<
+		Meta,
+		ModelMeta,
+		TextureMeta,
+		AudioMeta
+		// ShaderMeta,
+		// SceneMeta,
+		// ...
+	>;
+}

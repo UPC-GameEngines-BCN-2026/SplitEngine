@@ -2,6 +2,9 @@
 #include <glad/glad.h>
 #include <string>
 
-// Loads a shader program from vertex and fragment shader files
-GLuint LoadShaderProgram(const std::string& vertexPath, const std::string& fragmentPath);
-GLuint LoadShaderProgram(const std::string& vertexPath, const std::string& fragmentPath, const std::string& geometryPath);
+namespace Engine
+{
+	// Loads a shader program from vertex and fragment shader files
+	GLuint LoadShaderProgram(const std::string& vertexPath, const std::string& fragmentPath);
+	GLuint LoadShaderProgram(const std::string& vertexPath, const std::string& fragmentPath, const std::string& geometryPath);
+}

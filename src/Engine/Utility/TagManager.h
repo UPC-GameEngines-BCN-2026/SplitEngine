@@ -9,93 +9,96 @@
 
 #include "Utility/ID.h"
 
-class TagManager
+namespace Engine
 {
-public:
-    static constexpr uint64_t NoneID = 0;
-
-    static TagManager& Get()
+    class TagManager
     {
-        static TagManager instance;
-        return instance;
-    }
+    public:
+        static constexpr uint64_t NoneID = 0;
 
-    uint64_t AddTag(const std::string& tag)
-    {
-        uint64_t id;
-        do { id = ID::GetID(); } while (tags.find(id) != tags.end());
-        tags[id] = tag;
-        order.push_back(id);
-        return id;
-    }
+        static TagManager& Get()
+        {
+            static TagManager instance;
+            return instance;
+        }
 
-    std::string* GetTag(uint64_t id)
-    {
-        auto it = tags.find(id);
-        return it != tags.end() ? &it->second : nullptr;
-    }
+        uint64_t AddTag(const std::string& tag)
+        {
+            uint64_t id;
+            do { id = ID::GetID(); } while (tags.find(id) != tags.end());
+            tags[id] = tag;
+            order.push_back(id);
+            return id;
+        }
 
-    std::string GetTag(uint64_t id) const
-    {
-        auto it = tags.find(id);
-        return it != tags.end() ? it->second : "";
-    }
+        std::string* GetTag(uint64_t id)
+        {
+            auto it = tags.find(id);
+            return it != tags.end() ? &it->second : nullptr;
+        }
 
-    uint64_t GetTagId(const std::string& name) const
-    {
-        for (const auto& [id, tag] : tags) 
-            if (tag == name) 
-                return id;
+        std::string GetTag(uint64_t id) const
+        {
+            auto it = tags.find(id);
+            return it != tags.end() ? it->second : "";
+        }
 
-        return -1;
-    }
+        uint64_t GetTagId(const std::string& name) const
+        {
+            for (const auto& [id, tag] : tags)
+                if (tag == name)
+                    return id;
 
-    std::map<uint64_t, std::string>& GetTags()
-    {
-        return tags;
-    }
+            return -1;
+        }
 
-    const std::map<uint64_t, std::string>& GetTags() const
-    {
-        return tags;
-    }
+        std::map<uint64_t, std::string>& GetTags()
+        {
+            return tags;
+        }
 
-    const std::vector<uint64_t>& GetOrder() const
-    {
-        return order;
-    }
+        const std::map<uint64_t, std::string>& GetTags() const
+        {
+            return tags;
+        }
 
-    void MoveTagUp(uint64_t id)
-    {
-        auto it = std::find(order.begin(), order.end(), id);
-        if (it == order.end() || it == order.begin()) return;
-        std::iter_swap(it, it - 1);
-    }
+        const std::vector<uint64_t>& GetOrder() const
+        {
+            return order;
+        }
 
-    void MoveTagDown(uint64_t id)
-    {
-        auto it = std::find(order.begin(), order.end(), id);
-        if (it == order.end() || it + 1 == order.end()) return;
-        std::iter_swap(it, it + 1);
-    }
+        void MoveTagUp(uint64_t id)
+        {
+            auto it = std::find(order.begin(), order.end(), id);
+            if (it == order.end() || it == order.begin()) return;
+            std::iter_swap(it, it - 1);
+        }
 
-    void RemoveTag(uint64_t id)
-    {
-        tags.erase(id);
-        order.erase(std::remove(order.begin(), order.end(), id), order.end());
-    }
+        void MoveTagDown(uint64_t id)
+        {
+            auto it = std::find(order.begin(), order.end(), id);
+            if (it == order.end() || it + 1 == order.end()) return;
+            std::iter_swap(it, it + 1);
+        }
 
-    bool IsDefault(uint64_t id) const
-    {
-        return id == NoneID;
-    }
+        void RemoveTag(uint64_t id)
+        {
+            tags.erase(id);
+            order.erase(std::remove(order.begin(), order.end(), id), order.end());
+        }
 
-private:
-    TagManager() {
-        tags[NoneID] = "None";
-        order.push_back(NoneID);
-    }
+        bool IsDefault(uint64_t id) const
+        {
+            return id == NoneID;
+        }
 
-    std::map<uint64_t, std::string> tags;
-    std::vector<uint64_t> order;
-};
+    private:
+        TagManager() {
+            tags[NoneID] = "None";
+            order.push_back(NoneID);
+        }
+
+        std::map<uint64_t, std::string> tags;
+        std::vector<uint64_t> order;
+    };
+}

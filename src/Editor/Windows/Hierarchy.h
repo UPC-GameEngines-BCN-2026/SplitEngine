@@ -12,86 +12,89 @@
 #include "Utility/SelectionManager.h"
 #include "Scene/Scene.h"
 
-class Hierarchy : public WindowsManager
+namespace Editor
 {
-public:
-    Hierarchy();
+    class Hierarchy : public WindowsManager
+    {
+    public:
+        Hierarchy();
 
-    void SetScene(std::shared_ptr<Scene> scene);
+        void SetScene(std::shared_ptr<Scene> scene);
 
-    void DrawWindow() override;
+        void DrawWindow() override;
 
-    bool IsInsideWindow(Vector2 pos) override;
+        bool IsInsideWindow(Vector2 pos) override;
 
-private:
-    void DrawToolbar();
-    void DrawFilteredList();
-    void DrawCreateMenu(bool asChild);
-    void DrawItemContextMenu();
-    void AcceptRootDrop(int pos, int zone);
-    void Create2DShapeButtons(const std::shared_ptr<GameObject>& parent);
-    void Create3DShapeButtons(const std::shared_ptr<GameObject>& parent);
-    void SelectNewGameObject(const std::shared_ptr<GameObject>& go);
+    private:
+        void DrawToolbar();
+        void DrawFilteredList();
+        void DrawCreateMenu(bool asChild);
+        void DrawItemContextMenu();
+        void AcceptRootDrop(int pos, int zone);
+        void Create2DShapeButtons(const std::shared_ptr<GameObject>& parent);
+        void Create3DShapeButtons(const std::shared_ptr<GameObject>& parent);
+        void SelectNewGameObject(const std::shared_ptr<GameObject>& go);
 
-    void PushTreeStyle();
-    void PopTreeStyle();
-    void DrawRowBackground(ImVec2 rectMin, ImVec2 rectMax);
+        void PushTreeStyle();
+        void PopTreeStyle();
+        void DrawRowBackground(ImVec2 rectMin, ImVec2 rectMax);
 
-    void SelectObjects();
-    void MoveObject(int pos, uint64_t id, std::shared_ptr<GameObject> gameObject);
-    void ObjectSelection(std::shared_ptr<GameObject> gameObject, std::shared_ptr<GameObject> parent, int index, bool flat = false);
+        void SelectObjects();
+        void MoveObject(int pos, uint64_t id, std::shared_ptr<GameObject> gameObject);
+        void ObjectSelection(std::shared_ptr<GameObject> gameObject, std::shared_ptr<GameObject> parent, int index, bool flat = false);
 
-    void HandleNodeDrop(const std::shared_ptr<GameObject>& target, const std::shared_ptr<GameObject>& parent, int index, bool isOpen, bool hasChildren, ImGuiID nodeId);
-    void DrawDropIndicator(int zone, ImVec2 rectMin, ImVec2 rectMax);
-    bool CanDrop(const std::shared_ptr<GameObject>& dragged, const std::shared_ptr<GameObject>& destParent);
+        void HandleNodeDrop(const std::shared_ptr<GameObject>& target, const std::shared_ptr<GameObject>& parent, int index, bool isOpen, bool hasChildren, ImGuiID nodeId);
+        void DrawDropIndicator(int zone, ImVec2 rectMin, ImVec2 rectMax);
+        bool CanDrop(const std::shared_ptr<GameObject>& dragged, const std::shared_ptr<GameObject>& destParent);
 
-    void HandleItemClick(const std::shared_ptr<GameObject>& go, bool rightClick);
-    void ApplySelection(const std::vector<std::shared_ptr<GameObject>>& list);
+        void HandleItemClick(const std::shared_ptr<GameObject>& go, bool rightClick);
+        void ApplySelection(const std::vector<std::shared_ptr<GameObject>>& list);
 
-    // To select multiple objects with shift
-    void ResolveRange();
-    void HandleShortcuts();
+        // To select multiple objects with shift
+        void ResolveRange();
+        void HandleShortcuts();
 
-    void DetectSelectionChange();
-    bool HasSelectedDescendant(const std::shared_ptr<GameObject>& go) const;
+        void DetectSelectionChange();
+        bool HasSelectedDescendant(const std::shared_ptr<GameObject>& go) const;
 
-    void StartRename(const std::shared_ptr<GameObject>& go);
-    void DrawRenameInput(const std::shared_ptr<GameObject>& go, ImVec2 rowMin);
-    void CommitRename(const std::shared_ptr<GameObject>& go);
+        void StartRename(const std::shared_ptr<GameObject>& go);
+        void DrawRenameInput(const std::shared_ptr<GameObject>& go, ImVec2 rowMin);
+        void CommitRename(const std::shared_ptr<GameObject>& go);
 
-    void DeleteGameObjects();
-    void SetWindowAssetDropTarget() const;
+        void DeleteGameObjects();
+        void SetWindowAssetDropTarget() const;
 
-private:
-    std::shared_ptr<Scene> scene;
+    private:
+        std::shared_ptr<Scene> scene;
 
-    bool hovered = false;
-    bool isItemHoveredAndSelected = false;
-    bool nodeDropTargeted = false;
-    ImGuiTreeNodeFlags base_flags;
-    std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> gameObjects;
-    std::vector<std::shared_ptr<GameObject>> gameObjectsToDelete;
-    std::vector<std::shared_ptr<GameObject>> visibleOrder;
+        bool hovered = false;
+        bool isItemHoveredAndSelected = false;
+        bool nodeDropTargeted = false;
+        ImGuiTreeNodeFlags base_flags;
+        std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> gameObjects;
+        std::vector<std::shared_ptr<GameObject>> gameObjectsToDelete;
+        std::vector<std::shared_ptr<GameObject>> visibleOrder;
 
-    char searchBuffer[128] = {};
+        char searchBuffer[128] = {};
 
-    bool renaming = false;
-    bool renameFocus = false;
-    uint64_t renameId = 0;
-    char renameBuffer[128] = {};
+        bool renaming = false;
+        bool renameFocus = false;
+        uint64_t renameId = 0;
+        char renameBuffer[128] = {};
 
-    uint64_t anchorId = (uint64_t)-1;
-    uint64_t pendingRangeId = 0;
-    bool hasPendingRange = false;
+        uint64_t anchorId = (uint64_t)-1;
+        uint64_t pendingRangeId = 0;
+        bool hasPendingRange = false;
 
-    std::vector<uint64_t> lastSelectionIds;
-    bool revealSelection = false;
-    bool revealScrolled = false;
-    uint64_t revealTargetId = 0;
+        std::vector<uint64_t> lastSelectionIds;
+        bool revealSelection = false;
+        bool revealScrolled = false;
+        uint64_t revealTargetId = 0;
 
-    int rowIndex = 0;
-    int rootCount = 0;
+        int rowIndex = 0;
+        int rootCount = 0;
 
-    ImVec2 position;
-    ImVec2 size;
-};
+        ImVec2 position;
+        ImVec2 size;
+    };
+}

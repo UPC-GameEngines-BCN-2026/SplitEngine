@@ -1,17 +1,20 @@
 #pragma once
 #include <sdl3/SDL_timer.h>
 
-class Timer
+namespace Engine
 {
-public:
+	class Timer
+	{
+	public:
 
-	// Constructor
-	Timer();
+		// Constructor
+		Timer();
 
-	void Start();
-	Uint64 ReadSec() const;
-	Uint64 ReadMSec() const;
+		void Start();
+		Uint64 ReadSec() const;
+		Uint64 ReadMSec() const;
 
-private:
-	Uint64 startTime;
-};
+	private:
+		Uint64 startTime;
+	};
+}

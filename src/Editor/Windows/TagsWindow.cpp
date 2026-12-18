@@ -7,6 +7,8 @@
 #include "Utility/TagManager.h"
 /*Engine should not include Editor classes*/ #include "Font/IconsFontAwesome6.h"
 
+using TagsWindow = Editor::TagsWindow;
+
 TagsWindow::TagsWindow()
 {
     this->name = "Tags";
@@ -17,7 +19,7 @@ void TagsWindow::DrawWindow()
 {
 	if (!showWindow) return;
 
-    auto& tagManager = TagManager::Get();
+    auto& tagManager = Engine::TagManager::Get();
 
     static std::string newTagName;
     static int nextTagId = 0;
@@ -112,5 +114,5 @@ void TagsWindow::DrawWindow()
 // Auto-registration of the TagsWindow in the WindowRegistry
 namespace
 {
-    bool registered = WindowRegistry::Register([]() -> std::unique_ptr<WindowsManager> { return std::make_unique<TagsWindow>(); });
+    bool registered = Editor::WindowRegistry::Register([]() -> std::unique_ptr<Editor::WindowsManager> { return std::make_unique<Editor::TagsWindow>(); });
 }

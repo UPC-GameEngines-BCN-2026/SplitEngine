@@ -110,7 +110,7 @@ namespace
         style.CircleTessellationMaxError = shape0123 == 3 ? 4.00f : 0.30f;
     }
 
-    void ApplyPalette(const EditorSettings& cfg)
+    void ApplyPalette(const Engine::EditorSettings& cfg)
     {
         Palette p = kPalettes[cfg.themePreset - 1];
 
@@ -212,6 +212,9 @@ namespace
     }
 }
 
+using ThemeWindow = Editor::ThemeWindow;
+using EngineClass = Engine::Engine;
+
 ThemeWindow::ThemeWindow() { this->name = "Theme"; }
 
 void ThemeWindow::DrawWindow()
@@ -227,7 +230,7 @@ void ThemeWindow::DrawWindow()
 
 void ThemeWindow::LoadTheme()
 {
-    auto& cfg = Engine::Get().editorSettings;
+    auto& cfg = EngineClass::Get().editorSettings;
     cfg.themePreset = std::clamp(cfg.themePreset, 0, IM_ARRAYSIZE(kPresetNames) - 1);
     cfg.themeHue = std::clamp(cfg.themeHue, 0, 7);
     cfg.themeAlt = std::clamp(cfg.themeAlt, 0, 7);
@@ -242,7 +245,7 @@ void ThemeWindow::LoadTheme()
 
 void ThemeWindow::ApplyTheme()
 {
-    const auto& cfg = Engine::Get().editorSettings;
+    const auto& cfg = EngineClass::Get().editorSettings;
 
     if (cfg.themePreset <= 0)
     {
@@ -257,8 +260,8 @@ void ThemeWindow::ApplyTheme()
 
 void ThemeWindow::ResetDefaults()
 {
-    auto& cfg = Engine::Get().editorSettings;
-    const EditorSettings defaults;
+    auto& cfg = EngineClass::Get().editorSettings;
+    const Engine::EditorSettings defaults;
 
     cfg.themePreset = defaults.themePreset;
     cfg.themeHue = defaults.themeHue;
@@ -279,7 +282,7 @@ void ThemeWindow::ResetDefaults()
 
 void ThemeWindow::CreateTheme()
 {
-    auto& cfg = Engine::Get().editorSettings;
+    auto& cfg = EngineClass::Get().editorSettings;
 
     bool changed = false;
 
@@ -336,7 +339,7 @@ void ThemeWindow::CreateTheme()
 
     if (dirty && !ImGui::IsAnyItemActive())
     {
-        Engine::Get().SaveEditorSettings();
+        EngineClass::Get().SaveEditorSettings();
         dirty = false;
     }
 }
@@ -481,5 +484,5 @@ int ThemeWindow::igThemeV3(int hue07, int alt07, int nav07, int lit01, int compa
 
 namespace
 {
-    bool registered = WindowRegistry::Register([]() -> std::unique_ptr<WindowsManager> { return std::make_unique<ThemeWindow>(); });
+    bool registered = Editor::WindowRegistry::Register([]() -> std::unique_ptr<Editor::WindowsManager> { return std::make_unique<Editor::ThemeWindow>(); });
 }

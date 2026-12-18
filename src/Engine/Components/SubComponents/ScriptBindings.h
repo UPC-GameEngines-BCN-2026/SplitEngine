@@ -1,5 +1,8 @@
 #pragma once
-namespace ScriptBindings
+namespace Engine
 {
-    void RegisterAll();
+	namespace ScriptBindings
+	{
+		void RegisterAll();
+	}
 }

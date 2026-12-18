@@ -5,37 +5,40 @@
 #include "Utility/FileSystem.h"
 #include <unordered_set>
 
-class Texture : public Resource
+namespace Engine
 {
-public:
-	Texture(std::string name, std::string path) : Resource(name, path) {}
-	//Texture(const Texture&) = delete; // Value access needed for import logic on FileManagerWindow.cpp
-	Texture& operator=(const Texture&) = delete;
-	
-	void Release() override;
-	void UpdateFrom(const Texture& other);
+	class Texture : public Resource
+	{
+	public:
+		Texture(std::string name, std::string path) : Resource(name, path) {}
+		//Texture(const Texture&) = delete; // Value access needed for import logic on FileManagerWindow.cpp
+		Texture& operator=(const Texture&) = delete;
 
-	static bool DecodeImage(const std::string& path, const TextureMeta& settings, std::vector<unsigned char>& pixels, int& width, int& height);
-	bool Load(const std::string& path, const TextureMeta& settings = {});
-	bool LoadRaw(int width, int height, unsigned char channels, const unsigned char* data, const TextureMeta& settings = {});
-	void Destroy();
+		void Release() override;
+		void UpdateFrom(const Texture& other);
 
-	void Bind(unsigned int unit = 0) const;
-	static void Unbind(unsigned int unit = 0);
+		static bool DecodeImage(const std::string& path, const TextureMeta& settings, std::vector<unsigned char>& pixels, int& width, int& height);
+		bool Load(const std::string& path, const TextureMeta& settings = {});
+		bool LoadRaw(int width, int height, unsigned char channels, const unsigned char* data, const TextureMeta& settings = {});
+		void Destroy();
 
-	bool IsValid() const { return id != 0; }
-	GLuint GetID() const { return id; }
+		void Bind(unsigned int unit = 0) const;
+		static void Unbind(unsigned int unit = 0);
 
-private:
-	void ApplySampling(const TextureMeta& settings);
+		bool IsValid() const { return id != 0; }
+		GLuint GetID() const { return id; }
 
-public:
-	GLuint id = 0;
-	int width = 0;
-	int height = 0;
-	unsigned char channels = 4;
-	const static std::unordered_set<fs::path> textureExtensions;
+	private:
+		void ApplySampling(const TextureMeta& settings);
 
-private:
-	TextureMeta m_settings;
-};
+	public:
+		GLuint id = 0;
+		int width = 0;
+		int height = 0;
+		unsigned char channels = 4;
+		const static std::unordered_set<fs::path> textureExtensions;
+
+	private:
+		TextureMeta m_settings;
+	};
+}

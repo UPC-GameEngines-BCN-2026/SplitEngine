@@ -2,22 +2,25 @@
 
 #include <Modules/Module.h>
 
-class EditorModule : public Module
+namespace Engine
 {
-public:
-	bool Init() override;
-	void PreUpdate(float dt) override;
-	void PostUpdate(float dt) override;
-	void EndFrame() override;
-	void Destroy() override;
+	class EditorModule : public Module
+	{
+	public:
+		bool Init() override;
+		void PreUpdate(float dt) override;
+		void PostUpdate(float dt) override;
+		void EndFrame() override;
+		void Destroy() override;
 
-private:
-	void BuildDockSpace();
-	void DrawMainMenuBar();
-	void DrawDebugOverlays() const;
+	private:
+		void BuildDockSpace();
+		void DrawMainMenuBar();
+		void DrawDebugOverlays() const;
 
-	bool resetOverlayPositions = false;
-	bool showDemoWindow = false;
-	bool showTimeInfo = false;
-	bool showFpsGraph = false;
-};
+		bool resetOverlayPositions = false;
+		bool showDemoWindow = false;
+		bool showTimeInfo = false;
+		bool showFpsGraph = false;
+	};
+}
