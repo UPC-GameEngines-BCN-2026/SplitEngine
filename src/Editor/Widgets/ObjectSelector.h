@@ -9,7 +9,7 @@
 
 #include <imgui.h>
 
-#include "SelectorAction.h"
+#include "Utility/SelectorAction.h"
 #include "Utility/FileSystem.h"
 #include "GameObject/GameObject.h"
 #include "Scene/SceneManager.h"
@@ -17,6 +17,8 @@
 
 namespace Editor
 {
+	using namespace Engine;
+
     template <class T>
     struct SelectableObject {
         std::shared_ptr<T> object;

@@ -14,6 +14,8 @@
 
 namespace Editor
 {
+    using namespace Engine;
+
     struct IconTexture
     {
         GLuint textureId = 0;

@@ -1,7 +1,7 @@
 #include "ResourceManager.h"
 #include <Geometry/ModelImporter.h>
 #include <type_traits>
-#include "Modules/Engine.h"
+#include "Modules/EngineClass.h"
 #include <Utility/AssetRegistry.h>
 #include <Audio/AudioImporter.h>
 #include <PrintLog/Log.h>
@@ -45,7 +45,7 @@ namespace Engine
 		ResourceDB db;
 		if (!FileSystem::Exists(path, ec))
 		{
-			db.version = Engine::Get().GetEngineVersion();
+			db.version = EngineClass::Get().GetEngineVersion();
 			Json::Save(path.string().c_str(), db);
 		}
 		db = Json::Load<ResourceDB>(path.string().c_str());
@@ -54,7 +54,7 @@ namespace Engine
 
 	void ResourceManager::SaveResourcesDB(fs::path dbPath) {
 		ResourceDB db;
-		db.version = Engine::Get().GetEngineVersion();
+		db.version = EngineClass::Get().GetEngineVersion();
 		std::error_code ec;
 		fs::path path = FileSystem::BasePath(ec) / dbPath;
 		for (auto& rMeta : m_resourceDB) db.resources.push_back(rMeta.second);

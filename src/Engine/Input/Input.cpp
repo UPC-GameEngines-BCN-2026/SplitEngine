@@ -1,6 +1,5 @@
 ﻿#include "Input.h"
 #include "PrintLog/Log.h"
-/*Engine should not include Editor classes*/ #include "../Editor/Windows/Config.h"
 
 #include <algorithm>
 #include <imgui_impl_sdl3.h>

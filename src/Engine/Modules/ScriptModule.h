@@ -6,16 +6,16 @@
 
 #include "Module.h"
 
+extern "C" {
+    typedef struct _MonoDomain   MonoDomain;
+    typedef struct _MonoAssembly MonoAssembly;
+    typedef struct _MonoImage    MonoImage;
+    typedef struct _MonoObject   MonoObject;
+    typedef struct _MonoMethod   MonoMethod;
+}
+
 namespace Engine
 {
-    extern "C" {
-        typedef struct _MonoDomain   MonoDomain;
-        typedef struct _MonoAssembly MonoAssembly;
-        typedef struct _MonoImage    MonoImage;
-        typedef struct _MonoObject   MonoObject;
-        typedef struct _MonoMethod   MonoMethod;
-    }
-
     struct ScriptMethods
     {
         MonoMethod* awake = nullptr;
@@ -36,13 +36,13 @@ namespace Engine
         ScriptInstance(const ScriptInstance&) = delete;
         ScriptInstance& operator=(const ScriptInstance&) = delete;
 
-        void Awake() { Invoke(methods.awake); }
-        void OnEnable() { Invoke(methods.onEnable); }
-        void Start() { Invoke(methods.start); }
-        void Update() { Invoke(methods.update); }
-        void LateUpdate() { Invoke(methods.lateUpdate); }
-        void OnDisable() { Invoke(methods.onDisable); }
-        void OnDestroy() { Invoke(methods.onDestroy); }
+        void Awake()        { Invoke(methods.awake); }
+        void OnEnable()     { Invoke(methods.onEnable); }
+        void Start()        { Invoke(methods.start); }
+        void Update()       { Invoke(methods.update); }
+        void LateUpdate()   { Invoke(methods.lateUpdate); }
+        void OnDisable()    { Invoke(methods.onDisable); }
+        void OnDestroy()    { Invoke(methods.onDestroy); }
 
     private:
         void Invoke(MonoMethod* method) const;

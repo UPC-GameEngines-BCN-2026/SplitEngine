@@ -1,4 +1,4 @@
-#include "Engine.h"
+#include "EngineClass.h"
 
 #include <iostream>
 #include <sstream>
@@ -33,12 +33,12 @@
 namespace Engine
 {
     // Constructor
-    Engine::Engine()
+    EngineClass::EngineClass()
     {
-        LOG("Constructor Engine");
+        LOG("Constructor EngineClass");
     }
 
-    bool Engine::Create()
+    bool EngineClass::Create()
     {
         Timer timer = Timer();
 
@@ -60,17 +60,17 @@ namespace Engine
         if (EDITOR_MODE) windowsManagerSystem = AddModule<WindowsManagerSystem>();
         resourceManagerSystem = AddModule<ResourceManager>();
 
-        LOG("====== Time to Load Engine Create: ", timer.ReadMSec(), "ms ======");
+        LOG("====== Time to Load EngineClass Create: ", timer.ReadMSec(), "ms ======");
         Time::Init();
 
         return true;
     }
 
-    bool Engine::Awake()
+    bool EngineClass::Awake()
     {
         Timer timer = Timer();
 
-        LOG("Engine Awake");
+        LOG("EngineClass Awake");
 
         for (const auto& module : moduleList) {
             if (!module->Init())
@@ -84,27 +84,27 @@ namespace Engine
 
         syncTask.Start([&]() { SyncLibrary(); }, 1000);
 
-        LOG("====== Time to Load Engine Awake: ", timer.ReadMSec(), "ms ======");
+        LOG("====== Time to Load EngineClass Awake: ", timer.ReadMSec(), "ms ======");
 
         return true;
     }
 
-    bool Engine::Start()
+    bool EngineClass::Start()
     {
         Timer timer = Timer();
 
-        LOG("Engine Start");
+        LOG("EngineClass Start");
 
         for (const auto& module : moduleList) {
             module->Start();
         }
 
-        LOG("====== Time to Load Engine Start: ", timer.ReadSec(), "s ======");
+        LOG("====== Time to Load EngineClass Start: ", timer.ReadSec(), "s ======");
 
         return true;
     }
 
-    bool Engine::Update()
+    bool EngineClass::Update()
     {
         PrepareUpdate();
         PreUpdate();
@@ -116,12 +116,12 @@ namespace Engine
         return !quitEngine;
     }
 
-    void Engine::PrepareUpdate()
+    void EngineClass::PrepareUpdate()
     {
         Time::BeginFrame();
     }
 
-    void Engine::PreUpdate()
+    void EngineClass::PreUpdate()
     {
         for (const auto& module : moduleList) {
             module->PreUpdate(Time::deltaTime);
@@ -130,36 +130,36 @@ namespace Engine
         if (input->GetWindowEvent(WE_QUIT)) QuitEngine();
     }
 
-    void Engine::DoUpdate()
+    void EngineClass::DoUpdate()
     {
         for (const auto& module : moduleList) {
             module->Update(Time::deltaTime);
         }
     }
 
-    void Engine::PostUpdate()
+    void EngineClass::PostUpdate()
     {
         for (const auto& module : moduleList) {
             module->PostUpdate(Time::deltaTime);
         }
     }
 
-    void Engine::EndFrame()
+    void EngineClass::EndFrame()
     {
         for (auto it = moduleList.rbegin(); it != moduleList.rend(); ++it)
             (*it)->EndFrame();
     }
 
-    void Engine::FinishUpdate()
+    void EngineClass::FinishUpdate()
     {
         Time::EndFrame();
     }
 
-    bool Engine::CleanUp()
+    bool EngineClass::CleanUp()
     {
         Timer timer = Timer();
 
-        LOG("Engine CleanUp");
+        LOG("EngineClass CleanUp");
 
         syncTask.Stop();
         for (auto it = moduleList.rbegin(); it != moduleList.rend(); ++it)
@@ -179,18 +179,18 @@ namespace Engine
 
         syncTask.Stop();
 
-        LOG("====== Time to Load Engine Clean Up: ", timer.ReadMSec(), "ms ======");
+        LOG("====== Time to Load EngineClass Clean Up: ", timer.ReadMSec(), "ms ======");
 
         return true;
     }
 
-    void Engine::SaveEditorSettings() const
+    void EngineClass::SaveEditorSettings() const
     {
         const char* editConfigPath = "Data/editor_settings.json";
         Json::Save(editConfigPath, editorSettings);
     }
 
-    bool Engine::LoadSettings()
+    bool EngineClass::LoadSettings()
     {
         const char* rendConfigPath = "Data/render_settings.json";
         const char* editConfigPath = "Data/editor_settings.json";
@@ -210,7 +210,7 @@ namespace Engine
         return true;
     }
 
-    void Engine::SetupFileSystem() {
+    void EngineClass::SetupFileSystem() {
         FileSystem::SetWorkingDirectory(SDL_GetBasePath());
 
         std::error_code ecA;
@@ -222,7 +222,7 @@ namespace Engine
         if (ecL) LOG_ERROR("Error creating the /Library folder: %s", ecL.message());
     }
 
-    void Engine::SyncLibrary() {
+    void EngineClass::SyncLibrary() {
         std::error_code ecI;
         FileSystem::ImportAssetsIntoLibrary(FileSystem::AssetsPath(ecI), ecI);
         if (ecI) LOG_ERROR("Error importing Assets to the /Library folder: ", ecI.message());

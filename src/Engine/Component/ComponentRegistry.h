@@ -10,8 +10,6 @@
 
 namespace Engine
 {
-    using namespace Editor;
-
     using ComponentFactory = std::function<std::shared_ptr<Component>(std::shared_ptr<GameObject>)>;
 
     class ComponentRegistry
@@ -36,8 +34,8 @@ namespace Engine
             entries[name] = [](std::shared_ptr<GameObject> go)
                 { return std::static_pointer_cast<Component>(go->AddComponent<T>()); };
 
-            names[::GetTypeId<T>()] = name;
-            types[name] = ::GetTypeId<T>();
+            names[GetTypeId<T>()] = name;
+            types[name] = GetTypeId<T>();
 
             // Change true for something that makes sure that from_json and to_json are created in the component
             if constexpr (true)
@@ -55,7 +53,7 @@ namespace Engine
 
                         gameObject.AddComponent<T>(component);
                     };
-                serializers[::GetTypeId<T>()] = std::move(serializer);
+                serializers[GetTypeId<T>()] = std::move(serializer);
             }
         }
 

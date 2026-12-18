@@ -3,7 +3,8 @@
 #include <Components/Material.h>
 #include <Modules/MaterialManager.h>
 #include <Utility/Json.h>
-/*Engine should not include Editor classes*/ #include "../Editor/Widgets/AssetSelector.h"
+#include "Utility/SelectorAction.h"
+#include "Utility/AssetSelector.h"
 #include <PrintLog/Log.h>
 
 namespace Engine

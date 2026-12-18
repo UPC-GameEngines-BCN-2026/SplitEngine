@@ -23,7 +23,7 @@ namespace Engine
 		else ImGui::TextDisabled("No Material");
 
 		ImGui::Separator();
-		if (ImGui::BeginMenu("Color"))
+		if (asset && ImGui::BeginMenu("Color"))
 		{
 			auto& c = asset->baseColor;
 			ImGuiColorEditFlags flags = ImGuiColorEditFlags_NoSidePreview;

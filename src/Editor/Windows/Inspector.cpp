@@ -397,7 +397,7 @@ namespace Editor
                 auto go = component->GetGameObject();
                 if (it->second != after && go)
                     UndoManager::Get().Push(std::make_unique<ModifyComponentCommand>(go->GetId(), id, std::move(it->second), std::move(after)));
-                if (!go) Engine::LOG_ERROR("No GameObject found for component with ID: ", id);
+                if (!go) LOG_ERROR("No GameObject found for component with ID: ", id);
                 componentEditStart.erase(it);
             }
         }

@@ -10,6 +10,8 @@
 
 namespace Editor
 {
+    using namespace Engine;
+
     class Console : public WindowsManager
     {
     public:

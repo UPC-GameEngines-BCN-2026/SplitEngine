@@ -4,10 +4,10 @@
 #include <Components/Mesh.h>
 #include <Resources/Resource.h>
 
-class Material;
-
 namespace Engine
 {
+	class Material;
+
 	// Is a "template", recieves every part of the object
 	class Model : public Resource
 	{

@@ -17,8 +17,6 @@
 
 namespace Engine
 {
-	using namespace Editor;
-
 	namespace
 	{
 		struct IterationScope

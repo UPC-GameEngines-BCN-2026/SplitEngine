@@ -11,6 +11,8 @@
 
 namespace Editor
 {
+	using namespace Engine;
+
 	class ConfigurationWindow : public WindowsManager
 	{
 	public:

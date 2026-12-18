@@ -8,14 +8,12 @@
 #include <Utility/Json.h>
 #include <Modules/MaterialManager.h>
 #include <Render/GPUMesh.h>
-/*Engine should not include Editor classes*/ #include "../Editor/Widgets/AssetSelector.h"
+#include "Utility/AssetSelector.h"
 #include <GameObject/GameObject.h>
 #include <Math/Bounds.h>
 
 namespace Engine
 {
-	using namespace Editor;
-
 	class MeshRenderer : public Component
 	{
 	public:

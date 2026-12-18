@@ -2,7 +2,6 @@
 #include "GameObject/GameObject.h"
 #include <Components/SpriteRenderer.h>
 #include <Utility/SelectionManager.h>
-/*Engine should not include Editor classes*/ #include <../Editor/Windows/Config.h>
 
 namespace Engine
 {

@@ -1,11 +1,10 @@
 #pragma once
 #include <Scene/SceneManager.h>
 
-using SceneManager = Engine::SceneManager;
-using GameState = Engine::GameState;
-
 namespace Editor
 {
+	using namespace Engine;
+
 	class Command
 	{
 	public:

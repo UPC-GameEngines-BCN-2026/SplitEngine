@@ -1,13 +1,13 @@
 ﻿#pragma region New Main
 
-#include <Modules/Engine.h>
+#include <Modules/EngineClass.h>
 #include <PrintLog/Log.h>
 #include <SDL3/SDL.h>
 
-using EngineClass = Engine::Engine;
-
 int main(int argc, char* argv[])
 {
+    using Engine::EngineClass;
+
     LOG("Engine starting ...");
 
     // Initializes the engine state

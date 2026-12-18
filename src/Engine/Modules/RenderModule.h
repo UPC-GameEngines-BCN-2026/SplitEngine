@@ -13,12 +13,12 @@
 #include <Render/VAO.h>
 #include <FrameBufferObject.h>
 
-class Scene;
-class MeshRenderer;
-class SpriteRenderer;
-
 namespace Engine
 {
+    class Scene;
+    class MeshRenderer;
+    class SpriteRenderer;
+
     enum class ShaderId
     {
         Primitive,

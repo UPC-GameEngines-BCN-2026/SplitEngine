@@ -7,12 +7,11 @@
 #include "Component/Component.h"
 #include "Utility/AABB.h"
 #include <Render/GPUMesh.h>
-/*Engine should not include Editor classes*/ #include "../Editor/Widgets/AssetSelector.h"
+#include <Utility/IAsset.h>
+#include "Utility/AssetSelector.h"
 
 namespace Engine
 {
-	using namespace Editor;
-
 	class Material;
 
 	class Mesh : public Component

@@ -5,15 +5,13 @@
 #include <Components/SubComponents/Texture.h>
 #include <Components/SubComponents/TextureManager.h>
 #include <Utility/Color.h>
-/*Engine should not include Editor classes*/ #include "../Editor/Widgets/AssetSelector.h"
+#include "Utility/AssetSelector.h"
 #include <Utility/Json.h>
 #include <Utility/IAsset.h>
 #include <Modules/MaterialManager.h>
 
 namespace Engine
 {
-	using namespace Editor;
-
 	enum class TextureType
 	{
 		Diffuse,

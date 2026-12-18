@@ -5,13 +5,15 @@
 #include <glad/glad.h>
 #include <SDL3/SDL_version.h>
 #include <glm/glm.hpp>
-#include <Modules/Engine.h>
+#include <Modules/EngineClass.h>
 
 #include <algorithm>
 #include <cmath>
 
 namespace Editor
 {
+	using namespace Engine;
+
     namespace
     {
         struct Palette
@@ -214,9 +216,6 @@ namespace Editor
         }
     }
 
-    using ThemeWindow = Editor::ThemeWindow;
-    using EngineClass = Engine::Engine;
-
     ThemeWindow::ThemeWindow() { this->name = "Theme"; }
 
     void ThemeWindow::DrawWindow()
@@ -263,7 +262,7 @@ namespace Editor
     void ThemeWindow::ResetDefaults()
     {
         auto& cfg = EngineClass::Get().editorSettings;
-        const Engine::EditorSettings defaults;
+        const EditorSettings defaults;
 
         cfg.themePreset = defaults.themePreset;
         cfg.themeHue = defaults.themeHue;

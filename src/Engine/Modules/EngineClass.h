@@ -23,13 +23,15 @@
 
 namespace Engine
 {
-	class Engine
+	using namespace Editor;
+
+	class EngineClass
 	{
 	public:
 
-		static Engine& Get()
+		static EngineClass& Get()
 		{
-			static Engine instance;
+			static EngineClass instance;
 			return instance;
 		}
 
@@ -55,9 +57,9 @@ namespace Engine
 
 	private:
 		// Private constructor to prevent instantiation
-		Engine();
-		Engine(const Engine&) = delete;
-		Engine& operator=(const Engine&) = delete;
+		EngineClass();
+		EngineClass(const EngineClass&) = delete;
+		EngineClass& operator=(const EngineClass&) = delete;
 
 		void PrepareUpdate();
 		void PreUpdate();

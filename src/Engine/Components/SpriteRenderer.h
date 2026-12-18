@@ -1,12 +1,13 @@
 #pragma once
 
 #include "Component/Component.h"
-#include "Utility/Color.h"
 #include "SubComponents/Sprite.h"
+#include "Utility/Color.h"
+#include "Utility/AssetSelector.h"
 #include "Math/Vector2.h"
 #include <Math/Vector4.h>
 #include <Utility/Json.h>
-/*Engine should not include Editor classes*/ #include "../Editor/Widgets/AssetSelector.h"
+#include <Utility/IAsset.h>
 #include <Math/Bounds.h>
 
 namespace Engine

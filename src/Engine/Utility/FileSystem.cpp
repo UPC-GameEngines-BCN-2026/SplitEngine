@@ -13,7 +13,7 @@
 #include <Utility/Json.h>
 #include <Geometry/ModelImporter.h>
 #include "MetaFiles/AssetMeta.h"
-#include "Modules/Engine.h"
+#include "Modules/EngineClass.h"
 #include "Resources/ResourceManager.h"
 #include <Audio/AudioClip.h>
 
@@ -254,7 +254,7 @@ namespace Engine
         if (!Exists(metaPath, ec)) return false;
 
         Meta m = Json::Load<Meta>(metaPath.string().c_str());
-        if (m.m_guid == 0 || m.m_assetPath.empty() || m.m_version != Engine::Get().GetEngineVersion() || m.m_type == UNKNOWN) return false;
+        if (m.m_guid == 0 || m.m_assetPath.empty() || m.m_version != EngineClass::Get().GetEngineVersion() || m.m_type == UNKNOWN) return false;
 
         if (GetSize(assetPath, ec) != m.m_sourceSize) return false;
         if (fs::last_write_time(assetPath, ec).time_since_epoch().count() != m.m_sourceTime) return false;
@@ -319,7 +319,7 @@ namespace Engine
             meta.m_assetPath = path.string();
             meta.m_sourceTime = fs::last_write_time(path, ec).time_since_epoch().count();
             meta.m_sourceSize = GetSize(path, ec);
-            meta.m_version = Engine::Get().GetEngineVersion();
+            meta.m_version = EngineClass::Get().GetEngineVersion();
             Json::Save(metaPath.string().c_str(), meta);
             }, metaInfo);
 

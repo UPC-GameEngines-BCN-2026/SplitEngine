@@ -1,6 +1,6 @@
 #include "WindowsManagerSystem.h"
 #include "WindowRegistry.h"
-#include "Modules/Engine.h"
+#include "Modules/EngineClass.h"
 #include "Camera/Frustum.h"
 
 #include <algorithm>
@@ -26,9 +26,19 @@ namespace Editor
             return false;
         }
 
-        SetConsole(console);
+        Console* con = console;
+        SetLogSink([con](int level, const std::string& msg)
+            {
+                if (!con) return;
+                switch (level)
+                {
+                case 0: con->printInfo(msg); break;
+                case 1: con->printWarning(msg); break;
+                case 2: con->printError(msg); break;
+                }
+            });
 
-        auto& windowModule = Engine::Get().windowModule;
+        auto& windowModule = EngineClass::Get().windowModule;
         if (auto* config = GetWindowByName("Configuration"))
         {
             if (windowModule) config->SetWindow(windowModule->GetWindow());
@@ -51,7 +61,7 @@ namespace Editor
 
     void WindowsManagerSystem::EndFrame()
     {
-        auto scene = Engine::Get().sceneManager->GetActiveScene();
+        auto scene = EngineClass::Get().sceneManager->GetActiveScene();
         if (scene)
         {
             if (!gameWindow->HasCamera()) gameWindow->UpdateCamera();
@@ -74,7 +84,7 @@ namespace Editor
 
     void WindowsManagerSystem::Destroy()
     {
-        SetConsole(nullptr);
+        Engine::SetLogSink(nullptr);
 
         console = nullptr;
         sceneWindow = nullptr;

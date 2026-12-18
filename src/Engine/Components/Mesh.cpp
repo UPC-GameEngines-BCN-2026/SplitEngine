@@ -2,7 +2,7 @@
 #include <PrintLog/Log.h>
 #include <imgui.h>
 #include <Component/ComponentRegistry.h>
-/*Engine should not include Editor classes*/ #include "../Editor/Widgets/AssetSelector.h"
+#include <Utility/IAsset.h>
 #include <Geometry/ModelImporter.h>
 #include <GameObject/GameObject.h>
 #include <Components/MeshRenderer.h>

@@ -9,14 +9,12 @@
 
 #include <imgui.h>
 
-#include "SelectorAction.h"
+#include "Utility/SelectorAction.h"
 #include "Utility/FileSystem.h"
 #include "Utility/MetaFiles/Meta.h"
 
-namespace Editor
+namespace Engine
 {
-    using namespace Engine;
-
     class AssetSelector
     {
     public:

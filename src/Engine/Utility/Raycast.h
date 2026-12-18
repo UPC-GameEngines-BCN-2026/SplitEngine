@@ -4,10 +4,10 @@
 #include "Math/Vector3.h"
 #include "Math/Matrix4x4.h"
 
-class Mesh;
-
 namespace Engine
 {
+	class Mesh;
+
 	class Raycast
 	{
 	public:

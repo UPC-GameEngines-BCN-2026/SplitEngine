@@ -5,11 +5,10 @@
 #include <imgui.h>
 #include <Utility/Gizmos.h>
 #include <Scene/SceneManager.h>
+#include "Utility/AssetSelector.h"
 
 namespace Engine
 {
-	using namespace Editor;
-
 	REGISTER_COMPONENT_WITH_NAME(SpriteRenderer, Sprite Renderer);
 
 	SpriteRenderer::SpriteRenderer() {}

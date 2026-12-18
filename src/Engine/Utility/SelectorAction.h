@@ -1,6 +1,6 @@
 #pragma once
 
-namespace Editor
+namespace Engine
 {
     enum SelectorAction {
         ASSET_SELECTED,

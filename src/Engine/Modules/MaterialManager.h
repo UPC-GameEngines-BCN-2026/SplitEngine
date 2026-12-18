@@ -6,12 +6,11 @@
 
 #include <Utility/FileSystem.h>
 
-class Model;
-
-class Material;
-
 namespace Engine
 {
+	class Model;
+	class Material;
+
 	// The materials will be stores as .mat
 	class MaterialManager : public AssetManager
 	{

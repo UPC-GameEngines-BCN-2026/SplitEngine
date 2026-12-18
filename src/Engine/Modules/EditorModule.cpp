@@ -1,5 +1,5 @@
 #include "EditorModule.h"
-#include "Engine.h"
+#include "EngineClass.h"
 
 #include <PrintLog/Log.h>
 
@@ -19,6 +19,8 @@
 
 namespace Engine
 {
+    using namespace Editor;
+
     static bool ToggleButton(const char* label, bool active, ImVec2 size)
     {
         if (active)
@@ -36,7 +38,7 @@ namespace Engine
     {
         Timer timer = Timer();
 
-        auto& windowModule = Engine::Get().windowModule;
+        auto& windowModule = EngineClass::Get().windowModule;
         if (!windowModule)
         {
             LOG_ERROR("No window module founded");
@@ -153,7 +155,7 @@ namespace Engine
             // Creation of the header menu buttons
             if (ImGui::BeginMenu("File"))
             {
-                if (ImGui::MenuItem("Exit")) Engine::Get().QuitEngine();
+                if (ImGui::MenuItem("Exit")) EngineClass::Get().QuitEngine();
 
                 ImGui::EndMenu();
             }
