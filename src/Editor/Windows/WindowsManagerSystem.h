@@ -12,7 +12,9 @@
 
 namespace Editor
 {
-    class WindowsManagerSystem : public Engine::Module
+    using namespace Engine;
+
+    class WindowsManagerSystem : public Module
     {
     public:
         static inline WindowsManagerSystem* instance = nullptr;

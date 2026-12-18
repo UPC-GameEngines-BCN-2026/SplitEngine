@@ -6,10 +6,10 @@
 #include "UUID/pcg_random.hpp"
 #include <random>
 
-using UID = uint64_t;
-
 namespace Engine
 {
+	using UID = uint64_t;
+
 	class ID
 	{
 	public:

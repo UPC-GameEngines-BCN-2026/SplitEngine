@@ -7,13 +7,13 @@
 #include "Modules/Module.h"
 #include <Utility/ID.h>
 
-class GameObject;
-
-// Identifier
-using TypeId = const void*;
-
 namespace Engine
 {
+	class GameObject;
+
+	// Identifier
+	using TypeId = const void*;
+
 	template<class T>
 	inline TypeId GetTypeId()
 	{

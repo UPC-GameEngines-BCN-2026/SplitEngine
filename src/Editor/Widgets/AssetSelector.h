@@ -15,6 +15,8 @@
 
 namespace Editor
 {
+    using namespace Engine;
+
     class AssetSelector
     {
     public:

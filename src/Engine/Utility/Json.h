@@ -5,6 +5,21 @@
 #include <iostream>
 #include <stdexcept>
 
+namespace nlohmann {
+	template <typename T>
+	struct adl_serializer<std::shared_ptr<T>> {
+		static void to_json(json& j, const std::shared_ptr<T>& ptr) {
+			if (ptr) j = *ptr;
+			else j = nullptr;
+		}
+
+		static void from_json(const json& j, std::shared_ptr<T>& ptr) {
+			if (j.is_null()) ptr = nullptr;
+			else ptr = std::make_shared<T>(j.get<T>());
+		}
+	};
+}
+
 namespace Engine
 {
 	/*
@@ -45,28 +60,13 @@ namespace Engine
 	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class Vector2, x, y);
 	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class Vector3, x, y, z);
 	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class Vector4, x, y, z, w);
-	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class Vertex, position, normal, uv, tangent);
+	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(struct Vertex, position, normal, uv, tangent);
 	//NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class Mesh, vertices, indices, VAO, VBO, EBO, indexCount, materialIndex); on Mesh class as it needs private members
 	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class Texture, id, path, width, height);
-	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class TextureSlot, path, texture);
+	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(struct TextureSlot, path, texture);
 	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class Color, r, g, b, a);
-	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(struct Model, path, meshes, materials, node);
+	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(class Model, path, meshes, materials, node);
 	// ----------------------------------------------------------------------------------------
-
-	namespace nlohmann {
-		template <typename T>
-		struct adl_serializer<std::shared_ptr<T>> {
-			static void to_json(json& j, const std::shared_ptr<T>& ptr) {
-				if (ptr) j = *ptr;
-				else j = nullptr;
-			}
-
-			static void from_json(const json& j, std::shared_ptr<T>& ptr) {
-				if (j.is_null()) ptr = nullptr;
-				else ptr = std::make_shared<T>(j.get<T>());
-			}
-		};
-	}
 
 	using json = nlohmann::json;
 

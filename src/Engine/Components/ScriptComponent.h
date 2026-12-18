@@ -6,10 +6,10 @@
 #include "Component/Component.h"
 #include <Utility/Json.h>
 
-class ScriptInstance;
-
 namespace Engine
 {
+	class ScriptInstance;
+
 	class ScriptComponent : public Component
 	{
 	public:

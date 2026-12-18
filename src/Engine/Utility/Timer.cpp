@@ -1,21 +1,24 @@
 #include "Timer.h"
 
-Timer::Timer()
+namespace Engine
 {
-	Start();
-}
+	Timer::Timer()
+	{
+		Start();
+	}
 
-void Timer::Start()
-{
-	startTime = SDL_GetTicks();
-}
+	void Timer::Start()
+	{
+		startTime = SDL_GetTicks();
+	}
 
-Uint64 Timer::ReadSec() const
-{
-	return (SDL_GetTicks() - startTime) / 1000;
-}
+	Uint64 Timer::ReadSec() const
+	{
+		return (SDL_GetTicks() - startTime) / 1000;
+	}
 
-Uint64 Timer::ReadMSec() const
-{
-	return SDL_GetTicks() - startTime;
+	Uint64 Timer::ReadMSec() const
+	{
+		return SDL_GetTicks() - startTime;
+	}
 }

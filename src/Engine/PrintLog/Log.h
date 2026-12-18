@@ -5,10 +5,10 @@
 #include <sstream>
 #include <string>
 
-class Console;
-
 namespace Engine
 {
+    class Console;
+
     // Connects the logger with the engine console.
     void SetConsole(Console* console);
 
@@ -39,6 +39,7 @@ namespace Engine
     {
         LogImproved(2, file, line, BuildMessage(args...));
     }
+}
 
     // Log levels
     //void Log(const char file[], int line, const char* format, ...);
@@ -56,4 +57,3 @@ namespace Engine
     LogError(__FILE__, __LINE__, format, ##__VA_ARGS__)
 
 #endif
-}

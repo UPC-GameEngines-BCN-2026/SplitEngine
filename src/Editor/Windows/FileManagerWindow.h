@@ -9,6 +9,8 @@
 
 namespace Editor
 {
+    using namespace Engine;
+
     enum ContextMenuResult {
         OPEN,
         DEL,

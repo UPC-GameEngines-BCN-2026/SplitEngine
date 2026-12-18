@@ -9,10 +9,12 @@
 #include <Render/GPUMesh.h>
 /*Engine should not include Editor classes*/ #include "../Editor/Widgets/AssetSelector.h"
 
-class Material;
-
 namespace Engine
 {
+	using namespace Editor;
+
+	class Material;
+
 	class Mesh : public Component
 	{
 	public:

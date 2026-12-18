@@ -18,6 +18,8 @@
 
 namespace Editor
 {
+	using Engine::GameObject;
+
 	enum OPERATION {
 		TRANSLATE,
 		ROTATE,

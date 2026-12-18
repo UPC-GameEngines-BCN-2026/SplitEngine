@@ -8,10 +8,12 @@
 #include "Component/Component.h"
 #include <PrintLog/Log.h>
 
-using ComponentFactory = std::function<std::shared_ptr<Component>(std::shared_ptr<GameObject>)>;
-
 namespace Engine
 {
+    using namespace Editor;
+
+    using ComponentFactory = std::function<std::shared_ptr<Component>(std::shared_ptr<GameObject>)>;
+
     class ComponentRegistry
     {
     public:

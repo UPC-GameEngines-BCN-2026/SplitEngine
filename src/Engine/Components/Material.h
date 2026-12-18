@@ -12,6 +12,8 @@
 
 namespace Engine
 {
+	using namespace Editor;
+
 	enum class TextureType
 	{
 		Diffuse,

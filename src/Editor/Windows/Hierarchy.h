@@ -14,6 +14,8 @@
 
 namespace Editor
 {
+    using namespace Engine;
+
     class Hierarchy : public WindowsManager
     {
     public:

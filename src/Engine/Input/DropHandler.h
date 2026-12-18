@@ -8,6 +8,8 @@
 
 namespace Engine
 {
+	using namespace Editor;
+
 	class DropHandler {
 	public:
 		static DropHandler& Get()

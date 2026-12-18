@@ -14,6 +14,8 @@
 
 namespace Engine
 {
+	using namespace Editor;
+
 	class MeshRenderer : public Component
 	{
 	public:

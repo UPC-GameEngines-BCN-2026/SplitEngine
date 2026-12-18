@@ -15,14 +15,12 @@
 #include <Math/Bounds.h>
 #include <nlohmann/json.hpp>
 
-using json = nlohmann::json;
-
-inline constexpr double PI = 3.1415926535;
-
-class Scene;
-
 namespace Engine
 {
+	using json = nlohmann::json;
+
+	class Scene;
+
 	enum BodyType { //temporally inside of gameobject class since there's no physics yet
 		STATIC,
 		DYNAMIC,

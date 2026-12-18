@@ -10,10 +10,10 @@
 #include <Utility/ID.h>
 #include "Utility/MetaFiles/AssetMeta.h"
 
-namespace fs = std::filesystem;
-
 namespace Engine
 {
+    namespace fs = std::filesystem;
+
     enum class SortColumn
     {
         Name,

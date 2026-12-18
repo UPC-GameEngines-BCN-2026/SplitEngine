@@ -12,10 +12,10 @@
 #include "Camera/Frustum.h"
 #include "Utility/Octree.h"
 
-class CameraComponent;
-
 namespace Engine
 {
+	class CameraComponent;
+
 	enum DrawMode {
 		TEXTURED,
 		TEXTURED_WIREFRAME,
