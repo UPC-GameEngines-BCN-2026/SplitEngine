@@ -123,43 +123,41 @@ bool SpriteRenderer::IntersectsRay(const Vector3& origin, const Vector3& dir, fl
 
 void SpriteRenderer::CreateAABB()
 {
-	hasAABB = false;
-	if (!sprite.texture) return;
-
-	auto go = GetGameObject();
-	if (!go) return;
-
-	const auto transform = go->transform;
-	const Vector2 h = GetHalfExtents();
-	const float hx = h.x;
-	const float hy = h.y;
-
-	const Vector3 corners[4] = { {-hx,-hy,0}, {hx,-hy,0}, {hx,hy,0}, {-hx,hy,0} };
-	const Matrix4x4 world = transform->GetWorldMatrix();
-	Vector3 mn(FLT_MAX, FLT_MAX, FLT_MAX), mx(-FLT_MAX, -FLT_MAX, -FLT_MAX);
-
-	for (const Vector3& c : corners)
-	{
-		Vector3 p = world.MultiplyPoint(c);
-		mn.x = std::min(mn.x, p.x); mx.x = std::max(mx.x, p.x);
-		mn.y = std::min(mn.y, p.y); mx.y = std::max(mx.y, p.y);
-		mn.z = std::min(mn.z, p.z); mx.z = std::max(mx.z, p.z);
-	}
+	Bounds b = ComputeBounds();
+	hasAABB = b.valid;
+	if (!hasAABB) return;
 
 	const float eps = 0.01f;
-	mn.z -= eps; mx.z += eps;
+	b.min.z -= eps; b.max.z += eps;
 
+	const Vector3& mn = b.min, & mx = b.max;
 	std::vector<Vector3> v(8);
 	v[0] = { mn.x, mn.y, mn.z }; v[1] = { mx.x, mn.y, mn.z };
 	v[2] = { mx.x, mx.y, mn.z }; v[3] = { mn.x, mx.y, mn.z };
 	v[4] = { mn.x, mn.y, mx.z }; v[5] = { mx.x, mn.y, mx.z };
 	v[6] = { mx.x, mx.y, mx.z }; v[7] = { mn.x, mx.y, mx.z };
 	aabb.SetVertices(v);
-	hasAABB = true;
 }
 
-std::vector<Vector3> SpriteRenderer::GetAABBsMinMax() const
+Bounds SpriteRenderer::ComputeBounds() const
 {
-	if (!hasAABB) return {};
-	return { aabb.GetMin(), aabb.GetMax() };
+	Bounds b;
+	auto go = GetGameObject();
+	if (!go || !sprite.texture) return b;
+
+	const Vector2 h = GetHalfExtents();
+	const Matrix4x4 world = go->transform->GetWorldMatrix();
+	const Vector3 corners[4] = { {-h.x,-h.y,0}, {h.x,-h.y,0}, {h.x,h.y,0}, {-h.x,h.y,0} };
+
+	for (const Vector3& c : corners) b.Encapsulate(world.MultiplyPoint(c));
+	return b;
+}
+
+Bounds SpriteRenderer::GetWorldBounds() const
+{
+	Bounds b;
+	if (!hasAABB) return b;
+	b.Encapsulate(aabb.GetMin());
+	b.Encapsulate(aabb.GetMax());
+	return b;
 }

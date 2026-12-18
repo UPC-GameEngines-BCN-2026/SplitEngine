@@ -216,24 +216,36 @@ GPUMesh* MeshRenderer::GetPrimitive()
 	return primitive.get();
 }
 
+void MeshRenderer::DrawGeometry()
+{
+	if (IsModel()) { for (const auto& m : meshes) if (m) m->Draw(); }
+	else if (GPUMesh* p = GetPrimitive()) p->Draw();
+}
+
 void MeshRenderer::UpdateAABB()
 {
 	for (const auto& mesh : meshes)
 		if (mesh) mesh->UpdateAABB();
 }
 
-std::vector<Vector3> MeshRenderer::GetAABBsMinMax() const
+Bounds MeshRenderer::GetWorldBounds() const
 {
-	std::vector<Vector3> AABBsVec;
-	AABBsVec.reserve(meshes.size() * 2);
-
+	Bounds b;
 	for (const auto& mesh : meshes)
 	{
 		if (!mesh) continue;
 		const AABB box = mesh->GetAABB();
 		if (box.GetVertices().size() != 8) continue;
-		AABBsVec.push_back(box.GetMin());
-		AABBsVec.push_back(box.GetMax());
+		b.Encapsulate(box.GetMin());
+		b.Encapsulate(box.GetMax());
 	}
-	return AABBsVec;
+	if (b.valid || verticesList.empty()) return b;
+
+	auto go = GetGameObject();
+	if (!go) return b;
+
+	const Matrix4x4 world = go->transform->GetWorldMatrix();
+	for (size_t i = 0; i + 2 < verticesList.size(); i += 6)
+		b.Encapsulate(world.MultiplyPoint(Vector3(verticesList[i], verticesList[i + 1], verticesList[i + 2])));
+	return b;
 }

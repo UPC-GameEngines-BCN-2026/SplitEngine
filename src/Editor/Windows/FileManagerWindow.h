@@ -121,4 +121,7 @@ private:
     bool creatingScript = false;
     bool focusNewScript = false;
     std::string newScriptName;
+
+public:
+    bool anyItemHovered = false;
 };

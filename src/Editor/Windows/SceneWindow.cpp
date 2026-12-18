@@ -29,21 +29,12 @@
 
 static void AccumulateRendererBounds(const std::shared_ptr<GameObject>& go, Vector3& mn, Vector3& mx, bool& any)
 {
-    auto add = [&](const std::vector<Vector3>& minMax)
-        {
-            for (size_t i = 0; i + 1 < minMax.size(); i += 2)
-            {
-                mn.x = std::min(mn.x, minMax[i].x);     mn.y = std::min(mn.y, minMax[i].y);     mn.z = std::min(mn.z, minMax[i].z);
-                mx.x = std::max(mx.x, minMax[i + 1].x); mx.y = std::max(mx.y, minMax[i + 1].y); mx.z = std::max(mx.z, minMax[i + 1].z);
-                any = true;
-            }
-        };
+    const Bounds b = go->GetRendererBounds(true, true);
+    if (!b.valid) return;
 
-    if (auto* mr = go->TryGetComponent<MeshRenderer>())   add(mr->GetAABBsMinMax());
-    if (auto* sr = go->TryGetComponent<SpriteRenderer>()) add(sr->GetAABBsMinMax());
-
-    for (const auto& [id, child] : go->GetChildren())
-        if (child && child->IsActive()) AccumulateRendererBounds(child, mn, mx, any);
+    mn = Vector3(std::min(mn.x, b.min.x), std::min(mn.y, b.min.y), std::min(mn.z, b.min.z));
+    mx = Vector3(std::max(mx.x, b.max.x), std::max(mx.y, b.max.y), std::max(mx.z, b.max.z));
+    any = true;
 }
 
 static Vector3 GetSelectionCenter(const std::vector<std::shared_ptr<GameObject>>& selection, const Vector3& fallback)

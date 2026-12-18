@@ -42,7 +42,7 @@ public:
 	// Selects gameObjects
 	void Select(std::shared_ptr<GameObject> go)
 	{
-		if (lockInspector) return;
+		//if (lockInspector) return;
 
 		ClearAssetSelection();
 		ClearResourceSelection();
@@ -60,7 +60,7 @@ public:
 	// Selects assets
 	void SelectAsset(std::shared_ptr<IAsset> asset)
 	{
-		if (lockInspector) return;
+		//if (lockInspector) return;
 
 		ClearSelection();
 
@@ -71,7 +71,7 @@ public:
 	// Selects resources
 	void SelectResource(Meta* resource)
 	{
-		if (lockInspector) return;
+		//if (lockInspector) return;
 
 		ClearSelection();
 
@@ -107,7 +107,7 @@ public:
 	// Clear all selections (gameobjects, assets, resources)
 	void ClearSelection()
 	{
-		if (lockInspector) return;
+		//if (lockInspector) return;
 
 		for (int i = 0; i < selection.size(); ++i)
 			selection[i]->SetSelected(false);

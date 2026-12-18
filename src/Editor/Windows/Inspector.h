@@ -29,4 +29,5 @@ private:
     json objectEditStart;
     uint64_t objectEditId = 0;
     std::unordered_map<uint64_t, json> componentEditStart;
+    std::shared_ptr<GameObject> objectSelected = nullptr;
 };
