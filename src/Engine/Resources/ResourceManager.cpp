@@ -112,7 +112,7 @@ namespace Engine
 			std::string assetPath;
 			int type = 0;
 			std::visit([&](const auto& meta) { assetPath = meta.m_assetPath; type = (int)meta.m_type; }, importSettings);
-			LOG_ERROR("Import failed: ", assetPath, " (type ", type, ", id ", id, ")");
+			//LOG_ERROR("Import failed: ", assetPath, " (type ", type, ", id ", id, ")");
 			return false;
 		}
 
@@ -246,6 +246,7 @@ namespace Engine
 		std::shared_ptr<Resource> res = nullptr;
 		ModelImporter::MeshData d;
 		std::shared_ptr<IndividualMesh> mesh;
+		std::error_code ec;
 		switch (type)
 		{
 		case TEXTURE:
@@ -255,6 +256,7 @@ namespace Engine
 			if (!ModelImporter::ReadMeshFile(libraryFile.string(), d)) break;
 			mesh = std::make_shared<IndividualMesh>(d.name, libraryFile.string());
 			mesh->m_mesh = std::make_shared<Mesh>(std::move(d.vertices), std::move(d.indices), d.materialIndex, d.numberOfFaces, std::move(d.name), d.type);
+			mesh->m_mesh->meshPath = FileSystem::Relative(libraryFile, ec, FileSystem::LibraryPath(ec)).string();
 			res = mesh;
 			break;
 		case MODEL:
