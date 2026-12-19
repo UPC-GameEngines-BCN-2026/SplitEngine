@@ -386,4 +386,14 @@ namespace Engine
 		octree.CollectIntersectingObjectsWithRay(origin, dir, out);
 		out.insert(out.end(), dynamicObjects.begin(), dynamicObjects.end());
 	}
+	void Scene::MultipleSelection(const Frustum frustum, std::vector<std::shared_ptr<GameObject>>& out) const
+	{
+		if (!useOctree)
+		{
+			ForEachActive([&](const std::shared_ptr<GameObject>& go) { out.push_back(go); });
+			return;
+		}
+		octree.CollectObjectsInsideFrustum(frustum, out); 
+		out.insert(out.end(), dynamicObjects.begin(), dynamicObjects.end());
+	}
 }

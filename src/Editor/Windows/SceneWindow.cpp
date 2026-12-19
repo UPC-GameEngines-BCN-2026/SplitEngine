@@ -21,6 +21,7 @@
 
 #include <Utility/Gizmos.h>
 #include <Modules/RenderModule.h>
+#include "Widgets/ObjectSelector.h"
 
 #include <glm/gtc/type_ptr.hpp>
 #include <glad/glad.h>
@@ -148,7 +149,7 @@ namespace Editor
             if (waitMouseRelease)
             {
                 endPickingPosition = ImGui::GetMousePos();
-                if (initialPickingPosition.x != endPickingPosition.x || initialPickingPosition.y != endPickingPosition.y) singlePicking = false;
+                 if (abs(initialPickingPosition.x - endPickingPosition.x) > 5 || abs(initialPickingPosition.y - endPickingPosition.y) > 5) singlePicking = false;
                 if (!singlePicking)
                 {
                     ImDrawList* draw_list = ImGui::GetWindowDrawList();
@@ -227,15 +228,22 @@ namespace Editor
 
                 const bool jPressed = Input::GetKey(SDL_SCANCODE_J);
                 const float* snap = nullptr;
+                float snapValuesTranslation[3] = { snapValueTranslation, snapValueTranslation, snapValueTranslation };
+                 
                 if (jPressed)
                 {
                     switch ((ImGuizmo::OPERATION)gizmoType)
                     {
-                    case ImGuizmo::TRANSLATE: snap = snapValuesTranslation; break;
+                    case ImGuizmo::TRANSLATE: 
+                        snap = snapValuesTranslation;
+                        break;
                     case ImGuizmo::ROTATE:    snap = snapValuesRotation; break;
                     case ImGuizmo::SCALE:     snap = snapValuesScale; break;
                     default: break;
                     }
+                }
+                else if (snapActive && (ImGuizmo::OPERATION)gizmoType==ImGuizmo::TRANSLATE) {
+                    snap = snapValuesTranslation;
                 }
                 ImGuizmo::Enable(!waitMouseRelease);
 
@@ -259,6 +267,7 @@ namespace Editor
 
                 if (ImGuizmo::IsUsing())
                 {
+                    if (!gizmoActive && op == ImGuizmo::TRANSLATE && Input::GetKey(SDL_SCANCODE_LALT)) for (auto& go : selection) GameObject::Duplicate(go);
                     gizmoActive = true;
                     if (centerMode) dragCenter = Vector3(gizmoMat.m[3][0], gizmoMat.m[3][1], gizmoMat.m[3][2]);
                     delta = gizmoMat * before.Inverse();
@@ -354,6 +363,11 @@ namespace Editor
 
             ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
 
+             ImGui::MenuItem(ICON_FA_STAIRS, nullptr, &snapActive);
+            ImGui::SetItemTooltip("Snap objects on translation");
+            ImGui::InputFloat("", &snapValueTranslation);
+
+
             // Draw Gizmos button
             const ImGuiStyle& style = ImGui::GetStyle();
             float iconW = ImGui::CalcTextSize(ICON_MD_VIEW_IN_AR).x;
@@ -426,9 +440,9 @@ namespace Editor
         }
     }
 
-    void SceneWindow::SelectMultiple()
+    void SceneWindow::SelectMultiple() //in progress
     {
-        float xCenter = (initialPickingPosition.x + endPickingPosition.x) / 2;
+        /* float xCenter = (initialPickingPosition.x + endPickingPosition.x) / 2;
         float yCenter = (initialPickingPosition.y + endPickingPosition.y) / 2;
         float xLeft, xRight, yTop, yBottom;
         if (initialPickingPosition.x > endPickingPosition.x) {
@@ -455,12 +469,18 @@ namespace Editor
         Raycast center(ImVec2(xCenter, yCenter), sceneWindowSize, projectionMatrix, viewMatrix);
 
         Frustum selectionFrustum;
-        /*selectionFrustum.SetNearFace();
-        selectionFrustum.SetFarFace();
-        selectionFrustum.SetRightFace(Vector4(right.GetDirection(), right.GetInitialPosition().magnitude()));
-        selectionFrustum.SetLeftFace();
-        selectionFrustum.SetTopFace();
-        selectionFrustum.SetBottomFace();*/
+        selectionFrustum.SetNearFace(Vector4(-sceneCamera.GetForward(), center.GetInitialPosition().magnitude()));
+        selectionFrustum.SetFarFace(Vector4(sceneCamera.GetForward(), (center.GetInitialPosition() + sceneCamera.GetForward() * 1000).magnitude()));
+        selectionFrustum.SetRightFace(Vector4(sceneCamera.GetRight(), left.GetInitialPosition().magnitude()));
+        selectionFrustum.SetLeftFace(Vector4(-sceneCamera.GetRight(), left.GetInitialPosition().magnitude()));
+        selectionFrustum.SetTopFace(Vector4(sceneCamera.GetUp(), top.GetInitialPosition().magnitude()));
+        selectionFrustum.SetBottomFace(Vector4(-sceneCamera.GetUp(), bottom.GetInitialPosition().magnitude()));
+        std::vector<std::shared_ptr<GameObject>> selection;
+        SceneManager::Get().GetActiveScene()->MultipleSelection(selectionFrustum, selection);
+        for (auto& o : selection) {
+            SelectionManager::Get().Select(o);
+            o->SetSelected(true);
+        }*/
     }
 
     std::shared_ptr<GameObject> SceneWindow::GetHoveredObject3D()

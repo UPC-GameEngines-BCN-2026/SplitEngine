@@ -38,7 +38,7 @@ namespace Engine
 		GameObject(Transform transform, std::shared_ptr<GameObject> parent = nullptr);
 		GameObject(std::string name, Transform transform, std::shared_ptr<GameObject> parent = nullptr);
 
-		GameObject(const GameObject&) = delete;
+		//GameObject(const GameObject&) = delete;
 		GameObject& operator=(const GameObject&) = delete;
 
 		virtual ~GameObject();
@@ -46,6 +46,7 @@ namespace Engine
 		// Static functions
 		static std::shared_ptr<GameObject> Initialize(const std::string& name = "New object", std::shared_ptr<GameObject> parent = nullptr);
 		static std::shared_ptr<GameObject> InitializeFromJson(const std::string& name = "New object", std::shared_ptr<GameObject> parent = nullptr, uint64_t id = -1);
+		static std::shared_ptr<GameObject> Duplicate(std::shared_ptr<GameObject> copiedGameObject);
 		static void Delete(std::shared_ptr<GameObject> gameObject);
 
 		static std::shared_ptr<GameObject> Find(const std::string& name);

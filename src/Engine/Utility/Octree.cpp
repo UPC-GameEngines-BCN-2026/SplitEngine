@@ -170,6 +170,11 @@ namespace Engine
 	{
 		if (root) RayInternal(*root, true, rayOrigin, rayDirection, objects);
 	}
+	
+	void Octree::CollectObjectsInsideFrustum(const Frustum& frustum, std::vector<std::shared_ptr<GameObject>>& objects) const {
+		if (root) FrustumInternal(*root, true, frustum, objects);
+	}
+
 
 	void Octree::RayInternal(const Node& node, bool isRoot, const Vector3& origin, const Vector3& dir, std::vector<std::shared_ptr<GameObject>>& objects) const
 	{
@@ -182,6 +187,19 @@ namespace Engine
 		if (!node.IsLeaf())
 			for (const auto& c : node.children)
 				RayInternal(*c, false, origin, dir, objects);
+	}
+
+	void Octree::FrustumInternal(const Node& node, bool isRoot, const Frustum& frustum, std::vector<std::shared_ptr<GameObject>>& objects) const
+	{
+		if (!isRoot && !frustum.IsInFrustum(node.box)) return;
+
+		for (const Entry& e : node.entries)
+			if (e.object->IsActive() && frustum.IsInFrustum(e.box))
+				objects.push_back(e.object);
+
+		if (!node.IsLeaf())
+			for (const auto& c : node.children)
+				FrustumInternal(*c, false, frustum, objects);
 	}
 
 	void Octree::UpdateObjectsVisibility(const std::shared_ptr<Frustum>& frustum, Stats& stats)

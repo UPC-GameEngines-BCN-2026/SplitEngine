@@ -163,29 +163,36 @@ namespace Engine
 
 		Bounds GetBoundingBox()
 		{
+			bool hasBox = false;
 			Vector3 min, max;
 			Bounds minMax;
-			auto* mr = selection[0]->TryGetComponent<MeshRenderer>();
-			minMax = mr->GetWorldBounds();
-
-			min.x = minMax.min.x;
-			min.y = minMax.min.y;
-			min.z = minMax.min.z;
-			max.x = minMax.max.x;
-			max.y = minMax.max.y;
-			max.z = minMax.max.z;
-			for (auto go : selection) {
-				minMax = go->GetComponent<MeshRenderer>()->GetWorldBounds();
-				if (minMax.min.x < min.x) min.x = minMax.min.x;
-				if (minMax.min.y < min.y) min.y = minMax.min.y;
-				if (minMax.min.z < min.z) min.z = minMax.min.z;
-				if (minMax.max.x > max.x) max.x = minMax.max.x;
-				if (minMax.max.y > max.y) max.y = minMax.max.y;
-				if (minMax.max.z > max.z) max.z = minMax.max.z;
+			if (auto* mr = selection[0]->TryGetComponent<MeshRenderer>()) {
+				minMax = mr->GetWorldBounds();
+				min.x = minMax.min.x;
+				min.y = minMax.min.y;
+				min.z = minMax.min.z;
+				max.x = minMax.max.x;
+				max.y = minMax.max.y;
+				max.z = minMax.max.z;
+				hasBox = true;
 			}
-			minMax.min = min;
-			minMax.max = max;
-			return (minMax);
+			for (auto go : selection) {
+				if (auto* mr = go->TryGetComponent<MeshRenderer>()) {
+					minMax = mr->GetWorldBounds();
+					if (minMax.min.x < min.x) min.x = minMax.min.x;
+					if (minMax.min.y < min.y) min.y = minMax.min.y;
+					if (minMax.min.z < min.z) min.z = minMax.min.z;
+					if (minMax.max.x > max.x) max.x = minMax.max.x;
+					if (minMax.max.y > max.y) max.y = minMax.max.y;
+					if (minMax.max.z > max.z) max.z = minMax.max.z;
+					hasBox = true;
+				}
+			}
+			if (hasBox) {
+				minMax.min = min;
+				minMax.max = max;
+			}
+			return minMax;
 		}
 
 		// === CHANGE THIS TO ANOTHER CLASS ===

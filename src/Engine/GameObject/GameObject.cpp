@@ -65,6 +65,19 @@ namespace Engine
 
 		return go;
 	}
+	std::shared_ptr<GameObject> GameObject::Duplicate(std::shared_ptr<GameObject> copiedGameObject)
+	{
+		auto go = std::make_shared<GameObject>(copiedGameObject->GetName(),copiedGameObject->GetParent());
+		for (auto c : copiedGameObject->GetAllComponents()){
+			auto component = std::make_shared<Component>(*c.second);
+			go->AddComponent(component);
+		}
+		if (go->GetParent()!=nullptr) go->GetParent()->AddChild(go, false);
+		if (auto activeScene = SceneManager::GetActiveScene()) activeScene->AddGameObject(go);
+		go->transform->SetGameObject(go);
+
+		return go;
+	}
 
 	void GameObject::Delete(std::shared_ptr<GameObject> go)
 	{

@@ -99,8 +99,9 @@ namespace Editor
 
 		bool gizmoActive = false;
 		const float snapValuesRotation[3] = { 15.0f, 15.0f, 15.0f };
-		const float snapValuesTranslation[3] = { 10.0f, 10.0f, 10.0f };
+		float snapValueTranslation = 10.0f;
 		const float snapValuesScale[3] = { 1.0f, 1.0f, 1.0f };
+		bool snapActive = false;
 		bool waitMouseRelease = false;
 		bool singlePicking = true;
 		ImVec2 initialPickingPosition;

@@ -31,6 +31,7 @@ namespace Engine
 		void DebugDraw() const;
 
 		void CollectIntersectingObjectsWithRay(const Vector3& rayOrigin, const Vector3& rayDirection, std::vector<std::shared_ptr<GameObject>>& objects) const;
+		void CollectObjectsInsideFrustum(const Frustum& frustum, std::vector<std::shared_ptr<GameObject>>& objects) const;
 
 		void UpdateObjectsVisibility(const std::shared_ptr<Frustum>& frustum, Stats& stats);
 
@@ -68,6 +69,7 @@ namespace Engine
 		void DebugDrawInternal(const Node& node, uint32_t depth) const;
 		void RayInternal(const Node& node, bool isRoot, const Vector3& origin, const Vector3& dir,
 			std::vector<std::shared_ptr<GameObject>>& objects) const;
+			void FrustumInternal(const Node& node, bool isRoot, const Frustum& frustum, std::vector<std::shared_ptr<GameObject>>& objects) const;
 		void VisibilityInternal(Node& node, bool isRoot, Frustum& frustum, Stats& stats);
 	};
 }
