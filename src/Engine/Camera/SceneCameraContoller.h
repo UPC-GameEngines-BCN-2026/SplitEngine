@@ -25,7 +25,7 @@ public:
 	void Update(const CameraInput& input, float deltaTime);
 	void SetViewportSize(float width, float height); // Updates aspect ratio of the camera based on the viewport size
 
-	void FocusOnTarget(std::vector<std::shared_ptr<GameObject>> selection); // Focuses the camera on the target point (For the future, key F will be used)
+	void FocusOnTarget(const std::vector<std::shared_ptr<GameObject>>& selection);
 	void LookAround(Vector2 deltaMouse);
 	void MoveWASD(float dt);
 	void Rotate(Vector2 delta = Vector2::zero);
@@ -77,9 +77,6 @@ private:
 
 	float minDistance = 0.5f;	// Minimum distance from the camera to the target point
 	float maxDistance = 100000000.0f;	// Maximum distance from the camera to the target point
-
-	float nearZoomDistance = 7.0f;
-	float farZoomDistance = 13.5f;
 
 	float moveSpeed = 7.0f;
 	float moveMultiplier = 4.0f;

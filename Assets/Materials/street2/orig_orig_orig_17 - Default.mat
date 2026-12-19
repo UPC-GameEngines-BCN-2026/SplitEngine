@@ -1,0 +1,15 @@
+{
+   "baseColor": {
+      "a": 1.0,
+      "b": 0.5879999995231628,
+      "g": 0.5879999995231628,
+      "r": 0.5879999995231628
+   },
+   "id": 2019577108499879696,
+   "metallic": 0.0,
+   "name": "orig_orig_orig_17 - Default",
+   "roughness": 0.6000000238418579,
+   "textures": {
+      "0": "C:\\Users\\Pc\\OneDrive\\Escritorio\\Universidad\\Q5\\Engines\\SplitEngine\\Assets\\Meshes\\Textures\\building 01_c.tga"
+   }
+}

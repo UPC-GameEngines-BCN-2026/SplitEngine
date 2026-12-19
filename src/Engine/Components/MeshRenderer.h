@@ -10,6 +10,7 @@
 #include <Render/GPUMesh.h>
 /*Engine should not include Editor classes*/ #include "../Editor/Widgets/AssetSelector.h"
 #include <GameObject/GameObject.h>
+#include <Math/Bounds.h>
 
 class MeshRenderer : public Component
 {
@@ -35,10 +36,12 @@ public:
 	bool IsModel() const { return !meshes.empty(); }
 
 	GPUMesh* GetPrimitive();
+	void DrawGeometry();
+	bool HasGeometry() { return IsModel() || GetPrimitive() != nullptr; }
 	void RebuildPrimitive() { primitive.reset(); }
 
 	void UpdateAABB();
-	std::vector<Vector3> GetAABBsMinMax() const;
+	Bounds GetWorldBounds() const;
 
 	bool DrawsVertexNormals()   const { return drawNormalsVertices; }
 	bool DrawsTriangleNormals() const { return drawNormalsTriangles; }

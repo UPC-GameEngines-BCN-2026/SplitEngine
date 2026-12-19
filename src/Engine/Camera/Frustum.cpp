@@ -1,4 +1,5 @@
 #include "Frustum.h"
+#include <PrintLog/Log.h>
 #include <vector>
 
 bool Frustum::IsInFrustum(AABB aabb) const
@@ -29,4 +30,5 @@ void Frustum::SetBottomFace(Vector4 v) { planes[1].distance = v.w; planes[1].nor
 void Frustum::SetRightFace(Vector4 v) { planes[2].distance = v.w; planes[2].normal = Vector3{ v.x,v.y,v.z }; }
 void Frustum::SetLeftFace(Vector4 v) { planes[3].distance = v.w; planes[3].normal = Vector3{ v.x,v.y,v.z }; }
 void Frustum::SetFarFace(Vector4 v) { planes[4].distance = v.w; planes[4].normal = Vector3{ v.x,v.y,v.z }; }
-void Frustum::SetNearFace(Vector4 v) { planes[5].distance = v.w; planes[5].normal = Vector3{ v.x,v.y,v.z }; }
+void Frustum::SetNearFace(Vector4 v) { planes[5].distance = v.w; planes[5].normal = Vector3{ v.x,v.y,v.z };
+}

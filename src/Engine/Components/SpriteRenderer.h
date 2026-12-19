@@ -7,6 +7,7 @@
 #include <Math/Vector4.h>
 #include <Utility/Json.h>
 /*Engine should not include Editor classes*/ #include "../Editor/Widgets/AssetSelector.h"
+#include <Math/Bounds.h>
 
 class SpriteRenderer : public Component
 {
@@ -30,9 +31,12 @@ public:
 	const AABB& GetAABB() const { return aabb; }
 
 	void CreateAABB();
+	Bounds GetWorldBounds() const;
 	void UpdateAABB() { CreateAABB(); }
-	std::vector<Vector3> GetAABBsMinMax() const;
 	bool DrawsAABB() const { return drawAABB; }
+
+private:
+	Bounds ComputeBounds() const;
 
 public:
 	Sprite sprite;

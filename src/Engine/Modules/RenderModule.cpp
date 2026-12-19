@@ -138,53 +138,37 @@ namespace
     }
 
     // Calculate the rectangle that the object occupies on the screen 
-    NdcBounds ComputeNdcBounds(const MeshRenderer& mr, const Matrix4x4& matrix)
+    NdcBounds ComputeNdcBounds(const Bounds& b, const Matrix4x4& viewProj)
     {
         NdcBounds out;
+        if (!b.valid) return out;
 
-        const std::vector<Vector3> minMax = mr.GetAABBsMinMax();
-        if (minMax.empty()) return out;
-
-        Matrix4x4 copy = matrix;
-        const float* d = copy.data();
+        Matrix4x4 m = viewProj;
+        const float* d = m.data();
 
         float minX = FLT_MAX;
         float minY = FLT_MAX;
         float maxX = -FLT_MAX;
         float maxY = -FLT_MAX;
 
-        for (size_t i = 0; i + 1 < minMax.size(); i += 2)
+        for (int i = 0; i < 8; ++i)
         {
-            const Vector3& lo = minMax[i];
-            const Vector3& hi = minMax[i + 1];
+            const Vector3 p = b.GetCorner(i);
+            const float cx = d[0] * p.x + d[4] * p.y + d[8] * p.z + d[12];
+            const float cy = d[1] * p.x + d[5] * p.y + d[9] * p.z + d[13];
+            const float cw = d[3] * p.x + d[7] * p.y + d[11] * p.z + d[15];
 
-            for (int corner = 0; corner < 8; corner++)
-            {
-                const float x = (corner & 1) ? hi.x : lo.x;
-                const float y = (corner & 2) ? hi.y : lo.y;
-                const float z = (corner & 4) ? hi.z : lo.z;
+            if (cw <= 0.0001f) return out;
 
-                const float cx = d[0] * x + d[4] * y + d[8] * z + d[12];
-                const float cy = d[1] * x + d[5] * y + d[9] * z + d[13];
-                const float cw = d[3] * x + d[7] * y + d[11] * z + d[15];
-
-                if (cw <= 0.0001f) return out;
-
-                const float nx = std::clamp(cx / cw, -1000.f, 1000.f);
-                const float ny = std::clamp(cy / cw, -1000.f, 1000.f);
-
-                minX = std::min(minX, nx);
-                minY = std::min(minY, ny);
-                maxX = std::max(maxX, nx);
-                maxY = std::max(maxY, ny);
-            }
+            const float nx = std::clamp(cx / cw, -1000.f, 1000.f);
+            const float ny = std::clamp(cy / cw, -1000.f, 1000.f);
+            minX = std::min(minX, nx); 
+            minY = std::min(minY, ny);
+            maxX = std::max(maxX, nx); 
+            maxY = std::max(maxY, ny);
         }
 
-        out.minX = minX;
-        out.minY = minY;
-        out.maxX = maxX;
-        out.maxY = maxY;
-        out.valid = true;
+        out = { minX, minY, maxX, maxY, true };
         return out;
     }
 
@@ -287,14 +271,7 @@ namespace
             for (const OutlineItem& item : queue)
             {
                 maskShader.SetMat4("modelViewProj", item.modelViewProj);
-
-                if (item.renderer->IsModel())
-                {
-                    for (const auto& m : item.renderer->GetMeshes())
-                        if (m) m->Draw();
-                }
-                else if (GPUMesh* primitive = item.renderer->GetPrimitive())
-                    primitive->Draw();
+                item.renderer->DrawGeometry();
             }
         }
 
@@ -333,6 +310,17 @@ namespace
             queue.clear();
         }
     }
+
+    void SetSpriteUniforms(Shader& shader, SpriteRenderer& s, const Matrix4x4& mvp)
+    {
+        const Vector2 h = s.GetHalfExtents();
+        shader.SetMat4("modelViewProj", mvp);
+        shader.SetVec2("screenSize", h.x * 2.0f, h.y * 2.0f);
+        shader.SetVec4("uvRect", s.uvRect.x, s.uvRect.y, s.uvRect.z, s.uvRect.w);
+
+        s.sprite.texture->Bind(0);
+        shader.SetInt("spriteTexture", 0);
+    }
 }
 
 RenderModule::RenderModule() { Instance = this; }
@@ -352,6 +340,7 @@ void RenderModule::Start()
     glDebugMessageCallback([](GLenum, GLenum type, GLuint id, GLenum severity, GLsizei, const GLchar* msg, const void*)
         {
             if (severity == GL_DEBUG_SEVERITY_NOTIFICATION) return;
+			while (glGetError() != GL_NO_ERROR) {}
             LOG_ERROR("OpenGL [", id, "] ", (type == GL_DEBUG_TYPE_ERROR ? "ERROR: " : ""), msg);
         }, nullptr);
 
@@ -438,35 +427,31 @@ void RenderModule::RenderScene(Scene& scene, const Matrix4x4& view, const Matrix
     const bool wireframe = mode == WIREFRAME || mode == TEXTURED_WIREFRAME;
     const auto& selection = SelectionManager::Get().GetSelection();
 
+    const auto isSelected = [&](const std::shared_ptr<GameObject>& go)
+        {
+            return go->GetSelected() || std::find(selection.begin(), selection.end(), go) != selection.end();
+        };
+
     scene.UpdateVisibility(frustum);
 
     scene.ForEachActive([&](const std::shared_ptr<GameObject>& go)
         {
+            auto* mr = go->TryGetComponent<MeshRenderer>();
             auto* sr = go->TryGetComponent<SpriteRenderer>();
+
             bool visible = !frustum || go->GetVisible();
-            if (!visible && sr)
+            if (!visible && sr && go->GetBodyType() != BodyType::STATIC)
+                visible = frustum->IsInFrustum(sr->GetAABB());
+            if (!visible) return;
+
+            go->RenderComponents(view, projection, frustum);
+
+            if (mr)
             {
-                if (go->GetBodyType() != BodyType::STATIC)  visible = frustum->IsInFrustum(sr->GetAABB());
+                if (wireframe) DrawWireframe(*mr, view, projection);
+                if (isSelected(go)) DrawOutline(*mr, view, projection);
             }
-            if (visible)
-            {
-                go->RenderComponents(view, projection, frustum);
-
-                if (auto* mr = go->TryGetComponent<MeshRenderer>())
-                {
-                    if (wireframe) DrawWireframe(*mr, view, projection);
-
-                    const bool selected = go->GetSelected() || std::find(selection.begin(), selection.end(), go) != selection.end();
-                    if (selected) DrawOutline(*mr, view, projection);
-                }
-                else if (auto* sr = go->TryGetComponent<SpriteRenderer>())
-                {
-                    const bool selected = go->GetSelected() || std::find(selection.begin(), selection.end(), go) != selection.end();
-                    if (selected) Draw2DOutline(*sr, view, projection);
-                }
-            }
-
-            //glClear(GL_STENCIL_BUFFER_BIT); I think it is not necessary
+            else if (sr && isSelected(go)) Draw2DOutline(*sr, view, projection);
         });
 
     FlushOutlines(GetShader(ShaderId::Color), GetShader(ShaderId::MeshOutline), *emptyVao);
@@ -554,11 +539,9 @@ void RenderModule::DrawMeshRenderer(MeshRenderer& r, const Matrix4x4& view, cons
 
 void RenderModule::DrawWireframe(MeshRenderer& r, const Matrix4x4& view, const Matrix4x4& projection)
 {
-    const bool model = r.IsModel();
-    GPUMesh* primitive = model ? nullptr : r.GetPrimitive();
-    if (!model && !primitive) return;
+    if (!r.HasGeometry()) return;
 
-    Shader& shader = GetShader(model ? ShaderId::Mesh : ShaderId::Primitive);
+    Shader& shader = GetShader(r.IsModel() ? ShaderId::Mesh : ShaderId::Primitive);
     if (!shader.IsValid()) return;
 
     shader.Bind();
@@ -570,22 +553,19 @@ void RenderModule::DrawWireframe(MeshRenderer& r, const Matrix4x4& view, const M
     glLineWidth(1.f);
     glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
-    if (model) { for (const auto& m : r.GetMeshes()) if (m) m->Draw(); }
-    else primitive->Draw();
+    r.DrawGeometry();
 
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 }
 
 void RenderModule::DrawOutline(MeshRenderer& r, const Matrix4x4& view, const Matrix4x4& projection)
 {
-    if (!r.IsModel() && !r.GetPrimitive()) return;
-
-    const Matrix4x4 modelViewProj = ModelViewProj(r, view, projection);
+    if (!r.HasGeometry()) return;
 
     NdcBounds bounds;
-    if (kOutlineUseScissor) bounds = ComputeNdcBounds(r, projection * view);
+    if (kOutlineUseScissor) bounds = ComputeNdcBounds(r.GetWorldBounds(), projection * view);
 
-    OutlineQueue().push_back({ &r, modelViewProj, bounds });
+    OutlineQueue().push_back({ &r, ModelViewProj(r, view, projection), bounds });
 }
 
 void RenderModule::DrawNormals(const MeshRenderer& r, const Matrix4x4& modelViewProj)
@@ -624,13 +604,10 @@ void RenderModule::DrawSprite(SpriteRenderer& s, const Matrix4x4& view, const Ma
     Shader& shader = GetShader(ShaderId::Sprite);
     if (!shader.IsValid() || !unitQuad || !s.sprite.texture) return;
 
-    const auto transform = s.GetGameObject()->transform;
-    const float width = s.sprite.GetWidth() * transform->localScale.x;
-    const float height = s.sprite.GetHeight() * transform->localScale.y;
-
     shader.Bind();
-    shader.SetMat4("modelViewProj", projection * view * transform->GetWorldMatrix());
+    SetSpriteUniforms(shader, s, projection * view * s.GetGameObject()->transform->GetWorldMatrix());
     shader.SetInt("screenMode", 0);
+    shader.SetVec4("color", s.color.r, s.color.g, s.color.b, s.color.a);
 
     // Use when UI is added
     /*if (s.space == Space::World)
@@ -647,18 +624,9 @@ void RenderModule::DrawSprite(SpriteRenderer& s, const Matrix4x4& view, const Ma
         shader.SetVec2("viewportSize", (float)vp[2], (float)vp[3]);
     }*/
 
-    const Vector2 h = s.GetHalfExtents();
-    shader.SetVec2("screenSize", h.x * 2.0f, h.y * 2.0f);
-    shader.SetVec4("color", s.color.r, s.color.g, s.color.b, s.color.a);
-    shader.SetVec4("uvRect", s.uvRect.x, s.uvRect.y, s.uvRect.z, s.uvRect.w);
-
-    s.sprite.texture->Bind(0);
-    shader.SetInt("spriteTexture", 0);
-
     ScopedCapability blend(GL_BLEND, true);
     ScopedCapability cull(GL_CULL_FACE, false);
     ScopedCapability depth(GL_DEPTH_TEST, (bool)glIsEnabled(GL_DEPTH_TEST));
-    //ScopedCapability depth(GL_DEPTH_TEST, s.space == Space::World ? (bool)glIsEnabled(GL_DEPTH_TEST) : false); // UI
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
     unitQuad->Draw();
@@ -669,22 +637,11 @@ void RenderModule::Draw2DOutline(SpriteRenderer& s, const Matrix4x4& view, const
     Shader& shader = GetShader(ShaderId::SpriteOutline);
     if (!shader.IsValid() || !unitQuad || !s.sprite.texture) return;
 
-    const auto transform = s.GetGameObject()->transform;
-    const float width = s.sprite.GetWidth() * transform->localScale.x;
-    const float height = s.sprite.GetHeight() * transform->localScale.y;
-
     shader.Bind();
-    shader.SetMat4("modelViewProj", projection * view * transform->GetWorldMatrix());
-
-    const Vector2 h = s.GetHalfExtents();
+    SetSpriteUniforms(shader, s, projection * view * s.GetGameObject()->transform->GetWorldMatrix());
     shader.SetVec2("flip", 0.0f, 0.0f);
     shader.SetFloat("outlineWidth", kOutlineThickness * ctx.worldByPixel);
     shader.SetVec4("outlineColor", 0.2f, 0.9f, 0.7f, 1.0f);
-    shader.SetVec2("screenSize", h.x * 2.0f, h.y * 2.0f);
-    shader.SetVec4("uvRect", s.uvRect.x, s.uvRect.y, s.uvRect.z, s.uvRect.w);
-
-    s.sprite.texture->Bind(0);
-    shader.SetInt("spriteTexture", 0);
 
     ScopedCapability blend(GL_BLEND, true);
     ScopedCapability cull(GL_CULL_FACE, false);

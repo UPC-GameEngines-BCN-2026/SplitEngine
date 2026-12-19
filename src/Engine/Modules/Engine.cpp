@@ -159,6 +159,7 @@ bool Engine::CleanUp()
 
     LOG("Engine CleanUp");
 
+    syncTask.Stop();
     for (auto it = moduleList.rbegin(); it != moduleList.rend(); ++it)
         (*it)->Destroy();
 
@@ -222,5 +223,6 @@ void Engine::SetupFileSystem() {
 void Engine::SyncLibrary() {
     std::error_code ecI;
     FileSystem::ImportAssetsIntoLibrary(FileSystem::AssetsPath(ecI), ecI);
-    if (ecI) LOG_ERROR("Error importing Assets to the /Library folder: %s", ecI.message());
+    if (ecI) LOG_ERROR("Error importing Assets to the /Library folder: ", ecI.message());
+    ResourceManager::Get().SaveIfDirty();
 }

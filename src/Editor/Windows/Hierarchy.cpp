@@ -17,6 +17,7 @@
 #include <Input/Input.h>
 #include <Components/MaterialComponent.h>
 #include <Utility/MetaFiles/Meta.h>
+#include "FileManagerWindow.h"
 
 namespace
 {
@@ -125,9 +126,11 @@ void Hierarchy::DrawWindow()
     const bool modifierHeld = Input::GetKey(SDL_SCANCODE_LCTRL) || Input::GetKey(SDL_SCANCODE_LSHIFT);
     const bool inspectorLocked = SelectionManager::Get().GetLockInspector();
 
+    // Improve this if
     if (!inspectorLocked && mouseBelowToolbar && ImGui::IsWindowHovered() 
-        && ((Input::GetMouseButtonDown(SDL_BUTTON_LEFT) && !modifierHeld) 
-            || Input::GetMouseButtonDown(SDL_BUTTON_RIGHT)) && !isItemHoveredAndSelected) 
+        && ((Input::GetMouseButtonDown(SDL_BUTTON_LEFT) && !modifierHeld && !ImGui::IsAnyItemHovered())
+            || Input::GetMouseButtonDown(SDL_BUTTON_RIGHT)) && !isItemHoveredAndSelected
+                && ImGui::IsAnyItemHovered() && Input::GetMouseButtonUp(SDL_BUTTON_LEFT))
     {
         SelectionManager::Get().ClearSelection();
         scene->ClearSelected();

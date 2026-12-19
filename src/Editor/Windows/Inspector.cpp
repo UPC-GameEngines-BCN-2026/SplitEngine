@@ -54,58 +54,68 @@ void Inspector::DrawWindow()
     if (ImGui::Begin("Inspector"))
     {
         auto& selectionManager = SelectionManager::Get();
-        if (selectionManager.GetSelectionType() == SelectionType::Asset)
+        const bool locked = selectionManager.GetLockInspector();
+        if (selectionManager.GetSelectionType() == SelectionType::Asset && !locked)
         {
             DrawAsset(selectionManager.GetAssetSelection());
             ImGui::End();
             return;
         }
 
-        if (selectionManager.GetSelectionType() == SelectionType::Resource)
+        if (selectionManager.GetSelectionType() == SelectionType::Resource && !locked)
         {
             DrawResource(selectionManager.GetResourceSelection());
             ImGui::End();
             return;
         }
 
-        auto& selection = selectionManager.GetSelection();
+        std::vector<std::shared_ptr<GameObject>> selection = selectionManager.GetSelection();
 
-        if (selection.empty()) {
+        if (selection.empty() && !objectSelected) {
             ImGui::Text("No object selected");
             ImGui::End();
             return;
         }
 
-        if (selection.size() == 1) {
-			auto& object = selection.front();
+        std::shared_ptr<GameObject> object;
+        if (objectSelected) object = objectSelected;
+        else object = selection.front();
 
-            ImGui::BeginChild(
-                "ObjectFrame",
-                ImVec2(0, 0),
-                ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY
-            );
+        ImGui::BeginChild(
+            "ObjectFrame",
+            ImVec2(0, 0),
+            ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY
+        );
 
-            DrawActiveAndName(object);
+        DrawActiveAndName(object);
 
-            ImGui::SameLine(ImGui::GetContentRegionAvail().x - 15);
+        ImGui::SameLine(ImGui::GetContentRegionAvail().x - 20);
 
-            if (ImGui::Button(lockLabel, { 20,20 }))
+        if (ImGui::Button(lockLabel, { 20,20 }))
+        {
+            selectionManager.ToogleLockInspector();
+            if (locked)
             {
-                SelectionManager::Get().ToogleLockInspector();
-                lockLabel = SelectionManager::Get().GetLockInspector() ? ICON_FA_LOCK : ICON_FA_UNLOCK;
+                lockLabel = ICON_FA_LOCK;
+                objectSelected = selection[0];
             }
-
-            ImGui::Separator();
-
-			DrawGameObject(object);
-
-            ImGui::EndChild();
-            SetAssetDropTarget(object);
-
-            ImGui::End();
-			
-            return;
+            else
+            {
+                lockLabel = ICON_FA_UNLOCK;
+                objectSelected = nullptr;
+            }
         }
+
+        ImGui::Separator();
+
+		DrawGameObject(object);
+
+        ImGui::EndChild();
+        SetAssetDropTarget(object);
+
+        ImGui::End();
+			
+        return;
 
         ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_DefaultOpen;
 
@@ -343,7 +353,7 @@ void Inspector::DrawActiveAndName(const std::shared_ptr<GameObject>& object)
     if (ImGui::Checkbox("##Active", &object->active)) CommitObjectEdit(object, before);
 
     ImGui::SameLine();
-    ImGui::SetNextItemWidth(300.0f);
+    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 25);
     ImGui::InputText("##Name", &object->name);
 
     if (ImGui::IsItemActivated())

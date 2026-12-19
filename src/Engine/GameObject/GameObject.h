@@ -12,6 +12,7 @@
 
 #include "Component/Component.h"
 #include "Components/Transform.h"
+#include <Math/Bounds.h>
 #include <nlohmann/json.hpp>
 
 using json = nlohmann::json;
@@ -149,6 +150,8 @@ public:
 	void SetVisible(bool _visible) { visible = _visible; }
 
 	void RefreshBounds();
+	Bounds GetRendererBounds(bool includeChildren = false, bool onlyActiveChildren = false) const;
+	Bounds GetWorldBounds(bool includeChildren = true) const;
 
 private:
 	friend class Scene;
@@ -159,6 +162,8 @@ private:
 	void UpdatePendingComponents();
 	void RegisterComponent(const std::shared_ptr<Component>& component);
 	void ApplyPending();
+
+	void CollectBounds(Bounds& out, bool includeChildren, bool onlyActive) const;
 
 	template<class T>
 	void ForEachActiveChild(T&& t);

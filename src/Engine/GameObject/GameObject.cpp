@@ -515,6 +515,16 @@ void GameObject::ApplyPending()
 		children[i].second->ApplyPending();
 }
 
+void GameObject::CollectBounds(Bounds& out, bool includeChildren, bool onlyActive) const
+{
+	if (auto* mr = TryGetComponent<MeshRenderer>())   out.Encapsulate(mr->GetWorldBounds());
+	if (auto* sr = TryGetComponent<SpriteRenderer>()) out.Encapsulate(sr->GetWorldBounds());
+
+	if (!includeChildren) return;
+	for (const auto& [id, child] : GetChildren())
+		if (child && (!onlyActive || child->IsActive())) child->CollectBounds(out, true, onlyActive);
+}
+
 #pragma endregion
 
 #pragma region State and identity
@@ -543,6 +553,20 @@ void GameObject::RefreshBounds()
 	for (auto& [id, child] : children) child->RefreshBounds();
 
 	if (scene) scene->MarkOctreeDirty();
+}
+
+Bounds GameObject::GetRendererBounds(bool includeChildren, bool onlyActiveChildren) const
+{
+	Bounds b;
+	CollectBounds(b, includeChildren, onlyActiveChildren);
+	return b;
+}
+
+Bounds GameObject::GetWorldBounds(bool includeChildren) const
+{
+	Bounds b = GetRendererBounds(includeChildren, true);
+	if (!b.valid) b.Encapsulate(transform->GetWorldPosition());
+	return b;
 }
 
 void GameObject::SetName(std::string newName) { name = std::move(newName); }

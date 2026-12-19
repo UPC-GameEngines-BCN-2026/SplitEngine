@@ -1,0 +1,15 @@
+{
+   "baseColor": {
+      "a": 1.0,
+      "b": 0.5882353186607361,
+      "g": 0.5882353186607361,
+      "r": 0.5882353186607361
+   },
+   "id": 4397067198678990324,
+   "metallic": 0.0,
+   "name": "building_025",
+   "roughness": 0.6000000238418579,
+   "textures": {
+      "0": "C:\\Users\\Pc\\OneDrive\\Escritorio\\Universidad\\Q5\\Engines\\SplitEngine\\Assets\\Meshes\\Textures\\building_025_c.tga"
+   }
+}

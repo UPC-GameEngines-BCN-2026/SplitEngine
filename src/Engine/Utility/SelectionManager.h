@@ -14,6 +14,7 @@
 #include <Components/MeshRenderer.h>
 #include <Components/MaterialComponent.h>
 #include <Scene/SceneManager.h>
+#include "Utility/AABB.h"
 
 enum class SelectionType
 {
@@ -41,7 +42,7 @@ public:
 	// Selects gameObjects
 	void Select(std::shared_ptr<GameObject> go)
 	{
-		if (lockInspector) return;
+		//if (lockInspector) return;
 
 		ClearAssetSelection();
 		ClearResourceSelection();
@@ -59,7 +60,7 @@ public:
 	// Selects assets
 	void SelectAsset(std::shared_ptr<IAsset> asset)
 	{
-		if (lockInspector) return;
+		//if (lockInspector) return;
 
 		ClearSelection();
 
@@ -70,7 +71,7 @@ public:
 	// Selects resources
 	void SelectResource(Meta* resource)
 	{
-		if (lockInspector) return;
+		//if (lockInspector) return;
 
 		ClearSelection();
 
@@ -106,7 +107,7 @@ public:
 	// Clear all selections (gameobjects, assets, resources)
 	void ClearSelection()
 	{
-		if (lockInspector) return;
+		//if (lockInspector) return;
 
 		for (int i = 0; i < selection.size(); ++i)
 			selection[i]->SetSelected(false);
@@ -249,6 +250,33 @@ public:
 		Select(gameObject);
 
 		return gameObject;
+	}
+
+	Bounds GetBoundingBox()
+	{
+		Vector3 min, max;
+		Bounds minMax;
+		auto* mr = selection[0]->TryGetComponent<MeshRenderer>();
+		minMax = mr->GetWorldBounds();
+
+		min.x = minMax.min.x;
+		min.y = minMax.min.y;
+		min.z = minMax.min.z;
+		max.x = minMax.max.x;
+		max.y = minMax.max.y;
+		max.z = minMax.max.z;
+		for (auto go : selection) {
+			minMax = go->GetComponent<MeshRenderer>()->GetWorldBounds();
+			if (minMax.min.x < min.x) min.x = minMax.min.x;
+			if (minMax.min.y < min.y) min.y = minMax.min.y;
+			if (minMax.min.z < min.z) min.z = minMax.min.z;
+			if (minMax.max.x > max.x) max.x = minMax.max.x;
+			if (minMax.max.y > max.y) max.y = minMax.max.y;
+			if (minMax.max.z > max.z) max.z = minMax.max.z;
+		}
+		minMax.min = min;
+		minMax.max = max;
+		return (minMax);
 	}
 
 private:

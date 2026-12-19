@@ -29,21 +29,12 @@
 
 static void AccumulateRendererBounds(const std::shared_ptr<GameObject>& go, Vector3& mn, Vector3& mx, bool& any)
 {
-    auto add = [&](const std::vector<Vector3>& minMax)
-        {
-            for (size_t i = 0; i + 1 < minMax.size(); i += 2)
-            {
-                mn.x = std::min(mn.x, minMax[i].x);     mn.y = std::min(mn.y, minMax[i].y);     mn.z = std::min(mn.z, minMax[i].z);
-                mx.x = std::max(mx.x, minMax[i + 1].x); mx.y = std::max(mx.y, minMax[i + 1].y); mx.z = std::max(mx.z, minMax[i + 1].z);
-                any = true;
-            }
-        };
+    const Bounds b = go->GetRendererBounds(true, true);
+    if (!b.valid) return;
 
-    if (auto* mr = go->TryGetComponent<MeshRenderer>())   add(mr->GetAABBsMinMax());
-    if (auto* sr = go->TryGetComponent<SpriteRenderer>()) add(sr->GetAABBsMinMax());
-
-    for (const auto& [id, child] : go->GetChildren())
-        if (child && child->IsActive()) AccumulateRendererBounds(child, mn, mx, any);
+    mn = Vector3(std::min(mn.x, b.min.x), std::min(mn.y, b.min.y), std::min(mn.z, b.min.z));
+    mx = Vector3(std::max(mx.x, b.max.x), std::max(mx.y, b.max.y), std::max(mx.z, b.max.z));
+    any = true;
 }
 
 static Vector3 GetSelectionCenter(const std::vector<std::shared_ptr<GameObject>>& selection, const Vector3& fallback)
@@ -131,7 +122,15 @@ void SceneWindow::DrawWindow()
         projectionMatrix = sceneCamera.GetProjectionMatrix();
 
         // Select Object
-        if (!Input::GetMouseButton(SDL_BUTTON_LEFT)) waitMouseRelease = false;
+        if (!Input::GetMouseButton(SDL_BUTTON_LEFT)) {
+            if (waitMouseRelease) {
+                waitMouseRelease = false;
+                if (!singlePicking) {
+                    SelectMultiple();
+                }
+            }
+           
+        }
 
         if (Input::GetMouseButtonDown(SDL_BUTTON_LEFT) && !overGizmo && ImGui::IsWindowHovered() && !isOrbiting)
         {
@@ -143,6 +142,17 @@ void SceneWindow::DrawWindow()
         ImVec2 cursorScreenPos = ImGui::GetCursorScreenPos();
 
         ImGui::Image(fbo.RENDER_TO_TEXTURE_ID, newSceneWindowSize, ImVec2(0, 1), ImVec2(1, 0));
+
+        // Draw the selection square if dragging the mouse (has to be drawn after Imgui::Image)
+        if (waitMouseRelease) {
+            endPickingPosition = ImGui::GetMousePos();
+            if (initialPickingPosition.x != endPickingPosition.x || initialPickingPosition.y != endPickingPosition.y) singlePicking = false;
+            if (!singlePicking) {
+
+                ImDrawList* draw_list = ImGui::GetWindowDrawList();
+                draw_list->AddRectFilled(initialPickingPosition, endPickingPosition, IM_COL32(50, 100, 255, 40));
+            }
+        }
 
         if (ImGui::BeginDragDropTarget())
         {
@@ -177,14 +187,18 @@ void SceneWindow::DrawWindow()
             ImGuizmo::SetDrawlist();
 
             Matrix4x4 gizmoMat;
-            if (selection.size() == 1) gizmoMat = selection[0]->transform->GetWorldMatrix();
+            Vector3 center;
+            if (selection.size() == 1) {
+                center = selection[0]->transform->GetWorldPosition();
+                gizmoMat = selection[0]->transform->GetWorldMatrix();
+            }
             else
             {
-                Vector3 center = Vector3::zero;
+                center = Vector3::zero;
                 for (const auto& obj : selection) 
                     center += obj->transform->GetWorldPosition();
-
-                gizmoMat = Matrix4x4::Translate(center / static_cast<float>(selection.size()));
+                center = center / static_cast<float>(selection.size());
+                gizmoMat = Matrix4x4::Translate(center);
             }
 
             if (centerMode)
@@ -210,9 +224,33 @@ void SceneWindow::DrawWindow()
             }
 
             const bool jPressed = Input::GetKey(SDL_SCANCODE_J);
-            const float* snap = jPressed && (ImGuizmo::OPERATION)gizmoType == ImGuizmo::ROTATE ? snapValues : nullptr;
+            const float* snap = nullptr;
+            switch (op) {
+            case  ImGuizmo::TRANSLATE:
+                snap = jPressed ? snapValuesTranslation : nullptr;
+                break;
+            case  ImGuizmo::ROTATE:
+                snap = jPressed ? snapValuesRotation : nullptr;
+                break;
+            case  ImGuizmo::SCALE:
+                snap = jPressed ? snapValuesScale : nullptr;
+                break;
+            }
             ImGuizmo::Enable(!waitMouseRelease);
-            ImGuizmo::Manipulate(viewMatrix.data(), projectionMatrix.data(), op, gizmoMode, gizmoMat.data(), nullptr, snap);
+
+            //get the local bounds, work in progress
+            float* localBounds = nullptr;
+            Bounds selectionAABB;
+            if (auto* mr = selection[0]->TryGetComponent<MeshRenderer>()) selectionAABB = SelectionManager::Get().GetBoundingBox();
+            
+            Vector3 extents = selectionAABB.Extents();
+            float localBoundsAux[] = {
+               -extents.x, -extents.y, -extents.z,extents.x, extents.y, extents.z,
+            };
+            localBounds = localBoundsAux;
+           
+            
+            ImGuizmo::Manipulate(viewMatrix.data(), projectionMatrix.data(), op, gizmoMode, gizmoMat.data(), nullptr, snap, localBounds, snap);
 
             if (ImGuizmo::IsUsing())
             {
@@ -220,6 +258,7 @@ void SceneWindow::DrawWindow()
                 if (centerMode) dragCenter = Vector3(gizmoMat.m[3][0], gizmoMat.m[3][1], gizmoMat.m[3][2]);
                 delta = gizmoMat * before.Inverse();
 
+                //if (op == ImGuizmo::TRANSLATE && snap != nullptr && )
                 for (const auto& obj : selection)
                 {
                     if (!HasSelectedAncestor(obj, selection))
@@ -422,7 +461,12 @@ void SceneWindow::DrawGrid() const
 
 void SceneWindow::PickingPhase()
 {
+    Matrix4x4 viewProj = GetView();
+
+    LOG(viewProj);
+
     const ImVec2 m = ImGui::GetMousePos();
+    initialPickingPosition = m;
 
     if (m.x < viewportPos.x || m.y < viewportPos.y || m.x > viewportPos.x + sceneWindowSize.x || m.y > viewportPos.y + sceneWindowSize.y) 
         return;
@@ -435,6 +479,42 @@ void SceneWindow::PickingPhase()
         SelectionManager::Get().Select(picked);
         picked->SetSelected(true);
     }
+}
+
+void SceneWindow::SelectMultiple() {
+    float xCenter = (initialPickingPosition.x + endPickingPosition.x) / 2;
+    float yCenter = (initialPickingPosition.y + endPickingPosition.y) / 2;
+    float xLeft, xRight, yTop, yBottom;
+    if (initialPickingPosition.x > endPickingPosition.x) {
+        xLeft = endPickingPosition.x;
+        xRight = initialPickingPosition.x;
+    }
+    else {
+        xLeft = initialPickingPosition.x;
+        xRight = endPickingPosition.x;
+    }
+    if (initialPickingPosition.y > endPickingPosition.y) {
+        yBottom = endPickingPosition.y;
+        yTop = initialPickingPosition.y;
+    }
+    else {
+        yBottom = initialPickingPosition.y;
+        yTop = endPickingPosition.y;
+    }
+
+    Raycast top(ImVec2(xCenter, yTop), sceneWindowSize, projectionMatrix, viewMatrix);
+    Raycast bottom(ImVec2(xCenter, yBottom), sceneWindowSize, projectionMatrix, viewMatrix);
+    Raycast left(ImVec2(xLeft, yCenter), sceneWindowSize, projectionMatrix, viewMatrix);
+    Raycast right(ImVec2(xRight, yCenter), sceneWindowSize, projectionMatrix, viewMatrix);
+    Raycast center(ImVec2(xCenter, yCenter), sceneWindowSize, projectionMatrix, viewMatrix);
+
+    Frustum selectionFrustum;
+  /*selectionFrustum.SetNearFace();
+    selectionFrustum.SetFarFace();
+    selectionFrustum.SetRightFace(Vector4(right.GetDirection(), right.GetInitialPosition().magnitude()));
+    selectionFrustum.SetLeftFace();
+    selectionFrustum.SetTopFace();
+    selectionFrustum.SetBottomFace();*/
 }
 
 std::shared_ptr<GameObject> SceneWindow::GetHoveredObject3D()

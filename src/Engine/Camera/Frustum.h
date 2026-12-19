@@ -7,7 +7,6 @@
 struct Plane {
     float distance = 0.0f;
     Vector3 normal = { 0.0f,1.0f,0.0f };
-    //float distance = 0.0f; //from origin 
 
 };
 class Frustum

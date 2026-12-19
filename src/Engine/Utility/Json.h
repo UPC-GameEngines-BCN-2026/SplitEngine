@@ -83,21 +83,20 @@ template<class T>
 inline void Json::Save(const char* path, T object)
 {
 	json j = object;
-	std::string s = j.dump();
-	std::ofstream outFile;
-	outFile.open(path, std::ofstream::trunc);
-	outFile << s;
-	outFile.close();
+	const std::string tmp = std::string(path) + ".tmp";
+	std::ofstream(tmp, std::ofstream::trunc) << j.dump();
+
+	std::error_code ec;
+	std::filesystem::rename(tmp, path, ec);
 }
 
 template<class T>
 inline T Json::Load(const char* path)
 {
-	std::ifstream inFile;
-	inFile.open(path, std::ofstream::in);
-	if (!inFile.good() || inFile.fail()) return T();
-	json js;
-	inFile >> js;
+	std::ifstream inFile(path);
+	if (!inFile.good()) return T{};
+
+	json js = json::parse(inFile);
 	return js.get<T>();
 }
 

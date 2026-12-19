@@ -30,8 +30,8 @@ bool SceneManager::Init()
 
 void SceneManager::Start()
 {
-	LoadPredefinedScene();
-	Get().activeScene->Init();
+	//LoadPredefinedScene();
+	//Get().activeScene->Init();
 	Timer timer = Timer();
 	if (activeScene) activeScene->Start();
 	LOG("Scene Manager Start Timer: ", timer.ReadSec(), "s");
@@ -145,8 +145,13 @@ void SceneManager::ChangeActiveScene(uint64_t sceneID)
 	self.activeScene = it->second;
 }
 
-bool SceneManager::SaveActiveScene()
+bool SceneManager::SaveActiveScene() const
 {
+	if (state == GameState::Play)
+	{
+		LOG_WARNING("CANNOT SAVE SCENE WHILE IN PLAY MODE");
+		return true;
+	}
 	const auto& sceneFile = GetActiveScene()->scenePath;
 
 	json j;
@@ -242,7 +247,7 @@ void SceneManager::SetNextFrame()
 
 bool SceneManager::LoadInitialScene()
 {
-	//if (LoadSceneJSON(sceneSaveFile)) activeScene->Init();
+	if (LoadSceneJSON(sceneSaveFile)) activeScene->Init();
 	return true;
 }
 

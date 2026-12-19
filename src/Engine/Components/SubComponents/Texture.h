@@ -15,8 +15,9 @@ public:
 	void Release() override;
 	void UpdateFrom(const Texture& other);
 
+	static bool DecodeImage(const std::string& path, const TextureMeta& settings, std::vector<unsigned char>& pixels, int& width, int& height);
 	bool Load(const std::string& path, const TextureMeta& settings = {});
-	bool LoadRaw(int width, int height, unsigned char channels, const unsigned char* data);
+	bool LoadRaw(int width, int height, unsigned char channels, const unsigned char* data, const TextureMeta& settings = {});
 	void Destroy();
 
 	void Bind(unsigned int unit = 0) const;
@@ -25,10 +26,16 @@ public:
 	bool IsValid() const { return id != 0; }
 	GLuint GetID() const { return id; }
 
+private:
+	void ApplySampling(const TextureMeta& settings);
+
 public:
 	GLuint id = 0;
 	int width = 0;
 	int height = 0;
 	unsigned char channels = 4;
 	const static std::unordered_set<fs::path> textureExtensions;
+
+private:
+	TextureMeta m_settings;
 };

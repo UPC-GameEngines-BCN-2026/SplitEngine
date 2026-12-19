@@ -39,18 +39,10 @@ AABB Octree::MakeAABB(const Vector3& mn, const Vector3& mx)
 
 bool Octree::GetWorldBounds(const std::shared_ptr<GameObject>& go, Vector3& mn, Vector3& mx)
 {
-	std::vector<Vector3> v;
-	if (auto* mr = go->TryGetComponent<MeshRenderer>()) v = mr->GetAABBsMinMax();
-	else if (auto* sr = go->TryGetComponent<SpriteRenderer>()) v = sr->GetAABBsMinMax();
-	if (v.size() < 2) return false;
-
-	mn = v[0];
-	mx = v[1];
-	for (const Vector3& p : v)
-	{
-		mn.x = std::min(mn.x, p.x); mn.y = std::min(mn.y, p.y); mn.z = std::min(mn.z, p.z);
-		mx.x = std::max(mx.x, p.x); mx.y = std::max(mx.y, p.y); mx.z = std::max(mx.z, p.z);
-	}
+	const Bounds b = go->GetRendererBounds();
+	if (!b.valid) return false;
+	mn = b.min;
+	mx = b.max;
 	return true;
 }
 

@@ -8,6 +8,7 @@
 #include <shellapi.h>
 #include <iostream>
 #include <fstream>
+#include <thread>
 #include <PrintLog/Log.h>
 #include <Utility/Json.h>
 #include <Geometry/ModelImporter.h>
@@ -20,11 +21,16 @@
 const fs::path FileSystem::ASSETS_FOLDER_NAME = "Assets";
 const fs::path FileSystem::LIBRARY_FOLDER_NAME = "Library";
 
+static bool IsImportableExtension(const std::string& ext)
+{
+    return ext == ".fbx" || Texture::textureExtensions.count(ext) || AudioClip::audioExtensions.count(ext) || Shader::shaderExtensions.count(ext);
+}
+
 static void RemoveLibraryData(const fs::path& metaFile)
 {
     Meta m = Json::Load<Meta>(metaFile.string().c_str());
     std::error_code ec;
-    if (m.m_type == MODEL && m.m_guid != 0) fs::remove_all(FileSystem::LibraryPath(ec) / std::to_string(m.m_guid), ec);
+    if (m.m_guid != 0) fs::remove_all(FileSystem::LibraryPath(ec) / std::to_string(m.m_guid), ec);
 }
 
 void FileSystem::SetWorkingDirectory(const char* basePath)
@@ -82,7 +88,9 @@ std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs:
         if (fromLib) root = LibraryPath(ec);
 
         fs::path p = dirEntry.path();
-        fs::path metaP = HasValidMetaFile(p, ec) ? GetMetaPath(p, ec) : AddMetaFile(p, ec);
+        if (!HasValidMetaFile(p, ec)) continue;
+        fs::path metaP = GetMetaPath(p, ec);
+
         Asset asset;
         asset.id = Json::Load<Meta>(metaP.string().c_str()).m_guid;
         asset.path = p;
@@ -262,12 +270,14 @@ AssetMeta FileSystem::GetMetaForAsset(const fs::path& assetPath, std::error_code
 {
     const std::string extension = FileSystem::ToLower(assetPath.extension().string());
     bool exists = Exists(GetMetaPath(assetPath, ec), ec);
+    fs::path path = FileSystem::Relative(assetPath, ec);
+
     if (extension == ".fbx")
     {
         ModelMeta modelMeta;
 		if (exists) modelMeta = Json::Load<ModelMeta>(FileSystem::GetMetaPath(assetPath, ec).string().c_str());
         else modelMeta = ModelMeta();
-        modelMeta.m_assetPath = assetPath.string();
+        modelMeta.m_assetPath = path.string();
         return modelMeta;
     }
     else if (Texture::textureExtensions.count(extension))
@@ -275,7 +285,7 @@ AssetMeta FileSystem::GetMetaForAsset(const fs::path& assetPath, std::error_code
 		TextureMeta textureMeta;
         if (exists) textureMeta = Json::Load<TextureMeta>(FileSystem::GetMetaPath(assetPath, ec).string().c_str());
 		else textureMeta = TextureMeta();
-		textureMeta.m_assetPath = assetPath.string();
+		textureMeta.m_assetPath = path.string();
         return textureMeta;
     }
     else if (AudioClip::audioExtensions.count(extension))
@@ -283,7 +293,7 @@ AssetMeta FileSystem::GetMetaForAsset(const fs::path& assetPath, std::error_code
         AudioMeta audioMeta;
         if (exists) audioMeta = Json::Load<AudioMeta>(FileSystem::GetMetaPath(assetPath, ec).string().c_str());
         else audioMeta = AudioMeta();
-        audioMeta.m_assetPath = assetPath.string();
+        audioMeta.m_assetPath = path.string();
         return audioMeta;
     }
     else if (Shader::shaderExtensions.count(extension)) {
@@ -325,13 +335,24 @@ fs::path FileSystem::AddMetaFile(const fs::path& assetPath, std::error_code& ec)
         }, metaInfo);
 
     if (!hasType) return "";
+    /*
+    fs::path path = FileSystem::Relative(assetPath, ec);
+	fs::path metaPath = GetMetaPath(path, ec);
+    AssetMeta metaInfo = GetMetaForAsset(path, ec);
+    if (std::visit([](const auto& meta) { return meta.m_type == UNKNOWN; }, metaInfo)) return "";
+    */
 
-	ResourceManager::Get().RegisterResource(metaInfo);
+    if (!ResourceManager::Get().RegisterResource(metaInfo)) return "";
 
     std::visit([&](auto& meta) {
         meta.m_assetPath = metaAssetPath.string();
         meta.m_sourceTime = fs::last_write_time(assetPath, ec).time_since_epoch().count();
         meta.m_sourceSize = GetSize(assetPath, ec);
+        /*
+        meta.m_assetPath = path.string();
+        meta.m_sourceTime = fs::last_write_time(path, ec).time_since_epoch().count();
+        meta.m_sourceSize = GetSize(path, ec);
+        */
         meta.m_version = Engine::Get().GetEngineVersion();
         Json::Save(metaPath.string().c_str(), meta);
     }, metaInfo);
@@ -341,16 +362,16 @@ fs::path FileSystem::AddMetaFile(const fs::path& assetPath, std::error_code& ec)
     {
         fs::path finalPath;
         
-        std::ifstream file(assetPath);
+        std::ifstream file(path);
         if (file.is_open()) {
             json j = json::parse(file, nullptr, false);
             if (!j.is_discarded() && j.contains("id")) {
-                auto material = std::make_shared<Material>(assetPath.stem().string());
+                auto material = std::make_shared<Material>(path.stem().string());
                 j.get_to(*material);
-                finalPath = ModelImporter::SerializeMaterial(material, assetPath.string());
+                finalPath = ModelImporter::SerializeMaterial(material, path.string());
             }
         }
-        if (finalPath.empty()) finalPath = assetPath;
+        if (finalPath.empty()) finalPath = path;
         metaInfo.libPath = Relative(fs::absolute(finalPath, ec), ec).string();
         metaInfo.type = MetaType::MATERIAL;
     }
@@ -372,15 +393,13 @@ void FileSystem::ImportAssetsIntoLibrary(fs::path path, std::error_code& ec)
         if (entry.isDir) { ImportAssetsIntoLibrary(p, ecE); continue; }
 
         const std::string ext = ToLower(p.extension().string());
+        if (!IsImportableExtension(ext)) continue;
+        
         // hardcoded exception for shaders TODO: improve this
-        if (ext == ".frag" || ext == ".vert" || ext == ".geom")
-        {
-            p.replace_extension(".shader");
-        }
-        // end of exception
+        if (Shader::shaderExtensions.count(ext)) p.replace_extension(".shader");
 
         if (HasValidMetaFile(p, ecE))
-            ResourceManager::Get().RegisterResource(Json::Load<Meta>(GetMetaPath(p, ecE).string().c_str()), false);
+            ResourceManager::Get().RegisterResource(GetMetaForAsset(p, ecE), false);
         else AddMetaFile(p, ecE);
     }
 }

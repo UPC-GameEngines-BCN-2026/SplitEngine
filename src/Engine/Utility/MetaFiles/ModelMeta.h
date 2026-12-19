@@ -9,7 +9,7 @@ public:
 	ModelMeta(UID id) : Meta(id, ResourceType::MODEL) {}
 
 	void DrawInspector() override;
-	
+
 	// Transform
 	float scale = 1.0f;
 	bool  centerPivots = true;
@@ -25,6 +25,7 @@ public:
 	// Materials
 	bool  importMaterials = true;
 
+	std::vector<UID> meshesId;
 };
 
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ModelMeta, m_type, m_guid, m_assetPath, m_version, m_sourceSize, m_sourceTime, scale, centerPivots, flipUVs, calcTangents, generateNormals, smoothNormals, joinIdenticalVertices, mergeMeshes, importMaterials);
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ModelMeta, m_type, m_guid, meshesId, m_assetPath, m_version, m_sourceSize, m_sourceTime, scale, centerPivots, flipUVs, calcTangents, generateNormals, smoothNormals, joinIdenticalVertices, mergeMeshes, importMaterials);

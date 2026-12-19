@@ -78,6 +78,9 @@ public:
 		uint16_t width = 0;
 		uint16_t height = 0;
 		uint8_t channels = 4;
+		uint8_t  wrap = 0;
+		uint8_t  filter = 0;
+		uint8_t  generateMipmaps = 1;
 	};
 
 	struct MeshData 
@@ -89,7 +92,7 @@ public:
 		VertexLayoutType type = VertexLayoutType::Pos;
 	};
 
-	static std::string SerializeModel(const std::string& path, const UID& guid, const ModelMeta& settings);
+	static std::string SerializeModel(const std::string& path, const UID& guid, ModelMeta& settings);
 	static std::shared_ptr<Model> DeserializeModel(const std::string& path);
 
 	static std::string SerializeMaterial(std::shared_ptr<Material> material, const std::string& filePath);
@@ -103,6 +106,8 @@ public:
 	static std::shared_ptr<Texture> DeserializeTexture(const std::string& path);
 
 	static std::shared_ptr<Model> Load(const std::string& path, const ModelMeta& settings);
+
+	static std::string MeshRelativePath(UID directoryId, UID meshId);
 
 private:
 	ModelImporter() = default;

@@ -5,6 +5,7 @@
 #include "Utility/Json.h"
 #include "Utility/FileSystem.h"
 #include <unordered_map>
+#include <mutex>
 
 struct ResourceMetadata
 {
@@ -41,7 +42,8 @@ public:
 	std::shared_ptr<Resource> RequestResource(UID uuid);
 	void ReleaseResource(UID uuid);
 
-	void RegisterResource(const AssetMeta& importSettings, bool override = true);
+	bool RegisterResource(AssetMeta& importSettings, bool override = true);
+	void SaveIfDirty();
 
 	int GetRefernceCount(UID uuid);
 
@@ -58,6 +60,9 @@ private:
 	std::unordered_map<UID, ResourceMetadata> m_resourceDB;
 
 	inline static ResourceManager* Instance = nullptr;
+
+	mutable std::recursive_mutex m_mutex;
+	bool m_dbDirty = false;
 };
 
 template<typename T>
