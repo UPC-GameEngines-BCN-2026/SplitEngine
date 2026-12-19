@@ -240,11 +240,12 @@ void SceneWindow::DrawWindow()
 
             //get the local bounds, work in progress
             float* localBounds = nullptr;
-            Bounds selectionAABB = SelectionManager::Get().GetBoundingBox();
-          
+            Bounds selectionAABB;
+            if (auto* mr = selection[0]->TryGetComponent<MeshRenderer>()) selectionAABB = SelectionManager::Get().GetBoundingBox();
+            
+            Vector3 extents = selectionAABB.Extents();
             float localBoundsAux[] = {
-                selectionAABB.min.x - center.x, selectionAABB.min.y - center.y, selectionAABB.min.z - center.z,
-                selectionAABB.max.x - center.x, selectionAABB.max.y - center.y, selectionAABB.max.z - center.z
+               -extents.x, -extents.y, -extents.z,extents.x, extents.y, extents.z,
             };
             localBounds = localBoundsAux;
            

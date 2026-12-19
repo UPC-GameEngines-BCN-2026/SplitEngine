@@ -255,7 +255,10 @@ public:
 	Bounds GetBoundingBox()
 	{
 		Vector3 min, max;
-		Bounds minMax = selection[0]->TryGetComponent<MeshRenderer>()->GetWorldBounds();
+		Bounds minMax;
+		auto* mr = selection[0]->TryGetComponent<MeshRenderer>();
+		minMax = mr->GetWorldBounds();
+
 		min.x = minMax.min.x;
 		min.y = minMax.min.y;
 		min.z = minMax.min.z;
@@ -263,7 +266,7 @@ public:
 		max.y = minMax.max.y;
 		max.z = minMax.max.z;
 		for (auto go : selection) {
-			minMax = go->TryGetComponent<MeshRenderer>()->GetWorldBounds();
+			minMax = go->GetComponent<MeshRenderer>()->GetWorldBounds();
 			if (minMax.min.x < min.x) min.x = minMax.min.x;
 			if (minMax.min.y < min.y) min.y = minMax.min.y;
 			if (minMax.min.z < min.z) min.z = minMax.min.z;
