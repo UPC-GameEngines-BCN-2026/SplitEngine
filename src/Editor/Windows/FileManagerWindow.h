@@ -91,6 +91,8 @@ namespace Editor
         void ClearAllSelection();
         void SyncSelectionWithManager();
 
+        void CollectUIDs(const fs::path& path, std::vector<UID>& out);
+
     private:
         fs::path assetsPath;
 

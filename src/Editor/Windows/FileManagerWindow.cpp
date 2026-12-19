@@ -756,31 +756,39 @@ namespace Editor
 
     void FileManagerWindow::DeleteFiles()
     {
-        if (!toDelete.empty())
+        if (toDelete.empty()) return;
+
+        std::string err;
+        for (const auto& f : toDelete)
         {
-            std::vector<std::error_code> errors;
-            for (const auto& f : toDelete)
+            std::vector<UID> uids;
+            CollectUIDs(f, uids);
+
+            if (auto& asset = SelectionManager::Get().GetAssetSelection())
             {
-                if (auto& asset = SelectionManager::Get().GetAssetSelection())
-                {
-                    std::error_code ec;
-                    if (fs::equivalent(asset->GetPath(), f, ec)) SelectionManager::Get().ClearSelection();
-                }
-                ec = FileSystem::Delete(f);
-                if (ec) errors.push_back(ec);
-                EditorIcons::Get().Invalidate(f);
+                std::error_code e;
+                if (fs::equivalent(asset->GetPath(), f, e)) SelectionManager::Get().ClearSelection();
             }
-            MaterialManager::Get().FindMaterials();
-            if (!errors.empty())
+
+            std::error_code delEc = FileSystem::Delete(f);
+            if (delEc)
             {
-                std::string err = "Error deleting the file: ";
-                for (const auto& e : errors) {
-                    err.append(e.message());
-                    if (e != errors.back()) err.append("\n");
-                }
+                if (!err.empty()) err += "\n";
+                err += "Could not delete \"" + FileSystem::ToUtf8(f) + "\": " + delEc.message();
             }
-            toDelete.clear();
-            Reload();
+            else for (UID id : uids) ResourceManager::Get().UnregisterResource(id);
+
+            EditorIcons::Get().Invalidate(f);
+        }
+
+        MaterialManager::Get().FindMaterials();
+        toDelete.clear();
+        Reload();
+
+        if (!err.empty())
+        {
+            error = err;
+            LOG_ERROR(err);
         }
     }
 
@@ -1248,6 +1256,25 @@ namespace Editor
 
         syncedVersion = version;
         selected.clear();
+    }
+
+    void FileManagerWindow::CollectUIDs(const fs::path& path, std::vector<UID>& out)
+    {
+        auto addIfHasMeta = [&out](const fs::path& p)
+            {
+                std::error_code e;
+                if (!FileSystem::HasValidMetaFile(p, e)) return;
+                fs::path meta = FileSystem::GetMetaPath(p, e);
+                if (!meta.empty())
+                    out.push_back(Json::Load<Meta>(meta.string().c_str()).m_guid);
+            };
+
+        std::error_code ec;
+        if (FileSystem::IsFile(path, ec)) { addIfHasMeta(path); return; }
+
+        for (fs::recursive_directory_iterator it(path, ec), end; !ec && it != end; it.increment(ec))
+            if (it->is_regular_file(ec) && it->path().extension() != ".meta")
+                addIfHasMeta(it->path());
     }
 
     // Auto-registration of the ConfigurationWindow in the WindowRegistry
