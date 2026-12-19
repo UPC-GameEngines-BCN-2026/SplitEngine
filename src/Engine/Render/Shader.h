@@ -1,11 +1,12 @@
 #pragma once
 
 #include <glad/glad.h>
+#include <memory>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include "Math/Matrix4x4.h"
 #include "Resources/Resource.h"
-#include <unordered_set>
 #include "Utility/MetaFiles/ShaderMeta.h"
 #include "Utility/FileSystem.h"
 
@@ -15,21 +16,6 @@ namespace Engine
     {
     public:
         explicit Shader(GLuint program = 0, std::string name = "", std::string path = "") : Resource(name, path), id(program) {}
-        ~Shader() { if (id) glDeleteProgram(id); }
-
-        Shader(const Shader&) = delete;
-        Shader& operator=(const Shader&) = delete;
-
-        bool   IsValid() const { return id != 0; }
-        GLuint Id() const { return id; }
-
-        void Bind() const { glUseProgram(id); }
-        static void Unbind() { glUseProgram(0); }
-
-        GLint Loc(const char* name) const
-        
-    public:
-        explicit Shader(GLuint program = 0) : id(program) {}
         ~Shader() { if (id) glDeleteProgram(id); }
 
         Shader(const Shader&) = delete;
@@ -61,8 +47,6 @@ namespace Engine
         void SetVec4(const char* n, float x, float y, float z, float w) const { glUniform4f(Loc(n), x, y, z, w); }
         void SetFloat(const char* n, float v) const { glUniform1f(Loc(n), v); }
         void SetInt(const char* n, int v) const { glUniform1i(Loc(n), v); }
-
-        static std::unique_ptr<Shader> FromFiles(const char* vert, const char* frag, const char* geom = nullptr);
 
     private:
         GLuint id = 0;

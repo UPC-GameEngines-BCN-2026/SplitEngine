@@ -1,8 +1,10 @@
 #pragma once
 
 #include <Modules/Module.h>
-#include <list>
 #include "MaterialManager.h"
+#include "ShaderManager.h"
+
+#include <list>
 
 namespace Engine
 {

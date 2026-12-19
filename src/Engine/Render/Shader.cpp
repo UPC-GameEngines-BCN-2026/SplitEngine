@@ -1,14 +1,17 @@
 #include "Shader.h"
 #include <Utility/ShaderUtils.h>
+#include <Utility/Json.h>
 #include <PrintLog/Log.h>
 
 namespace Engine
 {
-	const std::unordered_set<fs::path> Shader::shaderExtensions = { ".vert", ".frag", ".geom", ".shader"};
+	const std::unordered_set<fs::path> Shader::shaderExtensions = { ".vert", ".frag", ".geom", ".shader" };
 
 	void Shader::Release() {
 		Unbind();
 		if (id) glDeleteProgram(id);
+		id = 0;
+		cache.clear();
 	}
 
 	std::shared_ptr<Shader> Shader::FromFile(std::string libPath)
