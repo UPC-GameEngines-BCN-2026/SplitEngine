@@ -4,11 +4,30 @@
 #include <string>
 #include <unordered_map>
 #include "Math/Matrix4x4.h"
+#include "Resources/Resource.h"
+#include <unordered_set>
+#include "Utility/MetaFiles/ShaderMeta.h"
+#include "Utility/FileSystem.h"
 
 namespace Engine
 {
-    class Shader
+    class Shader : public Resource
     {
+    public:
+        explicit Shader(GLuint program = 0, std::string name = "", std::string path = "") : Resource(name, path), id(program) {}
+        ~Shader() { if (id) glDeleteProgram(id); }
+
+        Shader(const Shader&) = delete;
+        Shader& operator=(const Shader&) = delete;
+
+        bool   IsValid() const { return id != 0; }
+        GLuint Id() const { return id; }
+
+        void Bind() const { glUseProgram(id); }
+        static void Unbind() { glUseProgram(0); }
+
+        GLint Loc(const char* name) const
+        
     public:
         explicit Shader(GLuint program = 0) : id(program) {}
         ~Shader() { if (id) glDeleteProgram(id); }
@@ -18,6 +37,11 @@ namespace Engine
 
         bool   IsValid() const { return id != 0; }
         GLuint Id() const { return id; }
+        void Release() override;
+
+        static std::shared_ptr<Shader> FromFile(std::string libPath);
+
+        const static std::unordered_set<fs::path> shaderExtensions;
 
         void Bind() const { glUseProgram(id); }
         static void Unbind() { glUseProgram(0); }

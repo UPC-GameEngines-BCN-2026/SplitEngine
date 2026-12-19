@@ -90,6 +90,8 @@ namespace Engine
 				break;
 
 			case SHADER:
+				if constexpr (std::is_same_v<T, ShaderMeta>)
+					libPath = ((ShaderMeta)meta).SaveLib();
 				break;
 
 			case SCENE:
@@ -158,6 +160,9 @@ namespace Engine
 				auto oldAudio = std::static_pointer_cast<AudioClip>(it->second);
 				oldAudio->UpdateFrom(*freshAudio);
 			}
+			if (rMeta.resourceType == SHADER) {
+				// TODO: recompile the shader and replace the existing shader id with the new one
+			}
 		}
 		return true;
 	}
@@ -188,6 +193,10 @@ namespace Engine
 		// audios
 		for (auto& ext : AudioClip::audioExtensions)
 			AssetRegistry::Get().RegisterMeta(ext.string(), [this](const fs::path& path)->Meta* { return new AudioMeta(Json::Load<AudioMeta>(FileSystem::GetMetaPath(path, std::error_code()).string().c_str())); });
+
+		// shaders
+		for (auto& ext : Shader::shaderExtensions)
+			AssetRegistry::Get().RegisterMeta(ext.string(), [this](const fs::path& path)->Meta* { fs::path shaderPath = path.parent_path() / path.filename().replace_extension(".shader"); return new ShaderMeta(Json::Load<ShaderMeta>(FileSystem::GetMetaPath(shaderPath, std::error_code()).string().c_str())); });
 
 		// register the rest of resource types
 	}
@@ -230,7 +239,7 @@ namespace Engine
 			res = ModelImporter::DeserializeModel(libraryFile.string());
 			break;
 		case SHADER:
-			res = nullptr;
+			res = Shader::FromFile(libraryFile.string());
 			break;
 		case SCENE:
 			res = nullptr;

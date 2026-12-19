@@ -30,7 +30,14 @@ namespace Engine
 		bool generateMipmaps = true;
 		bool flipVertical = false;
 		bool flipHorizontal = false;
+		
+	private:
+		void LoadTexturePreview();
 
+		unsigned int textureId = 0;
+		float textureW = 0.f;
+		float textureH = 0.f;
+		float textureSlotWidth = 300.f;
 	};
 
 	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TextureMeta, m_type, m_guid, m_assetPath, m_version, m_sourceSize, m_sourceTime, Filter, Wrap, generateMipmaps, flipVertical, flipHorizontal);

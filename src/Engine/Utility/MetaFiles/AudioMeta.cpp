@@ -1,10 +1,16 @@
 #include "AudioMeta.h"
 #include <imgui.h>
+#include "Resources/ResourceManager.h"
 
 namespace Engine
 {
 	void AudioMeta::DrawInspector()
 	{
+		if (m_guid == 0) return;
+
+		ImGui::Text("Audio Settings: %s", fs::path(m_assetPath).stem().string().c_str());
+		ImGui::Text("References: %d", ResourceManager::Get().GetRefernceCount(m_guid));
+
 		ImGui::Checkbox("Force Mono", &m_forceMono);
 
 		static const uint32_t rates[] = { 0, 22050, 44100, 48000 };
@@ -19,5 +25,13 @@ namespace Engine
 
 		ImGui::Checkbox("Trim Silence", &m_trimSilence);
 		if (m_trimSilence) ImGui::DragFloat("Threshold (dB)", &m_trimThresholdDb, 0.5f, -96.f, -10.f);
+
+		if (ImGui::Button("Apply Settings"))
+		{
+			std::error_code ec;
+			Json::Save(FileSystem::GetMetaPath(m_assetPath, ec).string().c_str(), *this);
+			AssetMeta meta = *this;
+			ResourceManager::Get().RegisterResource(meta);
+		}
 	}
 }

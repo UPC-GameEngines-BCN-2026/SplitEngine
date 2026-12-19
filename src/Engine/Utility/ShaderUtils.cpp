@@ -29,7 +29,8 @@ namespace Engine
 		{
 			char infoLog[1024];
 			glGetShaderInfoLog(shader, sizeof(infoLog), nullptr, infoLog);
-			LOG_ERROR("Shader compile error in ", path, ": ", infoLog);
+			//LOG_ERROR("Shader compile error in ", path, ": ", infoLog);
+			LOG_ERROR("Shader compile error in ", path);
 			glDeleteShader(shader);
 			return 0;
 		}

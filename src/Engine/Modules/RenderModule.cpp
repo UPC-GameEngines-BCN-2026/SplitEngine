@@ -14,6 +14,12 @@
 #include <Components/Mesh.h>
 #include <Components/MeshRenderer.h>
 #include <Components/SpriteRenderer.h>
+#include "Resources/ResourceManager.h"
+
+#include <Utility/MainThread.h>
+#include <Components/SubComponents/TextureManager.h>
+#include <il.h>
+#include <ilu.h>
 
 namespace Engine
 {
@@ -324,6 +330,13 @@ namespace Engine
 
     bool RenderModule::Init()
     {
+        ilInit();
+        iluInit();
+        return true;
+    }
+
+    void RenderModule::Start()
+    {
         glEnable(GL_DEBUG_OUTPUT);
         glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
 
@@ -336,20 +349,22 @@ namespace Engine
 
         glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE);
 
-        auto load = [&](ShaderId id, const char* v, const char* f, const char* g = nullptr)
+        auto load = [&](ShaderId id, const char* shaderFile)
             {
-                shaders[(size_t)id] = Shader::FromFiles(v, f, g);
+                std::error_code ec;
+                UID uid = Json::Load<Meta>(FileSystem::GetMetaPath(shaderFile, ec).string().c_str()).m_guid;
+                shaders[(size_t)id] = ResourceManager::Get().RequestResource<Shader>(uid);
             };
 
-        load(ShaderId::Gizmos,          "Assets/Shaders/Gizmos.vert",       "Assets/Shaders/Gizmos.frag");
-        load(ShaderId::Primitive,       "Assets/Shaders/Source.vert",       "Assets/Shaders/Source.frag");
-        load(ShaderId::Sprite,          "Assets/Shaders/Sprite.vert",       "Assets/Shaders/Sprite.frag");
-        load(ShaderId::Mesh,            "Assets/Shaders/Mesh.vert",         "Assets/Shaders/Mesh.frag");
-        load(ShaderId::Normals,         "Assets/Shaders/Normals.vert",      "Assets/Shaders/Normals.frag", "Assets/Shaders/Normals.geom");
-        load(ShaderId::Color,           "Assets/Shaders/Color.vert",        "Assets/Shaders/Color.frag");
-        load(ShaderId::MeshOutline,     "Assets/Shaders/Outline3D.vert",    "Assets/Shaders/Outline3D.frag");
-        load(ShaderId::SpriteOutline,   "Assets/Shaders/Outline2D.vert",    "Assets/Shaders/Outline2D.frag");
-        load(ShaderId::Grid,            "Assets/Shaders/Grid.vert",         "Assets/Shaders/Grid.frag");
+        load(ShaderId::Gizmos,        "Assets/Shaders/Gizmos.shader");
+        load(ShaderId::Primitive,     "Assets/Shaders/Source.shader");
+        load(ShaderId::Sprite,        "Assets/Shaders/Sprite.shader");
+        load(ShaderId::Mesh,          "Assets/Shaders/Mesh.shader");
+        load(ShaderId::Normals,       "Assets/Shaders/Normals.shader");
+        load(ShaderId::Color,         "Assets/Shaders/Color.shader");
+        load(ShaderId::MeshOutline,   "Assets/Shaders/Outline3D.shader");
+        load(ShaderId::SpriteOutline, "Assets/Shaders/Outline2D.shader");
+        load(ShaderId::Grid,          "Assets/Shaders/Grid.shader");
 
         meshMaterialUniforms.CacheUniforms(GetShader(ShaderId::Mesh).Id());
 
@@ -361,7 +376,6 @@ namespace Engine
         emptyVao = std::make_unique<VAO>();
 
         Gizmos::Init(&GetShader(ShaderId::Gizmos));
-        return true;
     }
 
     void RenderModule::Destroy()
@@ -372,6 +386,8 @@ namespace Engine
         unitQuad.reset();
         emptyVao.reset();
         for (auto& s : shaders) s.reset();
+        MainThread::ClearTasks();
+        TextureManager::Clear();
     }
 
     void RenderModule::BeginPass(const FrameBufferObject& target, int w, int h, const RenderContext& c)

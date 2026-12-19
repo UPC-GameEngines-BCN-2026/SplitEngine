@@ -6,6 +6,7 @@
 #include "ModelMeta.h"
 #include "TextureMeta.h"
 #include "AudioMeta.h"
+#include "ShaderMeta.h"
 
 namespace Engine
 {
@@ -13,8 +14,8 @@ namespace Engine
 		Meta,
 		ModelMeta,
 		TextureMeta,
-		AudioMeta
-		// ShaderMeta,
+		AudioMeta,
+		ShaderMeta
 		// SceneMeta,
 		// ...
 	>;

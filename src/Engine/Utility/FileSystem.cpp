@@ -16,6 +16,7 @@
 #include "Modules/EngineClass.h"
 #include "Resources/ResourceManager.h"
 #include <Audio/AudioClip.h>
+#include <Render/Shader.h>
 
 namespace Engine
 {
@@ -24,7 +25,7 @@ namespace Engine
 
     static bool IsImportableExtension(const std::string& ext)
     {
-        return ext == ".fbx" || Texture::textureExtensions.count(ext) || AudioClip::audioExtensions.count(ext);
+        return ext == ".fbx" || Texture::textureExtensions.count(ext) || AudioClip::audioExtensions.count(ext) || Shader::shaderExtensions.count(ext);
     }
 
     static void RemoveLibraryData(const fs::path& metaFile)
@@ -297,6 +298,21 @@ namespace Engine
             audioMeta.m_assetPath = path.string();
             return audioMeta;
         }
+        else if (Shader::shaderExtensions.count(extension)) {
+            ShaderMeta shaderMeta;
+            fs::path p = assetPath.parent_path() / assetPath.stem().replace_extension(".shader");
+            exists = Exists(GetMetaPath(p, ec), ec);
+            if (exists) shaderMeta = Json::Load<ShaderMeta>(FileSystem::GetMetaPath(p, ec).string().c_str());
+            else shaderMeta = ShaderMeta();
+            fs::path frag = assetPath.parent_path() / assetPath.stem().replace_extension(".frag");
+            fs::path vert = assetPath.parent_path() / assetPath.stem().replace_extension(".vert");
+            fs::path geom = assetPath.parent_path() / assetPath.stem().replace_extension(".geom");
+            shaderMeta.m_fragFile = Exists(frag, ec) ? frag.string() : "";
+            shaderMeta.m_vertFile = Exists(vert, ec) ? vert.string() : "";
+            shaderMeta.m_geomFile = Exists(geom, ec) ? geom.string() : "";
+            shaderMeta.m_assetPath = p.string();
+            return shaderMeta;
+        }
         // else if (scene) ... return SceneMeta();
         // ...
         return Meta(ResourceType::UNKNOWN);
@@ -308,17 +324,37 @@ namespace Engine
         const std::string extension = ToLower(assetPath.extension().string());
         if (extension == ".meta") return "";
 
+        AssetMeta metaInfo = GetMetaForAsset(assetPath, ec);
+
+        fs::path metaAssetPath;
+        fs::path metaPath;
+        bool hasType = false;
+        std::visit([&](auto& meta)
+            {
+                metaAssetPath = meta.m_assetPath;
+                metaPath = GetMetaPath(meta.m_assetPath, ec);
+                hasType = meta.m_type != UNKNOWN;
+            }, metaInfo);
+
+        if (!hasType) return "";
+        /*
         fs::path path = FileSystem::Relative(assetPath, ec);
         fs::path metaPath = GetMetaPath(path, ec);
         AssetMeta metaInfo = GetMetaForAsset(path, ec);
         if (std::visit([](const auto& meta) { return meta.m_type == UNKNOWN; }, metaInfo)) return "";
+        */
 
         if (!ResourceManager::Get().RegisterResource(metaInfo)) return "";
 
         std::visit([&](auto& meta) {
+            meta.m_assetPath = metaAssetPath.string();
+            meta.m_sourceTime = fs::last_write_time(assetPath, ec).time_since_epoch().count();
+            meta.m_sourceSize = GetSize(assetPath, ec);
+            /*
             meta.m_assetPath = path.string();
             meta.m_sourceTime = fs::last_write_time(path, ec).time_since_epoch().count();
             meta.m_sourceSize = GetSize(path, ec);
+            */
             meta.m_version = EngineClass::Get().GetEngineVersion();
             Json::Save(metaPath.string().c_str(), meta);
             }, metaInfo);
@@ -355,15 +391,19 @@ namespace Engine
         for (auto& entry : entries)
         {
             std::error_code ecE;
-            if (entry.isDir) { ImportAssetsIntoLibrary(entry.path, ecE); continue; }
+            fs::path p = entry.path;
+            if (entry.isDir) { ImportAssetsIntoLibrary(p, ecE); continue; }
 
-            const std::string ext = ToLower(entry.path.extension().string());
+            const std::string ext = ToLower(p.extension().string());
             if (!IsImportableExtension(ext)) continue;
 
-            if (HasValidMetaFile(entry.path, ecE))
-                ResourceManager::Get().RegisterResource(GetMetaForAsset(entry.path, ecE), false);
-            else if (AddMetaFile(entry.path, ecE).empty())
-                LOG_WARNING("File ", ToUtf8(entry.path), " not imported to the /Library folder");
+            // hardcoded exception for shaders TODO: improve this
+            if (Shader::shaderExtensions.count(ext)) p.replace_extension(".shader");
+
+            if (HasValidMetaFile(p, ecE))
+                ResourceManager::Get().RegisterResource(GetMetaForAsset(p, ecE), false);
+            else if (AddMetaFile(p, ecE).empty())
+                LOG_WARNING("File ", ToUtf8(p), " not imported to the /Library folder");
         }
     }
 
@@ -459,6 +499,21 @@ namespace Engine
         if (ec) return ec;
 
         if (Exists(oldMeta, ec)) fs::rename(oldMeta, GetMetaPath(destination, ec), ec);
+        return ec;
+    }
+
+    std::error_code FileSystem::NewFile(const fs::path& path, const std::string text) {
+        std::error_code ec;
+
+        if (fs::is_directory(path, ec)) return std::make_error_code(std::errc::bad_address);
+
+        fs::create_directories(path.parent_path(), ec);
+        if (ec) return ec;
+
+        std::ofstream outfile(path);
+        outfile << text.c_str() << std::endl;
+        outfile.close();
+
         return ec;
     }
 

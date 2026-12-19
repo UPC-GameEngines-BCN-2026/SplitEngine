@@ -17,15 +17,15 @@ namespace Editor
     }
 
     void Console::printInfo(std::string text) {
-        addLog(LogEntry(text, LogLevel::INFO));
+        addLog(LogEntry(text.substr(0, 9999), LogLevel::INFO));
     }
 
     void Console::printWarning(std::string text) {
-        addLog(LogEntry(text, LogLevel::WARNING));
+        addLog(LogEntry(text.substr(0, 9999), LogLevel::WARNING));
     }
 
     void Console::printError(std::string text) {
-        addLog(LogEntry(text, LogLevel::ERRORS));
+        addLog(LogEntry(text.substr(0, 9999), LogLevel::ERRORS));
     }
 
     void Console::clearConsole() {

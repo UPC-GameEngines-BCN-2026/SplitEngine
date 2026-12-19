@@ -100,6 +100,8 @@ namespace Engine
         static std::error_code Copy(const fs::path& origin, const fs::path& destination);
 
         static std::error_code Cut(const fs::path& origin, const fs::path& destination);
+        
+        static std::error_code NewFile(const fs::path& path, const std::string text);
 
         static bool Exists(const fs::path& path, std::error_code& ec);
 
