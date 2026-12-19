@@ -7,13 +7,15 @@
 #include "TextureMeta.h"
 #include "AudioMeta.h"
 #include "ShaderMeta.h"
+#include "MeshMeta.h"
 
 using AssetMeta = std::variant<
 	Meta,
 	ModelMeta,
 	TextureMeta,
 	AudioMeta,
-	ShaderMeta
+	ShaderMeta,
+	MeshMeta
 	// SceneMeta,
 	// ...
 >;

@@ -5,6 +5,7 @@
 #include <Utility/AssetRegistry.h>
 #include <Audio/AudioImporter.h>
 #include <PrintLog/Log.h>
+#include <Geometry/IndividualMesh.h>
 
 bool ResourceManager::Init() {
 	RegisterResourcesOnRegistry();
@@ -83,8 +84,8 @@ bool ResourceManager::RegisterResource(AssetMeta& importSettings, bool override)
 			break;
 
 		case MODEL:
-			if constexpr (std::is_same_v<T, ModelMeta>) 
-				libPath = ModelImporter::SerializeModel(meta.m_assetPath, meta.m_guid, meta);				
+			if constexpr (std::is_same_v<T, ModelMeta>)
+				libPath = ModelImporter::SerializeModel(meta.m_assetPath, meta.m_guid, meta);
 			break;
 
 		case SHADER:
@@ -128,17 +129,26 @@ bool ResourceManager::RegisterResource(AssetMeta& importSettings, bool override)
 	}, importSettings);
 	
 	rMeta.libraryPath = libPath.string();
-
-	if (libPath.empty())
-	{
-		//std::string assetPath = std::visit([&](const auto& meta) { return meta.m_assetPath; }, importSettings);
-		//LOG_WARNING("File ", assetPath, " not imported to the /Library folder");
-		return false;
-	}
 	
 	std::lock_guard<std::recursive_mutex> lock(m_mutex);
 	m_resourceDB[rMeta.id] = rMeta;
 	m_dbDirty = true;
+
+	if (auto* model = std::get_if<ModelMeta>(&importSettings)) {
+		std::error_code ec;
+		for (UID meshId : model->meshesId) {
+			if (meshId == 0) continue;
+			ResourceMetadata meshMeta;
+			meshMeta.id = meshId;
+			meshMeta.resourceType = MESH;
+			fs::path name = std::to_string(meshId) + ".mesh";
+			fs::path mPath = libPath.parent_path() / name;
+			if (!FileSystem::Exists(mPath, ec)) continue;
+			meshMeta.libraryPath = mPath.string();
+
+			m_resourceDB[meshMeta.id] = meshMeta;
+		}
+	}
 
 	// if already loaded, update the pointer
 	auto it = m_loadedResources.find(rMeta.id);
@@ -231,14 +241,19 @@ void ResourceManager::ReleaseResource(UID id) {
 }
 
 std::shared_ptr<Resource> ResourceManager::InstantiateResource(fs::path libraryFile, UID id, ResourceType type) {
-	std::shared_ptr<Resource> res;
+	std::shared_ptr<Resource> res = nullptr;
+	ModelImporter::MeshData d;
+	std::shared_ptr<IndividualMesh> mesh;
 	switch (type)
 	{
 	case TEXTURE:
 		res = ModelImporter::DeserializeTexture(libraryFile.string());
 		break;
 	case MESH:
-		res = nullptr;
+		if (!ModelImporter::ReadMeshFile(libraryFile.string(), d)) break;
+		mesh = std::make_shared<IndividualMesh>(d.name, libraryFile.string());
+		mesh->m_mesh = std::make_shared<Mesh>(std::move(d.vertices), std::move(d.indices), d.materialIndex, d.numberOfFaces, std::move(d.name), d.type);
+		res = mesh;
 		break;
 	case MODEL:
 		res = ModelImporter::DeserializeModel(libraryFile.string());

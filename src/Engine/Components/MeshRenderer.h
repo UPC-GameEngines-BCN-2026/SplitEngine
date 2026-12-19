@@ -22,6 +22,7 @@ public:
 	virtual void Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr<Frustum> frustum) override;
 	virtual void Destroy() override;
 
+	void AddMesh(const fs::path& path);
 	void AddModel(const fs::path& path);
 	void DeleteModel(const fs::path& path = "");
 	std::vector<uint64_t> GetImportedRootIds() const;

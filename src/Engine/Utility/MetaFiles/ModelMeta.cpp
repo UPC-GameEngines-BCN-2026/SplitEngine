@@ -23,6 +23,8 @@ void ModelMeta::DrawInspector() {
 	ImGui::SeparatorText("Materials");
 	ImGui::Checkbox("Import materials", &importMaterials);
 
+	// List of meshes
+
 	if (ImGui::Button("Apply Settings"))
 	{
 		std::error_code ec;

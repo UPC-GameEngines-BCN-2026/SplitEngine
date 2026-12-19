@@ -111,6 +111,14 @@ std::string ModelImporter::SerializeModel(const std::string& path, const UID& gu
 		if (meshPath.empty()) return "";
 		lmesh.mesh = relative;
 
+		std::string meshFileName = mesh->GetName() + ".mesh";
+		fs::path meshFolderName = "." + p.filename().string();
+		fs::path meshFolder = FileSystem::BasePath(ec) / p.parent_path() / meshFolderName;
+		FileSystem::CrateDirIfNotExists(meshFolder, ec);
+		fs::path meshAssetPath = FileSystem::UniqueName(meshFolder, meshFileName);
+		MeshMeta meshMeta(settings.meshesId[i]);
+		Json::Save(meshAssetPath.string().c_str(), meshMeta);
+
 		if (ec) return "";
 
 		if (material)

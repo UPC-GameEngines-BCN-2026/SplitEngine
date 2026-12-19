@@ -11,6 +11,7 @@
 #include <Utility/MetaFiles/AssetMeta.h>
 #include <array>
 #include <Modules/RenderModule.h>
+#include <Geometry/IndividualMesh.h>
 
 REGISTER_COMPONENT(MeshRenderer);
 
@@ -21,10 +22,13 @@ MeshRenderer::MeshRenderer()
 
 void MeshRenderer::DrawInspectorFields()
 {
-	AssetSelector::AssetAction onSelectModel = [this](fs::path p) { AddModel(p); };
+	AssetSelector::AssetAction onSelectModel = [this](fs::path p) { 
+		if (p.extension() == ".fbx") AddModel(p);
+		else if (p.extension() == ".mesh") AddMesh(p);
+	};
 	AssetSelector::AssetAction onDeselectModel = [this](fs::path p) { DeleteModel(p); };
 
-	modelSelector.Show("Model", { ".fbx" }, onSelectModel, onDeselectModel, modelPath, false);
+	modelSelector.Show("Mesh/Model", { ".fbx", ".mesh" }, onSelectModel, onDeselectModel, modelPath, true);
 
 	ImGui::Checkbox("Draw normals from vertices", &drawNormalsVertices);
 	ImGui::Checkbox("Draw normals from triangles", &drawNormalsTriangles);
@@ -67,6 +71,30 @@ void MeshRenderer::Destroy()
 	DeleteModel();
 }
 
+void MeshRenderer::AddMesh(const fs::path& path) {
+	if (path.empty()) return;
+	DeleteModel();
+
+	std::error_code ec;
+	UID id = 0;
+	id = Json::Load<Meta>(path.string().c_str()).m_guid;
+	if (id == 0) return;
+
+	auto meshRes = ResourceManager::Get().RequestResource<IndividualMesh>(id);
+	auto parent = GetGameObject();
+	if (!meshRes || !parent) return;
+	auto& mesh = meshRes->m_mesh;
+	if (!mesh) return;
+
+	meshes.push_back(mesh);
+	mesh->SetGameObject(parent);
+	mesh->Init();
+
+	modelPath = path;
+
+	if (auto scene = SceneManager::GetActiveScene()) scene->MarkOctreeDirty();
+}
+
 void MeshRenderer::AddModel(const fs::path& path)
 {
 	DeleteModel();
@@ -79,7 +107,7 @@ void MeshRenderer::AddModel(const fs::path& path)
 	if (id == 0) return;
 
 	auto model = ResourceManager::Get().RequestResource<Model>(id);
-	auto parent = gameObject.lock();
+	auto parent = GetGameObject();
 	if (!model || !parent) return;
 
 	MaterialManager::Get().BindModelMaterials(model, MaterialManager::ModelMaterialsFolder(model->GetPath()));
@@ -120,7 +148,8 @@ void MeshRenderer::DeleteModel(const fs::path& path)
 {
 	std::error_code ec;
 	fs::path assetPath = path.empty() ? modelPath : path;
-	if (!assetPath.empty() && FileSystem::HasValidMetaFile(assetPath, ec)) ResourceManager::Get().ReleaseResource(Json::Load<Meta>(FileSystem::GetMetaPath(assetPath, ec).string().c_str()).m_guid);
+	if (!assetPath.empty() && FileSystem::HasValidMetaFile(assetPath, ec)) 
+		ResourceManager::Get().ReleaseResource(Json::Load<Meta>(FileSystem::GetMetaPath(assetPath, ec).string().c_str()).m_guid);
 	auto owner = gameObject.lock();
 	const bool ownerAlive = owner && !owner->IsPendingDestroy() && !owner->IsDestroyed();
 

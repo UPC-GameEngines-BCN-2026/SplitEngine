@@ -104,7 +104,7 @@ std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs:
     }
 
     // when it has ended with /Assets folder, it queries the /Library folder, and then sorts everything
-    if (path == "")
+    if (fromLib && path == "")
     {
         const fs::path& libPath = BasePath(ec) / LIBRARY_FOLDER_NAME;
         std::vector<Asset> libAssets = GetAssetsByExtension(ext, ec, showExtension, libPath, true);
@@ -249,6 +249,12 @@ fs::path FileSystem::LibraryPath(std::error_code& ec)
 bool FileSystem::HasValidMetaFile(const fs::path& assetPath, std::error_code& ec)
 {
     if (assetPath.extension() == ".meta") return false;
+
+    if (assetPath.extension() == ".mesh") {
+        Meta m = Json::Load<Meta>(assetPath.string().c_str());
+        return m.m_guid != 0;
+    }
+
     fs::path metaPath = GetMetaPath(assetPath, ec);
     if (!Exists(metaPath, ec)) return false;
 
@@ -279,6 +285,13 @@ AssetMeta FileSystem::GetMetaForAsset(const fs::path& assetPath, std::error_code
         else modelMeta = ModelMeta();
         modelMeta.m_assetPath = path.string();
         return modelMeta;
+    }
+    else if (extension == ".mesh") {
+        MeshMeta meshMeta;
+        exists = Exists(assetPath, ec);
+        if (exists) meshMeta = Json::Load<MeshMeta>(FileSystem::GetMetaPath(assetPath, ec).string().c_str());
+        else meshMeta = MeshMeta();
+        return meshMeta;
     }
     else if (Texture::textureExtensions.count(extension))
     {
