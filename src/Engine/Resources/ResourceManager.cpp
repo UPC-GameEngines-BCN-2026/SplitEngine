@@ -112,7 +112,7 @@ namespace Engine
 			std::string assetPath;
 			int type = 0;
 			std::visit([&](const auto& meta) { assetPath = meta.m_assetPath; type = (int)meta.m_type; }, importSettings);
-			LOG_ERROR("Import failed: ", assetPath, " (type ", type, ", id ", id, ")");
+			//LOG_ERROR("Import failed: ", assetPath, " (type ", type, ", id ", id, ")");
 			return false;
 		}
 
