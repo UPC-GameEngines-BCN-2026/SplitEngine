@@ -86,6 +86,7 @@ void MeshRenderer::AddMesh(const fs::path& path) {
 	auto& mesh = meshRes->m_mesh;
 	if (!mesh) return;
 
+	parent->AddComponent(mesh);
 	meshes.push_back(mesh);
 	mesh->SetGameObject(parent);
 	mesh->Init();

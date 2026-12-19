@@ -23,7 +23,7 @@ const fs::path FileSystem::LIBRARY_FOLDER_NAME = "Library";
 
 static bool IsImportableExtension(const std::string& ext)
 {
-    return ext == ".fbx" || Texture::textureExtensions.count(ext) || AudioClip::audioExtensions.count(ext) || Shader::shaderExtensions.count(ext);
+    return ext == ".fbx" || ext == ".mesh" || Texture::textureExtensions.count(ext) || AudioClip::audioExtensions.count(ext) || Shader::shaderExtensions.count(ext);
 }
 
 static void RemoveLibraryData(const fs::path& metaFile)
@@ -86,17 +86,27 @@ std::vector<Asset> FileSystem::GetAssetsByExtension(const std::unordered_set<fs:
 
         fs::path root = assetsDir;
         if (fromLib) root = LibraryPath(ec);
-
-        fs::path p = dirEntry.path();
-        if (!HasValidMetaFile(p, ec)) continue;
-        fs::path metaP = GetMetaPath(p, ec);
-
+        
         Asset asset;
-        asset.id = Json::Load<Meta>(metaP.string().c_str()).m_guid;
-        asset.path = p;
-        asset.relative = Relative(asset.path.parent_path(), ec, root);
-        asset.name = showExtension ? ToUtf8(asset.path.filename()) : asset.path.stem().string();
-        if (e2) asset.readError = true;
+        if (IsImportableExtension(extension))
+        {
+            fs::path p = dirEntry.path();
+            if (!HasValidMetaFile(p, ec)) continue;
+            fs::path metaP = GetMetaPath(p, ec);
+
+            asset.id = Json::Load<Meta>(metaP.string().c_str()).m_guid;
+            asset.path = p;
+            asset.relative = Relative(asset.path.parent_path(), ec, root);
+            asset.name = showExtension ? ToUtf8(asset.path.filename()) : asset.path.stem().string();
+            if (e2) asset.readError = true;
+        }
+        else {
+            asset.id = 0;
+            asset.path = dirEntry.path();
+            asset.relative = Relative(asset.path.parent_path(), ec, root);
+            asset.name = showExtension ? ToUtf8(asset.path.filename()) : asset.path.stem().string();
+            if (e2) asset.readError = true;
+        }
 
         e2.clear();
 
