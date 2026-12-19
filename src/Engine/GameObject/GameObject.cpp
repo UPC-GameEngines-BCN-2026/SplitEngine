@@ -53,6 +53,20 @@ std::shared_ptr<GameObject> GameObject::Initialize(const std::string& name, std:
 	return go;
 }
 
+std::shared_ptr<GameObject> GameObject::Duplicate(std::shared_ptr<GameObject> copiedGameObject)
+{
+	auto go = std::make_shared<GameObject>(copiedGameObject->GetName(),copiedGameObject->GetParent());
+	for (auto c : copiedGameObject->GetAllComponents()){
+		auto component = std::make_shared<Component>(*c.second);
+		go->AddComponent(component);
+	}
+	if (go->GetParent()!=nullptr) go->GetParent()->AddChild(go, false);
+	if (auto activeScene = SceneManager::GetActiveScene()) activeScene->AddGameObject(go);
+	go->transform->SetGameObject(go);
+
+	return go;
+}
+
 std::shared_ptr<GameObject> GameObject::InitializeFromJson(const std::string& name, std::shared_ptr<GameObject> parent, uint64_t id)
 {
 	auto go = std::make_shared<GameObject>(id, name, Transform(), parent);

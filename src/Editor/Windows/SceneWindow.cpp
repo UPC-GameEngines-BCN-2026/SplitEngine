@@ -263,6 +263,7 @@ void SceneWindow::DrawWindow()
 
             if (ImGuizmo::IsUsing())
             {
+                if (!gizmoActive && op == ImGuizmo::TRANSLATE && Input::GetKey(SDL_SCANCODE_LALT)) for (auto& go : selection) GameObject::Duplicate(go);
                 gizmoActive = true;
                 if (centerMode) dragCenter = Vector3(gizmoMat.m[3][0], gizmoMat.m[3][1], gizmoMat.m[3][2]);
                 delta = gizmoMat * before.Inverse();
