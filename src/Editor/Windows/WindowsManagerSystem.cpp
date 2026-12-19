@@ -58,6 +58,7 @@ void WindowsManagerSystem::EndFrame()
         const bool hasFrustum = sceneWindow->IsFrustumCullingEnabled() && gameWindow->HasCamera();
 
         sceneWindow->BeginRender();
+        std::shared_ptr<Frustum> frsutum = gameWindow->GetMainCamera()->GetFrustum();
         scene->Render(sceneWindow->GetView(), sceneWindow->GetProjection(), hasFrustum ? gameWindow->GetMainCamera()->GetFrustum() : nullptr);
         sceneWindow->EndRender();
 

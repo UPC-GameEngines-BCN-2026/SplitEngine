@@ -25,6 +25,7 @@ public:
     Quaternion normalized() const;
     Quaternion inverse() const;
     Vector3 EulerAngles() const;    // In degrees
+    Vector3 RotateVector(const Vector3& v, const Quaternion& q);
 
     Quaternion operator*(const Quaternion& q) const;
     Vector3 operator*(const Vector3& v) const;

@@ -146,3 +146,18 @@ Vector3 Quaternion::EulerAngles() const
     float ez = std::atan2(2.0f * (w * z + x * y), 1.0f - 2.0f * (x * x + z * z));
     return Vector3(Mathf::Degrees(ex), Mathf::Degrees(ey), Mathf::Degrees(ez));
 }
+
+Vector3 RotateVector(const Vector3& v, const Quaternion& q)
+{
+    // Extract the vector part of the quaternion
+    Vector3 u(q.x, q.y, q.z);
+
+    // Extract the scalar part of the quaternion
+    float s = q.w;
+
+    // Do the math
+    Vector3 vprime = 2.0f * v.Dot(u, v) * u
+        + (s * s - u.Dot(u, u)) * v
+        + 2.0f * s * u.Cross(u, v);
+    return vprime;
+}

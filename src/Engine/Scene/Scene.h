@@ -81,6 +81,7 @@ public:
 
 	void MarkOctreeDirty() { octreeDirty = true; }
 	void CollectRayCandidates(const Vector3& origin, const Vector3& dir, std::vector<std::shared_ptr<GameObject>>& out) const;
+	void MultipleSelection(const Frustum frustum, std::vector<std::shared_ptr<GameObject>>& out) const;
 
 private:
 	friend class GameObject;

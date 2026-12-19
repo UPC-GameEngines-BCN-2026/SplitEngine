@@ -26,6 +26,7 @@
 
 #include <Utility/Gizmos.h>
 #include <Modules/RenderModule.h>
+#include "Widgets/ObjectSelector.h"
 
 static void AccumulateRendererBounds(const std::shared_ptr<GameObject>& go, Vector3& mn, Vector3& mx, bool& any)
 {
@@ -127,6 +128,7 @@ void SceneWindow::DrawWindow()
                 waitMouseRelease = false;
                 if (!singlePicking) {
                     SelectMultiple();
+                    singlePicking = true;
                 }
             }
            
@@ -146,7 +148,7 @@ void SceneWindow::DrawWindow()
         // Draw the selection square if dragging the mouse (has to be drawn after Imgui::Image)
         if (waitMouseRelease) {
             endPickingPosition = ImGui::GetMousePos();
-            if (initialPickingPosition.x != endPickingPosition.x || initialPickingPosition.y != endPickingPosition.y) singlePicking = false;
+            if (abs(initialPickingPosition.x - endPickingPosition.x) > 5 || abs(initialPickingPosition.y - endPickingPosition.y) > 5) singlePicking = false;
             if (!singlePicking) {
 
                 ImDrawList* draw_list = ImGui::GetWindowDrawList();
@@ -225,9 +227,15 @@ void SceneWindow::DrawWindow()
 
             const bool jPressed = Input::GetKey(SDL_SCANCODE_J);
             const float* snap = nullptr;
+            static float* snapValuesTranslation;
             switch (op) {
             case  ImGuizmo::TRANSLATE:
-                snap = jPressed ? snapValuesTranslation : nullptr;
+                if (snapActive) {
+                    float aux[3] = {snapValueTranslation, snapValueTranslation, snapValueTranslation};
+                    snapValuesTranslation = aux;
+                    snap = snapValuesTranslation;
+                }
+                else snap = nullptr; 
                 break;
             case  ImGuizmo::ROTATE:
                 snap = jPressed ? snapValuesRotation : nullptr;
@@ -241,14 +249,15 @@ void SceneWindow::DrawWindow()
             //get the local bounds, work in progress
             float* localBounds = nullptr;
             Bounds selectionAABB;
-            if (auto* mr = selection[0]->TryGetComponent<MeshRenderer>()) selectionAABB = SelectionManager::Get().GetBoundingBox();
+            selectionAABB = SelectionManager::Get().GetBoundingBox();
             
-            Vector3 extents = selectionAABB.Extents();
-            float localBoundsAux[] = {
-               -extents.x, -extents.y, -extents.z,extents.x, extents.y, extents.z,
-            };
-            localBounds = localBoundsAux;
-           
+          /*  if (selectionAABB.valid) {
+                Vector3 extents = selectionAABB.Extents();
+                float localBoundsAux[] = {
+                   -extents.x, -extents.z, -extents.y,extents.x, extents.z, extents.y,
+                };
+                localBounds = localBoundsAux;
+            }           */
             
             ImGuizmo::Manipulate(viewMatrix.data(), projectionMatrix.data(), op, gizmoMode, gizmoMat.data(), nullptr, snap, localBounds, snap);
 
@@ -349,6 +358,10 @@ void SceneWindow::SceneMenuBar()
         ImGui::MenuItem("Draw Octree", nullptr, &scene->drawOctree);
 
         ImGui::SeparatorEx(ImGuiSeparatorFlags_Vertical);
+
+        ImGui::MenuItem(ICON_FA_STAIRS, nullptr, &snapActive);
+        ImGui::SetItemTooltip("Snap objects on translation");
+        ImGui::InputFloat("", &snapValueTranslation);
 
         // Draw Gizmos button
         const ImGuiStyle& style = ImGui::GetStyle();
@@ -481,8 +494,8 @@ void SceneWindow::PickingPhase()
     }
 }
 
-void SceneWindow::SelectMultiple() {
-    float xCenter = (initialPickingPosition.x + endPickingPosition.x) / 2;
+void SceneWindow::SelectMultiple() { //in progress
+   /* float xCenter = (initialPickingPosition.x + endPickingPosition.x) / 2;
     float yCenter = (initialPickingPosition.y + endPickingPosition.y) / 2;
     float xLeft, xRight, yTop, yBottom;
     if (initialPickingPosition.x > endPickingPosition.x) {
@@ -509,12 +522,19 @@ void SceneWindow::SelectMultiple() {
     Raycast center(ImVec2(xCenter, yCenter), sceneWindowSize, projectionMatrix, viewMatrix);
 
     Frustum selectionFrustum;
-  /*selectionFrustum.SetNearFace();
-    selectionFrustum.SetFarFace();
-    selectionFrustum.SetRightFace(Vector4(right.GetDirection(), right.GetInitialPosition().magnitude()));
-    selectionFrustum.SetLeftFace();
-    selectionFrustum.SetTopFace();
-    selectionFrustum.SetBottomFace();*/
+    selectionFrustum.SetNearFace(Vector4(-sceneCamera.GetForward(), center.GetInitialPosition().magnitude()));
+    selectionFrustum.SetFarFace(Vector4(sceneCamera.GetForward(), (center.GetInitialPosition() + sceneCamera.GetForward() * 1000).magnitude()));
+    selectionFrustum.SetRightFace(Vector4(sceneCamera.GetRight(), left.GetInitialPosition().magnitude()));
+    selectionFrustum.SetLeftFace(Vector4(-sceneCamera.GetRight(), left.GetInitialPosition().magnitude()));
+    selectionFrustum.SetTopFace(Vector4(sceneCamera.GetUp(), top.GetInitialPosition().magnitude()));
+    selectionFrustum.SetBottomFace(Vector4(-sceneCamera.GetUp(), bottom.GetInitialPosition().magnitude()));
+    std::vector<std::shared_ptr<GameObject>> selection;
+    SceneManager::Get().GetActiveScene()->MultipleSelection(selectionFrustum, selection);
+    for (auto& o : selection) {
+        SelectionManager::Get().Select(o);
+        o->SetSelected(true);
+    }*/
+
 }
 
 std::shared_ptr<GameObject> SceneWindow::GetHoveredObject3D()
