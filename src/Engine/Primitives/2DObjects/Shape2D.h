@@ -3,8 +3,11 @@
 #include "Components/MeshRenderer.h"
 #include <string>
 
-class Shape2D : public GameObject
+namespace Engine
 {
-public:
-	static std::shared_ptr<GameObject> Create(const std::string& fileName = "Square", std::shared_ptr<GameObject> parent = nullptr);
-};
+	class Shape2D : public GameObject
+	{
+	public:
+		static std::shared_ptr<GameObject> Create(const std::string& fileName = "Square", std::shared_ptr<GameObject> parent = nullptr);
+	};
+}

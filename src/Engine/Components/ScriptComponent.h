@@ -6,46 +6,49 @@
 #include "Component/Component.h"
 #include <Utility/Json.h>
 
-class ScriptInstance;
-
-class ScriptComponent : public Component
+namespace Engine
 {
-public:
-	ScriptComponent();
-	~ScriptComponent();
+	class ScriptInstance;
 
-	void DrawInspectorFields() override;
+	class ScriptComponent : public Component
+	{
+	public:
+		ScriptComponent();
+		~ScriptComponent();
 
-	virtual void Start() override;
-	virtual void PreUpdate(float dt) override;
-	virtual void Update(float dt) override;
-	virtual void PostUpdate(float dt) override;
-	virtual void Destroy() override;
+		void DrawInspectorFields() override;
 
-	virtual void OnEnable() override;
-	virtual void OnDisable() override;
+		virtual void Start() override;
+		virtual void PreUpdate(float dt) override;
+		virtual void Update(float dt) override;
+		virtual void PostUpdate(float dt) override;
+		virtual void Destroy() override;
 
-	static void ReleaseAllInstances();
+		virtual void OnEnable() override;
+		virtual void OnDisable() override;
 
-private:
-	bool CreateInstance();
-	void ReleaseInstance();
+		static void ReleaseAllInstances();
 
-public:
-	std::string className;
+	private:
+		bool CreateInstance();
+		void ReleaseInstance();
 
-private:
-	std::unique_ptr<ScriptInstance> instance;
-	bool started = false;
-	bool failed = false;
-};
+	public:
+		std::string className;
 
-inline void to_json(json& j, const ScriptComponent& script)
-{
-	j = json{ {"className", script.className} };
-}
+	private:
+		std::unique_ptr<ScriptInstance> instance;
+		bool started = false;
+		bool failed = false;
+	};
 
-inline void from_json(const json& j, ScriptComponent& script)
-{
-	script.className = j["className"];
+	inline void to_json(json& j, const ScriptComponent& script)
+	{
+		j = json{ {"className", script.className} };
+	}
+
+	inline void from_json(const json& j, ScriptComponent& script)
+	{
+		script.className = j["className"];
+	}
 }

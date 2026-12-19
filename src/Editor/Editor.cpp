@@ -1,76 +1,88 @@
 ﻿#pragma region New Main
 
-#include <Modules/Engine.h>
+#include <Modules/EngineClass.h>
+#include <Windows/EditorModule.h>
+#include "Windows/WindowsManagerSystem.h"
 #include <PrintLog/Log.h>
 #include <SDL3/SDL.h>
 
 int main(int argc, char* argv[])
 {
+    using Engine::EngineClass;
+
     LOG("Engine starting ...");
 
     // Initializes the engine state
-    Engine::EngineState state = Engine::EngineState::CREATE;
+    EngineClass::EngineState state = EngineClass::EngineState::CREATE;
 
-    while (state != Engine::EngineState::EXIT)
+    while (state != EngineClass::EngineState::EXIT)
     {
         switch (state)
         {
             // Allocate the engine
-        case Engine::EngineState::CREATE:
+        case EngineClass::EngineState::CREATE:
             LOG("============= CREATION PHASE =============");
-            if (Engine::Get().Create())
-                state = Engine::EngineState::AWAKE;
+            if (EngineClass::Get().Create())
+            {
+                auto& engine = EngineClass::Get();
+                if (engine.GetEditorMode())
+                {
+                    engine.AddModule<Editor::EditorModule>();
+                    engine.AddModule<Editor::WindowsManagerSystem>();
+                }
+                state = EngineClass::EngineState::AWAKE;
+            }
             else
             {
                 LOG_ERROR("Create failed");
-                state = Engine::EngineState::FAIL;
+                state = EngineClass::EngineState::FAIL;
             }
             break;
 
             // Awake all modules
-        case Engine::EngineState::AWAKE:
+        case EngineClass::EngineState::AWAKE:
             LOG("============= AWAKE PHASE =============");
-            if (Engine::Get().Awake())
-                state = Engine::EngineState::START;
+            if (EngineClass::Get().Awake())
+                state = EngineClass::EngineState::START;
             else
             {
                 LOG_ERROR("Awake failed");
-                state = Engine::EngineState::FAIL;
+                state = EngineClass::EngineState::FAIL;
             }
             break;
 
             // Call all modules before first frame
-        case Engine::EngineState::START:
+        case EngineClass::EngineState::START:
             LOG("============= START PHASE =============");
-            if (Engine::Get().Start())
+            if (EngineClass::Get().Start())
             {
-                state = Engine::EngineState::LOOP;
+                state = EngineClass::EngineState::LOOP;
                 LOG("============= UPDATE PHASE =============");
             }
             else
             {
                 LOG_ERROR("Start failed");
-                state = Engine::EngineState::FAIL;
+                state = EngineClass::EngineState::FAIL;
             }
             break;
 
             // Loop all modules until we are asked to leave
-        case Engine::EngineState::LOOP:
-            if (!Engine::Get().Update())
-                state = Engine::EngineState::CLEAN;
+        case EngineClass::EngineState::LOOP:
+            if (!EngineClass::Get().Update())
+                state = EngineClass::EngineState::CLEAN;
             break;
 
-        case Engine::EngineState::CLEAN:
+        case EngineClass::EngineState::CLEAN:
             LOG("============= CLEANUP PHASE =============");
-            if (Engine::Get().CleanUp())
-                state = Engine::EngineState::EXIT;
-            else state = Engine::EngineState::FAIL;
+            if (EngineClass::Get().CleanUp())
+                state = EngineClass::EngineState::EXIT;
+            else state = EngineClass::EngineState::FAIL;
             break;
 
             // Exit with errors and shame
-        case Engine::EngineState::FAIL:
+        case EngineClass::EngineState::FAIL:
             LOG_ERROR("Exiting with errors");
-            Engine::Get().CleanUp();
+            EngineClass::Get().CleanUp();
             return EXIT_FAILURE;
         }
     }

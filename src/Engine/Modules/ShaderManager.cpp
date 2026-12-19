@@ -4,14 +4,17 @@
 #include <il.h>
 #include <ilu.h>
 
-void ShaderManager::Init()
+namespace Engine
 {
-	ilInit();
-	iluInit();
-}
+	void ShaderManager::Init()
+	{
+		ilInit();
+		iluInit();
+	}
 
-void ShaderManager::Destroy()
-{
-	MainThread::ClearTasks();
-	TextureManager::Clear();
+	void ShaderManager::Destroy()
+	{
+		MainThread::ClearTasks();
+		TextureManager::Clear();
+	}
 }

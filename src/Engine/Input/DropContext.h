@@ -1,6 +1,9 @@
 #pragma once
 
-struct DropContext {
-	float x, y;
-	const char* path;
-};
+namespace Engine
+{
+	struct DropContext {
+		float x, y;
+		const char* path;
+	};
+}

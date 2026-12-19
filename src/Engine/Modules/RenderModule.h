@@ -13,71 +13,79 @@
 #include <Render/VAO.h>
 #include <FrameBufferObject.h>
 
-class Scene;
-class MeshRenderer;
-class SpriteRenderer;
-
-enum class ShaderId
+namespace Engine
 {
-    Primitive,
-    Mesh,
-    Normals,
-    MeshOutline,
-    SpriteOutline,
-    Color,
-    Sprite,
-    Grid,
-    Gizmos,
-    Count
-};
+    class Scene;
+    class MeshRenderer;
+    class SpriteRenderer;
 
-struct RenderContext
-{
-    Matrix4x4 view, projection;
-    Vector3 cameraPos;
-    std::shared_ptr<Frustum> frustum;
-    bool is2D = false;
-    float worldByPixel = 1.f;
-};
+    enum class ShaderId
+    {
+        Primitive,
+        Mesh,
+        Normals,
+        MeshOutline,
+        SpriteOutline,
+        Color,
+        Sprite,
+        Grid,
+        Gizmos,
+        Count
+    };
 
-class RenderModule : public Module
-{
-public:
-    static RenderModule& Get() { return *Instance; }
+    struct RenderContext
+    {
+        Matrix4x4 view, projection;
+        Vector3 cameraPos;
+        std::shared_ptr<Frustum> frustum;
+        bool is2D = false;
+        float worldByPixel = 1.f;
+    };
 
-    RenderModule();
-    ~RenderModule();
+    class RenderModule : public Module
+    {
+    public:
+        static RenderModule& Get() { return *Instance; }
 
-    bool Init() override;
-    void Destroy() override;
+        RenderModule();
+        ~RenderModule();
+        bool Init() override;
+        void Start() override;
+        void Destroy() override;
 
-    Shader& GetShader(ShaderId id) { return *shaders[(size_t)id]; }
+        Shader& GetShader(ShaderId id) { return *shaders[(size_t)id]; }
 
-    void BeginPass(const FrameBufferObject& target, int w, int h, const RenderContext& ctx);
-    void BeginOverlay();
-    void EndPass();
-    const RenderContext& Ctx() const { return ctx; }
+        void BeginPass(const FrameBufferObject& target, int w, int h, const RenderContext& ctx);
+        void BeginOverlay();
+        void EndPass();
+        const RenderContext& Ctx() const { return ctx; }
 
-    void RenderScene(Scene& scene, const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr<Frustum>& frustum);
+        void RenderScene(Scene& scene, const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr<Frustum>& frustum);
 
-    void DrawGrid(const RenderContext& c);
-    void DrawMeshRenderer(MeshRenderer& r, const Matrix4x4& view, const Matrix4x4& projection);
-    void DrawWireframe(MeshRenderer& r, const Matrix4x4& view, const Matrix4x4& projection);
-    void DrawOutline(MeshRenderer& r, const Matrix4x4& view, const Matrix4x4& projection);
-    void DrawSprite(SpriteRenderer& s, const Matrix4x4& view, const Matrix4x4& projection);
-    void Draw2DOutline(SpriteRenderer& s, const Matrix4x4& view, const Matrix4x4& projection);
+        void DrawGrid(const RenderContext& c);
+        void DrawMeshRenderer(MeshRenderer& r, const Matrix4x4& view, const Matrix4x4& projection);
+        void DrawWireframe(MeshRenderer& r, const Matrix4x4& view, const Matrix4x4& projection);
+        void DrawOutline(MeshRenderer& r, const Matrix4x4& view, const Matrix4x4& projection);
+        void DrawSprite(SpriteRenderer& s, const Matrix4x4& view, const Matrix4x4& projection);
+        void Draw2DOutline(SpriteRenderer& s, const Matrix4x4& view, const Matrix4x4& projection);
 
-private:
-    void DrawNormals(const MeshRenderer& r, const Matrix4x4& modelViewProj);
-    void DrawAABBs(const MeshRenderer& r, const Matrix4x4& viewProj);
+        void  SetAmbientStrength(float v) { ambientStrength = v; }
+        float GetAmbientStrength() const { return ambientStrength; }
 
-private:
-    inline static RenderModule* Instance = nullptr;
+    private:
+        void DrawNormals(const MeshRenderer& r, const Matrix4x4& modelViewProj);
+        void DrawAABBs(const MeshRenderer& r, const Matrix4x4& viewProj);
 
-    RenderContext ctx;
-    std::array<std::unique_ptr<Shader>, (size_t)ShaderId::Count> shaders;
-    MaterialUniforms meshMaterialUniforms;
+    private:
+        inline static RenderModule* Instance = nullptr;
 
-    std::unique_ptr<GPUMesh> unitQuad;
-    std::unique_ptr<VAO> emptyVao;
-};
+        RenderContext ctx;
+        std::array<std::shared_ptr<Shader>, (size_t)ShaderId::Count> shaders;
+        MaterialUniforms meshMaterialUniforms;
+
+        std::unique_ptr<GPUMesh> unitQuad;
+        std::unique_ptr<VAO> emptyVao;
+
+        float ambientStrength = 1.0f;
+    };
+}

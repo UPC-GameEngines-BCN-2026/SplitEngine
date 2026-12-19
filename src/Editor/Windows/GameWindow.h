@@ -8,41 +8,46 @@
 #include <Scene/Scene.h>
 #include <Components/CameraComponent.h>
 
-class GameWindow : public WindowsManager
+namespace Editor
 {
-public:
-	GameWindow();
+	using namespace Engine;
 
-	void DrawWindow() override;
+	class GameWindow : public WindowsManager
+	{
+	public:
+		GameWindow();
 
-	void BeginRender();
-	void EndRender();
+		void DrawWindow() override;
 
-	Matrix4x4 GetView() const;
-	Matrix4x4 GetProjection() const;
+		void BeginRender();
+		void EndRender();
 
-	bool HasCamera() const { return mainCamera && mainCamera->active && mainCamera->GetGameObject() && mainCamera->GetGameObject()->active; }
-	std::shared_ptr<CameraComponent> GetMainCamera() const { return mainCamera; }
-	void UpdateCamera();
+		Matrix4x4 GetView() const;
+		Matrix4x4 GetProjection() const;
 
-private:
-	void DrawGameMenuBar();
+		bool HasCamera() const { return mainCamera && mainCamera->active && mainCamera->GetGameObject() && mainCamera->GetGameObject()->active; }
+		std::shared_ptr<CameraComponent> GetMainCamera() const { return mainCamera; }
+		void UpdateCamera();
 
-private:
-	std::shared_ptr<CameraComponent> mainCamera;
+	private:
+		void DrawGameMenuBar();
 
-private:
+	private:
+		std::shared_ptr<CameraComponent> mainCamera;
 
-	FrameBufferObject fbo;
+	private:
 
-	Vector2 gameWindowSize = { 1920, 1080 };
-	Vector2 previousGameWindowSize = { 1920, 1080 };
-	bool shouldRefresh = false;
-	float ratio = 1.0f;
-	float ratioX = 1.0f;
-	float ratioY = 1.0f;
-	float ratioWindow = 1.0f;
-	float verticalMarginWindow = 0.0f;
-	float horizontalMarginWindow = 0.0f;
-	bool showGizmos = false;
-};
+		FrameBufferObject fbo;
+
+		Vector2 gameWindowSize = { 1920, 1080 };
+		Vector2 previousGameWindowSize = { 1920, 1080 };
+		bool shouldRefresh = false;
+		float ratio = 1.0f;
+		float ratioX = 1.0f;
+		float ratioY = 1.0f;
+		float ratioWindow = 1.0f;
+		float verticalMarginWindow = 0.0f;
+		float horizontalMarginWindow = 0.0f;
+		bool showGizmos = false;
+	};
+}

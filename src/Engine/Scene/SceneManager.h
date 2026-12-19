@@ -12,88 +12,91 @@
 
 #include "imgui.h"
 
-enum class GameState { Edit, Play, Pause };
-enum class StateRequest { None, Play, TogglePause, Stop };
-
-class SceneManager : public Module
+namespace Engine
 {
-public:
-	static SceneManager& Get() { return *Instance; }
+	enum class GameState { Edit, Play, Pause };
+	enum class StateRequest { None, Play, TogglePause, Stop };
 
-	SceneManager();
-	~SceneManager();
+	class SceneManager : public Module
+	{
+	public:
+		static SceneManager& Get() { return *Instance; }
 
-	// Game loop
-	bool Init() override;
-	void Start() override;
-	void PreUpdate(float dt) override;
-	void Update(float dt) override;
-	void PostUpdate(float dt) override;
-	void Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum = nullptr) override;
-	void Enable() override;
-	void Disable() override;
-	void Destroy() override;
+		SceneManager();
+		~SceneManager();
 
-	// Static functions
-	static void AddScene(std::shared_ptr<Scene> scene);
-	static void DeleteScene(std::shared_ptr<Scene> scene);
-	static void DeleteScene(uint64_t sceneID);
+		// Game loop
+		bool Init() override;
+		void Start() override;
+		void PreUpdate(float dt) override;
+		void Update(float dt) override;
+		void PostUpdate(float dt) override;
+		void Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr <Frustum> frustum = nullptr) override;
+		void Enable() override;
+		void Disable() override;
+		void Destroy() override;
 
-	static GameState GetState() { return Get().state; }
-	static void RequestPlay()	{ Get().request = StateRequest::Play; }
-	static void RequestPause()	{ Get().request = StateRequest::TogglePause; }
-	static void RequestStop()	{ Get().request = StateRequest::Stop; }
+		// Static functions
+		static void AddScene(std::shared_ptr<Scene> scene);
+		static void DeleteScene(std::shared_ptr<Scene> scene);
+		static void DeleteScene(uint64_t sceneID);
 
-	// Search
-	static std::shared_ptr<Scene> FindSceneById(uint64_t sceneID);
-	static std::shared_ptr<Scene> FindSceneByName(const std::string& name);
-	static const std::unordered_map<uint64_t, std::shared_ptr<Scene>>& GetScenes() { return Get().scenes; }
+		static GameState GetState() { return Get().state; }
+		static void RequestPlay() { Get().request = StateRequest::Play; }
+		static void RequestPause() { Get().request = StateRequest::TogglePause; }
+		static void RequestStop() { Get().request = StateRequest::Stop; }
 
-	// Active Scene
-	static void ChangeActiveScene(fs::path path);
-	static void ChangeActiveScene(std::shared_ptr<Scene> scene);
-	static void ChangeActiveScene(uint64_t sceneID);
-	static std::shared_ptr<Scene> GetActiveScene() { return Get().activeScene; }
+		// Search
+		static std::shared_ptr<Scene> FindSceneById(uint64_t sceneID);
+		static std::shared_ptr<Scene> FindSceneByName(const std::string& name);
+		static const std::unordered_map<uint64_t, std::shared_ptr<Scene>>& GetScenes() { return Get().scenes; }
 
-	static void AttachNodeMeshes(const std::shared_ptr<Model>& model, const ModelNode& node, const std::shared_ptr<GameObject>& go, MeshRenderer& renderer);
-	static std::shared_ptr<GameObject> InstantiateNodeGameObject(const std::shared_ptr<Model>& model, const ModelNode& node, std::shared_ptr<GameObject> parent = nullptr);
-	static std::shared_ptr<GameObject> InstantiateModel(const std::shared_ptr<Model>& model);
+		// Active Scene
+		static void ChangeActiveScene(fs::path path);
+		static void ChangeActiveScene(std::shared_ptr<Scene> scene);
+		static void ChangeActiveScene(uint64_t sceneID);
+		static std::shared_ptr<Scene> GetActiveScene() { return Get().activeScene; }
 
-	void SetNextFrame();
-	bool LoadInitialScene();
+		static void AttachNodeMeshes(const std::shared_ptr<Model>& model, const ModelNode& node, const std::shared_ptr<GameObject>& go, MeshRenderer& renderer);
+		static std::shared_ptr<GameObject> InstantiateNodeGameObject(const std::shared_ptr<Model>& model, const ModelNode& node, std::shared_ptr<GameObject> parent = nullptr);
+		static std::shared_ptr<GameObject> InstantiateModel(const std::shared_ptr<Model>& model);
 
-private:
-	SceneManager(const SceneManager&) = delete;
-	SceneManager& operator=(const SceneManager&) = delete;
+		void SetNextFrame();
+		bool LoadInitialScene();
 
-	inline static SceneManager* Instance = nullptr;
+	private:
+		SceneManager(const SceneManager&) = delete;
+		SceneManager& operator=(const SceneManager&) = delete;
 
-	void PickingPhase(); //clicking on the scene
+		inline static SceneManager* Instance = nullptr;
 
-	// To save the gameObjects of the active scene
-	bool SaveActiveScene() const;
+		void PickingPhase(); //clicking on the scene
 
-	void ApplyStateRequest();
-	void EnterPlay();
-	void ExitPlay();
-	json SerializeScene(const Scene& scene) const;
-	bool LoadSceneFromJson(const json& j, const std::string& path);
-	bool LoadSceneJSON(const char* sceneFile);
+		// To save the gameObjects of the active scene
+		bool SaveActiveScene() const;
 
-	void CreateParentBeforeChilds(const json& j);
-	void LoadPredefinedScene(); // Temporal function
+		void ApplyStateRequest();
+		void EnterPlay();
+		void ExitPlay();
+		json SerializeScene(const Scene& scene) const;
+		bool LoadSceneFromJson(const json& j, const std::string& path);
+		bool LoadSceneJSON(const char* sceneFile);
 
-public:
-	bool nextFrame = false;
+		void CreateParentBeforeChilds(const json& j);
+		void LoadPredefinedScene(); // Temporal function
 
-private:
-	std::shared_ptr<Scene> activeScene;
-	std::unordered_map<uint64_t, std::shared_ptr<Scene>> scenes;
+	public:
+		bool nextFrame = false;
 
-	GameState state = GameState::Edit;
-	StateRequest request = StateRequest::None;
-	json playSnapshot;
-	std::vector<uint64_t> selectionBeforePlay;
+	private:
+		std::shared_ptr<Scene> activeScene;
+		std::unordered_map<uint64_t, std::shared_ptr<Scene>> scenes;
 
-	const char* sceneSaveFile = "Assets/NewScene.scene";
-};
+		GameState state = GameState::Edit;
+		StateRequest request = StateRequest::None;
+		json playSnapshot;
+		std::vector<uint64_t> selectionBeforePlay;
+
+		const char* sceneSaveFile = "Assets/NewScene.scene";
+	};
+}

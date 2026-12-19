@@ -3,7 +3,10 @@
 #include <string>
 #include <vector>
 
-namespace AudioDecoder
+namespace Engine
 {
-    bool Decode(const std::string& path, std::vector<int16_t>& pcm, uint32_t& sampleRate, uint32_t& channels);
+	namespace AudioDecoder
+	{
+		bool Decode(const std::string& path, std::vector<int16_t>& pcm, uint32_t& sampleRate, uint32_t& channels);
+	}
 }

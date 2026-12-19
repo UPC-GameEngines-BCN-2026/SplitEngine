@@ -1,120 +1,123 @@
 #include "WindowModule.h"
-#include <Utility/Timer.h>
+#include <Time/Timer.h>
 #include <PrintLog/Log.h>
 #include <glad/glad.h>
 
-WindowModule::WindowModule(int width, int height, bool editorMode)
+namespace Engine
 {
-	this->width = width;
-	this->height = height;
-	this->editorMode = editorMode;
-}
-
-bool WindowModule::Init()
-{
-    Timer timer = Timer();
-    
-    if (!SDL_Init(SDL_INIT_VIDEO))
+    WindowModule::WindowModule(int width, int height, bool editorMode)
     {
-        LOG_ERROR("SDL_Init failed: ", SDL_GetError());
-        return false;
-    }
-    LOG("SDL3 initalized successfully.");
-
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
-
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-
-    SDL_WindowFlags flags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_MAXIMIZED;
-    std::string title = "Split Engine";
-
-    if (editorMode) title.append(" - EDITOR MODE");
-    window = SDL_CreateWindow(title.c_str(), width, height, flags);
-
-    if (window == nullptr) return false;
-
-    LoadIcon();
-
-    glContext = SDL_GL_CreateContext(window);
-    LOG("OpenGL library loaded successfully.");
-
-    if (!glContext) return false;
-    LOG("OpenGL context created successfully.");
-
-    gladLoadGL();
-    LOG("OpenGL initialized successfully.");
-
-    const GLfloat lightColor[] = { 1.0f, 1.0f, 1.0f, 1.0f };
-    GLfloat lightPos[] = { 1.0, 1.0, 1.0, 1.0 };
-    glLightfv(GL_LIGHT0, GL_POSITION, lightPos);
-    glLightfv(GL_LIGHT0, GL_DIFFUSE, lightColor);
-    glLightfv(GL_LIGHT0, GL_SPECULAR, lightColor);
-
-    glViewport(0, 0, width, height);
-
-    LOG("Window Module Init Timer: ", timer.ReadMSec());
-
-	return true;
-}
-
-void WindowModule::PreUpdate(float dt)
-{
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-}
-
-void WindowModule::EndFrame()
-{
-    SDL_GL_SwapWindow(window);
-}
-
-void WindowModule::Destroy()
-{
-    if (glContext)
-    {
-        SDL_GL_DestroyContext(glContext);
-        glContext = nullptr;
-        LOG("SDL context destroyed successfully.");
+        this->width = width;
+        this->height = height;
+        this->editorMode = editorMode;
     }
 
-    if (window)
+    bool WindowModule::Init()
     {
-        SDL_DestroyWindow(window);
-        window = nullptr;
+        Timer timer = Timer();
+
+        if (!SDL_Init(SDL_INIT_VIDEO))
+        {
+            LOG_ERROR("SDL_Init failed: ", SDL_GetError());
+            return false;
+        }
+        LOG("SDL3 initalized successfully.");
+
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 6);
+
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+
+        SDL_WindowFlags flags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_MAXIMIZED;
+        std::string title = "Split Engine";
+
+        if (editorMode) title.append(" - EDITOR MODE");
+        window = SDL_CreateWindow(title.c_str(), width, height, flags);
+
+        if (window == nullptr) return false;
+
+        LoadIcon();
+
+        glContext = SDL_GL_CreateContext(window);
+        LOG("OpenGL library loaded successfully.");
+
+        if (!glContext) return false;
+        LOG("OpenGL context created successfully.");
+
+        gladLoadGL();
+        LOG("OpenGL initialized successfully.");
+
+        const GLfloat lightColor[] = { 1.0f, 1.0f, 1.0f, 1.0f };
+        GLfloat lightPos[] = { 1.0, 1.0, 1.0, 1.0 };
+        glLightfv(GL_LIGHT0, GL_POSITION, lightPos);
+        glLightfv(GL_LIGHT0, GL_DIFFUSE, lightColor);
+        glLightfv(GL_LIGHT0, GL_SPECULAR, lightColor);
+
+        glViewport(0, 0, width, height);
+
+        LOG("Window Module Init Timer: ", timer.ReadMSec());
+
+        return true;
     }
 
-    SDL_Quit();
-}
-
-void WindowModule::SetSize(int w, int h)
-{
-    if (SDL_GetWindowFlags(window) && (SDL_WINDOW_MAXIMIZED || SDL_WINDOW_FULLSCREEN))
+    void WindowModule::PreUpdate(float dt)
     {
-        SDL_SetWindowFullscreen(window, false);
-        SDL_RestoreWindow(window);
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     }
 
-    SDL_SetWindowSize(window, w, h);
-    SDL_SyncWindow(window);
-    ResizeWindow();
-}
-
-void WindowModule::ResizeWindow()
-{
-    SDL_GetWindowSizeInPixels(window, &width, &height);
-    glViewport(0, 0, width, height);
-}
-
-void WindowModule::LoadIcon()
-{
-    const char* iconPath = "Assets/Primitives/2D/EngineIcon.bmp";
-    SDL_Surface* iconSurface = SDL_LoadBMP(iconPath);
-
-    if (iconSurface == nullptr) LOG_WARNING("Engine Icon not found in ", iconPath);
-    else
+    void WindowModule::EndFrame()
     {
-        SDL_SetWindowIcon(window, iconSurface);
-        SDL_DestroySurface(iconSurface);
+        SDL_GL_SwapWindow(window);
+    }
+
+    void WindowModule::Destroy()
+    {
+        if (glContext)
+        {
+            SDL_GL_DestroyContext(glContext);
+            glContext = nullptr;
+            LOG("SDL context destroyed successfully.");
+        }
+
+        if (window)
+        {
+            SDL_DestroyWindow(window);
+            window = nullptr;
+        }
+
+        SDL_Quit();
+    }
+
+    void WindowModule::SetSize(int w, int h)
+    {
+        if (SDL_GetWindowFlags(window) && (SDL_WINDOW_MAXIMIZED || SDL_WINDOW_FULLSCREEN))
+        {
+            SDL_SetWindowFullscreen(window, false);
+            SDL_RestoreWindow(window);
+        }
+
+        SDL_SetWindowSize(window, w, h);
+        SDL_SyncWindow(window);
+        ResizeWindow();
+    }
+
+    void WindowModule::ResizeWindow()
+    {
+        SDL_GetWindowSizeInPixels(window, &width, &height);
+        glViewport(0, 0, width, height);
+    }
+
+    void WindowModule::LoadIcon()
+    {
+        const char* iconPath = "Assets/Primitives/2D/EngineIcon.bmp";
+        SDL_Surface* iconSurface = SDL_LoadBMP(iconPath);
+
+        if (iconSurface == nullptr) LOG_WARNING("Engine Icon not found in ", iconPath);
+        else
+        {
+            SDL_SetWindowIcon(window, iconSurface);
+            SDL_DestroySurface(iconSurface);
+        }
     }
 }

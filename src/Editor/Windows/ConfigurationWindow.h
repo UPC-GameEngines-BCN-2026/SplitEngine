@@ -4,53 +4,55 @@
 #include "implot.h"
 #include "WindowsManager.h"
 #include "HardwareInfo.h"
-#include "config.h"
 #include <vector>
 #include "Input/InputInfo.h"
 #include <SDL3/SDL.h>
 
-class ConfigurationWindow : public WindowsManager
+namespace Editor
 {
-public:
-	ConfigurationWindow();
-	void DrawWindow() override;
-	void SetWindow(SDL_Window* w) { window = w; }
-	float GetBrightness() const override { return brightness; }
+	using namespace Engine;
 
-private:
-	void drawApplicationTab();
-	void drawWindowTab();
-	void drawHardwareTab();
-	void drawInputTab();
+	class ConfigurationWindow : public WindowsManager
+	{
+	public:
+		ConfigurationWindow();
+		void DrawWindow() override;
+		void SetWindow(SDL_Window* w) { window = w; }
 
-	void drawSpec(const char* label, const char* value, bool wrap = false);
+	private:
+		void drawApplicationTab();
+		void drawWindowTab();
+		void drawHardwareTab();
+		void drawInputTab();
 
-	HardwareInfo getHardwareInfo();
-	InputInfo getInputInfo();
+		void drawSpec(const char* label, const char* value, bool wrap = false);
 
-private:
-	SDL_Window* window = nullptr;
+		HardwareInfo getHardwareInfo();
+		InputInfo getInputInfo();
 
-	bool windowActive = true;
+	private:
+		SDL_Window* window = nullptr;
 
-	int selectedIcon = 0;
+		bool windowActive = true;
 
-	float brightness = 1.0f;
+		int selectedIcon = 0;
 
-	int width = 1280;
-	int height = 1024;
+		float brightness = 1.0f;
 
-	int size[2] = { 0, 0 };
-	int lastWidth = 0;
-	int lastHeight = 0;
+		int width = 1280;
+		int height = 1024;
 
-	int refreshRate = 0;
+		int size[2] = { 0, 0 };
+		int lastWidth = 0;
+		int lastHeight = 0;
 
-	bool fullscreen = false;
-	bool resizable = false;
-	bool borderless = false;
+		int refreshRate = 0;
 
-	// Color for drawing the hardware specs values.
-	const ImVec4 specsColor = ImVec4(1.0f, 0.85f, 0.3f, 1.0f);
-	
-};
+		bool fullscreen = false;
+		bool resizable = false;
+		bool borderless = false;
+
+		// Color for drawing the hardware specs values.
+		const ImVec4 specsColor = ImVec4(1.0f, 0.85f, 0.3f, 1.0f);
+	};
+}

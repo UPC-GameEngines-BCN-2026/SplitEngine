@@ -1,10 +1,13 @@
 #pragma once
 #include "WindowsManager.h"
 
-class LayersWindow : public WindowsManager
+namespace Editor
 {
-public:
-	LayersWindow();
+	class LayersWindow : public WindowsManager
+	{
+	public:
+		LayersWindow();
 
-	void DrawWindow() override;
-};
+		void DrawWindow() override;
+	};
+}

@@ -3,12 +3,15 @@
 #include "Utility/CollisionMatrix.h"
 #include "Utility/LayerManager.h"
 
-class CollisionMatrixWindow : public WindowsManager
+namespace Editor
 {
-public:
-	CollisionMatrixWindow();
+	class CollisionMatrixWindow : public WindowsManager
+	{
+	public:
+		CollisionMatrixWindow();
 
-	void DrawWindow() override;
+		void DrawWindow() override;
 
-	void DrawCollisionMatrix();
-};
+		void DrawCollisionMatrix();
+	};
+}
