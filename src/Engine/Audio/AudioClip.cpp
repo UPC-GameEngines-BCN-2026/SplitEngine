@@ -9,6 +9,9 @@ namespace Engine
 {
     const std::unordered_set<fs::path> AudioClip::audioExtensions = { ".wav", ".ogg" };
 
+    constexpr long MAX_INT_16 = std::numeric_limits<int16_t>::max();  //  32767
+    constexpr long MIN_INT_16 = std::numeric_limits<int16_t>::min();  // -32768
+
     void AudioClip::Release()
     {
         std::vector<int16_t>().swap(m_pcm);
@@ -142,11 +145,11 @@ namespace Engine
             {
                 int peak = 0;
                 for (int16_t v : pcm) peak = std::max(peak, std::abs(int(v)));
-                if (peak > 0) gain *= (DbToLinear(s.m_normalizeTargetDb) * 32767.f) / float(peak);
+                if (peak > 0) gain *= (DbToLinear(s.m_normalizeTargetDb) * float(MAX_INT_16)) / float(peak);
             }
 
             if (gain == 1.f) return;
-            for (int16_t& v : pcm) v = int16_t(std::clamp(std::lround(v * gain), -32768L, 32767L));
+            for (int16_t& v : pcm) v = int16_t(std::clamp(std::lround(v * gain), MIN_INT_16, MAX_INT_16));
         }
     }
 
@@ -163,7 +166,7 @@ namespace Engine
             channels = 1;
         }
 
-        if (settings.m_trimSilence) TrimSilence(pcm, channels, int(DbToLinear(settings.m_trimThresholdDb) * 32767.f));
+        if (settings.m_trimSilence) TrimSilence(pcm, channels, int(DbToLinear(settings.m_trimThresholdDb) * float(MAX_INT_16)));
 
         if (settings.m_targetSampleRate != 0 && settings.m_targetSampleRate != sampleRate)
         {
@@ -180,5 +183,30 @@ namespace Engine
         m_channels = channels;
         m_frames = m_pcm.size() / channels;
         return true;
+    }
+
+    void AudioClip::GetWaveform(size_t bins, std::vector<float>& mins, std::vector<float>& maxs) const
+    {
+        mins.assign(bins, 0.f);
+        maxs.assign(bins, 0.f);
+        if (m_frames == 0 || m_channels == 0 || bins == 0) return;
+
+        for (size_t b = 0; b < bins; ++b)
+        {
+            const uint64_t f0 = uint64_t(b) * m_frames / bins;
+            const uint64_t f1 = std::max<uint64_t>(f0 + 1, uint64_t(b + 1) * m_frames / bins);
+
+            int16_t lo = 0, hi = 0;
+            for (uint64_t f = f0; f < f1 && f < m_frames; ++f) {
+                for (uint32_t c = 0; c < m_channels; ++c) {
+                    const int16_t v = m_pcm[f * m_channels + c];
+                    lo = std::min(lo, v);
+                    hi = std::max(hi, v);
+                }
+            }
+
+            mins[b] = lo / -float(MIN_INT_16);
+            maxs[b] = hi / float(MAX_INT_16);
+        }
     }
 }

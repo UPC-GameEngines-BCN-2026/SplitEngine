@@ -32,6 +32,8 @@ namespace Engine
         bool IsMono() const { return m_channels == 1; }
         bool IsLoaded() const { return !m_pcm.empty(); }
 
+        void GetWaveform(size_t bins, std::vector<float>& mins, std::vector<float>& maxs) const;
+
         const static std::unordered_set<fs::path> audioExtensions;
 
     private:
