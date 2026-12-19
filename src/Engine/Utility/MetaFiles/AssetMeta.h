@@ -9,13 +9,16 @@
 #include "ShaderMeta.h"
 #include "MeshMeta.h"
 
-using AssetMeta = std::variant<
-	Meta,
-	ModelMeta,
-	TextureMeta,
-	AudioMeta,
-	ShaderMeta,
-	MeshMeta
-	// SceneMeta,
-	// ...
->;
+namespace Engine
+{
+	using AssetMeta = std::variant<
+		Meta,
+		ModelMeta,
+		TextureMeta,
+		AudioMeta,
+		ShaderMeta,
+		MeshMeta
+		// SceneMeta,
+		// ...
+	>;
+}

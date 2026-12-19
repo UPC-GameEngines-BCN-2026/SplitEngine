@@ -4,20 +4,23 @@
 #include "Math/Vector3.h"
 #include "Math/Matrix4x4.h"
 
-class Mesh;
-
-class Raycast
+namespace Engine
 {
-public:
-	Raycast(ImVec2 mousePosition, Vector2 viewportSize, const Matrix4x4& projectionMatrix, const Matrix4x4& viewMatrix);
+	class Mesh;
 
-	bool IntersectRayAABB(const Vector3& boxMin, const Vector3& boxMax, float& t) const;
-	bool IntersectRayMesh(const Mesh& mesh, const Matrix4x4& world, float& t) const;
+	class Raycast
+	{
+	public:
+		Raycast(ImVec2 mousePosition, Vector2 viewportSize, const Matrix4x4& projectionMatrix, const Matrix4x4& viewMatrix);
 
-	const Vector3& GetDirection() const { return rayDirection; }
-	const Vector3& GetInitialPosition() const { return rayInitialPosition; }
+		bool IntersectRayAABB(const Vector3& boxMin, const Vector3& boxMax, float& t) const;
+		bool IntersectRayMesh(const Mesh& mesh, const Matrix4x4& world, float& t) const;
 
-private:
-	Vector3 rayDirection;
-	Vector3 rayInitialPosition;
-};
+		const Vector3& GetDirection() const { return rayDirection; }
+		const Vector3& GetInitialPosition() const { return rayInitialPosition; }
+
+	private:
+		Vector3 rayDirection;
+		Vector3 rayInitialPosition;
+	};
+}

@@ -30,6 +30,10 @@
 | Toggle grid | `Alt` + `G` |
 | Toggle lights (not implemented) | `Alt` + `L` |
 | Toggle projection mode | `Alt` + `P` |
+| Snapping on transformation | `J` |
+| Duplicate on translation (not implemented) | `Alt` | 
+| Keep current selected objects while left clicking | `Ctrl` |
+| Select on cascade (in hierarchy) | `Shift` |
 
 ## Editor features
 
@@ -42,24 +46,35 @@
 - **Menu bar:** Use the top menu bar to exit, to toggle all available windows, and to get help and documentation.
 - **Dragging and dropping:** Drag and drop fbx files and images to the Assets Manager to load them as models and textures.
 - **Model debug tools**: Use the mesh inspector to display face and vertex normals. Use the material inspector to apply a checkers texture.
+- **Inspector:** See and modify the components of a GameObject. The components available are: Camera, Material, Mesh, MeshRenderer, SpriteRenderer and Transform.
+- **Mouse Picking:** Pick objects by clicking them from the scene. All the selected objects are highlighted when selected.
+- **AABB and Frustum Culling:** All the objects that contain a mesh generate an AABB. The objects that are not visible by the camera can be discarded using the Frustum.
+- **Octree:** Acceleration structure for mouse picking and frustum culling.
+- **Library folder:** Custom formats for models, meshes and textures are saved on the Library folder.
+- **Serialization:** Save and load the scene.
+- **Start/Pause/Stop:** You can start the simulation and modify the scene after hitting start. After hitting stop the scene returns to the state it was before.
+- **Gizmo:** Be able to modify the selected object/s transform (translation, rotation and scale) and that of its children.
+- **Dragging objects:** Drag objects on the hierarchy to reorder them, and to parent or unparent them.
+- **File manager/Asset manager:** Manage files and assets from a file manager. Open, add, delete, rename, copy and paste files. Import fbx files to engine format. Drag and drop any file to copy it into the current folder.
+- **Scene grid:** The scene displays an infinite grid on the XZ plain, with minor cells (1 unit size) and major cells (10 units size).
+- **Current camera:** Select the current camera being used for the game.
+- **Theme selector:** Select and modify the theme used for the engine's UI.
+- **Importing options:** Basic importing options for textures and models.
 
 ## Additional Features
 
 Features added beyond the assignment requirements:
 
 - **Wireframe:** Draws wireframe of the geometry of meshes. Used to highlight the model of the selected game objects.
-- **Gizmo:** Be able to modify the selected object/s transform (translation, rotation and scale) and that of its children.
 - **Gizmo window:** Change the current transformation tool with the Gizmo window and the transformation mode (local, world).
-- **Dragging objects:** Drag objects on the hierarchy to reorder them, and to parent or unparent them.
-- **Scene visualization settings:** Change the visualization setting of the whole scene from an upper button bar on the window.
+- **Z-buffer:** Z-buffer is active from the scene window, obscuring objects depending on its distance to the camera.
 - **Selection manager:** Select multiple objects, selection is shared between Hierarchy, Inspector and Scene.
-- **File manager/Asset manager:** Manage files and assets from a file manager. Open, add, delete, rename, copy and paste files. Import fbx files to engine format. Drag and drop any file to copy it into the current folder.
+- **Scene visualization settings:** Change the visualization setting of the whole scene from an upper button bar on the window.
 - **Asset selector:** UI control to select assets for properties in the inspector.
 - **Tag manager:** Configure tags for the game object, and assign them on the scene through the inspector.
 - **Layer manager:** Configure layers for the game object, and assign them on the scene through the inspector.
-- **Collision matrix** Configure collisions between the configured layers. (No physical effect yet)
-- **Scene grid:** The scene displays an infinite grid on the XZ plain, with minor cells (1 unit size) and major cells (10 units size).
-
+- **Collision matrix:** Configure collisions between the configured layers. (No physical effect yet)
+- **Object snapping:** Snapping to the translation of objects can be switched on and off and its value modified. There's also snapping for the rotation of objects.
 ## Team
 
 | Member | GitHub |

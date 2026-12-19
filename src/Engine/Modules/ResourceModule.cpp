@@ -1,34 +1,39 @@
 #include "ResourceModule.h"
 #include <PrintLog/Log.h>
-#include <Utility/Timer.h>
+#include <Time/Timer.h>
 
-ResourceModule::ResourceModule()
+namespace Engine
 {
-    materialManager = AddResourceModule<MaterialManager>();
-}
+    ResourceModule::ResourceModule()
+    {
+        shaderManager = AddResourceModule<ShaderManager>();
+        materialManager = AddResourceModule<MaterialManager>();
+    }
 
-bool ResourceModule::Init()
-{
-    Timer timer = Timer();
+    bool ResourceModule::Init()
+    {
+        Timer timer = Timer();
 
-    for (const auto& resource : resourcesList)
-        resource->Init();
+        for (const auto& resource : resourcesList)
+            resource->Init();
 
-    LOG("Resource Module Init Timer: ", timer.ReadMSec(), "ms");
-    return true;
-}
+        LOG("Resource Module Init Timer: ", timer.ReadMSec(), "ms");
+        return true;
+    }
 
-void ResourceModule::Update(float dt)
-{
-    for (const auto& resource : resourcesList)
-        resource->Update(dt);
-}
+    void ResourceModule::Update(float dt)
+    {
+        for (const auto& resource : resourcesList)
+            resource->Update(dt);
+    }
 
-void ResourceModule::Destroy()
-{
-    for (auto it = resourcesList.rbegin(); it != resourcesList.rend(); ++it)
-        (*it)->Destroy();
+    void ResourceModule::Destroy()
+    {
+        for (auto it = resourcesList.rbegin(); it != resourcesList.rend(); ++it)
+            (*it)->Destroy();
 
-    materialManager.reset();
-    resourcesList.clear();
+        shaderManager.reset();
+        materialManager.reset();
+        resourcesList.clear();
+    }
 }

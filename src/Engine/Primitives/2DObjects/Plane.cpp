@@ -6,36 +6,39 @@
 //#include <glm/gtc/type_ptr.hpp>
 //#include "Components/MeshRenderer.h"
 //
-//Plane::Plane() {}
-//
-//void Plane::CreatePlane(GLuint _shaderProgram, float _w, float _d, std::vector<float> _c)
+//namespace Engine
 //{
-//    SetName("Plane");
+//    Plane::Plane() {}
 //
-//    w = _w; //width
-//    d = _d; //depth
-//    c = _c; //color
-//    float h = 0.0f; //for testing, usually 0.0f
-//
-//    std::vector<GLfloat> verticesList =
+//    void Plane::CreatePlane(GLuint _shaderProgram, float _w, float _d, std::vector<float> _c)
 //    {
-//    //  Position                      Color
-//        -0.5f*w, h, -0.5f*d,     c[0], c[1], c[2],
-//        0.5f*w, h, -0.5f*d,      c[0], c[1], c[2],
-//        -0.5f*w, 0.0f, 0.5f*d,     c[0], c[1], c[2],
-//        0.5f*w, 0.0f, 0.5f*d,       c[0], c[1], c[2],
-//    };
+//        SetName("Plane");
 //
-//    NUM_INDICES = 36;
-//    std::vector<GLint> indicesList =
-//    {
-//        // Face
-//        0, 1, 2,
-//        2, 1, 3,
-//    };
+//        w = _w; //width
+//        d = _d; //depth
+//        c = _c; //color
+//        float h = 0.0f; //for testing, usually 0.0f
 //
-//    AddComponent<MeshRenderer>();
-//    GetComponent<MeshRenderer>()->verticesList = verticesList;
-//    GetComponent<MeshRenderer>()->indicesList = indicesList;
-//    GetComponent<MeshRenderer>()->NUM_INDICES = NUM_INDICES;
+//        std::vector<GLfloat> verticesList =
+//        {
+//            //  Position                      Color
+//                -0.5f * w, h, -0.5f * d,     c[0], c[1], c[2],
+//                0.5f * w, h, -0.5f * d,      c[0], c[1], c[2],
+//                -0.5f * w, 0.0f, 0.5f * d,     c[0], c[1], c[2],
+//                0.5f * w, 0.0f, 0.5f * d,       c[0], c[1], c[2],
+//        };
+//
+//        NUM_INDICES = 36;
+//        std::vector<GLint> indicesList =
+//        {
+//            // Face
+//            0, 1, 2,
+//            2, 1, 3,
+//        };
+//
+//        AddComponent<MeshRenderer>();
+//        GetComponent<MeshRenderer>()->verticesList = verticesList;
+//        GetComponent<MeshRenderer>()->indicesList = indicesList;
+//        GetComponent<MeshRenderer>()->NUM_INDICES = NUM_INDICES;
+//    }
 //}

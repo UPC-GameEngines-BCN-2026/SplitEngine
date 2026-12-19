@@ -1,10 +1,13 @@
 #pragma once
 #include "WindowsManager.h"
 
-class AboutWindow : public WindowsManager
+namespace Editor
 {
-public:
-	AboutWindow();
+	class AboutWindow : public WindowsManager
+	{
+	public:
+		AboutWindow();
 
-	void DrawWindow() override;
-};
+		void DrawWindow() override;
+	};
+}

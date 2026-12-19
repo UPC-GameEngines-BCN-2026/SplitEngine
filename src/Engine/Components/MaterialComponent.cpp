@@ -3,47 +3,50 @@
 #include "GameObject/GameObject.h"
 #include <Component/ComponentRegistry.h>
 
-REGISTER_COMPONENT_WITH_NAME(MaterialComponent, Material);
-
-void MaterialComponent::DrawInspectorFields()
+namespace Engine
 {
-	ImGui::PushID(this);
+	REGISTER_COMPONENT_WITH_NAME(MaterialComponent, Material);
 
-	AssetSelector::AssetAction onSelect = [this](fs::path p) {
-		if (auto m = MaterialManager::Get().LoadMaterialFromPath(p)) SetAsset(m);
-		};
-	AssetSelector::AssetAction onDeselect = [](fs::path) {};
-
-	fs::path current = asset ? asset->GetPath() : fs::path();
-	materialSelector.Show("Material", { ".mat" }, onSelect, onDeselect, current, false);
-
-	if (asset) { ImGui::Separator(); asset->DrawInspectorFields(); }
-	else ImGui::TextDisabled("No Material");
-
-	ImGui::Separator();
-	if (ImGui::BeginMenu("Color"))
+	void MaterialComponent::DrawInspectorFields()
 	{
-		auto& c = asset->baseColor;
-		ImGuiColorEditFlags flags = ImGuiColorEditFlags_NoSidePreview;
-		ImGui::ColorPicker3("", &c.r);
+		ImGui::PushID(this);
 
-		ImGui::EndMenu();
+		AssetSelector::AssetAction onSelect = [this](fs::path p) {
+			if (auto m = MaterialManager::Get().LoadMaterialFromPath(p)) SetAsset(m);
+			};
+		AssetSelector::AssetAction onDeselect = [](fs::path) {};
+
+		fs::path current = asset ? asset->GetPath() : fs::path();
+		materialSelector.Show("Material", { ".mat" }, onSelect, onDeselect, current, false);
+
+		if (asset) { ImGui::Separator(); asset->DrawInspectorFields(); }
+		else ImGui::TextDisabled("No Material");
+
+		ImGui::Separator();
+		if (asset && ImGui::BeginMenu("Color"))
+		{
+			auto& c = asset->baseColor;
+			ImGuiColorEditFlags flags = ImGuiColorEditFlags_NoSidePreview;
+			ImGui::ColorPicker3("", &c.r);
+
+			ImGui::EndMenu();
+		}
+
+		ImGui::PopID();
 	}
 
-	ImGui::PopID();
-}
+	void MaterialComponent::SetAsset(std::shared_ptr<Material> m)
+	{
+		asset = m;
+		if (auto go = GetGameObject())
+			if (auto* r = go->TryGetComponent<MeshRenderer>()) r->ReplaceMaterial(slot, m);
+	}
 
-void MaterialComponent::SetAsset(std::shared_ptr<Material> m)
-{
-	asset = m;
-	if (auto go = GetGameObject())
-		if (auto* r = go->TryGetComponent<MeshRenderer>()) r->ReplaceMaterial(slot, m);
-}
-
-void MaterialComponent::Destroy()
-{ 
-	if (auto go = gameObject.lock())
-		if (auto* mesh = go->TryGetComponent<Mesh>()) 
-			mesh->DeleteMaterial();
-	asset.reset();
+	void MaterialComponent::Destroy()
+	{
+		if (auto go = gameObject.lock())
+			if (auto* mesh = go->TryGetComponent<Mesh>())
+				mesh->DeleteMaterial();
+		asset.reset();
+	}
 }

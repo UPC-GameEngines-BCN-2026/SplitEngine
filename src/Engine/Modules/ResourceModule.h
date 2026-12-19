@@ -1,32 +1,38 @@
 #pragma once
 
 #include <Modules/Module.h>
-#include <list>
 #include "MaterialManager.h"
+#include "ShaderManager.h"
 
-class ResourceModule : public Module
+#include <list>
+
+namespace Engine
 {
-public:
-	ResourceModule();
-	template<typename T, typename... Args>
-	std::shared_ptr<T> AddResourceModule(Args&&... args)
+	class ResourceModule : public Module
 	{
-		auto resource = std::make_shared<T>(std::forward<Args>(args)...);
-		resourcesList.push_back(resource);
-		return resource;
-	}
+	public:
+		ResourceModule();
+		template<typename T, typename... Args>
+		std::shared_ptr<T> AddResourceModule(Args&&... args)
+		{
+			auto resource = std::make_shared<T>(std::forward<Args>(args)...);
+			resourcesList.push_back(resource);
+			return resource;
+		}
 
-	bool Init() override;
-	void Update(float dt) override;
-	void Destroy() override;
+		bool Init() override;
+		void Update(float dt) override;
+		void Destroy() override;
 
-private:
-	ResourceModule(const ResourceModule&) = delete;
-	ResourceModule& operator=(const ResourceModule&) = delete;
+	private:
+		ResourceModule(const ResourceModule&) = delete;
+		ResourceModule& operator=(const ResourceModule&) = delete;
 
-public:
-	std::shared_ptr<MaterialManager> materialManager;
+	public:
+		std::shared_ptr<ShaderManager> shaderManager;
+		std::shared_ptr<MaterialManager> materialManager;
 
-private:
-	std::list<std::shared_ptr<AssetManager>> resourcesList;
-};
+	private:
+		std::list<std::shared_ptr<AssetManager>> resourcesList;
+	};
+}

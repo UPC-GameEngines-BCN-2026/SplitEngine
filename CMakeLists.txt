@@ -31,6 +31,7 @@ if(NOT MONO_LIBRARY)
     message(FATAL_ERROR "Not founded library mono. .lib with 'mono' in lib/: ${MONO_LIBS_FOUND}")
 endif()
 
+option(ENGINE_ENABLE_SCRIPTING "Build and deploy the C#/Mono scripting runtime" OFF)
 add_subdirectory(src/Engine)
 add_subdirectory(src/Editor)
 

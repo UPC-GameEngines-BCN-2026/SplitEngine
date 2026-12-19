@@ -1,9 +1,12 @@
 #pragma once
 
-class AssetManager
+namespace Engine
 {
-public:
-	virtual void Init() {};
-	virtual void Update(float dt) {};
-	virtual void Destroy() {};
-};
+	class AssetManager
+	{
+	public:
+		virtual void Init() {};
+		virtual void Update(float dt) {};
+		virtual void Destroy() {};
+	};
+}

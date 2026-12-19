@@ -4,31 +4,36 @@
 #include "Math/Vector4.h"
 #include "Utility/AABB.h"
 
-struct Plane {
-    float distance = 0.0f;
-    Vector3 normal = { 0.0f,1.0f,0.0f };
-
-};
-class Frustum
+namespace Engine
 {
-public:
-    Frustum () {};
-    bool IsInFrustum(AABB aabb) const;
-    bool IsOnPositiveSide(Vector3 point, Plane plane) const;
+    class Frustum
+    {
+    public:
 
-    void SetTopFace(Vector4 v);
-    void SetBottomFace(Vector4 v);
-    void SetRightFace(Vector4 v);
-    void SetLeftFace(Vector4 v);
-    void SetFarFace(Vector4 v);
-    void SetNearFace(Vector4 v);
+        struct Plane {
+            float distance = 0.0f;
+            Vector3 normal = { 0.0f,1.0f,0.0f };
 
-private:
-    std::vector <Plane> planes = std::vector <Plane>(6);
-    //Plane topFace;
-    //Plane bottomFace;
-    //Plane rightFace;
-    //Plane leftFace;
-    //Plane farFace;
-    //Plane nearFace;
-};
+        };
+
+        Frustum() {};
+        bool IsInFrustum(AABB aabb) const;
+        bool IsOnPositiveSide(Vector3 point, Plane plane) const;
+
+        void SetTopFace(Vector4 v);
+        void SetBottomFace(Vector4 v);
+        void SetRightFace(Vector4 v);
+        void SetLeftFace(Vector4 v);
+        void SetFarFace(Vector4 v);
+        void SetNearFace(Vector4 v);
+
+    private:
+        std::vector <Plane> planes = std::vector <Plane>(6);
+        //Plane topFace;
+        //Plane bottomFace;
+        //Plane rightFace;
+        //Plane leftFace;
+        //Plane farFace;
+        //Plane nearFace;
+    };
+}

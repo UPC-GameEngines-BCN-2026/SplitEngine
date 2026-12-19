@@ -5,29 +5,34 @@
 #include <Font/IconsFontAwesome6.h>
 #include <Utility/IAsset.h>
 
-class Inspector : public WindowsManager
+namespace Editor
 {
-public:
-    Inspector();
+    using namespace Engine;
 
-    void DrawWindow() override;
+    class Inspector : public WindowsManager
+    {
+    public:
+        Inspector();
 
-    void DrawAsset(std::shared_ptr<IAsset> asset);
-    void DrawResource(Meta* resource);
-    void DrawGameObject(std::shared_ptr<GameObject> object);
-    void DrawComponent(std::shared_ptr<Component> component, bool canBeDisabled = true);
-    void SetAssetDropTarget(std::shared_ptr<GameObject> object);
+        void DrawWindow() override;
 
-private:
-    void DrawActiveAndName(const std::shared_ptr<GameObject>& object);
-    void CommitObjectEdit(const std::shared_ptr<GameObject>& object, json before);
-    void TrackComponentEdit(std::shared_ptr<Component> component);
-    void PushComponentActiveEdit(std::shared_ptr<Component> component);
+        void DrawAsset(std::shared_ptr<IAsset> asset);
+        void DrawResource(Meta* resource);
+        void DrawGameObject(std::shared_ptr<GameObject> object);
+        void DrawComponent(std::shared_ptr<Component> component, bool canBeDisabled = true);
+        void SetAssetDropTarget(std::shared_ptr<GameObject> object);
 
-private:
-    const char* lockLabel = ICON_FA_UNLOCK;
-    json objectEditStart;
-    uint64_t objectEditId = 0;
-    std::unordered_map<uint64_t, json> componentEditStart;
-    std::shared_ptr<GameObject> objectSelected = nullptr;
-};
+    private:
+        void DrawActiveAndName(const std::shared_ptr<GameObject>& object);
+        void CommitObjectEdit(const std::shared_ptr<GameObject>& object, json before);
+        void TrackComponentEdit(std::shared_ptr<Component> component);
+        void PushComponentActiveEdit(std::shared_ptr<Component> component);
+
+    private:
+        const char* lockLabel = ICON_FA_UNLOCK;
+        json objectEditStart;
+        uint64_t objectEditId = 0;
+        std::unordered_map<uint64_t, json> componentEditStart;
+        std::shared_ptr<GameObject> objectSelected = nullptr;
+    };
+}

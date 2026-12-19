@@ -6,23 +6,26 @@
 
 #include "imgui.h"
 
-class GizmoWindow : public WindowsManager
+namespace Editor
 {
-public:
-	GizmoWindow();
-	void DrawWindow() override;
+	class GizmoWindow : public WindowsManager
+	{
+	public:
+		GizmoWindow();
+		void DrawWindow() override;
 
-private:
-	void SetOperation(OPERATION operation);
-	void SetMode(MODE mode);
+	private:
+		void SetOperation(OPERATION operation);
+		void SetMode(MODE mode);
 
-private:
-	SceneWindow* sceneWindow = nullptr;
+	private:
+		SceneWindow* sceneWindow = nullptr;
 
-	bool isTranslate = true;
-	bool isRotate = false;
-	bool isScale = false;
+		bool isTranslate = true;
+		bool isRotate = false;
+		bool isScale = false;
 
-	bool isLocal = true;
-	bool isWorld = false;
-};
+		bool isLocal = true;
+		bool isWorld = false;
+	};
+}

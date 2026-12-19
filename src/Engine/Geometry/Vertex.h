@@ -4,53 +4,56 @@
 #include <Math/Vector3.h>
 #include <Math/Vector2.h>
 
-enum class VertexLayoutType
+namespace Engine
 {
-	Pos,
-	PosN,
-	PosNUV
-};
-
-struct VertexAttribute
-{
-	unsigned int index;
-	unsigned int numComponents;
-	size_t offset;
-};
-
-struct VertexLayout
-{
-	VertexLayoutType type;
-	std::vector<VertexAttribute> attributes;
-	unsigned int stride;
-};
-
-struct Vertex
-{
-	Vertex() = default;
-
-	Vector3 position;
-	Vector3 normal;
-	Vector2 uv;
-	Vector3 tangent;
-
-	static inline VertexLayout MakeLayout(VertexLayoutType type)
+	enum class VertexLayoutType
 	{
-		VertexLayout layout{};
-		layout.type = type;
-		layout.stride = sizeof(Vertex);
+		Pos,
+		PosN,
+		PosNUV
+	};
 
-		layout.attributes.push_back({ 0, 3, offsetof(Vertex, position) });
+	struct VertexAttribute
+	{
+		unsigned int index;
+		unsigned int numComponents;
+		size_t offset;
+	};
 
-		if (type == VertexLayoutType::PosN || type == VertexLayoutType::PosNUV)
-			layout.attributes.push_back({ 1, 3, offsetof(Vertex, normal) });
+	struct VertexLayout
+	{
+		VertexLayoutType type;
+		std::vector<VertexAttribute> attributes;
+		unsigned int stride;
+	};
 
-		if (type == VertexLayoutType::PosNUV)
+	struct Vertex
+	{
+		Vertex() = default;
+
+		Vector3 position;
+		Vector3 normal;
+		Vector2 uv;
+		Vector3 tangent;
+
+		static inline VertexLayout MakeLayout(VertexLayoutType type)
 		{
-			layout.attributes.push_back({ 2, 2, offsetof(Vertex, uv) });
-			layout.attributes.push_back({ 3, 3, offsetof(Vertex, tangent) });
-		}
+			VertexLayout layout{};
+			layout.type = type;
+			layout.stride = sizeof(Vertex);
 
-		return layout;
-	}
-};
+			layout.attributes.push_back({ 0, 3, offsetof(Vertex, position) });
+
+			if (type == VertexLayoutType::PosN || type == VertexLayoutType::PosNUV)
+				layout.attributes.push_back({ 1, 3, offsetof(Vertex, normal) });
+
+			if (type == VertexLayoutType::PosNUV)
+			{
+				layout.attributes.push_back({ 2, 2, offsetof(Vertex, uv) });
+				layout.attributes.push_back({ 3, 3, offsetof(Vertex, tangent) });
+			}
+
+			return layout;
+		}
+	};
+}

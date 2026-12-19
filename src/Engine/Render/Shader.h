@@ -1,52 +1,55 @@
 #pragma once
 
 #include <glad/glad.h>
+#include <memory>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include "Math/Matrix4x4.h"
 #include "Resources/Resource.h"
-#include <unordered_set>
 #include "Utility/MetaFiles/ShaderMeta.h"
 #include "Utility/FileSystem.h"
 
-class Shader : public Resource
+namespace Engine
 {
-public:
-    explicit Shader(GLuint program = 0, std::string name = "", std::string path = "") : Resource(name, path), id(program) {}
-    ~Shader() { if (id) glDeleteProgram(id); }
-
-    Shader(const Shader&) = delete;
-    Shader& operator=(const Shader&) = delete;
-
-    bool   IsValid() const { return id != 0; }
-    GLuint Id() const { return id; }
-
-    void Bind() const { glUseProgram(id); }
-    static void Unbind() { glUseProgram(0); }
-
-    GLint Loc(const char* name) const
+    class Shader : public Resource
     {
-        auto it = cache.find(name);
-        if (it != cache.end()) return it->second;
-        const GLint loc = glGetUniformLocation(id, name);
-        cache.emplace(name, loc);
-        return loc;
-    }
+    public:
+        explicit Shader(GLuint program = 0, std::string name = "", std::string path = "") : Resource(name, path), id(program) {}
+        ~Shader() { if (id) glDeleteProgram(id); }
 
-    void SetMat4(const char* n, const Matrix4x4& m) const                   { glUniformMatrix4fv(Loc(n), 1, GL_FALSE, m.data()); }
-    void SetVec2(const char* n, float x, float y) const                     { glUniform2f(Loc(n), x, y); }
-    void SetVec3(const char* n, float x, float y, float z) const            { glUniform3f(Loc(n), x, y, z); }
-    void SetVec4(const char* n, float x, float y, float z, float w) const   { glUniform4f(Loc(n), x, y, z, w); }
-    void SetFloat(const char* n, float v) const                             { glUniform1f(Loc(n), v); }
-    void SetInt(const char* n, int v) const                                 { glUniform1i(Loc(n), v); }
+        Shader(const Shader&) = delete;
+        Shader& operator=(const Shader&) = delete;
 
-    void Release() override;
+        bool   IsValid() const { return id != 0; }
+        GLuint Id() const { return id; }
+        void Release() override;
 
-    static std::shared_ptr<Shader> FromFile(std::string libPath);
+        static std::shared_ptr<Shader> FromFile(std::string libPath);
 
-    const static std::unordered_set<fs::path> shaderExtensions;
+        const static std::unordered_set<fs::path> shaderExtensions;
 
-private:
-    GLuint id = 0;
-    mutable std::unordered_map<std::string, GLint> cache;
-};
+        void Bind() const { glUseProgram(id); }
+        static void Unbind() { glUseProgram(0); }
+
+        GLint Loc(const char* name) const
+        {
+            auto it = cache.find(name);
+            if (it != cache.end()) return it->second;
+            const GLint loc = glGetUniformLocation(id, name);
+            cache.emplace(name, loc);
+            return loc;
+        }
+
+        void SetMat4(const char* n, const Matrix4x4& m) const { glUniformMatrix4fv(Loc(n), 1, GL_FALSE, m.data()); }
+        void SetVec2(const char* n, float x, float y) const { glUniform2f(Loc(n), x, y); }
+        void SetVec3(const char* n, float x, float y, float z) const { glUniform3f(Loc(n), x, y, z); }
+        void SetVec4(const char* n, float x, float y, float z, float w) const { glUniform4f(Loc(n), x, y, z, w); }
+        void SetFloat(const char* n, float v) const { glUniform1f(Loc(n), v); }
+        void SetInt(const char* n, int v) const { glUniform1i(Loc(n), v); }
+
+    private:
+        GLuint id = 0;
+        mutable std::unordered_map<std::string, GLint> cache;
+    };
+}
