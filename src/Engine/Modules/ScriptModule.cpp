@@ -139,6 +139,7 @@ namespace Engine
 
     bool ScriptModule::Init()
     {
+		return true; // Remove after 2nd assignment
         if (domain) return true;
 
         const char* basePath = SDL_GetBasePath();
@@ -255,6 +256,7 @@ namespace Engine
 
     bool ScriptModule::CompileScripts(const fs::path& scriptsDir)
     {
+        return true; // Remove after 2nd assignment
         fs::path scriptingDir = GetScriptingDir();
         fs::path csproj = scriptingDir / "GameScripts.csproj";
         fs::path coreDll = scriptingDir / "ScriptingCore.dll";

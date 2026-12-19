@@ -27,6 +27,7 @@ namespace Engine
 
 	void ScriptComponent::DrawInspectorFields()
 	{
+		return; // Remove after 2nd assignment
 		ImGui::Text("Class: %s", className.c_str());
 
 		if (failed) ImGui::TextColored(ImVec4(1, 0.3f, 0.3f, 1), "Class not found: compile the scripts and restart the editor");
@@ -35,6 +36,7 @@ namespace Engine
 
 	bool ScriptComponent::CreateInstance()
 	{
+		return false; // Remove after 2nd assignment
 		if (instance) return true;
 		if (failed || className.empty()) return false;
 
