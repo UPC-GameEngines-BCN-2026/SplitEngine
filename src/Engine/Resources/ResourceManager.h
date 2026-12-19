@@ -50,6 +50,7 @@ namespace Engine
 		int GetRefernceCount(UID uuid);
 
 		void RegisterResourcesOnRegistry();
+		void UnregisterResource(UID id);
 
 	private:
 		void LoadResourcesDB(fs::path dbPath);

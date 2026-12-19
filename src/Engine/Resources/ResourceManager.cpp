@@ -201,6 +201,30 @@ namespace Engine
 		// register the rest of resource types
 	}
 
+	void ResourceManager::UnregisterResource(UID id)
+	{
+		std::lock_guard<std::recursive_mutex> lock(m_mutex);
+
+		auto it = m_resourceDB.find(id);
+		if (it == m_resourceDB.end()) return;
+
+		std::error_code ec;
+		fs::path lib = it->second.libraryPath;
+
+		if (!lib.empty())
+		{
+			fs::path folder = lib.parent_path();
+
+			if (folder.filename() == std::to_string(id))
+				fs::remove_all(folder, ec);
+			else if (FileSystem::Exists(lib, ec))
+				fs::remove(lib, ec);
+		}
+
+		m_resourceDB.erase(it);
+		m_dbDirty = true;
+	}
+
 	std::shared_ptr<Resource> ResourceManager::RequestResource(UID id) {
 		if (m_loadedResources.count(id) == 0) {
 			if (m_resourceDB.count(id) == 0) return nullptr;
