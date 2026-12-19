@@ -1,5 +1,8 @@
 #include "MeshMeta.h"
 
-void MeshMeta::DrawInspector()
+namespace Engine
 {
+	void MeshMeta::DrawInspector()
+	{
+	}
 }
