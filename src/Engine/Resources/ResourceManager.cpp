@@ -133,7 +133,7 @@ bool ResourceManager::RegisterResource(AssetMeta& importSettings, bool override)
 	{
 		//std::string assetPath = std::visit([&](const auto& meta) { return meta.m_assetPath; }, importSettings);
 		//LOG_WARNING("File ", assetPath, " not imported to the /Library folder");
-		return;
+		return false;
 	}
 	
 	std::lock_guard<std::recursive_mutex> lock(m_mutex);

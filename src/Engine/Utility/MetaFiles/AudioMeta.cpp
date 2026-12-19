@@ -28,6 +28,7 @@ void AudioMeta::DrawInspector()
 	{
 		std::error_code ec;
 		Json::Save(FileSystem::GetMetaPath(m_assetPath, ec).string().c_str(), *this);
-		ResourceManager::Get().RegisterResource(*this);
+		AssetMeta meta = *this;
+		ResourceManager::Get().RegisterResource(meta);
 	}
 }
