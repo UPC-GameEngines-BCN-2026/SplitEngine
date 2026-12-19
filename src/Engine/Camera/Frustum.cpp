@@ -1,4 +1,5 @@
 #include "Frustum.h"
+#include <PrintLog/Log.h>
 #include <vector>
 
 
@@ -24,10 +25,9 @@ namespace Engine
 
 	bool Frustum::IsOnPositiveSide(Vector3 point, Plane plane) const {
 		if ((plane.normal.x * point.x + plane.normal.y * point.y + plane.normal.z * point.z + plane.distance) < 0) return false;
-		return true;
-	}
+	return true;
 
-	void Frustum::SetTopFace(Vector4 v) { planes[0].distance = v.w; planes[0].normal = Vector3{ v.x,v.y,v.z }; }
+	void Frustum::SetTopFace(Vector4 v) { planes[0].distance = v.w; planes[0].normal = Vector3{v.x,v.y,v.z}; }
 	void Frustum::SetBottomFace(Vector4 v) { planes[1].distance = v.w; planes[1].normal = Vector3{ v.x,v.y,v.z }; }
 	void Frustum::SetRightFace(Vector4 v) { planes[2].distance = v.w; planes[2].normal = Vector3{ v.x,v.y,v.z }; }
 	void Frustum::SetLeftFace(Vector4 v) { planes[3].distance = v.w; planes[3].normal = Vector3{ v.x,v.y,v.z }; }

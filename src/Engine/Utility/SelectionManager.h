@@ -16,6 +16,7 @@
 #include <Components/MeshRenderer.h>
 #include <Components/MaterialComponent.h>
 #include <Scene/SceneManager.h>
+#include "Utility/AABB.h"
 
 namespace Engine
 {
@@ -160,6 +161,33 @@ namespace Engine
 		bool GetLockInspector() const { return lockInspector; }
 		void ToogleLockInspector() { lockInspector = !lockInspector; }
 
+		Bounds GetBoundingBox()
+		{
+			Vector3 min, max;
+			Bounds minMax;
+			auto* mr = selection[0]->TryGetComponent<MeshRenderer>();
+			minMax = mr->GetWorldBounds();
+
+			min.x = minMax.min.x;
+			min.y = minMax.min.y;
+			min.z = minMax.min.z;
+			max.x = minMax.max.x;
+			max.y = minMax.max.y;
+			max.z = minMax.max.z;
+			for (auto go : selection) {
+				minMax = go->GetComponent<MeshRenderer>()->GetWorldBounds();
+				if (minMax.min.x < min.x) min.x = minMax.min.x;
+				if (minMax.min.y < min.y) min.y = minMax.min.y;
+				if (minMax.min.z < min.z) min.z = minMax.min.z;
+				if (minMax.max.x > max.x) max.x = minMax.max.x;
+				if (minMax.max.y > max.y) max.y = minMax.max.y;
+				if (minMax.max.z > max.z) max.z = minMax.max.z;
+			}
+			minMax.min = min;
+			minMax.max = max;
+			return (minMax);
+		}
+
 		// === CHANGE THIS TO ANOTHER CLASS ===
 
 		std::shared_ptr<GameObject> CreateGameObject(std::string name = "")
@@ -248,6 +276,6 @@ namespace Engine
 		bool lockInspector = false;
 
 	public:
-		std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> parentObjects; //vector of the objects that are at the root
+		std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> parentObjects; //vector of the objects that are at the root (to use in hierarchy)
 	};
 }

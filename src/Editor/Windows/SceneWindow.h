@@ -51,15 +51,15 @@ namespace Editor
 		void SetMode(ImGuizmo::MODE _mode);
 
 		bool IsFrustumCullingEnabled() const { return showFrustum; }
+		void PickingPhase();
+		void SelectMultiple();
+		bool HasSelectedAncestor(const std::shared_ptr<GameObject>& obj, const std::vector<std::shared_ptr<GameObject>>& selection);
+		void UpdateTransform(std::shared_ptr<GameObject> obj);
+		void UpdateAABB(std::shared_ptr<GameObject> obj);
 
 	private:
 		std::shared_ptr<GameObject> GetHoveredObject3D();
 		std::shared_ptr<GameObject> GetHoveredObject2D();
-
-		void PickingPhase(); //testing
-		bool HasSelectedAncestor(const std::shared_ptr<GameObject>& obj, const std::vector<std::shared_ptr<GameObject>>& selection);
-		void UpdateTransform(std::shared_ptr<GameObject> obj);
-		void UpdateAABB(std::shared_ptr<GameObject> obj);
 
 		void SetDrawMode(DrawMode drawMode);
 
@@ -98,6 +98,15 @@ namespace Editor
 		CameraInput input;
 
 		bool gizmoActive = false;
+		const float snapValuesRotation[3] = { 15.0f, 15.0f, 15.0f };
+		const float snapValuesTranslation[3] = { 10.0f, 10.0f, 10.0f };
+		const float snapValuesScale[3] = { 1.0f, 1.0f, 1.0f };
+		bool waitMouseRelease = false;
+		bool singlePicking = true;
+		ImVec2 initialPickingPosition;
+		ImVec2 endPickingPosition;
+		bool centerMode = true;
+		Vector3 dragCenter;
 
 		std::shared_ptr<GameObject> hoveredObject = nullptr;
 		ImVec2 viewportPos = ImVec2(0.0f, 0.0f);
