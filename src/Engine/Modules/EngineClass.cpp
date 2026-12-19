@@ -25,8 +25,8 @@
 #include <Components/MeshRenderer.h>
 #include <Utility/MainThread.h>
 
-#include <Utility/Time.h>
-#include <Utility/Timer.h>
+#include <Time/Time.h>
+#include <Time/Timer.h>
 
 #include <Utility/FileSystem.h>
 
@@ -54,10 +54,8 @@ namespace Engine
         renderModule = AddModule<RenderModule>();
         input = AddModule<Input>();
         resourceModule = AddModule<ResourceModule>();
-        if (EDITOR_MODE) editorModule = AddModule<EditorModule>();
         scriptModule = AddModule<ScriptModule>();
         sceneManager = AddModule<SceneManager>();
-        if (EDITOR_MODE) windowsManagerSystem = AddModule<WindowsManagerSystem>();
         resourceManagerSystem = AddModule<ResourceManager>();
 
         LOG("====== Time to Load EngineClass Create: ", timer.ReadMSec(), "ms ======");
@@ -165,10 +163,8 @@ namespace Engine
         for (auto it = moduleList.rbegin(); it != moduleList.rend(); ++it)
             (*it)->Destroy();
 
-        windowsManagerSystem.reset();
         sceneManager.reset();
         scriptModule.reset();
-        editorModule.reset();
         resourceModule.reset();
         input.reset();
         renderModule.reset();

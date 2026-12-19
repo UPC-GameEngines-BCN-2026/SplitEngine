@@ -69,6 +69,9 @@ namespace Engine
         void DrawSprite(SpriteRenderer& s, const Matrix4x4& view, const Matrix4x4& projection);
         void Draw2DOutline(SpriteRenderer& s, const Matrix4x4& view, const Matrix4x4& projection);
 
+        void  SetAmbientStrength(float v) { ambientStrength = v; }
+        float GetAmbientStrength() const { return ambientStrength; }
+
     private:
         void DrawNormals(const MeshRenderer& r, const Matrix4x4& modelViewProj);
         void DrawAABBs(const MeshRenderer& r, const Matrix4x4& viewProj);
@@ -82,5 +85,7 @@ namespace Engine
 
         std::unique_ptr<GPUMesh> unitQuad;
         std::unique_ptr<VAO> emptyVao;
+
+        float ambientStrength = 1.0f;
     };
 }

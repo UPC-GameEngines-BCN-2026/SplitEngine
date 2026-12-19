@@ -1,6 +1,8 @@
 ﻿#pragma region New Main
 
 #include <Modules/EngineClass.h>
+#include <Windows/EditorModule.h>
+#include "Windows/WindowsManagerSystem.h"
 #include <PrintLog/Log.h>
 #include <SDL3/SDL.h>
 
@@ -21,7 +23,15 @@ int main(int argc, char* argv[])
         case EngineClass::EngineState::CREATE:
             LOG("============= CREATION PHASE =============");
             if (EngineClass::Get().Create())
+            {
+                auto& engine = EngineClass::Get();
+                if (engine.GetEditorMode())
+                {
+                    engine.AddModule<Editor::EditorModule>();
+                    engine.AddModule<Editor::WindowsManagerSystem>();
+                }
                 state = EngineClass::EngineState::AWAKE;
+            }
             else
             {
                 LOG_ERROR("Create failed");

@@ -13,6 +13,7 @@
 #include "Utility/ImportableFormat.h"
 #include "Components/SubComponents/Texture.h"
 #include <Components/MeshRenderer.h>
+#include <Components/CameraComponent.h>
 #include <Scene/SceneManager.h>
 #include <Utility/MainThread.h>
 #include <PrintLog/Log.h>
@@ -21,6 +22,8 @@
 #include <Resources/ResourceManager.h>
 #include <Component/ComponentRegistry.h>
 #include <Modules/ScriptModule.h>
+#include <Utility/SelectionManager.h>
+#include <Widgets/SelectionUtils.h>
 
 namespace Editor
 {
@@ -63,14 +66,18 @@ namespace Editor
 
         ec.clear();
 
+        SyncSelectionWithManager();
+
         LoadingDeletingPopUp();
         WindowSetUp();
 
-        if (!selected.empty() && Input::GetKeyDown(SDL_SCANCODE_DELETE))
+        if (!selected.empty()
+            && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows)
+            && Input::GetKeyDown(SDL_SCANCODE_DELETE))
             ImGui::OpenPopup("Confirm delete");
+
         ShowDeletePopup(selected);
 
-	    ImGui::SameLine();
         ImGui::End();
 
         if (!pendingDir.empty()) Navigate(pendingDir);
@@ -81,9 +88,6 @@ namespace Editor
     
         DeleteFiles();
         MoveFiles();
-
-        if (!selected.empty() && !ImGui::IsAnyItemHovered() && Input::GetMouseButtonDown(SDL_BUTTON_LEFT))
-            selected.clear();
     }
 
     bool FileManagerWindow::IsInsideWindow(Vector2 pos)
@@ -136,7 +140,7 @@ namespace Editor
 
         CopyOrCutFile(path, newPath);
     
-        selected = newPath;
+        SelectPath(newPath);
         if (ImportableFormat::IsImportable(newPath.extension().string())) shouldShowDeleteOriginalPopup = true;
         else Reload();
     }
@@ -184,7 +188,6 @@ namespace Editor
         {
             if (!isDir) 
             {
-                selected = path;
                 if (ImGui::MenuItem(ICON_FA_FILE_PEN "Open"))
                 {
                     ctxRes = OPEN;
@@ -816,10 +819,10 @@ namespace Editor
 
         ImGui::BeginChild("##content", ImVec2(0, 0), ImGuiChildFlags_None);
 
-        if (Input::GetMouseButtonDown(SDL_BUTTON_LEFT) && ImGui::IsWindowHovered() && SelectionManager::Get().GetSelectionType() != SelectionType::None)
-            SelectionManager::Get().ClearSelection();
-    
         DrawFiles();
+
+        if ((!selected.empty() || SelectionManager::Get().HasSelection()) && ClickedOnEmptySpace())
+            ClearAllSelection();
 
         if (ImGui::IsWindowHovered() && !ImGui::IsAnyItemHovered() && Input::GetMouseButtonUp(SDL_BUTTON_RIGHT))
             ImGui::OpenPopup("##TableEmptyPopup");
@@ -1001,10 +1004,7 @@ namespace Editor
 
     void FileManagerWindow::SelectEntry(const FileEntry& entry)
     {
-        selected = entry.path;
-        if (entry.isDir) return;
-        if (AssetRegistry::Get().IsAsset(entry.path)) SelectionManager::Get().SelectAsset(AssetRegistry::Get().LoadAsset(entry.path));
-        if (AssetRegistry::Get().IsMeta(entry.path)) SelectionManager::Get().SelectResource(AssetRegistry::Get().LoadMeta(entry.path));
+        SelectPath(entry.path, entry.isDir);
     }
 
     void FileManagerWindow::ActivateEntry(const FileEntry& entry)
@@ -1014,7 +1014,7 @@ namespace Editor
             SceneManager::Get().ChangeActiveScene(entry.path);
         else
         {
-            selected = entry.path;
+            SelectPath(entry.path);
             if (!AssetRegistry::Get().IsAsset(entry.path)) openFile = true;
         }
     }
@@ -1045,7 +1045,6 @@ namespace Editor
     {
         std::string sceneName = "NewScene.scene";
         fs::path sceneFile = FileSystem::UniqueName(current, sceneName);
-        selected = sceneFile;
 
         std::ofstream file(sceneFile);
 
@@ -1084,6 +1083,8 @@ namespace Editor
 
         file.close();
 
+        SelectPath(sceneFile);
+
         gameObject.reset();
         camera.reset();
 
@@ -1098,6 +1099,7 @@ namespace Editor
         auto material = MaterialManager::Get().CreateMaterial(materialFile);
         selected = materialFile;
         SelectionManager::Get().SelectAsset(material);
+        syncedVersion = SelectionManager::Get().GetVersion();
 
         std::error_code ec;
         FileSystem::AddMetaFile(materialFile, ec);
@@ -1197,7 +1199,7 @@ namespace Editor
             return;
         }
 
-        selected = current / (newScriptName + ".cs");
+        SelectPath(current / (newScriptName + ".cs"));
         Reload();
     }
 
@@ -1211,6 +1213,41 @@ namespace Editor
                 MainThread::Enqueue([this]() { SetLoading(false); });
             });
         if (task.joinable()) task.detach();
+    }
+
+    void FileManagerWindow::SelectPath(const fs::path& path, bool isDir)
+    {
+        auto& manager = SelectionManager::Get();
+        auto& registry = AssetRegistry::Get();
+
+        selected = path;
+
+        bool handled = false;
+        if (!isDir)
+        {
+            if (registry.IsAsset(path)) { manager.SelectAsset(registry.LoadAsset(path)); handled = true; }
+            if (registry.IsMeta(path)) { manager.SelectResource(registry.LoadMeta(path)); handled = true; }
+        }
+
+        if (!handled) manager.ClearSelection();
+
+        syncedVersion = manager.GetVersion();
+    }
+
+    void FileManagerWindow::ClearAllSelection()
+    {
+        selected.clear();
+        SelectionManager::Get().ClearSelection();
+        syncedVersion = SelectionManager::Get().GetVersion();
+    }
+
+    void FileManagerWindow::SyncSelectionWithManager()
+    {
+        const uint64_t version = SelectionManager::Get().GetVersion();
+        if (version == syncedVersion) return;
+
+        syncedVersion = version;
+        selected.clear();
     }
 
     // Auto-registration of the ConfigurationWindow in the WindowRegistry

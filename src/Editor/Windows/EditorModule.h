@@ -1,10 +1,9 @@
 #pragma once
-
 #include <Modules/Module.h>
 
-namespace Engine
+namespace Editor
 {
-	class EditorModule : public Module
+	class EditorModule : public Engine::Module
 	{
 	public:
 		bool Init() override;

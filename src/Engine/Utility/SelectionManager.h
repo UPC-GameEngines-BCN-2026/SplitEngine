@@ -1,15 +1,17 @@
 #pragma once
 
 #include <algorithm>
-#include <string>
-#include <unordered_map>
 #include <memory>
+#include <string>
+#include <utility>
 #include <vector>
 
 #include "GameObject/GameObject.h"
 #include "IAsset.h"
 #include <PrintLog/Log.h>
 #include <Geometry/ModelImporter.h>
+#include <Utility/FileSystem.h>
+#include <Utility/Json.h>
 #include <Utility/MetaFiles/Meta.h>
 #include <Components/MeshRenderer.h>
 #include <Components/MaterialComponent.h>
@@ -25,12 +27,6 @@ namespace Engine
 		Resource
 	};
 
-	struct Selected {
-		uint64_t id;
-		std::string name;
-		bool selected = false;
-	};
-
 	class SelectionManager
 	{
 	public:
@@ -43,50 +39,85 @@ namespace Engine
 		// Selects gameObjects
 		void Select(std::shared_ptr<GameObject> go)
 		{
-			//if (lockInspector) return;
+			if (!go) return;
+
+			bool changed = type != SelectionType::GameObject;
 
 			ClearAssetSelection();
 			ClearResourceSelection();
-			if (std::find(selection.begin(), selection.end(), go) == selection.end()) {
+
+			if (std::find(selection.begin(), selection.end(), go) == selection.end())
+			{
 				selection.push_back(go);
 				go->SetSelected(true);
+				changed = true;
 			}
 			type = SelectionType::GameObject;
 
-			/*for (int i = 0; i < objectIDs.size(); ++i) {
-				if (objectIDs[i].id == go->GetId()) objectIDs[i].selected = true;
-			}*/
+			if (changed) ++version;
 		}
 
 		// Selects assets
 		void SelectAsset(std::shared_ptr<IAsset> asset)
 		{
-			//if (lockInspector) return;
-
 			ClearSelection();
-
 			assetSelection = asset;
-			type = SelectionType::Asset;
+			type = asset ? SelectionType::Asset : SelectionType::None;
+			++version;
 		}
 
 		// Selects resources
 		void SelectResource(Meta* resource)
 		{
-			//if (lockInspector) return;
+			if (resource == resourceSelection) return;
 
 			ClearSelection();
-
 			resourceSelection = resource;
-			type = SelectionType::Resource;
+			type = resource ? SelectionType::Resource : SelectionType::None;
+			++version;
 		}
 
 		void Deselect(std::shared_ptr<GameObject> go)
 		{
 			auto it = std::find(selection.begin(), selection.end(), go);
-			if (it != selection.end()) {
-				(*it)->SetSelected(false);
-				selection.erase(it);
-			}
+			if (it == selection.end()) return;
+
+			(*it)->SetSelected(false);
+			selection.erase(it);
+			++version;
+
+			if (selection.empty() && type == SelectionType::GameObject) type = SelectionType::None;
+		}
+
+		// Clear all selections (gameobjects, assets, resources)
+		void ClearSelection()
+		{
+			if (type != SelectionType::None || !selection.empty()) ++version;
+
+			for (auto& go : selection)
+				if (go) go->SetSelected(false);
+
+			selection.clear();
+			ClearAssetSelection();
+			ClearResourceSelection();
+			type = SelectionType::None;
+		}
+
+		// Clear only assets
+		void ClearAssetSelection()
+		{
+			if (!assetSelection) return;
+			assetSelection.reset();
+			++version;
+		}
+
+		// Clear only resources
+		void ClearResourceSelection()
+		{
+			if (!resourceSelection) return;
+			delete resourceSelection;
+			resourceSelection = nullptr;
+			++version;
 		}
 
 		void DeleteGameObject(uint64_t id)
@@ -98,68 +129,38 @@ namespace Engine
 		void RemoveGameObject(uint64_t id)
 		{
 			auto selected = std::find_if(selection.begin(), selection.end(), [id](const std::shared_ptr<GameObject>& go) { return go->GetId() == id; });
-			if (selected != selection.end()) selection.erase(selected);
+			if (selected != selection.end())
+			{
+				selection.erase(selected); 
+				++version;
+			}
 			if (selection.empty() && type == SelectionType::GameObject) type = SelectionType::None;
 
 			auto root = std::find_if(parentObjects.begin(), parentObjects.end(), [id](const auto& p) { return p.first == id; });
 			if (root != parentObjects.end()) parentObjects.erase(root);
 		}
 
-		// Clear all selections (gameobjects, assets, resources)
-		void ClearSelection()
+		int GetPosition(uint64_t id) const
 		{
-			//if (lockInspector) return;
+			for (int i = 0; i < (int)parentObjects.size(); i++)
+				if (parentObjects[i].first == id) return i;
 
-			for (int i = 0; i < selection.size(); ++i)
-				selection[i]->SetSelected(false);
-
-			selection.clear();
-			ClearAssetSelection();
-			ClearResourceSelection();
-			type = SelectionType::None;
-		}
-
-		// Clear only assets
-		void ClearAssetSelection()
-		{
-			assetSelection.reset();
-		}
-
-		// Clear only resources
-		void ClearResourceSelection()
-		{
-			delete resourceSelection;
-			resourceSelection = nullptr;
-		}
-
-		int GetPosition(uint64_t id) {
-			for (int i = 0; i < parentObjects.size(); i++) {
-				if (parentObjects[i].first == id) {
-					return i;
-				}
-			}
 			return -1;
 		}
 
-		const std::vector<std::shared_ptr<GameObject>>& GetSelection() const
-		{
-			return selection;
-		}
+		uint64_t GetVersion() const { return version; }
 
-		const std::shared_ptr<IAsset>& GetAssetSelection() const
-		{
-			return assetSelection;
-		}
+		const std::vector<std::shared_ptr<GameObject>>& GetSelection() const { return selection; }
+		const std::shared_ptr<IAsset>& GetAssetSelection() const { return assetSelection; }
+		Meta* GetResourceSelection() const { return resourceSelection; }
 
-		Meta* GetResourceSelection() const
-		{
-			return resourceSelection;
-		}
-
-		const SelectionType GetSelectionType() const { return type; }
+		SelectionType GetSelectionType() const { return type; }
+		bool HasSelection() const { return type != SelectionType::None; }
 
 		bool GetLockInspector() const { return lockInspector; }
 		void ToogleLockInspector() { lockInspector = !lockInspector; }
+
+		// === CHANGE THIS TO ANOTHER CLASS ===
 
 		std::shared_ptr<GameObject> CreateGameObject(std::string name = "")
 		{
@@ -197,12 +198,9 @@ namespace Engine
 
 		std::shared_ptr<GameObject> Add3DModel(fs::path path, std::shared_ptr<GameObject> object = nullptr)
 		{
-			std::string name = path.stem().string();
+			std::shared_ptr<GameObject> gameObject = object ? object : CreateGameObject(path.stem().string());
 
-			std::shared_ptr<GameObject> gameObject = object ? object : CreateGameObject(name);
-
-			std::shared_ptr<MeshRenderer> renderer;
-			renderer = gameObject->GetComponent<MeshRenderer>();
+			std::shared_ptr<MeshRenderer> renderer = gameObject->GetComponent<MeshRenderer>();
 			if (!renderer) renderer = gameObject->AddComponent<MeshRenderer>();
 			if (renderer) renderer->AddModel(path);
 
@@ -213,56 +211,43 @@ namespace Engine
 
 		std::shared_ptr<GameObject> AddMaterial(fs::path path, std::shared_ptr<GameObject> object = nullptr, std::shared_ptr<Material> material = nullptr)
 		{
-			/*auto& material = ModelImporter::Get().DeserializeMaterial(path.string());
-			if (!material) return;*/
-
-			std::string name = path.stem().string();
-
-			std::shared_ptr<GameObject> gameObject = object ? object : CreateGameObject(name);
-
-			//auto& material = MaterialManager::Get().LoadMaterialFromPath(path);
 			if (!material) material = MaterialManager::Get().LoadMaterialFromPath(path);
-			if (!material) return gameObject;
+			if (!material) return object;
 
 			material->SetAssetPath(path);
 
-			auto* renderer = gameObject->TryGetComponent<MeshRenderer>();
-			if (renderer) for (auto& m : renderer->meshes) m->AddMaterial(material);
-			/*else {
-				auto& matComp = gameObject->AddComponent<MaterialComponent>(material);
-				matComp->SetAsset(material);
-			}*/
+			std::shared_ptr<GameObject> gameObject = object ? object : CreateGameObject(path.stem().string());
 
-			for (auto& [id, go] : gameObject->GetChildren()) AddMaterial(path, go, material);
-
-			/*
-			auto* prevMaterial = gameObject->TryGetComponent<Material>();
-
-			if (prevMaterial && prevMaterial->GetId() == material->GetId()) return;
-
-			//if (prevMaterial) gameObject->DeleteComponent(prevMaterial->GetId());
-			if (auto& renderer = gameObject->GetComponent<MeshRenderer>()) renderer->materials.push_back(material);
-
-			gameObject->AddComponent<Material>(material);
-
-			auto* renderer = gameObject->TryGetComponent<MeshRenderer>();
-			if (renderer) renderer->materials.push_back(material);
-			*/
+			ApplyMaterial(gameObject, material);
 			Select(gameObject);
 
 			return gameObject;
 		}
+		// === ===
 
 	private:
+		void ApplyMaterial(const std::shared_ptr<GameObject>& go, const std::shared_ptr<Material>& material)
+		{
+			if (auto* renderer = go->TryGetComponent<MeshRenderer>())
+				for (auto& m : renderer->meshes)
+					if (m) m->AddMaterial(material);
+
+			for (auto& [id, child] : go->GetChildren())
+				ApplyMaterial(child, material);
+		}
+
+	private:
+		uint64_t version = 0;
+
 		SelectionType type = SelectionType::None;
 		std::vector<std::shared_ptr<GameObject>> selection;
 
 		std::shared_ptr<IAsset> assetSelection;
-		Meta* resourceSelection;
+		Meta* resourceSelection = nullptr;
 
 		bool lockInspector = false;
 
 	public:
-		std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> parentObjects; //vector of the objects that are at the root (to use in hierarchy)
+		std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> parentObjects; //vector of the objects that are at the root
 	};
 }

@@ -341,15 +341,15 @@ namespace Engine
                 shaders[(size_t)id] = Shader::FromFiles(v, f, g);
             };
 
-        load(ShaderId::Gizmos, "Assets/Shaders/Gizmos.vert", "Assets/Shaders/Gizmos.frag");
-        load(ShaderId::Primitive, "Assets/Shaders/Source.vert", "Assets/Shaders/Source.frag");
-        load(ShaderId::Sprite, "Assets/Shaders/Sprite.vert", "Assets/Shaders/Sprite.frag");
-        load(ShaderId::Mesh, "Assets/Shaders/Mesh.vert", "Assets/Shaders/Mesh.frag");
-        load(ShaderId::Normals, "Assets/Shaders/Normals.vert", "Assets/Shaders/Normals.frag", "Assets/Shaders/Normals.geom");
-        load(ShaderId::Color, "Assets/Shaders/Color.vert", "Assets/Shaders/Color.frag");
-        load(ShaderId::MeshOutline, "Assets/Shaders/Outline3D.vert", "Assets/Shaders/Outline3D.frag");
-        load(ShaderId::SpriteOutline, "Assets/Shaders/Outline2D.vert", "Assets/Shaders/Outline2D.frag");
-        load(ShaderId::Grid, "Assets/Shaders/Grid.vert", "Assets/Shaders/Grid.frag");
+        load(ShaderId::Gizmos,          "Assets/Shaders/Gizmos.vert",       "Assets/Shaders/Gizmos.frag");
+        load(ShaderId::Primitive,       "Assets/Shaders/Source.vert",       "Assets/Shaders/Source.frag");
+        load(ShaderId::Sprite,          "Assets/Shaders/Sprite.vert",       "Assets/Shaders/Sprite.frag");
+        load(ShaderId::Mesh,            "Assets/Shaders/Mesh.vert",         "Assets/Shaders/Mesh.frag");
+        load(ShaderId::Normals,         "Assets/Shaders/Normals.vert",      "Assets/Shaders/Normals.frag", "Assets/Shaders/Normals.geom");
+        load(ShaderId::Color,           "Assets/Shaders/Color.vert",        "Assets/Shaders/Color.frag");
+        load(ShaderId::MeshOutline,     "Assets/Shaders/Outline3D.vert",    "Assets/Shaders/Outline3D.frag");
+        load(ShaderId::SpriteOutline,   "Assets/Shaders/Outline2D.vert",    "Assets/Shaders/Outline2D.frag");
+        load(ShaderId::Grid,            "Assets/Shaders/Grid.vert",         "Assets/Shaders/Grid.frag");
 
         meshMaterialUniforms.CacheUniforms(GetShader(ShaderId::Mesh).Id());
 
@@ -499,6 +499,7 @@ namespace Engine
             shader.Bind();
             shader.SetMat4("modelViewProj", viewProj);
             shader.SetFloat("isOutline", 0.f);
+            shader.SetFloat("ambientStrength", ambientStrength);
             glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
             for (const auto& mesh : r.GetMeshes())

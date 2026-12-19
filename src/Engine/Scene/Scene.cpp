@@ -14,7 +14,7 @@
 #include "SceneManager.h"
 #include <Components/SpriteRenderer.h>
 #include <Modules/RenderModule.h>
-#include <Utility/Timer.h>
+#include <Time/Timer.h>
 
 namespace Engine
 {

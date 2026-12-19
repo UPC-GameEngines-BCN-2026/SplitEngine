@@ -5,9 +5,9 @@
 #include <string>
 #include <memory>
 #include <cstdint>
+#include <utility>
 #include "imgui.h"
 #include <imgui_internal.h>
-#include "PrintLog/LogEntry.h"
 #include "WindowsManager.h"
 #include "Utility/SelectionManager.h"
 #include "Scene/Scene.h"
@@ -21,18 +21,24 @@ namespace Editor
     public:
         Hierarchy();
 
-        void SetScene(std::shared_ptr<Scene> scene);
-
         void DrawWindow() override;
 
         bool IsInsideWindow(Vector2 pos) override;
 
     private:
+        bool RefreshScene();
+        void UpdateWindowState();
+        void BeginTreeFrame();
+        void DrawTree();
+        void DrawSceneRoot();
+        void ValidateRenaming();
+        void DrawWindowContextMenu();
+        void HandleEmptyClick(float treeStartY);
+
         void DrawToolbar();
         void DrawFilteredList();
         void DrawCreateMenu(bool asChild);
         void DrawItemContextMenu();
-        void AcceptRootDrop(int pos, int zone);
         void Create2DShapeButtons(const std::shared_ptr<GameObject>& parent);
         void Create3DShapeButtons(const std::shared_ptr<GameObject>& parent);
         void SelectNewGameObject(const std::shared_ptr<GameObject>& go);
@@ -42,12 +48,14 @@ namespace Editor
         void DrawRowBackground(ImVec2 rectMin, ImVec2 rectMax);
 
         void SelectObjects();
-        void MoveObject(int pos, uint64_t id, std::shared_ptr<GameObject> gameObject);
         void ObjectSelection(std::shared_ptr<GameObject> gameObject, std::shared_ptr<GameObject> parent, int index, bool flat = false);
 
+        void AcceptRootDrop(int pos, int zone);
         void HandleNodeDrop(const std::shared_ptr<GameObject>& target, const std::shared_ptr<GameObject>& parent, int index, bool isOpen, bool hasChildren, ImGuiID nodeId);
         void DrawDropIndicator(int zone, ImVec2 rectMin, ImVec2 rectMax);
         bool CanDrop(const std::shared_ptr<GameObject>& dragged, const std::shared_ptr<GameObject>& destParent);
+        void MoveObject(int pos, uint64_t id, std::shared_ptr<GameObject> gameObject);
+        void SetWindowAssetDropTarget() const;
 
         void HandleItemClick(const std::shared_ptr<GameObject>& go, bool rightClick);
         void ApplySelection(const std::vector<std::shared_ptr<GameObject>>& list);
@@ -55,24 +63,21 @@ namespace Editor
         // To select multiple objects with shift
         void ResolveRange();
         void HandleShortcuts();
-
         void DetectSelectionChange();
         bool HasSelectedDescendant(const std::shared_ptr<GameObject>& go) const;
 
         void StartRename(const std::shared_ptr<GameObject>& go);
         void DrawRenameInput(const std::shared_ptr<GameObject>& go, ImVec2 rowMin);
-        void CommitRename(const std::shared_ptr<GameObject>& go);
 
+        void CommitRename(const std::shared_ptr<GameObject>& go);
         void DeleteGameObjects();
-        void SetWindowAssetDropTarget() const;
 
     private:
         std::shared_ptr<Scene> scene;
 
         bool hovered = false;
-        bool isItemHoveredAndSelected = false;
         bool nodeDropTargeted = false;
-        ImGuiTreeNodeFlags base_flags;
+        ImGuiTreeNodeFlags base_flags = 0;
         std::vector<std::pair<uint64_t, std::shared_ptr<GameObject>>> gameObjects;
         std::vector<std::shared_ptr<GameObject>> gameObjectsToDelete;
         std::vector<std::shared_ptr<GameObject>> visibleOrder;

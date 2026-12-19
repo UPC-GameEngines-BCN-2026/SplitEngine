@@ -1,25 +1,27 @@
 #include "EditorModule.h"
-#include "EngineClass.h"
 
+#include "Font/FontLoader.h"
+#include "Font/IconsFontAwesome6.h"
+#include "Widgets/UndoManager.h"
+#include "Windows/WindowsManagerSystem.h"
+#include "Input/DropHandler.h"
+
+#include <Modules/EngineClass.h>
+#include <Scene/SceneManager.h>
+#include <Time/Time.h>
+#include <Time/Timer.h>
 #include <PrintLog/Log.h>
 
-// ImGui
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_opengl3.h"
 #include "imgui_internal.h"
-
 #include "ImGuizmo.h"
-
-/*Engine should not include Editor classes*/ #include <../Editor/Font/FontLoader.h>
-/*Engine should not include Editor classes*/ #include <../Editor/Widgets/UndoManager.h>
-#include <Utility/Time.h>
-#include <Utility/Timer.h>
 #include <implot.h>
 
-namespace Engine
+namespace Editor
 {
-    using namespace Editor;
+    using namespace Engine;
 
     static bool ToggleButton(const char* label, bool active, ImVec2 size)
     {
@@ -67,6 +69,14 @@ namespace Engine
         LOG("ImGui backend for OpenGL initialized successfully.");
 
         FontLoader::LoadFonts();
+
+        Engine::DropHandler::Get().SetWindowHitTest([](const std::string& name, float x, float y)
+            {
+                auto* sys = WindowsManagerSystem::Get();
+                if (!sys) return false;
+                auto* win = sys->GetWindowByName(name);
+                return win && win->IsInsideWindow({ x, y });
+            });
 
         LOG("Editor Module Init Timer: ", timer.ReadSec(), "s");
         return true;

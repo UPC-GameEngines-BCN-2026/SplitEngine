@@ -11,8 +11,8 @@
 #include <Math/Quaternion.h>
 #include "Utility/SelectionManager.h"
 #include <Components/MaterialComponent.h>
-#include <Utility/Time.h>
-#include <Utility/Timer.h>
+#include <Time/Time.h>
+#include <Time/Timer.h>
 #include <set>
 #include <queue>
 #include <Components/ScriptComponent.h>

@@ -3,7 +3,6 @@
 #include <Math/Matrix4x4.h>
 #include <imgui.h>
 #include "Component/ComponentRegistry.h"
-#include "../Editor/Widgets/ObjectSelector.h"
 
 namespace Engine
 {

@@ -8,8 +8,6 @@
 
 namespace Engine
 {
-	using namespace Editor;
-
 	bool ResourceManager::Init() {
 		RegisterResourcesOnRegistry();
 		LoadResourcesDB(RESOURCE_DB_PATH);

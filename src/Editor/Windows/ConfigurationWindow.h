@@ -4,7 +4,6 @@
 #include "implot.h"
 #include "WindowsManager.h"
 #include "HardwareInfo.h"
-#include "config.h"
 #include <vector>
 #include "Input/InputInfo.h"
 #include <SDL3/SDL.h>
@@ -19,7 +18,6 @@ namespace Editor
 		ConfigurationWindow();
 		void DrawWindow() override;
 		void SetWindow(SDL_Window* w) { window = w; }
-		float GetBrightness() const override { return brightness; }
 
 	private:
 		void drawApplicationTab();
@@ -56,6 +54,5 @@ namespace Editor
 
 		// Color for drawing the hardware specs values.
 		const ImVec4 specsColor = ImVec4(1.0f, 0.85f, 0.3f, 1.0f);
-
 	};
 }

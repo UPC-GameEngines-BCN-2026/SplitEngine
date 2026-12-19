@@ -1,4 +1,4 @@
-#include "Utility/Time.h"
+#include "Time/Time.h"
 #include "SceneWindow.h"
 #include "WindowRegistry.h"
 #include "Camera/SceneCameraContoller.h"
@@ -16,16 +16,14 @@
 #include "ImGuizmo.h"
 #include "Input/DropHandler.h"
 
-#include <glm/gtc/type_ptr.hpp>
-#include <glad/glad.h>
-
-#include "Config.h"
-
 #include "Font/IconsFontAwesome6.h"
 #include "Font/IconsMaterialDesign.h"
 
 #include <Utility/Gizmos.h>
 #include <Modules/RenderModule.h>
+
+#include <glm/gtc/type_ptr.hpp>
+#include <glad/glad.h>
 
 namespace Editor
 {
@@ -57,7 +55,6 @@ namespace Editor
         mode = ImGuizmo::MODE::LOCAL;
         Engine::DropHandler::Get().AddDropHandler(name, [this](Engine::DropContext ctx) { /* load ctx.path and add game object */ });
         Engine::DropHandler::Get().AddHoverHandler(name, [this](Engine::DropContext ctx) { hovered = true; });
-        glGenVertexArrays(1, &gridVAO);
     }
 
     void SceneWindow::DrawWindow()
@@ -73,6 +70,7 @@ namespace Editor
         if (overGizmo || ImGuizmo::IsUsing()) flags |= ImGuiWindowFlags_NoMove;
 
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.f, 0.f));
+
         // Creates the scene window
         if (ImGui::Begin("Scene", nullptr, flags))
         {
@@ -360,61 +358,6 @@ namespace Editor
         RenderModule::Get().EndPass();
     }
 
-    void SceneWindow::DrawGrid() const
-    {
-        Matrix4x4 viewProj = GetProjection() * GetView();
-        Matrix4x4 invViewProj = viewProj.Inverse();
-
-        GLuint gridProgram = Config::gridShaderProgram;
-        Vector3 cameraPos = sceneCamera.GetPosition();
-        float camPos[3] = { cameraPos.x, cameraPos.y, cameraPos.z };
-        float gridColor[3] = { 0.4f, 0.4f, 0.4f };
-        float majorGridColor[3] = { 0.5f, 0.5f, 0.5f };
-        float xAxisColor[3] = { 0.9f, 0.1f, 0.1f };
-        float zAxisColor[3] = { 0.3f, 0.5f, 0.9f };
-
-        glUseProgram(gridProgram);
-
-        const bool is2D = sceneCamera.Is2D();
-        glUniform1i(glGetUniformLocation(gridProgram, "GridXY"), is2D);
-
-        float minor = 1.0f, major = 10.0f;
-        if (is2D)
-        {
-            minor = powf(10.0f, ceilf(log10f(sceneCamera.GetWorldByPixel() * 12.0f)));
-            major = minor * 10.0f;
-        }
-
-        glUniformMatrix4fv(glGetUniformLocation(gridProgram, "InvViewProj"), 1, GL_FALSE, invViewProj.data());
-        glUniform3fv(glGetUniformLocation(gridProgram, "CameraPos"), 1, camPos);
-        glUniform1f(glGetUniformLocation(gridProgram, "GridSize"), minor);
-        glUniform1f(glGetUniformLocation(gridProgram, "MajorGridSize"), major);
-        glUniform1f(glGetUniformLocation(gridProgram, "FadeDistance"), 200.0f);
-        glUniform3fv(glGetUniformLocation(gridProgram, "GridColor"), 1, gridColor);
-        glUniform3fv(glGetUniformLocation(gridProgram, "MajorGridColor"), 1, majorGridColor);
-        glUniform3fv(glGetUniformLocation(gridProgram, "XAxisColor"), 1, xAxisColor);
-        glUniform3fv(glGetUniformLocation(gridProgram, "ZAxisColor"), 1, zAxisColor);
-
-        glEnable(GL_DEPTH_TEST);
-        glDepthFunc(GL_LESS);
-        glDepthMask(GL_FALSE);
-        glStencilMask(GL_FALSE);
-
-        glEnable(GL_BLEND);
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
-        glDisable(GL_CULL_FACE);
-
-        glBindVertexArray(gridVAO);
-        glDrawArrays(GL_TRIANGLES, 0, 3);
-        glBindVertexArray(0);
-
-        glDepthMask(GL_TRUE);
-        glStencilMask(GL_TRUE);
-        glDisable(GL_BLEND);
-        glEnable(GL_CULL_FACE);
-    }
-
     void SceneWindow::PickingPhase()
     {
         const ImVec2 m = ImGui::GetMousePos();
@@ -497,6 +440,8 @@ namespace Editor
         std::shared_ptr<GameObject> best;
         float bestT = FLT_MAX;
         int bestOrder = INT_MIN;
+
+        Engine::Raycast ray(ImVec2(mx, my), sceneWindowSize, projectionMatrix, viewMatrix);
         for (auto& obj : candidates)
         {
             float t;
@@ -522,7 +467,6 @@ namespace Editor
                     const Engine::AABB box = mesh->GetAABB();
                     float boxT;
 
-                    Engine::Raycast ray(ImVec2(mx, my), sceneWindowSize, projectionMatrix, viewMatrix);
                     if (!ray.IntersectRayAABB(box.GetMin(), box.GetMax(), boxT) || boxT >= bestT) continue;
                     if (ray.IntersectRayMesh(*mesh, world, t) && t < bestT) { bestT = t; best = obj; }
                 }

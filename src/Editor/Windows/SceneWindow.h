@@ -5,20 +5,20 @@
 #include "GameObject/GameObject.h"
 #include "Utility/SelectionManager.h"
 #include "Scene/SceneManager.h"
+#include "FrameBufferObject.h"
+#include "Math/Matrix4x4.h"
+#include "Math/Vector3.h"
+#include "Math/Vector4.h"
 
 #include "glad/glad.h"
 #include "imgui.h"
 #include "ImGuizmo.h"
 #include <glm/glm.hpp>
 #include <SDL3/SDL.h>
-#include "FrameBufferObject.h"
-#include "Math/Matrix4x4.h"
-#include "Math/Vector3.h"
-#include "Math/Vector4.h"
 
 namespace Editor
 {
-	using Engine::GameObject;
+	using namespace Engine;
 
 	enum OPERATION {
 		TRANSLATE,
@@ -42,12 +42,10 @@ namespace Editor
 		void BeginRender();
 		void EndRender() const;
 
-		void DrawGrid() const;
+		bool IsInsideWindow(Vector2 pos) override;
 
-		bool IsInsideWindow(Engine::Vector2 pos) override;
-
-		const Engine::Matrix4x4& GetView() const { return viewMatrix; }
-		const Engine::Matrix4x4& GetProjection() const { return projectionMatrix; }
+		const Matrix4x4& GetView() const { return viewMatrix; }
+		const Matrix4x4& GetProjection() const { return projectionMatrix; }
 
 		void SetOperation(ImGuizmo::OPERATION _operation);
 		void SetMode(ImGuizmo::MODE _mode);
@@ -63,25 +61,25 @@ namespace Editor
 		void UpdateTransform(std::shared_ptr<GameObject> obj);
 		void UpdateAABB(std::shared_ptr<GameObject> obj);
 
-		void SetDrawMode(Engine::DrawMode drawMode);
+		void SetDrawMode(DrawMode drawMode);
 
 	private:
-		Engine::FrameBufferObject fbo;
+		FrameBufferObject fbo;
 
-		Engine::Matrix4x4 viewMatrix = Engine::Matrix4x4::identity;
-		Engine::Matrix4x4 projectionMatrix = Engine::Matrix4x4::identity;
-		Engine::Matrix4x4 modelMatrix = Engine::Matrix4x4::identity;
+		Matrix4x4 viewMatrix		= Matrix4x4::identity;
+		Matrix4x4 projectionMatrix	= Matrix4x4::identity;
+		Matrix4x4 modelMatrix		= Matrix4x4::identity;
 
-		Engine::Matrix4x4 delta = Engine::Matrix4x4::identity;
+		Matrix4x4 delta = Matrix4x4::identity;
 
-		Engine::Vector2 sceneWindowSize = { 1920, 1080 };
+		Vector2 sceneWindowSize = { 1920, 1080 };
 		bool shouldRefresh = false;
 		bool isOrbiting = false;
 		bool isRotating = false;
 		bool isfreeMoving = false;
 		bool isFocus = false;
 
-		Engine::Vector3 rot;
+		Vector3 rot;
 
 		bool hovered = false;
 
@@ -97,7 +95,7 @@ namespace Editor
 		bool showGizmos = true;
 		bool showFrustum = true;
 
-		Engine::CameraInput input;
+		CameraInput input;
 
 		bool gizmoActive = false;
 
@@ -107,14 +105,13 @@ namespace Editor
 		const float snapValues[3] = { 15.0f, 15.0f, 15.0f };
 		bool waitMouseRelease = false;
 		bool centerMode = true;
-		Engine::Vector3 dragCenter;
+		Vector3 dragCenter;
 
 	public:
-		Engine::SceneCameraController sceneCamera;
+		SceneCameraController sceneCamera;
 		int gizmoType = -1;
 		int mode = -1;
 
 		bool showGrid = true;
-		GLuint gridVAO = 0;
 	};
 }

@@ -5,7 +5,7 @@
 #include "SceneWindow.h"
 #include  <SDL3/SDL_surface.h>
 #include "ImGuizmo.h"
-/*Engine should not include Editor classes*/ #include "Font/IconsFontAwesome6.h"
+#include "Font/IconsFontAwesome6.h"
 
 namespace Editor
 {

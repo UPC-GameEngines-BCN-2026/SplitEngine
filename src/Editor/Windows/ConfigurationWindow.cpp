@@ -1,6 +1,6 @@
 #include "ConfigurationWindow.h"
 #include "WindowRegistry.h"
-#include "Utility/Time.h"
+#include "Time/Time.h"
 #include "Modules/EngineClass.h"
 #include <PrintLog/Log.h>
 
@@ -36,7 +36,6 @@ namespace Editor
     ConfigurationWindow::ConfigurationWindow()
     {
         this->name = "Configuration";
-        brightness = glGetUniformLocation(Config::meshShaderProgram, "ambientStrength");
     }
 
     void ConfigurationWindow::DrawWindow()
@@ -119,7 +118,9 @@ namespace Editor
             }
 
             // Brightness
-            ImGui::SliderFloat("Brightness", &brightness, 0.0f, 1.0f, "%.3f");
+            float brightness = RenderModule::Get().GetAmbientStrength();
+            if (ImGui::SliderFloat("Brightness", &brightness, 0.0f, 1.0f, "%.3f"))
+                RenderModule::Get().SetAmbientStrength(brightness);
 
             if (width != lastWidth || height != lastHeight)
             {

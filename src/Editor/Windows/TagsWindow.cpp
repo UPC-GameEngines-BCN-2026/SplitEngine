@@ -5,7 +5,7 @@
 #include <string>
 #include "WindowRegistry.h"
 #include "Utility/TagManager.h"
-/*Engine should not include Editor classes*/ #include "Font/IconsFontAwesome6.h"
+#include "Font/IconsFontAwesome6.h"
 
 namespace Editor
 {

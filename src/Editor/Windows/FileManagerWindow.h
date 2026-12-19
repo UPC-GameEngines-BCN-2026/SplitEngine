@@ -87,6 +87,10 @@ namespace Editor
         void ConfirmCreateScript();
         void CompileScripts();
 
+        void SelectPath(const fs::path& path, bool isDir = false);
+        void ClearAllSelection();
+        void SyncSelectionWithManager();
+
     private:
         fs::path assetsPath;
 
@@ -111,6 +115,8 @@ namespace Editor
         char filterBuf[128] = {};
 
         bool shouldShowDeleteOriginalPopup = false;
+
+        uint64_t syncedVersion = 0;
 
         bool loading = false;
         std::string loadingMessage;

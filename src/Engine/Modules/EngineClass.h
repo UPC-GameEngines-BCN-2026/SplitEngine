@@ -9,13 +9,9 @@
 #include <Utility/SelectionManager.h>
 #include <Utility/RenderSettings.h>
 #include <Utility/EditorSettings.h>
-
-/*Engine should not include Editor classes*/ #include <../Editor/Windows/WindowsManagerSystem.h>
-
 #include <Scene/SceneManager.h>
 #include "WindowModule.h"
 #include "ResourceModule.h"
-#include "EditorModule.h"
 #include <Resources/ResourceManager.h>
 #include "RenderModule.h"
 #include "ScriptModule.h"
@@ -23,8 +19,6 @@
 
 namespace Engine
 {
-	using namespace Editor;
-
 	class EngineClass
 	{
 	public:
@@ -90,10 +84,8 @@ namespace Engine
 		std::shared_ptr<RenderModule> renderModule;
 		std::shared_ptr<Input> input;
 		std::shared_ptr<ResourceModule> resourceModule;
-		std::shared_ptr<EditorModule> editorModule;
 		std::shared_ptr<ScriptModule> scriptModule;
 		std::shared_ptr<SceneManager> sceneManager;
-		std::shared_ptr<Editor::WindowsManagerSystem> windowsManagerSystem;
 		std::shared_ptr<ResourceManager> resourceManagerSystem;
 
 		int targetFrameRate = 60;
