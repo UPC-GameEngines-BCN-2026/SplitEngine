@@ -15,6 +15,7 @@ namespace Engine
             return false;
         }
 
+        texture->SetPath(path);
         this->texture = texture;
         this->settings = settings;
         this->path = path;

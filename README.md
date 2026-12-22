@@ -75,6 +75,12 @@ Features added beyond the assignment requirements:
 - **Layer manager:** Configure layers for the game object, and assign them on the scene through the inspector.
 - **Collision matrix:** Configure collisions between the configured layers. (No physical effect yet)
 - **Object snapping:** Snapping to the translation of objects can be switched on and off and its value modified. There's also snapping for the rotation of objects.
+
+### Known Bugs
+- On some computers a png texture does not load at the start, you need to readd the texture again
+- Some things saves a general path, does not affect on the functionality but we need to change it
+- Erasing an fbx does not erase its .Model folder that is generated in assets folder with that fbx
+
 ## Team
 
 | Member | GitHub |
