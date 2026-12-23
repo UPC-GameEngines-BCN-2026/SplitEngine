@@ -28,7 +28,9 @@ namespace Engine
 		frameStart = SDL_GetPerformanceCounter();
 		Uint64 frequency = SDL_GetPerformanceFrequency();
 
-		float raw = (static_cast<float>(frameStart) - lastCounter) / frequency;
+		Uint64 deltaTicks = frameStart - lastCounter;
+		float raw = static_cast<float>(deltaTicks) / static_cast<float>(frequency);
+		if (frameCount == 0) raw = 1.0f / 60.0f;
 		lastCounter = frameStart;
 
 		unscaledDeltaTime = std::min(raw, maxDeltaTime);
@@ -57,12 +59,18 @@ namespace Engine
 		}
 
 		float frameMs = (SDL_GetPerformanceCounter() - frameStart) * 1000.0f / frequency;
-		fps = (int)frameMs > 0.0f ? 1000.0f / frameMs : 0.0f; // Delta time is now in seconds
-		stepDelta = 1.0f / fps;
+		fps = frameMs > 0.0f ? 1000.0f / frameMs : 0.0f;
+		stepDelta = unscaledDeltaTime > 0.0f ? unscaledDeltaTime : 1.0f / 60.0f;
 
 		PushLog(fps_log, fps);
 		PushLog(ms_log, frameMs);
 	}
 
 	void Time::SetTimeScale(float scale) { timeScale = std::clamp(scale, 0.0f, 100.0f); }
+
+	void Time::ResetGameClock(bool startingPlay)
+	{
+		time = 0.0f;
+		deltaTime = startingPlay ? unscaledDeltaTime * Time::timeScale : 0.0f;
+	}
 }

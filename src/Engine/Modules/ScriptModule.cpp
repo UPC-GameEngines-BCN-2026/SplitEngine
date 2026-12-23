@@ -4,9 +4,14 @@
 #include <SDL3/SDL.h>
 
 #include <cctype>
+#include <chrono>
 #include <cstdlib>
 #include <fstream>
+#include <functional>
+#include <mutex>
 #include <sstream>
+#include <system_error>
+#include <thread>
 #include <vector>
 
 #include <mono/jit/jit.h>
@@ -19,6 +24,7 @@
 #include <mono/metadata/appdomain.h>
 
 #include <GameObject/GameObject.h>
+#include <Utility/FileSystem.h>
 #include <Components/SubComponents/ScriptBindings.h>
 
 namespace fs = std::filesystem;
@@ -26,6 +32,8 @@ namespace fs = std::filesystem;
 namespace Engine
 {
     ScriptModule* ScriptModule::Instance = nullptr;
+
+    static int liveInstances = 0;
 
     static fs::path GetScriptingDir()
     {
@@ -99,14 +107,44 @@ namespace Engine
         mono_free(utf8);
     }
 
+    static bool RunScriptBuild(const fs::path& scriptingDir, const fs::path& scriptsDir, std::string& output)
+    {
+        fs::path csproj = scriptingDir / "GameScripts.csproj";
+        fs::path coreDll = scriptingDir / "ScriptingCore.dll";
+        fs::path logFile = scriptingDir / "build.log";
+
+        if (!fs::exists(csproj))
+        {
+            output = "GameScripts.csproj not found next to the executable: " + csproj.string();
+            return false;
+        }
+
+        std::string cmd = "dotnet build \"" + csproj.generic_string() + "\" -c Debug -nologo -v q"
+            + " -o \"" + scriptingDir.generic_string() + "\""
+            + " -p:ScriptsDir=\"" + scriptsDir.generic_string() + "\""
+            + " -p:CoreDll=\"" + coreDll.generic_string() + "\""
+            + " > \"" + logFile.generic_string() + "\" 2>&1";
+
+        int result = std::system(("\"" + cmd + "\"").c_str());
+
+        std::ifstream log(logFile);
+        std::stringstream stream;
+        stream << log.rdbuf();
+        output = stream.str();
+
+        return result == 0;
+    }
+
     ScriptInstance::ScriptInstance(MonoObject* object, const ScriptMethods& methods) : methods(methods)
     {
         gcHandle = mono_gchandle_new(object, false);
+        ++liveInstances;
     }
 
     ScriptInstance::~ScriptInstance()
     {
         if (gcHandle != 0) mono_gchandle_free(gcHandle);
+        --liveInstances;
     }
 
     void ScriptInstance::Invoke(MonoMethod* method) const
@@ -115,7 +153,7 @@ namespace Engine
 
         MonoObject* object = mono_gchandle_get_target(gcHandle);
         MonoObject* exception = nullptr;
-        mono_runtime_invoke(method, object, nullptr, &exception); // Change to: mono_method_get_unmanaged_thunk
+        mono_runtime_invoke(method, object, nullptr, &exception);
 
         if (exception) LogException(exception);
     }
@@ -124,23 +162,25 @@ namespace Engine
 
     ScriptModule::~ScriptModule()
     {
-        if (domain)
+        if (compileThread.joinable()) compileThread.join();
+
+        if (rootDomain)
         {
-            mono_jit_cleanup(domain);
-            domain = nullptr;
-            assembly = nullptr;
-            image = nullptr;
-            gameAssembly = nullptr;
-            gameImage = nullptr;
+            UnloadScriptDomain();
+            mono_jit_cleanup(rootDomain);
+            rootDomain = nullptr;
         }
 
         if (Instance == this) Instance = nullptr;
     }
 
+    int ScriptModule::GetLiveInstanceCount() { return liveInstances; }
+
     bool ScriptModule::Init()
     {
-		return true; // Remove after 2nd assignment
-        if (domain) return true;
+        if (rootDomain) return true;
+
+        scriptingDir = GetScriptingDir();
 
         const char* basePath = SDL_GetBasePath();
         std::string base = basePath ? basePath : "";
@@ -148,10 +188,10 @@ namespace Engine
         std::string etcDir = base + "mono/etc";
         mono_set_dirs(libDir.c_str(), etcDir.c_str());
 
-        domain = mono_jit_init("SplitEngineRuntime");
-        if (!domain)
+        rootDomain = mono_jit_init("SplitEngineRuntime");
+        if (!rootDomain)
         {
-            LOG_ERROR("Mono: mono_jit_init failed");
+            LOG_ERROR("mono_jit_init failed");
             return false;
         }
 
@@ -160,7 +200,46 @@ namespace Engine
         mono_add_internal_call("SplitEngine.Debug::Log_Native", (const void*)&Debug_Log_Native);
         mono_add_internal_call("SplitEngine.MonoBehaviour::GetName_Native", (const void*)&MonoBehaviour_GetName_Native);
 
-        std::string corePath = (GetScriptingDir() / "ScriptingCore.dll").string();
+        if (!LoadScriptDomain()) return false;
+
+        std::error_code ec;
+        scriptsDir = FileSystem::AssetsPath(ec);
+        if (ec) scriptsDir.clear();
+        else
+        {
+            fs::file_time_type newestScript{};
+            const uint64_t signature = ComputeScriptsSignature(&newestScript);
+
+            std::error_code dllEc;
+            auto dllTime = fs::last_write_time(scriptingDir / "GameScripts.dll", dllEc);
+            const bool upToDate = !dllEc && dllTime >= newestScript;
+
+            lastSignature = upToDate ? signature : 0;
+            pendingSignature = signature;
+        }
+
+        LOG("Mono initialized");
+        return true;
+    }
+
+    void ScriptModule::Update(float dt)
+    {
+        CollectCompileResult();
+        TryReload();
+        PollScripts();
+    }
+
+    bool ScriptModule::LoadScriptDomain()
+    {
+        scriptDomain = mono_domain_create_appdomain(const_cast<char*>("ScriptDomain"), nullptr);
+        if (!scriptDomain)
+        {
+            LOG_ERROR("Could not create the script domain");
+            return false;
+        }
+        mono_domain_set(scriptDomain, true);
+
+        std::string corePath = (scriptingDir / "ScriptingCore.dll").string();
         LOG("Loading assembly ", corePath);
         assembly = LoadAssemblyFromFile(corePath);
         if (!assembly)
@@ -170,22 +249,40 @@ namespace Engine
         }
         image = mono_assembly_get_image(assembly);
 
-        std::string gamePath = (GetScriptingDir() / "GameScripts.dll").string();
+        gameAssembly = nullptr;
+        gameImage = nullptr;
+        std::string gamePath = (scriptingDir / "GameScripts.dll").string();
         if (fs::exists(gamePath))
         {
             gameAssembly = LoadAssemblyFromFile(gamePath);
             if (gameAssembly) gameImage = mono_assembly_get_image(gameAssembly);
             else LOG_ERROR("Could not open ", gamePath);
         }
-        else LOG_WARNING("GameScripts.dll not found (compile the scripts to generate it)");
+        else LOG_WARNING("GameScripts.dll not found (it will be generated when the scripts are compiled)");
 
-        LOG("Mono initialized");
         return true;
+    }
+
+    void ScriptModule::UnloadScriptDomain()
+    {
+        if (!scriptDomain) return;
+
+        mono_domain_set(rootDomain, true);
+
+        MonoObject* exception = nullptr;
+        mono_domain_try_unload(scriptDomain, &exception);
+        if (exception) LogException(exception);
+
+        scriptDomain = nullptr;
+        assembly = nullptr;
+        image = nullptr;
+        gameAssembly = nullptr;
+        gameImage = nullptr;
     }
 
     std::unique_ptr<ScriptInstance> ScriptModule::CreateInstance(const std::string& nameSpace, const std::string& className, uint64_t gameObjectId)
     {
-        if (!image) return nullptr;
+        if (!image || !scriptDomain) return nullptr;
 
         MonoClass* monoClass = nullptr;
         if (gameImage)  monoClass = mono_class_from_name(gameImage, nameSpace.c_str(), className.c_str());
@@ -203,18 +300,18 @@ namespace Engine
             return nullptr;
         }
 
-        MonoObject* object = mono_object_new(domain, monoClass);
+        MonoObject* object = mono_object_new(scriptDomain, monoClass);
         mono_field_set_value(object, idField, &gameObjectId);
         mono_runtime_object_init(object);
 
         ScriptMethods methods;
-        methods.awake = FindMethod(monoClass, "Awake");
-        methods.onEnable = FindMethod(monoClass, "OnEnable");
-        methods.start = FindMethod(monoClass, "Start");
-        methods.update = FindMethod(monoClass, "Update");
-        methods.lateUpdate = FindMethod(monoClass, "LateUpdate");
-        methods.onDisable = FindMethod(monoClass, "OnDisable");
-        methods.onDestroy = FindMethod(monoClass, "OnDestroy");
+        methods.awake       = FindMethod(monoClass, "Awake");
+        methods.onEnable    = FindMethod(monoClass, "OnEnable");
+        methods.start       = FindMethod(monoClass, "Start");
+        methods.update      = FindMethod(monoClass, "Update");
+        methods.lateUpdate  = FindMethod(monoClass, "LateUpdate");
+        methods.onDisable   = FindMethod(monoClass, "OnDisable");
+        methods.onDestroy   = FindMethod(monoClass, "OnDestroy");
 
         return std::make_unique<ScriptInstance>(object, methods);
     }
@@ -254,41 +351,115 @@ namespace Engine
         return true;
     }
 
-    bool ScriptModule::CompileScripts(const fs::path& scriptsDir)
+    uint64_t ScriptModule::ComputeScriptsSignature(fs::file_time_type* newest) const
     {
-        return true; // Remove after 2nd assignment
-        fs::path scriptingDir = GetScriptingDir();
-        fs::path csproj = scriptingDir / "GameScripts.csproj";
-        fs::path coreDll = scriptingDir / "ScriptingCore.dll";
-        fs::path logFile = scriptingDir / "build.log";
+        uint64_t signature = 0;
+        std::error_code ec;
 
-        if (!fs::exists(csproj))
+        for (fs::recursive_directory_iterator it(scriptsDir, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec))
         {
-            LOG_ERROR("GameScripts.csproj not found next to the executable: ", csproj.string());
-            return false;
+            std::error_code fileEc;
+            if (!it->is_regular_file(fileEc) || it->path().extension() != ".cs") continue;
+
+            auto writeTime = fs::last_write_time(it->path(), fileEc);
+            auto size = fs::file_size(it->path(), fileEc);
+            if (fileEc) continue;
+
+            uint64_t h = std::hash<std::string>{}(it->path().string());
+            h ^= static_cast<uint64_t>(writeTime.time_since_epoch().count()) * 1099511628211ull;
+            h ^= static_cast<uint64_t>(size) << 1;
+            signature += h;
+
+            if (newest && writeTime > *newest) *newest = writeTime;
+        }
+        return signature;
+    }
+
+    void ScriptModule::RequestCompile()
+    {
+        if (compiling || scriptsDir.empty()) return;
+
+        lastSignature = ComputeScriptsSignature();
+        pendingSignature = lastSignature;
+
+        compiling = true;
+        LOG("Compiling C# scripts in the background...");
+
+        if (compileThread.joinable()) compileThread.join();
+
+        const fs::path scripting = scriptingDir;
+        const fs::path scripts = scriptsDir;
+        compileThread = std::thread([this, scripting, scripts]
+            {
+                std::string output;
+                bool ok = RunScriptBuild(scripting, scripts, output);
+                {
+                    std::lock_guard<std::mutex> lock(outputMutex);
+                    compileOutput = std::move(output);
+                }
+                compileSucceeded = ok;
+                compileFinished = true;
+            });
+    }
+
+    void ScriptModule::CollectCompileResult()
+    {
+        if (!compileFinished.exchange(false)) return;
+
+        if (compileThread.joinable()) compileThread.join();
+        compiling = false;
+
+        std::lock_guard<std::mutex> lock(outputMutex);
+        if (compileSucceeded)
+        {
+            LOG("Scripts compiled");
+            reloadPending = true;
+        }
+        else LOG_ERROR("Script compilation failed:\n", compileOutput);
+    }
+
+    void ScriptModule::TryReload()
+    {
+        if (!reloadPending || compiling) return;
+
+        if (GetLiveInstanceCount() > 0)
+        {
+            if (!reloadAnnounced)
+            {
+                LOG("The scripts will be reloaded when the Play mode stops");
+                reloadAnnounced = true;
+            }
+            return;
         }
 
-        std::string cmd = "dotnet build \"" + csproj.generic_string() + "\" -c Debug -nologo -v q"
-            + " -o \"" + scriptingDir.generic_string() + "\""
-            + " -p:ScriptsDir=\"" + scriptsDir.generic_string() + "\""
-            + " -p:CoreDll=\"" + coreDll.generic_string() + "\""
-            + " > \"" + logFile.generic_string() + "\" 2>&1";
+        reloadPending = false;
+        reloadAnnounced = false;
 
-        LOG("Compiling C# scripts...");
+        UnloadScriptDomain();
+        if (LoadScriptDomain()) LOG("Scripts reloaded");
+    }
 
-        int result = std::system(("\"" + cmd + "\"").c_str());
+    void ScriptModule::PollScripts()
+    {
+        if (compiling || scriptsDir.empty()) return;
 
-        std::ifstream log(logFile);
-        std::stringstream output;
-        output << log.rdbuf();
+        const auto now = std::chrono::steady_clock::now();
+        if (now - lastPoll < std::chrono::milliseconds(500)) return;
+        lastPoll = now;
 
-        if (result != 0)
+        const uint64_t signature = ComputeScriptsSignature();
+        if (signature == lastSignature)
         {
-            LOG_ERROR("Script compilation failed:\n", output.str());
-            return false;
+            pendingSignature = signature;
+            return;
         }
 
-        LOG("Scripts compiled. Restart the editor to load the new scripts.");
-        return true;
+        if (signature != pendingSignature)
+        {
+            pendingSignature = signature;
+            return;
+        }
+
+        RequestCompile();
     }
 }

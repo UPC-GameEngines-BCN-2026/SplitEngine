@@ -13,8 +13,8 @@ namespace Engine
 		static void EndFrame();
 
 		static void SetTimeScale(float scale);
+		static void ResetGameClock(bool startingPlay);
 		static void RequestStep() { stepRequested = true; }
-		static void ResetGameClock() { time = 0.0f; }
 
 	public:
 		static inline float deltaTime = 0.0f;

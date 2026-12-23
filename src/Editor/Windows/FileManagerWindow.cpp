@@ -1213,14 +1213,7 @@ namespace Editor
 
     void FileManagerWindow::CompileScripts()
     {
-        SetLoading(true, "Compiling scripts...");
-
-        std::thread task([this]
-            {
-                ScriptModule::Get().CompileScripts(assetsPath);
-                MainThread::Enqueue([this]() { SetLoading(false); });
-            });
-        if (task.joinable()) task.detach();
+        ScriptModule::Get().RequestCompile();
     }
 
     void FileManagerWindow::SelectPath(const fs::path& path, bool isDir)

@@ -3,6 +3,9 @@
 #include <PrintLog/Log.h>
 #include <imgui.h>
 #include <cstring>
+#include <string>
+#include <unordered_set>
+#include <vector>
 
 #include "Component/ComponentRegistry.h"
 #include <GameObject/GameObject.h>
@@ -22,21 +25,19 @@ namespace Engine
 		}
 	}
 
-	ScriptComponent::ScriptComponent() {}
-	ScriptComponent::~ScriptComponent() {}
+	ScriptComponent::ScriptComponent()  { LiveScripts().insert(this); }
+	ScriptComponent::~ScriptComponent() { LiveScripts().erase(this); }
 
 	void ScriptComponent::DrawInspectorFields()
 	{
-		return; // Remove after 2nd assignment
 		ImGui::Text("Class: %s", className.c_str());
 
-		if (failed) ImGui::TextColored(ImVec4(1, 0.3f, 0.3f, 1), "Class not found: compile the scripts and restart the editor");
+		if (failed) ImGui::TextColored(ImVec4(1, 0.3f, 0.3f, 1), "Class not found");
 		else if (instance) ImGui::TextDisabled("Running");
 	}
 
 	bool ScriptComponent::CreateInstance()
 	{
-		return false; // Remove after 2nd assignment
 		if (instance) return true;
 		if (failed || className.empty()) return false;
 

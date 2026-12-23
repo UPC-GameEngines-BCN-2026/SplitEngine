@@ -32,8 +32,6 @@ namespace Engine
 
 	void SceneManager::Start()
 	{
-		//LoadPredefinedScene();
-		//Get().activeScene->Init();
 		Timer timer = Timer();
 		if (activeScene) activeScene->Start();
 		LOG("Scene Manager Start Timer: ", timer.ReadSec(), "s");
@@ -181,7 +179,7 @@ namespace Engine
 			if (state == GameState::Edit) EnterPlay();
 			break;
 		case StateRequest::TogglePause:
-			if (state == GameState::Play) { state = GameState::Pause; Time::paused = true; }
+			if (state == GameState::Play)		{ state = GameState::Pause; Time::paused = true; }
 			else if (state == GameState::Pause) { state = GameState::Play;  Time::paused = false; }
 			break;
 		case StateRequest::Stop:
@@ -206,7 +204,7 @@ namespace Engine
 
 		state = GameState::Play;
 		Time::paused = false;
-		Time::ResetGameClock();
+		Time::ResetGameClock(true);
 
 		activeScene->Init();
 		activeScene->Start();
@@ -217,7 +215,7 @@ namespace Engine
 	{
 		state = GameState::Edit;
 		Time::paused = true;
-		Time::ResetGameClock();
+		Time::ResetGameClock(false);
 		Time::SetTimeScale(1.0f);
 
 		if (!activeScene) return;
