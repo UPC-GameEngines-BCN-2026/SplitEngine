@@ -12,9 +12,12 @@ project (SplitEngine)
 
 option(ENGINE_DISABLE_RTTI "Disable RTTI" ON)
 option(ENGINE_DISABLE_EXCEPTIONS "Disable C++ exceptions" ON)
+option(ENGINE_ENABLE_SCRIPTING "Enable C# scripting" ON)
+option(ENGINE_AS_OBJECT_LIB "Build Engine as an OBJECT library" ON)
 
 find_package(glm CONFIG REQUIRED)
 find_package(SDL3 CONFIG REQUIRED)
+find_package(DevIL REQUIRED)
 find_library(ILU_LIBRARY ILU)
 find_library(ILUT_LIBRARY ILUT)
 find_package(OpenGL REQUIRED)
@@ -31,21 +34,13 @@ if(NOT MONO_LIBRARY)
     message(FATAL_ERROR "Not founded library mono. .lib with 'mono' in lib/: ${MONO_LIBS_FOUND}")
 endif()
 
-option(ENGINE_ENABLE_SCRIPTING "Build and deploy the C#/Mono scripting runtime" OFF)
+# Parallel compilation
+if (MSVC)
+    add_compile_options(/MP)
+endif()
+
 add_subdirectory(src/Engine)
 add_subdirectory(src/Editor)
-
-# Find all source & header files
-#file(GLOB_RECURSE SOURCES "${CMAKE_SOURCE_DIR}/src/*.cpp")
-#file(GLOB_RECURSE HEADERS "${CMAKE_SOURCE_DIR}/src/*.h")
-
-#file(GLOB_RECURSE SOURCES "${CMAKE_SOURCE_DIR}/SplitEngine.cpp")
-
-# Add source to this project's executable.
-#add_executable (SplitEngine "SplitEngine.cpp")
-
-# Include directories
-#target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/src)
 
 if (MSVC)
     if (ENGINE_DISABLE_RTTI)

@@ -38,3 +38,7 @@ target_link_libraries(Engine PUBLIC ${IL_LIBRARIES} ${ILU_LIBRARIES} ${ILUT_LIBR
 target_include_directories(Engine PUBLIC ${IL_INCLUDE_DIR})
 
 include_directories(${IL_INCLUDE_DIR})
+
+if(ENGINE_ENABLE_SCRIPTING)
+    target_compile_definitions(Engine PUBLIC ENGINE_ENABLE_SCRIPTING)
+endif()

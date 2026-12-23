@@ -13,6 +13,7 @@ add_custom_command(TARGET Editor POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${MONO_BIN_DIR}/mono-2.0-sgen.dll"
         "$<TARGET_FILE_DIR:Editor>"
+    VERBATIM
 )
 
 if(ENGINE_ENABLE_SCRIPTING)
@@ -39,28 +40,29 @@ if(ENGINE_ENABLE_SCRIPTING)
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
                 "${CMAKE_SOURCE_DIR}/GameScripts/GameScripts.csproj"
                 "$<TARGET_FILE_DIR:Editor>/Scripting/GameScripts.csproj"
+            VERBATIM
         )
     else()
         message(WARNING "dotnet not found: ScriptingCore.dll will not be built from CMake")
     endif()
 
-    # Mono: runtime assemblies and config next to the executable
+    # Mono assemblies and config: only copy what changed
+    if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.26)
+        set(COPY_DIR copy_directory_if_different)
+    else()
+        set(COPY_DIR copy_directory)
+    endif()
+
     add_custom_command(TARGET Editor POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_directory
+        COMMAND ${CMAKE_COMMAND} -E ${COPY_DIR}
             "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib/mono"
             "$<TARGET_FILE_DIR:Editor>/mono/lib/mono"
-        COMMAND ${CMAKE_COMMAND} -E copy_directory
+        COMMAND ${CMAKE_COMMAND} -E ${COPY_DIR}
             "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/etc/mono"
             "$<TARGET_FILE_DIR:Editor>/mono/etc/mono"
+        VERBATIM
     )
 endif()
-
-# Copy Engine.lib into the Editor build folder
-add_custom_command(TARGET Editor POST_BUILD COMMAND ${CMAKE_COMMAND} 
-    -E copy_if_different
-    $<TARGET_FILE:Engine>
-    $<TARGET_FILE_DIR:Editor>
-)
 
 # Create a shortcut in the build root, with the project folder as working directory
 if (WIN32)
