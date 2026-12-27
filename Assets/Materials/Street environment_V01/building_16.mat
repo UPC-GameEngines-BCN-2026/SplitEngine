@@ -5,11 +5,11 @@
       "g": 0.5879999995231628,
       "r": 0.5879999995231628
    },
-   "id": 12416004799171575338,
+   "id": 16818216064343498228,
    "metallic": 0.0,
    "name": "building_16",
    "roughness": 0.6000000238418579,
    "textures": {
-      "0": "Assets\\Meshes\\Textures\\building_016_c.tga"
+      "0": "Meshes/textures/building_016_c.tga"
    }
 }

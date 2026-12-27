@@ -14,6 +14,17 @@ namespace Engine
 {
 	class Material;
 
+	struct MeshGeometry
+	{
+		std::vector<Vertex> vertices;
+		std::vector<uint32_t> indices;
+		VertexLayout layout{};
+		VertexLayoutType layoutType = VertexLayoutType::Pos;
+		std::string name;
+		int numberOfFaces = 0;
+		std::unique_ptr<GPUMesh> gpu;
+	};
+
 	class Mesh : public Component
 	{
 	public:
@@ -32,18 +43,18 @@ namespace Engine
 
 		virtual bool Init() override;
 
-		void Draw(GLenum mode = GL_TRIANGLES) const { if (gpu) gpu->Draw(mode); }
+		void Draw(GLenum mode = GL_TRIANGLES) const { if (geometry->gpu) geometry->gpu->Draw(mode); }
 
-		const GPUMesh* GetGPU() const { return gpu.get(); }
-		const GPUMesh* GetAABBGPU() const { return aabbGpu.get(); }
+		const GPUMesh* GetGPU() const		{ return geometry->gpu.get(); }
+		const GPUMesh* GetAABBGPU() const	{ return aabbGpu.get(); }
 
-		const std::vector<Vertex>& GetVertices() const { return vertices; }
-		const std::vector<uint32_t>& GetIndices() const { return indices; }
+		const std::vector<Vertex>& GetVertices() const	{ return geometry->vertices; }
+		const std::vector<uint32_t>& GetIndices() const { return geometry->indices; }
 
-		const std::string& GetName() const { return meshName; }
-		int GetNumberOfFaces() const { return numberOfFaces; }
-		int GetMaterialIndex() const { return materialIndex; }
-		VertexLayoutType GetLayoutType() const { return layoutType; }
+		const std::string& GetName() const		{ return geometry->name; }
+		int GetNumberOfFaces() const			{ return geometry->numberOfFaces; }
+		VertexLayoutType GetLayoutType() const	{ return geometry->layoutType; }
+		int GetMaterialIndex() const			{ return materialIndex; }
 		AABB GetAABB() const { return aabb; }
 
 		void CreateAABB();
@@ -59,6 +70,8 @@ namespace Engine
 		bool LoadFromLibrary();
 		void SetData(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex, int numberOfFaces, std::string name, VertexLayoutType type);
 
+		std::shared_ptr<Mesh> Clone() const;
+
 		Vector3 pickingColor;
 		std::string materialPath;
 		std::string meshPath;
@@ -67,20 +80,10 @@ namespace Engine
 		void Upload();
 
 	private:
-		VertexLayout m_vertexLayout{};
-		VertexLayoutType layoutType = VertexLayoutType::Pos;
-
-		std::vector<Vertex> vertices;
-		std::vector<uint32_t> indices;
-
-		AABB aabb;
-
-		std::unique_ptr<GPUMesh> gpu;      // VAO + VBO + EBO of the mesh
+		std::shared_ptr<MeshGeometry> geometry = std::make_shared<MeshGeometry>();
 		std::unique_ptr<GPUMesh> aabbGpu;  // VAO + VBO + EBO of the bounding box
-
-		std::string meshName;
+		AABB aabb;
 		int materialIndex = -1;
-		int numberOfFaces = 0;
 
 		AssetSelector materialSelector;
 	};

@@ -5,11 +5,11 @@
       "g": 0.5879999995231628,
       "r": 0.5879999995231628
    },
-   "id": 14450881462287743815,
+   "id": 13522502187570523972,
    "metallic": 0.0,
    "name": "06 - Default",
    "roughness": 0.6000000238418579,
    "textures": {
-      "0": "Assets\\Meshes\\Textures\\building03_c.tga"
+      "0": "Meshes/textures/building03_c.tga"
    }
 }

@@ -1,57 +1,78 @@
 ﻿#pragma once
 
 #include "PrintLog/Log.h"
-
 #include <glad/glad.h>
 
 namespace Engine
 {
-	// IDK if this header will stay forever, but will at least be here until game scene is created and working
-	struct FrameBufferObject
+	class FrameBufferObject
 	{
-		GLuint FBO_ID = 0;
-		GLuint RENDER_TO_TEXTURE_ID = 0;
-		GLuint RBO_DEPTH_STENCIL_ID = 0;
+	public:
+		FrameBufferObject() = default;
+		FrameBufferObject(const FrameBufferObject&) = delete;
+		FrameBufferObject& operator=(const FrameBufferObject&) = delete;
+
+		// Creates or resizes the buffers
+		void Resize(int width, int height)
+		{
+			if (width <= 0 || height <= 0) return;
+			if (fbo != 0 && width == this->width && height == this->height) return;
+
+			const bool isNew = fbo == 0;
+			if (isNew)
+			{
+				glGenFramebuffers(1, &fbo);
+				glGenTextures(1, &color);
+				glGenRenderbuffers(1, &depthStencil);
+			}
+
+			this->width = width;
+			this->height = height;
+
+			glBindTexture(GL_TEXTURE_2D, color);
+			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+			glBindTexture(GL_TEXTURE_2D, 0);
+
+			glBindRenderbuffer(GL_RENDERBUFFER, depthStencil);
+			glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, width, height);
+			glBindRenderbuffer(GL_RENDERBUFFER, 0);
+
+			if (isNew)
+			{
+				glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+				glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, color, 0);
+				glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, depthStencil);
+
+				if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+					LOG_WARNING("Frame buffer incomplete");
+
+				glBindFramebuffer(GL_FRAMEBUFFER, 0);
+			}
+		}
+
+		void Destroy()
+		{
+			if (fbo) glDeleteFramebuffers(1, &fbo);
+			if (color) glDeleteTextures(1, &color);
+			if (depthStencil) glDeleteRenderbuffers(1, &depthStencil);
+			fbo = color = depthStencil = 0;
+			width = height = 0;
+		}
+
+		GLuint Id() const 		{ return fbo; }
+		GLuint Texture() const 	{ return color; }
+		int Width() const 		{ return width; }
+		int Height() const 		{ return height; }
+
+	private:
+		GLuint fbo = 0;
+		GLuint color = 0;
+		GLuint depthStencil = 0;
+		int width = 0;
+		int height = 0;
 	};
-
-	inline void CreateFBO(int width, int height, FrameBufferObject& frameBufferObject)
-	{
-		// Generate Frame buffer textures if not done earlier
-		if (frameBufferObject.FBO_ID == 0)
-		{
-			glGenFramebuffers(1, &frameBufferObject.FBO_ID);
-			glGenTextures(1, &frameBufferObject.RENDER_TO_TEXTURE_ID);
-			glGenRenderbuffers(1, &frameBufferObject.RBO_DEPTH_STENCIL_ID);
-		}
-
-		// Bind the frame buffer
-		glBindFramebuffer(GL_FRAMEBUFFER, frameBufferObject.FBO_ID);
-
-		// Color texture
-		glBindTexture(GL_TEXTURE_2D, frameBufferObject.RENDER_TO_TEXTURE_ID);
-
-		// Setup texture filtering params
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
-
-		// Depth/stencil
-		glBindRenderbuffer(GL_RENDERBUFFER, frameBufferObject.RBO_DEPTH_STENCIL_ID);
-
-		glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, width, height);
-
-		// Attach
-		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, frameBufferObject.RENDER_TO_TEXTURE_ID, 0);
-		glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, frameBufferObject.RBO_DEPTH_STENCIL_ID);
-
-		if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
-		{
-			LOG_WARNING("Frame buffer incomplete");
-		}
-
-		glBindFramebuffer(GL_FRAMEBUFFER, 0);
-		glBindTexture(GL_TEXTURE_2D, 0);
-		glBindRenderbuffer(GL_RENDERBUFFER, 0);
-	}
 }

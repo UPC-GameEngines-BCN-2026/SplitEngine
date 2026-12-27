@@ -1005,7 +1005,8 @@ namespace Editor
         {
             std::error_code ec;
             for (fs::directory_iterator it(path, ec), end; !ec && it != end; it.increment(ec))
-                if (it->is_directory(ec)) ProjectFolderTree(it->path());
+                if (it->is_directory(ec) && it->path().filename().string().rfind('.', 0) != 0)
+                    ProjectFolderTree(it->path());
             ImGui::TreePop();
         }
     }
@@ -1256,10 +1257,16 @@ namespace Editor
         auto addIfHasMeta = [&out](const fs::path& p)
             {
                 std::error_code e;
-                if (!FileSystem::HasValidMetaFile(p, e)) return;
-                fs::path meta = FileSystem::GetMetaPath(p, e);
-                if (!meta.empty())
-                    out.push_back(Json::Load<Meta>(meta.string().c_str()).m_guid);
+                const fs::path meta = FileSystem::GetMetaPath(p, e);
+                if (!FileSystem::Exists(meta, e)) return;
+
+                if (FileSystem::ToLower(p.extension().string()) == ".fbx")
+                {
+                    ModelMeta m = Json::Load<ModelMeta>(meta.string().c_str());
+                    out.push_back(m.m_guid);
+                    out.insert(out.end(), m.meshesId.begin(), m.meshesId.end());
+                }
+                else out.push_back(Json::Load<Meta>(meta.string().c_str()).m_guid);
             };
 
         std::error_code ec;

@@ -40,5 +40,5 @@ namespace Engine
 		float textureSlotWidth = 300.f;
 	};
 
-	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TextureMeta, m_type, m_guid, m_assetPath, m_version, m_sourceSize, m_sourceTime, Filter, Wrap, generateMipmaps, flipVertical, flipHorizontal);
+	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(TextureMeta, m_type, m_guid, m_assetPath, m_version, Filter, Wrap, generateMipmaps, flipVertical, flipHorizontal);
 }

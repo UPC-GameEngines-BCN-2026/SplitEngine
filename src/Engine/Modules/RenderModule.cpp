@@ -390,12 +390,12 @@ namespace Engine
         TextureManager::Clear();
     }
 
-    void RenderModule::BeginPass(const FrameBufferObject& target, int w, int h, const RenderContext& c)
+    void RenderModule::BeginPass(const FrameBufferObject& target, const RenderContext& c)
     {
         ctx = c;
 
-        glBindFramebuffer(GL_FRAMEBUFFER, target.FBO_ID);
-        glViewport(0, 0, w, h);
+        glBindFramebuffer(GL_FRAMEBUFFER, target.Id());
+        glViewport(0, 0, target.Width(), target.Height());
 
         glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
         glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);

@@ -21,8 +21,6 @@ namespace Engine
 		UID m_guid = 0;
 		std::string m_assetPath = "";
 		int m_version = 1;
-		uint64_t m_sourceSize = 0;   // Size of the fbx to import
-		int64_t  m_sourceTime = 0;   // Date of the fbx to import
 	};
 
 	inline std::string GenerateGuid()
@@ -34,5 +32,5 @@ namespace Engine
 		return buf;
 	}
 
-	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(Meta, m_type, m_guid, m_assetPath, m_version, m_sourceSize, m_sourceTime);
+	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(Meta, m_type, m_guid, m_assetPath, m_version);
 }

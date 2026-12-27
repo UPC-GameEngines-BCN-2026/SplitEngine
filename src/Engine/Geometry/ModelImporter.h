@@ -115,7 +115,7 @@ namespace Engine
 		ModelImporter() = default;
 
 		// Process the nodes (vertices) of the mesh
-		static ModelNode ProcessNode(const aiNode* node);
+		static ModelNode ProcessNode(const aiNode* node, float parentFactor, std::vector<float>& meshFactors);
 
 		// Recieves the information of the vertices & the faces of the mesh
 		static std::shared_ptr<Mesh> ProcessMesh(const aiMesh* mesh, float scale = 1.f);

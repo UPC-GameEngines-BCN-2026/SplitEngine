@@ -35,6 +35,14 @@ namespace Engine
         if (m.m_guid != 0) fs::remove_all(FileSystem::LibraryPath(ec) / std::to_string(m.m_guid), ec);
     }
 
+    static void MoveMeshFolder(const fs::path& from, const fs::path& to)
+    {
+        std::error_code ec;
+        const fs::path folder = FileSystem::MeshFolderFor(from);
+        if (FileSystem::ToLower(from.extension().string()) == ".fbx" && fs::exists(folder, ec))
+            fs::rename(folder, FileSystem::MeshFolderFor(to), ec);
+    }
+
     void FileSystem::SetWorkingDirectory(const char* basePath)
     {
         namespace fs = std::filesystem;
@@ -82,8 +90,7 @@ namespace Engine
 
             e2.clear();
 
-            std::string extension = dirEntry.path().extension().string();
-            for (auto& c : extension) c = std::tolower(c);
+            std::string extension = ToLower(dirEntry.path().extension().string());
             if (!ext.count(extension)) continue;
 
             fs::path root = assetsDir;
@@ -97,20 +104,12 @@ namespace Engine
                 fs::path metaP = GetMetaPath(p, ec);
 
                 asset.id = Json::Load<Meta>(metaP.string().c_str()).m_guid;
-                asset.path = p;
-                asset.relative = Relative(asset.path.parent_path(), ec, root);
-                asset.name = showExtension ? ToUtf8(asset.path.filename()) : asset.path.stem().string();
-                if (e2) asset.readError = true;
             }
-            else {
-                asset.id = 0;
-                asset.path = dirEntry.path();
-                asset.relative = Relative(asset.path.parent_path(), ec, root);
-                asset.name = showExtension ? ToUtf8(asset.path.filename()) : asset.path.stem().string();
-                if (e2) asset.readError = true;
-            }
+            else asset.id = 0;
 
-            e2.clear();
+            asset.path = dirEntry.path();
+            asset.relative = Relative(asset.path.parent_path(), ec, root);
+            asset.name = showExtension ? ToUtf8(asset.path.filename()) : asset.path.stem().string();
 
             assets.push_back(std::move(asset));
         }
@@ -118,11 +117,11 @@ namespace Engine
         // when it has ended with /Assets folder, it queries the /Library folder, and then sorts everything
         if (fromLib && path == "")
         {
-            const fs::path& libPath = BasePath(ec) / LIBRARY_FOLDER_NAME;
+            const fs::path libPath = BasePath(ec) / LIBRARY_FOLDER_NAME;
             std::vector<Asset> libAssets = GetAssetsByExtension(ext, ec, showExtension, libPath, true);
             assets.insert(assets.end(), libAssets.begin(), libAssets.end());
 
-            std::sort(assets.begin(), assets.end(), [](Asset& a1, Asset& a2) { return a1.name > a2.name; });
+            std::sort(assets.begin(), assets.end(), [](const Asset& a1, const Asset& a2) { return a1.name > a2.name; });
         }
 
         return assets;
@@ -134,7 +133,7 @@ namespace Engine
     }
 
     fs::path FileSystem::CrateLibraryIfNotExists(std::error_code& ec) {
-        const fs::path& libPath = BasePath(ec) / LIBRARY_FOLDER_NAME;
+        const fs::path libPath = BasePath(ec) / LIBRARY_FOLDER_NAME;
         return CrateDirIfNotExists(libPath, ec);
     }
 
@@ -197,20 +196,20 @@ namespace Engine
     void FileSystem::Sort(std::vector<FileEntry>& entries, SortColumn column, bool ascending)
     {
         std::sort(entries.begin(), entries.end(), [column, ascending](const FileEntry& a, const FileEntry& b)
-        {
-            if (a.isDir != b.isDir) return a.isDir;
-
-            int cmp = 0;
-            switch (column)
             {
+                if (a.isDir != b.isDir) return a.isDir;
+
+                int cmp = 0;
+                switch (column)
+                {
                 case SortColumn::Size:     cmp = (a.size < b.size) ? -1 : (a.size > b.size) ? 1 : 0; break;
                 case SortColumn::Modified: cmp = (a.modified < b.modified) ? -1 : (a.modified > b.modified) ? 1 : 0; break;
                 case SortColumn::Name:     break;
-            }
-            if (cmp == 0) cmp = ToLower(a.name).compare(ToLower(b.name));
+                }
+                if (cmp == 0) cmp = ToLower(a.name).compare(ToLower(b.name));
 
-            return ascending ? (cmp < 0) : (cmp > 0);
-        });
+                return ascending ? (cmp < 0) : (cmp > 0);
+            });
     }
 
     std::vector<int> FileSystem::Filter(const std::vector<FileEntry>& entries, const FilterOptions& options)
@@ -260,80 +259,79 @@ namespace Engine
 
     bool FileSystem::HasValidMetaFile(const fs::path& assetPath, std::error_code& ec)
     {
-        if (assetPath.extension() == ".meta") return false;
-
-        if (assetPath.extension() == ".mesh") {
-            Meta m = Json::Load<Meta>(assetPath.string().c_str());
-            return m.m_guid != 0;
-        }
+        const std::string extension = ToLower(assetPath.extension().string());
+        if (extension == ".meta") return false;
 
         fs::path metaPath = GetMetaPath(assetPath, ec);
         if (!Exists(metaPath, ec)) return false;
 
         Meta m = Json::Load<Meta>(metaPath.string().c_str());
+
+        if (extension == ".mesh") return m.m_guid != 0;
+
         if (m.m_guid == 0 || m.m_assetPath.empty() || m.m_version != EngineClass::Get().GetEngineVersion() || m.m_type == UNKNOWN) return false;
 
-        if (GetSize(assetPath, ec) != m.m_sourceSize) return false;
-        if (fs::last_write_time(assetPath, ec).time_since_epoch().count() != m.m_sourceTime) return false;
         return true;
     }
 
     fs::path FileSystem::GetMetaPath(const fs::path& assetPath, std::error_code& ec)
     {
+        if (ToLower(assetPath.extension().string()) == ".mesh") return assetPath;
+
         fs::path metaPath = assetPath;
         return metaPath += ".meta";
     }
 
     AssetMeta FileSystem::GetMetaForAsset(const fs::path& assetPath, std::error_code& ec)
     {
-        const std::string extension = FileSystem::ToLower(assetPath.extension().string());
-        bool exists = Exists(GetMetaPath(assetPath, ec), ec);
-        fs::path path = FileSystem::Relative(assetPath, ec);
+        const std::string extension = ToLower(assetPath.extension().string());
+        const bool exists = Exists(GetMetaPath(assetPath, ec), ec);
+        const std::string path = ToProjectPath(assetPath);
 
         if (extension == ".fbx")
         {
             ModelMeta modelMeta;
-            if (exists) modelMeta = Json::Load<ModelMeta>(FileSystem::GetMetaPath(assetPath, ec).string().c_str());
-            else modelMeta = ModelMeta();
-            modelMeta.m_assetPath = path.string();
+            if (exists) modelMeta = Json::Load<ModelMeta>(GetMetaPath(assetPath, ec).string().c_str());
+            modelMeta.m_assetPath = path;
             return modelMeta;
         }
-        else if (extension == ".mesh") {
+
+        else if (extension == ".mesh")
+        {
             MeshMeta meshMeta;
-            exists = Exists(assetPath, ec);
-            if (exists) meshMeta = Json::Load<MeshMeta>(FileSystem::GetMetaPath(assetPath, ec).string().c_str());
-            else meshMeta = MeshMeta();
+            if (exists) meshMeta = Json::Load<MeshMeta>(assetPath.string().c_str());
             return meshMeta;
         }
+
         else if (Texture::textureExtensions.count(extension))
         {
             TextureMeta textureMeta;
-            if (exists) textureMeta = Json::Load<TextureMeta>(FileSystem::GetMetaPath(assetPath, ec).string().c_str());
-            else textureMeta = TextureMeta();
-            textureMeta.m_assetPath = path.string();
+            if (exists) textureMeta = Json::Load<TextureMeta>(GetMetaPath(assetPath, ec).string().c_str());
+            textureMeta.m_assetPath = path;
             return textureMeta;
         }
+
         else if (AudioClip::audioExtensions.count(extension))
         {
             AudioMeta audioMeta;
-            if (exists) audioMeta = Json::Load<AudioMeta>(FileSystem::GetMetaPath(assetPath, ec).string().c_str());
-            else audioMeta = AudioMeta();
-            audioMeta.m_assetPath = path.string();
+            if (exists) audioMeta = Json::Load<AudioMeta>(GetMetaPath(assetPath, ec).string().c_str());
+            audioMeta.m_assetPath = path;
             return audioMeta;
         }
-        else if (Shader::shaderExtensions.count(extension)) {
+
+        else if (Shader::shaderExtensions.count(extension)) 
+        {
             ShaderMeta shaderMeta;
-            fs::path p = assetPath.parent_path() / assetPath.stem().replace_extension(".shader");
-            exists = Exists(GetMetaPath(p, ec), ec);
-            if (exists) shaderMeta = Json::Load<ShaderMeta>(FileSystem::GetMetaPath(p, ec).string().c_str());
-            else shaderMeta = ShaderMeta();
-            fs::path frag = assetPath.parent_path() / assetPath.stem().replace_extension(".frag");
-            fs::path vert = assetPath.parent_path() / assetPath.stem().replace_extension(".vert");
-            fs::path geom = assetPath.parent_path() / assetPath.stem().replace_extension(".geom");
-            shaderMeta.m_fragFile = Exists(frag, ec) ? frag.string() : "";
-            shaderMeta.m_vertFile = Exists(vert, ec) ? vert.string() : "";
-            shaderMeta.m_geomFile = Exists(geom, ec) ? geom.string() : "";
-            shaderMeta.m_assetPath = p.string();
+            const fs::path p = assetPath.parent_path() / assetPath.stem().replace_extension(".shader");
+            if (Exists(GetMetaPath(p, ec), ec)) shaderMeta = Json::Load<ShaderMeta>(GetMetaPath(p, ec).string().c_str());
+
+            const fs::path frag = assetPath.parent_path() / assetPath.stem().replace_extension(".frag");
+            const fs::path vert = assetPath.parent_path() / assetPath.stem().replace_extension(".vert");
+            const fs::path geom = assetPath.parent_path() / assetPath.stem().replace_extension(".geom");
+            shaderMeta.m_fragFile = Exists(frag, ec) ? ToProjectPath(frag) : "";
+            shaderMeta.m_vertFile = Exists(vert, ec) ? ToProjectPath(vert) : "";
+            shaderMeta.m_geomFile = Exists(geom, ec) ? ToProjectPath(geom) : "";
+            shaderMeta.m_assetPath = ToProjectPath(p);
             return shaderMeta;
         }
         // else if (scene) ... return SceneMeta();
@@ -343,9 +341,8 @@ namespace Engine
 
     fs::path FileSystem::AddMetaFile(const fs::path& assetPath, std::error_code& ec)
     {
-        UID id = 0;
         const std::string extension = ToLower(assetPath.extension().string());
-        if (extension == ".meta") return "";
+        if (extension == ".meta" || extension == ".mesh") return "";
 
         AssetMeta metaInfo = GetMetaForAsset(assetPath, ec);
 
@@ -360,29 +357,16 @@ namespace Engine
             }, metaInfo);
 
         if (!hasType) return "";
-        /*
-        fs::path path = FileSystem::Relative(assetPath, ec);
-        fs::path metaPath = GetMetaPath(path, ec);
-        AssetMeta metaInfo = GetMetaForAsset(path, ec);
-        if (std::visit([](const auto& meta) { return meta.m_type == UNKNOWN; }, metaInfo)) return "";
-        */
-
         if (!ResourceManager::Get().RegisterResource(metaInfo)) return "";
 
-        std::visit([&](auto& meta) {
-            meta.m_assetPath = metaAssetPath.string();
-            meta.m_sourceTime = fs::last_write_time(assetPath, ec).time_since_epoch().count();
-            meta.m_sourceSize = GetSize(assetPath, ec);
-            /*
-            meta.m_assetPath = path.string();
-            meta.m_sourceTime = fs::last_write_time(path, ec).time_since_epoch().count();
-            meta.m_sourceSize = GetSize(path, ec);
-            */
-            meta.m_version = EngineClass::Get().GetEngineVersion();
-            Json::Save(metaPath.string().c_str(), meta);
-        }, metaInfo);
+        std::visit([&](auto& meta)
+            {
+                meta.m_assetPath = metaAssetPath.generic_string();
+                meta.m_version = EngineClass::Get().GetEngineVersion();
+                Json::Save(metaPath.string().c_str(), meta);
+            }, metaInfo);
 
-		return metaPath;
+        return metaPath;
     }
 
     void FileSystem::ImportAssetsIntoLibrary(fs::path path, std::error_code& ec)
@@ -397,7 +381,7 @@ namespace Engine
             if (entry.isDir) { ImportAssetsIntoLibrary(p, ecE); continue; }
 
             const std::string ext = ToLower(p.extension().string());
-            if (!IsImportableExtension(ext)) continue;
+            if (ext == ".mesh" || !IsImportableExtension(ext)) continue;
 
             // hardcoded exception for shaders TODO: improve this
             if (Shader::shaderExtensions.count(ext)) p.replace_extension(".shader");
@@ -423,7 +407,7 @@ namespace Engine
 
         if (openInExplorer)
         {
-            const std::string dirPath = FileSystem::ToUtf8(GetAbsolute(path, ec));
+            const std::string dirPath = ToUtf8(GetAbsolute(path, ec));
             std::string command = "explorer.exe /select,\"" + dirPath + "\"";
             std::system(command.c_str());
         }
@@ -451,6 +435,7 @@ namespace Engine
         fs::rename(path, newPath, ec);
         if (ec) return ec;
 
+        MoveMeshFolder(path, newPath);
         if (Exists(oldMeta, ec)) fs::rename(oldMeta, GetMetaPath(newPath, ec), ec);
         return ec;
     }
@@ -467,6 +452,7 @@ namespace Engine
         {
             fs::path meta = GetMetaPath(path, ec);
             if (Exists(meta, ec)) { RemoveLibraryData(meta); fs::remove(meta, ec); }
+            if (ToLower(path.extension().string()) == ".fbx") fs::remove_all(MeshFolderFor(path), ec);
         }
         fs::remove_all(path, ec);
         return ec;
@@ -483,10 +469,15 @@ namespace Engine
 
         if (fs::is_directory(destination, ec))
         {
-            std::vector<fs::path> metas;
+            std::vector<fs::path> toRemove;
             for (const auto& e : fs::recursive_directory_iterator(destination, ec))
-                if (e.is_regular_file() && e.path().extension() == ".meta") metas.push_back(e.path());
-            for (const auto& m : metas) fs::remove(m, ec);
+            {
+                if (!e.is_regular_file()) continue;
+                const std::string ext = ToLower(e.path().extension().string());
+                if (ext == ".meta") toRemove.push_back(e.path());
+                else if (ext == ".fbx") toRemove.push_back(MeshFolderFor(e.path()));
+            }
+            for (const auto& p : toRemove) fs::remove_all(p, ec);
         }
         return ec;
     }
@@ -500,6 +491,7 @@ namespace Engine
         fs::rename(origin, destination, ec);
         if (ec) return ec;
 
+        MoveMeshFolder(origin, destination);
         if (Exists(oldMeta, ec)) fs::rename(oldMeta, GetMetaPath(destination, ec), ec);
         return ec;
     }
@@ -588,7 +580,7 @@ namespace Engine
     std::time_t FileSystem::ToTimeT(fs::file_time_type ft)
     {
         using namespace std::chrono;
-        auto& time = ft - fs::file_time_type::clock::now() + system_clock::now();
+        const auto time = ft - fs::file_time_type::clock::now() + system_clock::now();
         auto timePoint = time_point_cast<system_clock::duration>(time);
         return system_clock::to_time_t(timePoint);
     }
@@ -596,7 +588,7 @@ namespace Engine
     fs::path FileSystem::UniqueName(fs::path folderPath, std::string fileName)
     {
         fs::path path = folderPath / fileName;
-        if (!fs::exists(path)) return path.string();
+        if (!fs::exists(path)) return path;
 
         fs::path name = path.stem();
         fs::path extension = path.extension();
@@ -613,9 +605,40 @@ namespace Engine
     std::string FileSystem::SanitizeFileName(std::string name)
     {
         for (char& c : name)
-            if (std::string("<>:/\\|?*").find(c) != std::string::npos || (unsigned char)c < 32)
+            if (std::string("<>:\"/\\|?*").find(c) != std::string::npos || (unsigned char)c < 32)
                 c = '_';
         while (!name.empty() && (name.back() == '.')) name.pop_back();
         return name.empty() ? "Material" : name;
+    }
+
+    fs::path FileSystem::MeshFolderFor(const fs::path& fbx)
+    {
+        return fbx.parent_path() / fs::path("." + fbx.filename().string());
+    }
+
+    std::string FileSystem::ToProjectPath(const fs::path& path)
+    {
+        if (path.empty()) return "";
+        std::error_code ec;
+        const fs::path rel = Relative(path, ec);
+        return rel.empty() ? path.generic_string() : rel.generic_string();
+    }
+
+    std::string FileSystem::ToAssetsRelative(const std::string& path)
+    {
+        if (path.empty()) return "";
+        std::error_code ec;
+        const fs::path rel = Relative(path, ec, AssetsPath(ec));
+        return rel.empty() ? path : rel.generic_string();
+    }
+
+    std::string FileSystem::FromAssetsRelative(const std::string& path)
+    {
+        if (path.empty()) return "";
+        std::error_code ec;
+        const fs::path full = (AssetsPath(ec) / path).lexically_normal();
+
+        if (!Exists(full, ec) && Exists(path, ec)) return path;
+        return full.string();
     }
 }

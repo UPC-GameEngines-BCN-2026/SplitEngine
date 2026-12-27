@@ -31,66 +31,24 @@ namespace Editor
         {
             DrawGameMenuBar();
 
+            const ImVec2 avail = ImGui::GetContentRegionAvail();
+            const ImVec2 start = ImGui::GetCursorPos();
+
             // If there is no camera, black screen with a text
             if (!HasCamera())
             {
                 const char* noCameraText = "No Camera in Scene";
-
-                float windowWidth = ImGui::GetWindowSize().x;
-                float textWidth = ImGui::CalcTextSize(noCameraText).x;
-
-                ImGui::SetCursorPosX((windowWidth - textWidth) * 0.5f);
-                ImGui::Text(noCameraText);
-
-                ImGui::End();
-                ImGui::PopStyleVar();
-                return;
+                ImGui::SetCursorPosX((ImGui::GetWindowSize().x - ImGui::CalcTextSize(noCameraText).x) * 0.5f);
+                ImGui::TextUnformatted(noCameraText);
             }
-
-            ImVec2 newGameWindowSize = ImGui::GetContentRegionAvail();
-
-            //Tried to draw a backrground rectangle for the game window but doesn't work properly
-         /*   ImVec2 pos = ImGui::GetWindowPos();
-            if ((newGameWindowSize.x / gameWindowSize.x) >( newGameWindowSize.y / gameWindowSize.y)) ratioWindow = newGameWindowSize.y / gameWindowSize.y;
-            else ratioWindow = newGameWindowSize.x / gameWindowSize.x;
-            verticalMarginWindow = (newGameWindowSize.y - gameWindowSize.y * ratioWindow)/2;
-            ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(pos.x + 0, pos.y + verticalMarginWindow), ImVec2(pos.x + gameWindowSize.x * 0.5, pos.y + verticalMarginWindow + gameWindowSize.y*ratioWindow), IM_COL32_BLACK);*/
-
-            newGameWindowSize.x *= mainCamera->viewportX; //not working as intended
-            newGameWindowSize.y *= mainCamera->viewportY; //not working as intended
-            if (newGameWindowSize.x > 0 && newGameWindowSize.y > 0 &&
-                (newGameWindowSize.x != previousGameWindowSize.x || newGameWindowSize.y != previousGameWindowSize.y))
+            else if (avail.x > 0 && avail.y > 0 && gameWindowSize.x > 0 && gameWindowSize.y > 0)
             {
-                previousGameWindowSize = Vector2(newGameWindowSize.x, newGameWindowSize.y);
-                //if (HasCamera()) mainCamera->SetAspectRatio(newGameWindowSize.x / newGameWindowSize.y); //the ratio should remain the same, instead it should resize so it mantains proportions of game window
-                shouldRefresh = true;
-                float ratioX = newGameWindowSize.x / gameWindowSize.x;
-                float ratioY = newGameWindowSize.y / gameWindowSize.y;
-                if (ratioX > ratioY) ratio = ratioY;
-                else ratio = ratioX;
-                if ((newGameWindowSize.x / gameWindowSize.x) > (newGameWindowSize.y / gameWindowSize.y)) {
-                    ratioWindow = newGameWindowSize.y / gameWindowSize.y;
-                }
-                else {
-                    ratioWindow = newGameWindowSize.x / gameWindowSize.x;
-                }
-                verticalMarginWindow = (newGameWindowSize.y - gameWindowSize.y * ratioWindow) / 2;
-                horizontalMarginWindow = (newGameWindowSize.x - gameWindowSize.x * ratioWindow) / 2;
+                const float scale = std::min(avail.x / gameWindowSize.x, avail.y / gameWindowSize.y);
+                const ImVec2 size(gameWindowSize.x * scale, gameWindowSize.y * scale);
+
+                ImGui::SetCursorPos(ImVec2(start.x + (avail.x - size.x) * 0.5f, start.y + (avail.y - size.y) * 0.5f));
+                ImGui::Image(fbo.Texture(), size, ImVec2(0, 1), ImVec2(1, 0));
             }
-            ImVec2 p;
-            p = ImGui::GetWindowContentRegionMin();
-
-            if (verticalMarginWindow > 0.1) ImGui::Dummy(ImVec2(0, verticalMarginWindow));
-            if (horizontalMarginWindow > 0.1) ImGui::Indent(horizontalMarginWindow);
-
-            if (mainCamera->viewportH != 0.0f) ImGui::Dummy(ImVec2(0, ImGui::GetWindowSize().y * mainCamera->viewportH)); //need to crop when getting out of the game window
-            if (mainCamera->viewportW != 0.0f) ImGui::Indent(ImGui::GetWindowSize().x * mainCamera->viewportW);
-
-            ImGui::Image(fbo.RENDER_TO_TEXTURE_ID, ImVec2(gameWindowSize.x * ratio, gameWindowSize.y * ratio), ImVec2(0, 1), ImVec2(1, 0));
-
-            p = ImGui::GetWindowContentRegionMin();
-
-            glEnable(GL_DEPTH_TEST);
         }
         ImGui::End();
         ImGui::PopStyleVar();
@@ -98,18 +56,19 @@ namespace Editor
 
     void GameWindow::BeginRender()
     {
-        if (fbo.FBO_ID == 0 || shouldRefresh)
-        {
-            CreateFBO((int)gameWindowSize.x, (int)gameWindowSize.y, fbo);
-            shouldRefresh = false;
-        }
+        fbo.Resize((int)gameWindowSize.x, (int)gameWindowSize.y);
+
+        const float w = (float)fbo.Width(), h = (float)fbo.Height();
+        const float vw = mainCamera->viewportX * w, vh = mainCamera->viewportY * h;
+        if (vw > 0 && vh > 0) mainCamera->SetAspectRatio(vw / vh);
 
         RenderContext ctx;
         ctx.view = mainCamera->GetViewMatrix();
         ctx.projection = mainCamera->GetProjectionMatrix();
         ctx.cameraPos = mainCamera->GetGameObject()->transform->GetWorldPosition();
 
-        RenderModule::Get().BeginPass(fbo, (int)gameWindowSize.x, (int)gameWindowSize.y, ctx);
+        RenderModule::Get().BeginPass(fbo, ctx);
+        glViewport((int)(mainCamera->viewportW * w), (int)(mainCamera->viewportH * h), (int)vw, (int)vh);
     }
 
     void GameWindow::EndRender()

@@ -54,15 +54,18 @@ namespace Engine
 				BakeMayaPivots(scene, node->mChildren[i], uses, isHelper);
 	}
 
-	static Matrix4x4 StripUnitScale(const Matrix4x4& m)
+	static float GetMetersPerUnit(const aiScene* scene)
 	{
-		Vector3 p, s; Quaternion r;
-		m.Decompose(p, r, s);
+		double cm = 1.0;
+		float cmF = 1.0f;
+		if (scene->mMetaData && !scene->mMetaData->Get("UnitScaleFactor", cm) && scene->mMetaData->Get("UnitScaleFactor", cmF))
+			cm = cmF;
+		return static_cast<float>(cm * 0.01);
+	}
 
-		const bool unitFactor = std::abs(s.x - 100.f) < 1e-2f && std::abs(s.y - 100.f) < 1e-2f && std::abs(s.z - 100.f) < 1e-2f;
-		if (!unitFactor) return m;
-
-		return Matrix4x4::TRS(p, r, { 1.f, 1.f, 1.f });
+	static bool IsBlenderScale(const Vector3& s)
+	{
+		return std::abs(s.x - 100.f) < 1e-2f && std::abs(s.y - 100.f) < 1e-2f && std::abs(s.z - 100.f) < 1e-2f;
 	}
 
 	static Assimp::Importer importer;
@@ -98,6 +101,12 @@ namespace Engine
 		lmodel.meshes.reserve(model->meshes.size());
 		lmodel.node = model->node;
 
+		const fs::path meshFolder = FileSystem::MeshFolderFor(fs::absolute(p));
+		fs::remove_all(meshFolder, ec);
+		fs::create_directories(meshFolder, ec);
+		if (ec) return "";
+		std::unordered_set<std::string> usedNames;
+
 		for (size_t i = 0; i < model->meshes.size(); ++i)
 		{
 			const auto& mesh = model->meshes[i];
@@ -113,13 +122,13 @@ namespace Engine
 			if (meshPath.empty()) return "";
 			lmesh.mesh = relative;
 
-			std::string meshFileName = mesh->GetName() + ".mesh";
-			fs::path meshFolderName = "." + p.filename().string();
-			fs::path meshFolder = FileSystem::BasePath(ec) / p.parent_path() / meshFolderName;
-			FileSystem::CrateDirIfNotExists(meshFolder, ec);
-			fs::path meshAssetPath = FileSystem::UniqueName(meshFolder, meshFileName);
+			std::string base = mesh->GetName().empty() ? "Mesh" : FileSystem::SanitizeFileName(mesh->GetName());
+			std::string name = base;
+			for (int n = 1; !usedNames.insert(FileSystem::ToLower(name)).second; ++n)
+				name = base + "_" + std::to_string(n);
+
 			MeshMeta meshMeta(settings.meshesId[i]);
-			Json::Save(meshAssetPath.string().c_str(), meshMeta);
+			Json::Save((meshFolder / FileSystem::FromUtf8(name + ".mesh")).string().c_str(), meshMeta);
 
 			if (ec) return "";
 
@@ -173,7 +182,7 @@ namespace Engine
 				model->materials.push_back(material);
 			}
 			mesh->SetMaterialIndex(it->second);
-			mesh->materialPath = (library / lmesh.material).string();
+			mesh->materialPath = (assets / lmesh.material).string();
 		}
 
 		return model;
@@ -474,14 +483,16 @@ namespace Engine
 			BakeMayaPivots(scene, const_cast<aiNode*>(scene->mRootNode), uses);
 		}
 
-		for (unsigned int i = 0; i < scene->mNumMeshes; ++i)
-			model->meshes.push_back(ProcessMesh(scene->mMeshes[i], settings.scale));
-
 		if (settings.importMaterials)
 			for (unsigned int i = 0; i < scene->mNumMaterials; ++i)
 				model->materials.push_back(ProcessMaterial(scene, scene->mMaterials[i], dir));
 
-		model->node = ProcessNode(scene->mRootNode);
+		const float unit = GetMetersPerUnit(scene) * settings.scale;
+		std::vector<float> meshFactors(scene->mNumMeshes, unit);
+		model->node = ProcessNode(scene->mRootNode, unit, meshFactors);
+
+		for (unsigned int i = 0; i < scene->mNumMeshes; ++i)
+			model->meshes.push_back(ProcessMesh(scene->mMeshes[i], meshFactors[i]));
 
 		LOG("Model with path '", meshPath, "' loaded successfully");
 
@@ -493,7 +504,7 @@ namespace Engine
 		return (fs::path(std::to_string(directoryId)) / (std::to_string(meshId) + ".mesh")).generic_string();
 	}
 
-	ModelNode ModelImporter::ProcessNode(const aiNode* node)
+	ModelNode ModelImporter::ProcessNode(const aiNode* node, float parentFactor, std::vector<float>& meshFactors)
 	{
 		aiMatrix4x4 chain;
 		while (IsPivotHelper(node) && node->mNumMeshes == 0 && node->mNumChildren == 1)
@@ -504,13 +515,25 @@ namespace Engine
 
 		ModelNode modelNode;
 		modelNode.name = node->mName.C_Str();
-		modelNode.transform = StripUnitScale(ToMatrix(chain * node->mTransformation));
+
+		Vector3 p, s; 
+		Quaternion r;
+		ToMatrix(chain * node->mTransformation).Decompose(p, r, s);
+
+		float factor = parentFactor;
+		if (IsBlenderScale(s)) { factor *= 100.f; s = { 1.f, 1.f, 1.f }; }
+
+		p = { p.x * parentFactor, p.y * parentFactor, p.z * parentFactor };
+		modelNode.transform = Matrix4x4::TRS(p, r, s);
 
 		for (unsigned i = 0; i < node->mNumMeshes; ++i)
+		{
+			meshFactors[node->mMeshes[i]] = factor;
 			modelNode.meshIndices.push_back(static_cast<int>(node->mMeshes[i]));
+		}
 
 		for (unsigned i = 0; i < node->mNumChildren; ++i)
-			modelNode.children.push_back(ProcessNode(node->mChildren[i]));
+			modelNode.children.push_back(ProcessNode(node->mChildren[i], factor, meshFactors));
 
 		return modelNode;
 	}

@@ -13,5 +13,5 @@ namespace Engine
 		void DrawInspector() override;
 	};
 
-	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(MeshMeta, m_type, m_guid, m_assetPath, m_version, m_sourceSize, m_sourceTime);
+	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(MeshMeta, m_type, m_guid, m_assetPath, m_version);
 }

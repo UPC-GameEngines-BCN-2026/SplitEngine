@@ -127,6 +127,14 @@ namespace Engine
 
         static std::string SanitizeFileName(std::string name);
 
+        static fs::path MeshFolderFor(const fs::path& fbx);
+
+        static std::string ToProjectPath(const fs::path& path);
+
+        static std::string ToAssetsRelative(const std::string& path);
+
+        static std::string FromAssetsRelative(const std::string& path);
+
         static const fs::path ASSETS_FOLDER_NAME;
         static const fs::path LIBRARY_FOLDER_NAME;
 

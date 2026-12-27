@@ -84,8 +84,8 @@ namespace Engine
 
 		auto meshRes = ResourceManager::Get().RequestResource<IndividualMesh>(id);
 		auto parent = GetGameObject();
-		if (!meshRes || !parent) return;
-		auto& mesh = meshRes->m_mesh;
+		if (!meshRes || !meshRes->m_mesh || !parent) return;
+		auto mesh = meshRes->m_mesh->Clone();
 		if (!mesh) return;
 
 		parent->AddComponent(mesh);

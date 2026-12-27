@@ -11,11 +11,13 @@ namespace Engine
 {
 	struct ResourceMetadata
 	{
-		UID id;
+		UID id = 0;
 		std::string libraryPath;
 		ResourceType resourceType;
+		int64_t sourceTime = 0;
+		uint64_t sourceSize = 0;
 	};
-	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(struct ResourceMetadata, id, libraryPath, resourceType);
+	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(struct ResourceMetadata, id, libraryPath, resourceType, sourceTime, sourceSize);
 
 	struct ResourceDB
 	{
@@ -58,7 +60,8 @@ namespace Engine
 		std::shared_ptr<Resource> InstantiateResource(fs::path libraryFile, UID id, ResourceType type);
 
 	private:
-		const fs::path RESOURCE_DB_PATH = "Data/Resource.db";
+		const fs::path RESOURCE_DB_PATH = "Library/Resource.db";
+
 		std::unordered_map<UID, std::shared_ptr<Resource>> m_loadedResources;
 		std::unordered_map<UID, ResourceMetadata> m_resourceDB;
 

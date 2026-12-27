@@ -30,5 +30,5 @@ namespace Engine
 		std::vector<UID> meshesId;
 	};
 
-	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ModelMeta, m_type, m_guid, meshesId, m_assetPath, m_version, m_sourceSize, m_sourceTime, scale, centerPivots, flipUVs, calcTangents, generateNormals, smoothNormals, joinIdenticalVertices, mergeMeshes, importMaterials);
+	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(ModelMeta, m_type, m_guid, meshesId, m_assetPath, m_version, scale, centerPivots, flipUVs, calcTangents, generateNormals, smoothNormals, joinIdenticalVertices, mergeMeshes, importMaterials);
 }

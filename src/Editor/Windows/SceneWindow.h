@@ -5,7 +5,7 @@
 #include "GameObject/GameObject.h"
 #include "Utility/SelectionManager.h"
 #include "Scene/SceneManager.h"
-#include "FrameBufferObject.h"
+#include <FrameBufferObject.h>
 #include "Math/Matrix4x4.h"
 #include "Math/Vector3.h"
 #include "Math/Vector4.h"
@@ -52,7 +52,6 @@ namespace Editor
 
 		bool IsFrustumCullingEnabled() const { return showFrustum; }
 		void PickingPhase();
-		void SelectMultiple();
 		bool HasSelectedAncestor(const std::shared_ptr<GameObject>& obj, const std::vector<std::shared_ptr<GameObject>>& selection);
 		void UpdateTransform(std::shared_ptr<GameObject> obj);
 		void UpdateAABB(std::shared_ptr<GameObject> obj);
@@ -103,7 +102,6 @@ namespace Editor
 		const float snapValuesScale[3] = { 1.0f, 1.0f, 1.0f };
 		bool snapActive = false;
 		bool waitMouseRelease = false;
-		bool singlePicking = true;
 		ImVec2 initialPickingPosition;
 		ImVec2 endPickingPosition;
 		bool centerMode = true;

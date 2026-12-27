@@ -41,6 +41,7 @@ namespace Engine
 	void ResourceManager::LoadResourcesDB(fs::path dbPath) {
 		std::error_code ec;
 		fs::path path = FileSystem::BasePath(ec) / dbPath;
+		fs::create_directories(path.parent_path(), ec);
 		ResourceDB db;
 		if (!FileSystem::Exists(path, ec))
 		{
@@ -64,11 +65,19 @@ namespace Engine
 		fs::path libPath = "";
 		UID id = std::visit([](const auto& meta) { return meta.m_guid; }, importSettings);
 
+		const std::string source = std::visit([](const auto& meta) { return std::string(meta.m_assetPath); }, importSettings);
+		std::error_code stampEc;
+		const auto written = fs::last_write_time(source, stampEc);
+		const int64_t sourceTime = stampEc ? 0 : written.time_since_epoch().count();
+		const auto bytes = fs::file_size(source, stampEc);
+		const uint64_t sourceSize = stampEc ? 0 : bytes;
+
 		if (!override) {
 			std::lock_guard<std::recursive_mutex> lock(m_mutex);
 			std::error_code ec;
 			auto it = m_resourceDB.find(id);
-			if (it != m_resourceDB.end() && !it->second.libraryPath.empty() && FileSystem::Exists(it->second.libraryPath, ec))
+			if (it != m_resourceDB.end() && it->second.sourceTime == sourceTime && it->second.sourceSize == sourceSize 
+				&& FileSystem::Exists(it->second.libraryPath, ec))
 				return true;
 		}
 
@@ -129,9 +138,11 @@ namespace Engine
 		std::visit([&](const auto& meta) {
 			rMeta.resourceType = meta.m_type;
 		}, importSettings);
-		
-		rMeta.libraryPath = libPath.string();
-		
+
+		rMeta.libraryPath = FileSystem::ToProjectPath(libPath);
+		rMeta.sourceTime = sourceTime;
+		rMeta.sourceSize = sourceSize;
+
 		std::lock_guard<std::recursive_mutex> lock(m_mutex);
 		m_resourceDB[rMeta.id] = rMeta;
 		m_dbDirty = true;
@@ -146,7 +157,7 @@ namespace Engine
 				fs::path name = std::to_string(meshId) + ".mesh";
 				fs::path mPath = libPath.parent_path() / name;
 				if (!FileSystem::Exists(mPath, ec)) continue;
-				meshMeta.libraryPath = mPath.string();
+				meshMeta.libraryPath = FileSystem::ToProjectPath(mPath);
 
 				m_resourceDB[meshMeta.id] = meshMeta;
 			}
@@ -210,7 +221,7 @@ namespace Engine
 		// audios
 		for (auto& ext : AudioClip::audioExtensions)
 			AssetRegistry::Get().RegisterMeta(ext.string(), [this](const fs::path& path)->Meta* { return new AudioMeta(Json::Load<AudioMeta>(FileSystem::GetMetaPath(path, std::error_code()).string().c_str())); });
-		
+
 		// shaders
 		for (auto& ext : Shader::shaderExtensions)
 			AssetRegistry::Get().RegisterMeta(ext.string(), [this](const fs::path& path)->Meta* { fs::path shaderPath = path.parent_path() / path.filename().replace_extension(".shader"); return new ShaderMeta(Json::Load<ShaderMeta>(FileSystem::GetMetaPath(shaderPath, std::error_code()).string().c_str())); });
@@ -256,7 +267,7 @@ namespace Engine
 			if (!ModelImporter::ReadMeshFile(libraryFile.string(), d)) break;
 			mesh = std::make_shared<IndividualMesh>(d.name, libraryFile.string());
 			mesh->m_mesh = std::make_shared<Mesh>(std::move(d.vertices), std::move(d.indices), d.materialIndex, d.numberOfFaces, std::move(d.name), d.type);
-			mesh->m_mesh->meshPath = FileSystem::Relative(libraryFile, ec, FileSystem::LibraryPath(ec)).string();
+			mesh->m_mesh->meshPath = FileSystem::Relative(libraryFile, ec, FileSystem::LibraryPath(ec)).generic_string();
 			res = mesh;
 			break;
 		case MODEL:

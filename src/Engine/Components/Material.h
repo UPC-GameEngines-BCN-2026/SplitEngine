@@ -116,7 +116,7 @@ namespace Engine
 
 		json mj = json::object();
 		for (int i = 0; i < TextureTypeLength; ++i)
-			if (!m.textures[i].path.empty()) mj[std::to_string(i)] = m.SavedPath(i);
+			if (!m.textures[i].path.empty()) mj[std::to_string(i)] = FileSystem::ToAssetsRelative(m.SavedPath(i));
 		j["textures"] = mj;
 	}
 
@@ -130,15 +130,16 @@ namespace Engine
 
 		std::string paths[TextureTypeLength];
 		if (j.contains("textures"))
-			for (auto& [i, p] : j["textures"].items()) paths[std::stoi(i)] = p.get<std::string>();
+			for (auto& [i, p] : j["textures"].items()) paths[std::stoi(i)] = FileSystem::FromAssetsRelative(p.get<std::string>());
 
 		for (int i = 0; i < TextureTypeLength; ++i)
 		{
-			if (m.textures[i].path != paths[i])
-			{
-				if (paths[i] == m.GetCheckerPath()) m.textures[0].SetPath(m.GetTexturePath(TextureType::Diffuse));
-				else m.textures[i].SetPath(paths[i]);
-			}
+			if (FileSystem::ToAssetsRelative(m.textures[i].path) == FileSystem::ToAssetsRelative(paths[i])) continue;
+
+			if (FileSystem::ToAssetsRelative(paths[i]) == FileSystem::ToAssetsRelative(m.GetCheckerPath()))
+				m.textures[0].SetPath(m.GetTexturePath(TextureType::Diffuse));
+			else
+				m.textures[i].SetPath(paths[i]);
 		}
 	}
 }

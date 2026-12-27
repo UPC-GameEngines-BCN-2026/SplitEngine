@@ -349,7 +349,7 @@ namespace Engine
 		for (int index : node.meshIndices)
 		{
 			if (index < 0 || index >= (int)model->meshes.size()) continue;
-			renderer.meshes.push_back(model->meshes[index]);
+			renderer.meshes.push_back(model->meshes[index]->Clone());
 			go->AddComponent(renderer.meshes.back());
 		}
 

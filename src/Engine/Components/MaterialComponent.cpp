@@ -22,16 +22,6 @@ namespace Engine
 		if (asset) { ImGui::Separator(); asset->DrawInspectorFields(); }
 		else ImGui::TextDisabled("No Material");
 
-		ImGui::Separator();
-		if (asset && ImGui::BeginMenu("Color"))
-		{
-			auto& c = asset->baseColor;
-			ImGuiColorEditFlags flags = ImGuiColorEditFlags_NoSidePreview;
-			ImGui::ColorPicker3("", &c.r);
-
-			ImGui::EndMenu();
-		}
-
 		ImGui::PopID();
 	}
 

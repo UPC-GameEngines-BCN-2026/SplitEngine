@@ -16,10 +16,10 @@ namespace Engine
 	{
 		ImGui::SeparatorText("Mesh");
 
-		ImGui::Text("Mesh name: %s", meshName.c_str());
-		ImGui::Text("Number of vertices: %d", (int)vertices.size());
-		ImGui::Text("Number of indices: %d", (int)indices.size());
-		ImGui::Text("Number of faces: %d", numberOfFaces);
+		ImGui::Text("Mesh name: %s", geometry->name.c_str());
+		ImGui::Text("Number of vertices: %d", (int)geometry->vertices.size());
+		ImGui::Text("Number of indices: %d", (int)geometry->indices.size());
+		ImGui::Text("Number of faces: %d", geometry->numberOfFaces);
 
 		ImGui::SeparatorText("Material");
 
@@ -46,7 +46,7 @@ namespace Engine
 
 	bool Mesh::Init()
 	{
-		if (vertices.empty())
+		if (geometry->vertices.empty())
 		{
 			if (meshPath.empty() || !LoadFromLibrary())
 			{
@@ -56,26 +56,29 @@ namespace Engine
 		}
 
 		CreateAABB();
-		if (!gpu) Upload();
+		if (!geometry->gpu) Upload();
 		else UpdateAABBVBO();
 		return true;
 	}
 
 	void Mesh::CreateAABB()
 	{
-		if (vertices.empty())
+		if (geometry->vertices.empty())
 		{
 			aabb.SetVertices({});
 			return;
 		}
 
-		Matrix4x4 worldMatrix = GetGameObject()->transform->GetWorldMatrix();
-		Vector3 v = worldMatrix.MultiplyPoint(vertices[0].position);
+		auto go = GetGameObject();
+		if (!go) return;
+
+		Matrix4x4 worldMatrix = go->transform->GetWorldMatrix();
+		Vector3 v = worldMatrix.MultiplyPoint(geometry->vertices[0].position);
 		float bbMinX = v.x, bbMinY = v.y, bbMinZ = v.z, bbMaxX = v.x, bbMaxY = v.y, bbMaxZ = v.z;
 
-		for (size_t i = 1; i < vertices.size(); ++i)
+		for (size_t i = 1; i < geometry->vertices.size(); ++i)
 		{
-			v = worldMatrix.MultiplyPoint(vertices[i].position);
+			v = worldMatrix.MultiplyPoint(geometry->vertices[i].position);
 
 			if (v.x < bbMinX) bbMinX = v.x;
 			if (v.x > bbMaxX) bbMaxX = v.x;
@@ -131,7 +134,7 @@ namespace Engine
 
 	void Mesh::Upload()
 	{
-		gpu = std::make_unique<GPUMesh>(vertices, indices, m_vertexLayout);
+		geometry->gpu = std::make_unique<GPUMesh>(geometry->vertices, geometry->indices, geometry->layout);
 		UpdateAABBVBO();
 	}
 
@@ -160,20 +163,18 @@ namespace Engine
 
 	void Mesh::UpdateFrom(const Mesh& other)
 	{
-		vertices = other.vertices;
-		indices = other.indices;
+		geometry->vertices		= other.geometry->vertices;
+		geometry->indices		= other.geometry->indices;
+		geometry->numberOfFaces = other.geometry->numberOfFaces;
+		geometry->name			= other.geometry->name;
+		geometry->layoutType	= other.geometry->layoutType;
+		geometry->layout		= other.geometry->layout;
 
 		materialIndex = other.materialIndex;
-		numberOfFaces = other.numberOfFaces;
-		meshName = other.meshName;
-		layoutType = other.layoutType;
-
 		materialPath = other.materialPath;
 		meshPath = other.meshPath;
 
-		gpu.reset();
 		aabbGpu.reset();
-
 		Upload();
 		UpdateAABB();
 	}
@@ -192,14 +193,24 @@ namespace Engine
 
 	void Mesh::SetData(std::vector<Vertex> vertices, std::vector<uint32_t> indices, int materialIndex, int numberOfFaces, std::string name, VertexLayoutType type)
 	{
-		this->vertices = std::move(vertices);
-		this->indices = std::move(indices);
+		geometry = std::make_shared<MeshGeometry>();
+		geometry->vertices = std::move(vertices);
+		geometry->indices = std::move(indices);
+		geometry->numberOfFaces = numberOfFaces;
+		geometry->name = std::move(name);
+		geometry->layoutType = type;
+		geometry->layout = Vertex::MakeLayout(type);
 		this->materialIndex = materialIndex;
-		this->numberOfFaces = numberOfFaces;
+	}
 
-		meshName = std::move(name);
-		layoutType = type;
-		m_vertexLayout = Vertex::MakeLayout(type);
-		gpu.reset();
+	std::shared_ptr<Mesh> Mesh::Clone() const
+	{
+		auto copy = std::make_shared<Mesh>();
+		copy->geometry = geometry;
+		copy->materialIndex = materialIndex;
+		copy->materialPath = materialPath;
+		copy->meshPath = meshPath;
+		copy->pickingColor = pickingColor;
+		return copy;
 	}
 }

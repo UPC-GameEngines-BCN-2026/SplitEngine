@@ -55,7 +55,7 @@ namespace Engine
 
         Shader& GetShader(ShaderId id) { return *shaders[(size_t)id]; }
 
-        void BeginPass(const FrameBufferObject& target, int w, int h, const RenderContext& ctx);
+        void BeginPass(const FrameBufferObject& target, const RenderContext& ctx);
         void BeginOverlay();
         void EndPass();
         const RenderContext& Ctx() const { return ctx; }

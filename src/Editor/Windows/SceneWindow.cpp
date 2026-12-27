@@ -128,11 +128,7 @@ namespace Editor
             if (!Input::GetMouseButton(SDL_BUTTON_LEFT))
             {
                 if (waitMouseRelease)
-                {
                     waitMouseRelease = false;
-                    if (!singlePicking) SelectMultiple();
-                    singlePicking = true;
-                }
             }
 
             if (Input::GetMouseButtonDown(SDL_BUTTON_LEFT) && !overGizmo && ImGui::IsWindowHovered() && !isOrbiting)
@@ -144,18 +140,9 @@ namespace Editor
             // Get the current cursor position and the available content region size for the scene window
             ImVec2 cursorScreenPos = ImGui::GetCursorScreenPos();
 
-            ImGui::Image(fbo.RENDER_TO_TEXTURE_ID, newSceneWindowSize, ImVec2(0, 1), ImVec2(1, 0));
+            ImGui::Image(fbo.Texture(), size, ImVec2(0, 1), ImVec2(1, 0));
 
-            if (waitMouseRelease)
-            {
-                endPickingPosition = ImGui::GetMousePos();
-                 if (abs(initialPickingPosition.x - endPickingPosition.x) > 5 || abs(initialPickingPosition.y - endPickingPosition.y) > 5) singlePicking = false;
-                if (!singlePicking)
-                {
-                    ImDrawList* draw_list = ImGui::GetWindowDrawList();
-                    draw_list->AddRectFilled(initialPickingPosition, endPickingPosition, IM_COL32(50, 100, 255, 40));
-                }
-            }
+            if (waitMouseRelease) endPickingPosition = ImGui::GetMousePos();
 
             if (ImGui::BeginDragDropTarget())
             {
@@ -392,11 +379,7 @@ namespace Editor
 
     void SceneWindow::BeginRender()
     {
-        if (fbo.FBO_ID == 0 || shouldRefresh)
-        {
-            CreateFBO((int)sceneWindowSize.x, (int)sceneWindowSize.y, fbo);
-            shouldRefresh = false;
-        }
+        fbo.Resize((int)sceneWindowSize.x, (int)sceneWindowSize.y);
 
         RenderContext ctx;
         ctx.view = viewMatrix;
@@ -405,7 +388,8 @@ namespace Editor
         ctx.is2D = sceneCamera.Is2D();
         ctx.worldByPixel = sceneCamera.GetWorldByPixel();
 
-        RenderModule::Get().BeginPass(fbo, (int)sceneWindowSize.x, (int)sceneWindowSize.y, ctx);
+
+        RenderModule::Get().BeginPass(fbo, ctx);
         if (showGrid) RenderModule::Get().DrawGrid(ctx);
     }
 
@@ -438,49 +422,6 @@ namespace Editor
             SelectionManager::Get().Select(picked);
             picked->SetSelected(true);
         }
-    }
-
-    void SceneWindow::SelectMultiple() //in progress
-    {
-        /* float xCenter = (initialPickingPosition.x + endPickingPosition.x) / 2;
-        float yCenter = (initialPickingPosition.y + endPickingPosition.y) / 2;
-        float xLeft, xRight, yTop, yBottom;
-        if (initialPickingPosition.x > endPickingPosition.x) {
-            xLeft = endPickingPosition.x;
-            xRight = initialPickingPosition.x;
-        }
-        else {
-            xLeft = initialPickingPosition.x;
-            xRight = endPickingPosition.x;
-        }
-        if (initialPickingPosition.y > endPickingPosition.y) {
-            yBottom = endPickingPosition.y;
-            yTop = initialPickingPosition.y;
-        }
-        else {
-            yBottom = initialPickingPosition.y;
-            yTop = endPickingPosition.y;
-        }
-
-        Raycast top(ImVec2(xCenter, yTop), sceneWindowSize, projectionMatrix, viewMatrix);
-        Raycast bottom(ImVec2(xCenter, yBottom), sceneWindowSize, projectionMatrix, viewMatrix);
-        Raycast left(ImVec2(xLeft, yCenter), sceneWindowSize, projectionMatrix, viewMatrix);
-        Raycast right(ImVec2(xRight, yCenter), sceneWindowSize, projectionMatrix, viewMatrix);
-        Raycast center(ImVec2(xCenter, yCenter), sceneWindowSize, projectionMatrix, viewMatrix);
-
-        Frustum selectionFrustum;
-        selectionFrustum.SetNearFace(Vector4(-sceneCamera.GetForward(), center.GetInitialPosition().magnitude()));
-        selectionFrustum.SetFarFace(Vector4(sceneCamera.GetForward(), (center.GetInitialPosition() + sceneCamera.GetForward() * 1000).magnitude()));
-        selectionFrustum.SetRightFace(Vector4(sceneCamera.GetRight(), left.GetInitialPosition().magnitude()));
-        selectionFrustum.SetLeftFace(Vector4(-sceneCamera.GetRight(), left.GetInitialPosition().magnitude()));
-        selectionFrustum.SetTopFace(Vector4(sceneCamera.GetUp(), top.GetInitialPosition().magnitude()));
-        selectionFrustum.SetBottomFace(Vector4(-sceneCamera.GetUp(), bottom.GetInitialPosition().magnitude()));
-        std::vector<std::shared_ptr<GameObject>> selection;
-        SceneManager::Get().GetActiveScene()->MultipleSelection(selectionFrustum, selection);
-        for (auto& o : selection) {
-            SelectionManager::Get().Select(o);
-            o->SetSelected(true);
-        }*/
     }
 
     std::shared_ptr<GameObject> SceneWindow::GetHoveredObject3D()

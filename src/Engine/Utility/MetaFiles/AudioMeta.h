@@ -31,5 +31,5 @@ namespace Engine
 		void RebuildPreview();
 	};
 
-	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(AudioMeta, m_type, m_guid, m_assetPath, m_version, m_sourceSize, m_sourceTime, m_forceMono, m_targetSampleRate, m_gainDb, m_normalize, m_normalizeTargetDb, m_trimSilence, m_trimThresholdDb);
+	NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(AudioMeta, m_type, m_guid, m_assetPath, m_version, m_forceMono, m_targetSampleRate, m_gainDb, m_normalize, m_normalizeTargetDb, m_trimSilence, m_trimThresholdDb);
 }
