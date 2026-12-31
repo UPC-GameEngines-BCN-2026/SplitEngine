@@ -1,7 +1,4 @@
 #include "Texture.h"
-#include <IL/il.h>
-#include <IL/ilu.h>
-#include <IL/ilut.h>
 #include <PrintLog/Log.h>
 #include <filesystem>
 
@@ -44,32 +41,6 @@ namespace Engine
 		m_path = other.m_path;
 	}
 
-	bool Texture::DecodeImage(const std::string& filePath, const TextureMeta& settings, std::vector<unsigned char>& pixels, int& width, int& height)
-	{
-		ILuint ImgId = 0;
-		ilGenImages(1, &ImgId);
-		ilBindImage(ImgId);
-
-		bool image = ilLoadImage(filePath.c_str()) && ilConvertImage(IL_RGBA, IL_UNSIGNED_BYTE);
-		if (!image)
-		{
-			LOG_ERROR("Could not load/convert texture: ", filePath);
-			ilDeleteImages(1, &ImgId);
-			return false;
-		}
-
-		if (settings.flipVertical || FileSystem::ToLower(fs::path(filePath).extension().string()) == ".tga") iluFlipImage();
-		if (settings.flipHorizontal) iluMirror();
-
-		width = ilGetInteger(IL_IMAGE_WIDTH);
-		height = ilGetInteger(IL_IMAGE_HEIGHT);
-
-		const unsigned char* data = ilGetData();
-		pixels.assign(data, data + static_cast<size_t>(width) * height * 4);
-
-		ilDeleteImages(1, &ImgId);
-		return true;
-	}
 
 	bool Texture::Load(const std::string& filePath, const TextureMeta& settings)
 	{

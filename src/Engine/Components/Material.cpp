@@ -23,8 +23,6 @@ namespace Engine
 	{
 		bool changed = false;
 
-		ImGui::SeparatorText(("Material Name: " + name).c_str());
-		ImGui::Spacing();
 		ImGui::Spacing();
 
 		float colorArray[4] = { baseColor.r, baseColor.g, baseColor.b, baseColor.a };
@@ -51,7 +49,7 @@ namespace Engine
 		if (ImGui::Checkbox("Activate Checkers Texture", &drawCheckerTexture))
 			ToggleCheckersTexture(drawCheckerTexture);
 
-		if (changed) Save();//MarkDirty();
+		if (changed) Save();
 		return changed;
 	}
 

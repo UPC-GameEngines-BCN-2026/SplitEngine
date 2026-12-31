@@ -5,7 +5,7 @@
 
 #include "Utility/ID.h"
 #include "Utility/SelectionManager.h"
-#include <Components/Mesh.h>
+#include <Geometry/Mesh.h>
 #include <PrintLog/Log.h>
 #include <Utility/MainThread.h>
 #include "Components/MeshRenderer.h"
@@ -70,7 +70,7 @@ namespace Engine
 		MainThread::Process();
 		InitializePending();
 
-		if (octreeDirty) { RefreshOctreeAABB(); octreeDirty = false; }
+		FlushOctree();
 		if (SceneManager::GetState() == GameState::Play || SceneManager::Get().nextFrame)
 			ForEachRoot([&](auto& go) { if (go->IsActive()) go->PreUpdate(dt); });
 	}
@@ -96,6 +96,7 @@ namespace Engine
 			}
 		}
 		ProcessDestroyQueue();
+		FlushOctree();
 	}
 
 	void Scene::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr<Frustum> frustum)
@@ -124,6 +125,8 @@ namespace Engine
 		destroyQueue.clear();
 		octree.Clear();
 		dynamicObjects.clear();
+		octreeDirtyGO.clear();
+		octreeDirty = true;
 	}
 
 	void Scene::DrawGizmos()
@@ -184,7 +187,7 @@ namespace Engine
 			{
 				if (!o->IsActive() || o->IsPendingDestroy()) continue;
 				o->Init();
-				octreeDirty = true;
+				MarkOctreeDirty(o);
 				if (SceneManager::GetState() != GameState::Edit) o->Start();
 			}
 		}
@@ -209,7 +212,6 @@ namespace Engine
 				go->RemoveFromParent();
 				Unregister(go);
 				go->Destroy();
-				octreeDirty = true;
 			}
 		}
 	}
@@ -218,6 +220,9 @@ namespace Engine
 	{
 		for (auto& [id, child] : go->GetChildren()) Unregister(child);
 		SelectionManager::Get().RemoveGameObject(go->GetId());
+		octree.Remove(go);
+		dynamicObjects.erase(std::remove(dynamicObjects.begin(), dynamicObjects.end(), go), dynamicObjects.end());
+		octreeDirtyGO.erase(go);
 		gameObjects.erase(go->GetId());
 	}
 
@@ -374,6 +379,33 @@ namespace Engine
 		aabb = Octree::MakeAABB(mn, mx);
 		octree = Octree(aabb);
 		for (auto& go : statics) octree.Insert(go);
+		octreeDirtyGO.clear();
+		octreeDirty = false;
+	}
+
+	void Scene::FlushOctree()
+	{
+		if (octreeDirty) { RefreshOctreeAABB(); return; }
+		for (const auto& go : octreeDirtyGO) SyncOctree(go);
+		octreeDirtyGO.clear();
+	}
+
+	void Scene::SyncOctree(const std::shared_ptr<GameObject>& go)
+	{
+		dynamicObjects.erase(std::remove(dynamicObjects.begin(), dynamicObjects.end(), go), dynamicObjects.end());
+
+		bool alive = go->scene == this && !go->IsPendingDestroy();
+		for (auto p = go; alive && p; p = p->GetParent()) alive = p->IsActive();
+
+		if (!alive || (!go->TryGetComponent<MeshRenderer>() && !go->TryGetComponent<SpriteRenderer>()))
+		{
+			octree.Remove(go);
+			return;
+		}
+		if (go->GetBodyType() == BodyType::STATIC && octree.Update(go)) return;
+
+		octree.Remove(go);
+		dynamicObjects.push_back(go);
 	}
 
 	void Scene::CollectRayCandidates(const Vector3& origin, const Vector3& dir, std::vector<std::shared_ptr<GameObject>>& out) const

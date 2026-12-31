@@ -1,7 +1,7 @@
 #include "MaterialManager.h"
 #include <Components/Material.h>
 #include <Utility/AssetRegistry.h>
-#include <Geometry/ModelImporter.h>
+#include <Geometry/Model.h>
 #include <Scene/SceneManager.h>
 #include <Components/MeshRenderer.h>
 
@@ -38,7 +38,6 @@ namespace Engine
 		material->SetAssetPath(path);
 		SaveMaterial(*material, path, true);
 		materialCache[material->GetId()] = material;
-		//ModelImporter::SerializeMaterial(material, path.string());
 		return material;
 	}
 
@@ -146,14 +145,6 @@ namespace Engine
 
 		std::error_code ec;
 		auto material = std::make_shared<Material>(path->second.stem().string());
-		/*
-		fs::path metaPath;
-		if (FileSystem::HasValidMetaFile(path->second, ec)) metaPath = FileSystem::GetMetaPath(path->second, ec);
-		else metaPath = FileSystem::AddMetaFile(path->second, ec);
-
-		fs::path libPath = Json::Load<Meta>(metaPath.string().c_str()).libPath;
-		auto material = ModelImporter::DeserializeMaterial(libPath.string());
-		*/
 		material->SetAssetPath(path->second);
 		j.get_to(*material);
 		material->lastWrite = fs::last_write_time(path->second, ec);
@@ -267,8 +258,4 @@ namespace Engine
 		else newId(to);
 	}
 
-	fs::path MaterialManager::UpdateLibrary(const Material& material)
-	{
-		return ModelImporter::SerializeMaterial(std::make_shared<Material>(material), material.assetPath.string());
-	}
 }

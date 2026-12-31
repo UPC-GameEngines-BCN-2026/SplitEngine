@@ -10,7 +10,6 @@
 #include <Component/ComponentRegistry.h>
 #include <Utility/Json.h>
 
-#include <Geometry/ModelImporter.h>
 #include <Components/MeshRenderer.h>
 #include <Components/CameraComponent.h>
 #include <Components/SpriteRenderer.h>
@@ -226,7 +225,7 @@ namespace Engine
 		for (auto& o : children)   o.second->Enable();
 		active = true;
 
-		if (scene) scene->MarkOctreeDirty();
+		if (scene) scene->MarkOctreeDirty(shared_from_this());
 	}
 
 	void GameObject::Disable()
@@ -235,7 +234,7 @@ namespace Engine
 		for (auto& o : children)   o.second->Disable();
 		active = false;
 
-		if (scene) scene->MarkOctreeDirty();
+		if (scene) scene->MarkOctreeDirty(shared_from_this());
 	}
 
 	void GameObject::Destroy()
@@ -511,6 +510,7 @@ namespace Engine
 		for (auto& c : componentsToAdd) components.emplace(c->GetId(), c);
 		for (auto& c : componentsToAdd) if (c->IsActive()) { c->Init(); c->Start(); }
 		componentsToAdd.clear();
+		if (scene) scene->MarkOctreeDirty(shared_from_this());
 	}
 
 	void GameObject::RegisterComponent(const std::shared_ptr<Component>& component)
@@ -518,7 +518,13 @@ namespace Engine
 		component->gameObject = shared_from_this();
 
 		if (iterationDepth > 0) componentsToAdd.push_back(component);
-		else					components.emplace(component->GetId(), component);
+		else
+		{
+			components.emplace(component->GetId(), component);
+			if (initialized && component->IsActive()) component->Init();
+		}
+
+		if (scene) scene->MarkOctreeDirty(shared_from_this());
 	}
 
 	void GameObject::ApplyPending()
@@ -557,7 +563,7 @@ namespace Engine
 		const BodyType type = value ? BodyType::STATIC : BodyType::DYNAMIC;
 		if (bodyType == type) return;
 		bodyType = type;
-		if (scene) scene->MarkOctreeDirty();
+		if (scene) scene->MarkOctreeDirty(shared_from_this());
 	}
 
 	void GameObject::RefreshBounds()
@@ -567,7 +573,7 @@ namespace Engine
 
 		for (auto& [id, child] : children) child->RefreshBounds();
 
-		if (scene) scene->MarkOctreeDirty();
+		if (scene) scene->MarkOctreeDirty(shared_from_this());
 	}
 
 	Bounds GameObject::GetRendererBounds(bool includeChildren, bool onlyActiveChildren) const

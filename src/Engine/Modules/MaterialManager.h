@@ -42,7 +42,6 @@ namespace Engine
 		std::shared_ptr<Material> GetDefaultMaterial() const { return defaultMaterial; }
 
 	private:
-		fs::path UpdateLibrary(const Material& material);
 		void PollChanges(float dt);
 
 	private:

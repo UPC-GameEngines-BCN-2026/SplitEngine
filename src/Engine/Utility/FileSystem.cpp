@@ -11,7 +11,6 @@
 #include <thread>
 #include <PrintLog/Log.h>
 #include <Utility/Json.h>
-#include <Geometry/ModelImporter.h>
 #include "MetaFiles/AssetMeta.h"
 #include "Modules/EngineClass.h"
 #include "Resources/ResourceManager.h"

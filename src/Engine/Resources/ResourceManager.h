@@ -6,6 +6,7 @@
 #include "Utility/FileSystem.h"
 #include <unordered_map>
 #include <mutex>
+#include <functional>
 
 namespace Engine
 {
@@ -31,14 +32,13 @@ namespace Engine
 	public:
 		static ResourceManager& Get() { return *Instance; }
 
+		using Importer = std::function<std::string(AssetMeta&)>;
+		static void RegisterImporter(ResourceType type, Importer importer) { s_importers[(int)type] = std::move(importer); }
+
 		ResourceManager() { Instance = this; }
 		~ResourceManager() { if (Instance == this) Instance = nullptr; }
 
 		virtual bool Init() override;
-		virtual void Start() override;
-		virtual void PreUpdate(float dt) override;
-		virtual void Update(float dt) override;
-		virtual void PostUpdate(float dt) override;
 		virtual void Destroy() override;
 
 		template<typename T>
@@ -69,6 +69,7 @@ namespace Engine
 
 		mutable std::recursive_mutex m_mutex;
 		bool m_dbDirty = false;
+		inline static std::unordered_map<int, Importer> s_importers;
 	};
 
 	template<typename T>

@@ -1,6 +1,6 @@
 ﻿#include "SceneManager.h"
-#include <Geometry/ModelImporter.h>
-#include <Components/Mesh.h>
+#include <Geometry/Model.h>
+#include <Geometry/Mesh.h>
 #include "Components/CameraComponent.h"
 #include <Components/MeshRenderer.h>
 #include <GameObject/GameObject.h>
@@ -343,24 +343,27 @@ namespace Engine
 
 	void SceneManager::AttachNodeMeshes(const std::shared_ptr<Model>& model, const ModelNode& node, const std::shared_ptr<GameObject>& go, MeshRenderer& renderer)
 	{
-		renderer.meshes.clear();
-		renderer.materials = model->materials;
-
+		std::vector<std::shared_ptr<Mesh>> found;
 		for (int index : node.meshIndices)
+			if (index >= 0 && index < (int)model->meshes.size()) found.push_back(model->meshes[index]);
+
+		auto materialOf = [&](const Mesh& mesh) -> std::shared_ptr<Material> {
+			const int i = mesh.GetMaterialIndex();
+			return (i >= 0 && i < (int)model->materials.size()) ? model->materials[i] : nullptr;
+		};
+
+		if (found.size() == 1)
 		{
-			if (index < 0 || index >= (int)model->meshes.size()) continue;
-			renderer.meshes.push_back(model->meshes[index]->Clone());
-			go->AddComponent(renderer.meshes.back());
+			renderer.SetMesh(found[0], materialOf(*found[0]));
+			return;
 		}
 
-		std::set<int> used;
-		for (auto& mesh : renderer.meshes)
+		for (const auto& mesh : found)
 		{
-			const int materialIndex = mesh->GetMaterialIndex();
-			if (materialIndex >= 0 && materialIndex < (int)renderer.materials.size()) used.insert(materialIndex);
+			auto child = GameObject::Initialize(mesh->GetName(), go);
+			child->AddComponent<MeshRenderer>()->SetMesh(mesh, materialOf(*mesh));
+			renderer.AddImportedRoot(child);
 		}
-
-		for (int i : used) go->AddComponent<MaterialComponent>(renderer.materials[i], i);
 	}
 
 	// Instantiate

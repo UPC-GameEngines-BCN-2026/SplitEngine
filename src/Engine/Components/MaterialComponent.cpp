@@ -35,8 +35,16 @@ namespace Engine
 	void MaterialComponent::Destroy()
 	{
 		if (auto go = gameObject.lock())
-			if (auto* mesh = go->TryGetComponent<Mesh>())
-				mesh->DeleteMaterial();
+		{
+			if (auto* r = go->TryGetComponent<MeshRenderer>())
+			{
+				bool replaced = false;
+				for (auto& [id, mc] : go->GetComponents<MaterialComponent>())
+					if (mc.get() != this && mc->slot == slot) replaced = true;
+
+				if (!replaced && slot >= 0 && slot < (int)r->materials.size()) r->materials[slot].reset();
+			}
+		}
 		asset.reset();
 	}
 }

@@ -3,7 +3,6 @@
 namespace Engine
 {
 	void IndividualMesh::Release() {
-		if (m_mesh) m_mesh->Destroy();
 		m_mesh.reset();
 	}
 

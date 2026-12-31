@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Components/Mesh.h"
+#include "Geometry/Mesh.h"
 
 namespace Engine
 {

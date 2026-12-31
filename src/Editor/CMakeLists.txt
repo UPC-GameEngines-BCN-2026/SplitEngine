@@ -5,7 +5,8 @@ file(GLOB_RECURSE HEADERS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*.h")
 # Add the Editor executable
 add_executable (Editor ${SOURCES} ${HEADERS})
 target_include_directories(Editor PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(Editor PRIVATE Engine)
+target_include_directories(Editor PRIVATE ${IL_INCLUDE_DIR})
+target_link_libraries(Editor PRIVATE Engine assimp::assimp ${IL_LIBRARIES} ${ILU_LIBRARY})
 
 # Mono: runtime DLL next to the executable
 set(MONO_BIN_DIR "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin")

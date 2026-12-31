@@ -1,7 +1,7 @@
 #pragma once
 #include <Components/SubComponents/Texture.h>
 #include "ModelNode.h"
-#include <Components/Mesh.h>
+#include <Geometry/Mesh.h>
 #include <Resources/Resource.h>
 
 namespace Engine

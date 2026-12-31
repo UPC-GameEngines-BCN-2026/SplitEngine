@@ -1,9 +1,9 @@
 #include "ResourceManager.h"
-#include <Geometry/ModelImporter.h>
+#include <Geometry/LibraryReader.h>
 #include <type_traits>
 #include "Modules/EngineClass.h"
 #include <Utility/AssetRegistry.h>
-#include <Audio/AudioImporter.h>
+#include <Audio/AudioClip.h>
 #include <PrintLog/Log.h>
 #include <Geometry/IndividualMesh.h>
 
@@ -13,22 +13,6 @@ namespace Engine
 		RegisterResourcesOnRegistry();
 		LoadResourcesDB(RESOURCE_DB_PATH);
 		return true;
-	}
-
-	void ResourceManager::Start() {
-
-	}
-
-	void ResourceManager::PreUpdate(float dt) {
-
-	}
-
-	void ResourceManager::Update(float dt) {
-
-	}
-
-	void ResourceManager::PostUpdate(float dt) {
-
 	}
 
 	void ResourceManager::Destroy() {
@@ -81,41 +65,17 @@ namespace Engine
 				return true;
 		}
 
-		std::visit([&](auto& meta) {
-			using T = std::decay_t<decltype(meta)>;
-
-			switch (meta.m_type)
-			{
-			case TEXTURE:
-				if constexpr (std::is_same_v<T, TextureMeta>)
-					libPath = ModelImporter::SerializeTexture(meta.m_assetPath, meta.m_guid, meta);
-				break;
-
-			case MESH:
-				break;
-
-			case MODEL:
-				if constexpr (std::is_same_v<T, ModelMeta>)
-					libPath = ModelImporter::SerializeModel(meta.m_assetPath, meta.m_guid, meta);
-				break;
-
-			case SHADER:
-				if constexpr (std::is_same_v<T, ShaderMeta>)
-					libPath = ((ShaderMeta)meta).SaveLib();
-				break;
-
-			case SCENE:
-				break;
-
-			case AUDIO:
-				if constexpr (std::is_same_v<T, AudioMeta>)
-					libPath = AudioImporter::Serialize(meta.m_assetPath, meta.m_guid, meta);
-				break;
-
-			default:
-				break;
-			}
-			}, importSettings);
+		if (auto* shader = std::get_if<ShaderMeta>(&importSettings))
+		{
+			ShaderMeta copy = *shader;
+			libPath = copy.SaveLib();
+		}
+		else
+		{
+			const int type = std::visit([](const auto& meta) { return (int)meta.m_type; }, importSettings);
+			if (auto importer = s_importers.find(type); importer != s_importers.end())
+				libPath = importer->second(importSettings);
+		}
 
 		if (libPath.empty()) {
 			std::string assetPath;
@@ -255,23 +215,23 @@ namespace Engine
 
 	std::shared_ptr<Resource> ResourceManager::InstantiateResource(fs::path libraryFile, UID id, ResourceType type) {
 		std::shared_ptr<Resource> res = nullptr;
-		ModelImporter::MeshData d;
+		MeshData d;
 		std::shared_ptr<IndividualMesh> mesh;
 		std::error_code ec;
 		switch (type)
 		{
 		case TEXTURE:
-			res = ModelImporter::DeserializeTexture(libraryFile.string());
+			res = LibraryReader::DeserializeTexture(libraryFile.string());
 			break;
 		case MESH:
-			if (!ModelImporter::ReadMeshFile(libraryFile.string(), d)) break;
+			if (!LibraryReader::ReadMeshFile(libraryFile.string(), d)) break;
 			mesh = std::make_shared<IndividualMesh>(d.name, libraryFile.string());
 			mesh->m_mesh = std::make_shared<Mesh>(std::move(d.vertices), std::move(d.indices), d.materialIndex, d.numberOfFaces, std::move(d.name), d.type);
 			mesh->m_mesh->meshPath = FileSystem::Relative(libraryFile, ec, FileSystem::LibraryPath(ec)).generic_string();
 			res = mesh;
 			break;
 		case MODEL:
-			res = ModelImporter::DeserializeModel(libraryFile.string());
+			res = LibraryReader::DeserializeModel(libraryFile.string());
 			break;
 		case SHADER:
 			res = Shader::FromFile(libraryFile.string());
@@ -280,7 +240,7 @@ namespace Engine
 			res = nullptr;
 			break;
 		case AUDIO:
-			res = AudioImporter::Deserialize(libraryFile.string());
+			res = LibraryReader::DeserializeAudio(libraryFile.string());
 			break;
 		case UNKNOWN:
 		default:

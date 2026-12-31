@@ -81,7 +81,8 @@ namespace Engine
 		const Octree& GetOctree() const { return octree; }
 		void RefreshOctreeAABB();
 
-		void MarkOctreeDirty() { octreeDirty = true; }
+		void MarkOctreeDirty() { octreeDirty = true; } // Rebuilds completely the octree
+		void MarkOctreeDirty(const std::shared_ptr<GameObject>& go) { if (go) octreeDirtyGO.insert(go); }
 		void CollectRayCandidates(const Vector3& origin, const Vector3& dir, std::vector<std::shared_ptr<GameObject>>& out) const;
 		void MultipleSelection(const Frustum frustum, std::vector<std::shared_ptr<GameObject>>& out) const;
 
@@ -91,6 +92,8 @@ namespace Engine
 
 		void QueueDestroy(std::shared_ptr<GameObject> gameObject);
 		void ProcessDestroyQueue();
+		void FlushOctree();
+		void SyncOctree(const std::shared_ptr<GameObject>& go);
 		void Unregister(const std::shared_ptr<GameObject>& go);
 
 		template<class T>
@@ -109,12 +112,13 @@ namespace Engine
 		std::unordered_map<uint64_t, std::shared_ptr<GameObject>> gameObjects; //map of game objects
 		std::vector<std::shared_ptr<GameObject>> gameObjectsToInitialize;
 		std::vector<std::shared_ptr<GameObject>> destroyQueue;
+		std::unordered_set<std::shared_ptr<GameObject>> octreeDirtyGO;
 
 		DrawMode drawMode = TEXTURED;
 
 		std::vector<std::shared_ptr<GameObject>> cameras;
 		bool newCamera = false;
-		bool octreeDirty = false;
+		bool octreeDirty = true;
 
 		std::vector<std::shared_ptr<GameObject>> dynamicObjects;
 		Octree octree;

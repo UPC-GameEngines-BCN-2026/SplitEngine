@@ -268,11 +268,7 @@ namespace Editor
                         }
                     }
                 }
-                else if (gizmoActive)
-                {
-                    gizmoActive = false;
-                    SceneManager::Get().GetActiveScene()->RefreshOctreeAABB();
-                }
+                else if (gizmoActive) gizmoActive = false;
             }
             glEnable(GL_DEPTH_TEST);
         }
@@ -293,6 +289,8 @@ namespace Editor
     }
 
     void SceneWindow::UpdateAABB(std::shared_ptr<GameObject> obj) {
+        SceneManager::Get().GetActiveScene()->MarkOctreeDirty(obj);
+
         if (MeshRenderer* renderer = obj->TryGetComponent<MeshRenderer>())
             renderer->UpdateAABB();
         else if (auto spriteRenderer = obj->TryGetComponent<SpriteRenderer>())
@@ -442,15 +440,13 @@ namespace Editor
             if (auto* mr = obj->TryGetComponent<MeshRenderer>())
             {
                 const Matrix4x4 world = obj->transform->GetWorldMatrix();
-                for (auto& mesh : mr->GetMeshes())
-                {
-                    if (!mesh || mesh->GetVertices().empty()) continue;
-                    const Engine::AABB box = mesh->GetAABB();
-                    float boxT;
+                auto mesh = mr->GetMesh();
+                if (!mesh || mesh->GetVertices().empty()) continue;
+                const Engine::AABB box = mr->GetAABB();
+                float boxT;
 
-                    if (!ray.IntersectRayAABB(box.GetMin(), box.GetMax(), boxT) || boxT >= bestT) continue;
-                    if (ray.IntersectRayMesh(*mesh, world, t) && t < bestT) { bestT = t; best = obj; }
-                }
+                if (!ray.IntersectRayAABB(box.GetMin(), box.GetMax(), boxT) || boxT >= bestT) continue;
+                if (ray.IntersectRayMesh(*mesh, world, t) && t < bestT) { bestT = t; best = obj; }
             }
             else if (auto* sr = obj->TryGetComponent<SpriteRenderer>())
             {
@@ -510,15 +506,13 @@ namespace Editor
             else if (auto* mr = obj->TryGetComponent<MeshRenderer>())
             {
                 const Matrix4x4 world = obj->transform->GetWorldMatrix();
-                for (auto& mesh : mr->GetMeshes())
-                {
-                    if (!mesh || mesh->GetVertices().empty()) continue;
-                    const Engine::AABB box = mesh->GetAABB();
-                    float boxT;
+                auto mesh = mr->GetMesh();
+                if (!mesh || mesh->GetVertices().empty()) continue;
+                const Engine::AABB box = mr->GetAABB();
+                float boxT;
 
-                    if (!ray.IntersectRayAABB(box.GetMin(), box.GetMax(), boxT) || boxT >= bestT) continue;
-                    if (ray.IntersectRayMesh(*mesh, world, t) && t < bestT) { bestT = t; best = obj; }
-                }
+                if (!ray.IntersectRayAABB(box.GetMin(), box.GetMax(), boxT) || boxT >= bestT) continue;
+                if (ray.IntersectRayMesh(*mesh, world, t) && t < bestT) { bestT = t; best = obj; }
             }
         }
         return best;

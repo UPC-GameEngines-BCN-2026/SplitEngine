@@ -3,7 +3,8 @@
 #include <vector>
 #include "Component/Component.h"
 #include "Math/Matrix4x4.h"
-#include <Components/Mesh.h>
+#include <Geometry/Mesh.h>
+#include <Components/MeshFilter.h>
 #include <Components/Material.h>
 #include <Utility/Json.h>
 #include <Modules/MaterialManager.h>
@@ -33,17 +34,25 @@ namespace Engine
 		void ReplaceMaterial(int slot, const std::shared_ptr<Material>& m);
 		void AssignMaterialToAll(const std::shared_ptr<Material>& m);
 		void AssignMaterialToMesh(Mesh& mesh, const std::shared_ptr<Material>& m);
-		const Material& GetMaterial(const Mesh& mesh) const;
+		void SetMaterial(const std::shared_ptr<Material>& m);
+		const Material& GetMaterial() const;
 
-		const std::vector<std::shared_ptr<Mesh>>& GetMeshes() const { return meshes; }
-		bool IsModel() const { return !meshes.empty(); }
+		std::shared_ptr<Mesh> GetMesh() const;
+		void SetMesh(const std::shared_ptr<Mesh>& mesh, const std::shared_ptr<Material>& material);
+		void AddImportedRoot(const std::shared_ptr<GameObject>& go) { importedRoots.push_back(go); }
+
+		bool IsModel() const { return GetMesh() != nullptr; }
 
 		GPUMesh* GetPrimitive();
 		void DrawGeometry();
 		bool HasGeometry() { return IsModel() || GetPrimitive() != nullptr; }
 		void RebuildPrimitive() { primitive.reset(); }
 
+		void CreateAABB();
 		void UpdateAABB();
+		void UpdateAABBVBO();
+		AABB GetAABB() const { return aabb; }
+		const GPUMesh* GetAABBGPU() const { return aabbGpu.get(); }
 		Bounds GetWorldBounds() const;
 
 		bool DrawsVertexNormals()   const { return drawNormalsVertices; }
@@ -55,6 +64,10 @@ namespace Engine
 		std::unique_ptr<GPUMesh> primitive;
 
 		AssetSelector modelSelector;
+		AssetSelector materialSelector;
+		mutable std::weak_ptr<MeshFilter> filter;
+		std::unique_ptr<GPUMesh> aabbGpu;
+		AABB aabb;
 		bool drawNormalsVertices = false;
 		bool drawNormalsTriangles = false;
 		bool drawAABB = false;
@@ -62,7 +75,6 @@ namespace Engine
 	public:
 		fs::path modelPath = "";
 
-		std::vector<std::shared_ptr<Mesh>> meshes;
 		std::vector<std::shared_ptr<Material>> materials;
 
 		std::vector<GLfloat> verticesList;

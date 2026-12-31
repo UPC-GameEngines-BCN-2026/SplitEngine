@@ -14,8 +14,6 @@
 #include "Math/Vector2.h"
 #include "Math/Vector3.h"
 
-#include "Geometry/ModelImporter.h"
-
 #include "Components/CameraComponent.h"
 #include "Camera/SceneCameraContoller.h"
 #include "Utility/Json.h"

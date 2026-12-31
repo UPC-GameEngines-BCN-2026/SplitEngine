@@ -5,6 +5,7 @@
 #include "Windows/WindowsManagerSystem.h"
 #include <PrintLog/Log.h>
 #include <SDL3/SDL.h>
+#include <Importers/RegisterImporters.h>
 
 int main(int argc, char* argv[])
 {
@@ -14,6 +15,7 @@ int main(int argc, char* argv[])
 
     // Initializes the engine state
     EngineClass::EngineState state = EngineClass::EngineState::CREATE;
+    Editor::RegisterImporters();
 
     while (state != EngineClass::EngineState::EXIT)
     {

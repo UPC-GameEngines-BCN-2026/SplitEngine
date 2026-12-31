@@ -5,6 +5,7 @@
 #include "Resources/Resource.h"
 #include "Utility/MetaFiles/AudioMeta.h"
 #include <unordered_set>
+#include <functional>
 #include "Utility/FileSystem.h"
 
 namespace Engine
@@ -21,7 +22,10 @@ namespace Engine
         bool SaveBinary(const std::string& path) const;
         bool LoadBinary(const std::string& path);
 
-        bool LoadFromFile(const std::string& path, const AudioMeta& settings);
+        using Loader = std::function<bool(const std::string&, const AudioMeta&, AudioClip&)>;
+        static void SetLoader(Loader loader) { s_loader = std::move(loader); }
+        bool LoadFromFile(const std::string& path, const AudioMeta& settings) { return s_loader && s_loader(path, settings, *this); }
+        void SetData(std::vector<int16_t> pcm, uint32_t sampleRate, uint32_t channels);
 
         const int16_t* GetData() const { return m_pcm.data(); }
         size_t GetSizeInBytes() const { return m_pcm.size() * sizeof(int16_t); }
@@ -41,6 +45,7 @@ namespace Engine
         uint32_t m_sampleRate = 0;
         uint32_t m_channels = 0;
         uint64_t m_frames = 0;
+        inline static Loader s_loader;
     };
 
 }

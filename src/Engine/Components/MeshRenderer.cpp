@@ -4,7 +4,7 @@
 #include "GameObject/GameObject.h"
 #include "Component/ComponentRegistry.h"
 #include <PrintLog/Log.h>
-#include <Geometry/ModelImporter.h>
+#include <Geometry/Model.h>
 #include <Resources/ResourceManager.h>
 #include "MaterialComponent.h"
 #include <Scene/SceneManager.h>
@@ -24,13 +24,16 @@ namespace Engine
 
 	void MeshRenderer::DrawInspectorFields()
 	{
-		AssetSelector::AssetAction onSelectModel = [this](fs::path p) { 
-			if (p.extension() == ".fbx") AddModel(p);
-			else if (p.extension() == ".mesh") AddMesh(p);
-		};
-		AssetSelector::AssetAction onDeselectModel = [this](fs::path p) { DeleteModel(p); };
+		ImGui::SeparatorText("Materials");
 
-		modelSelector.Show("Mesh/Model", { ".fbx", ".mesh" }, onSelectModel, onDeselectModel, modelPath, true);
+		ImGui::PushID("RendererMaterial");
+		AssetSelector::AssetAction onSelectMat = [this](fs::path p) {
+			if (auto m = MaterialManager::Get().LoadMaterialFromPath(p)) SetMaterial(m);
+			};
+		AssetSelector::AssetAction onDeselectMat = [this](fs::path) { ReplaceMaterial(0, nullptr); };
+		const fs::path current = (!materials.empty() && materials[0]) ? materials[0]->GetPath() : fs::path();
+		materialSelector.Show("Element 0", { ".mat" }, onSelectMat, onDeselectMat, current, false);
+		ImGui::PopID();
 
 		ImGui::Checkbox("Draw normals from vertices", &drawNormalsVertices);
 		ImGui::Checkbox("Draw normals from triangles", &drawNormalsTriangles);
@@ -47,9 +50,6 @@ namespace Engine
 				if (auto root = SceneManager::GetActiveScene()->FindGameObjectById(id)) 
 					importedRoots.push_back(root);
 
-		if (meshes.empty())
-			for (auto& [id, mesh] : go->GetComponents<Mesh>()) meshes.push_back(mesh);
-
 		if (materials.empty())
 		{
 			for (auto& [id, mc] : go->GetComponents<MaterialComponent>())
@@ -59,7 +59,86 @@ namespace Engine
 				materials[mc->slot] = mc->asset;
 			}
 		}
+
+		std::vector<std::shared_ptr<MeshFilter>> filters;
+		for (auto& [id, f] : go->GetComponents<MeshFilter>()) filters.push_back(f);
+		if (filters.empty())
+		{
+			if (!importedRootIds.empty()) go->DeleteComponent(GetId());
+			return true;
+		}
+		std::sort(filters.begin(), filters.end(), [](const auto& a, const auto& b) { return a->GetId() < b->GetId(); });
+
+		auto materialAt = [this](int slot) { return slot < (int)materials.size() ? materials[slot] : nullptr; };
+
+		for (size_t i = 1; i < filters.size(); ++i)
+		{
+			filters[i]->Init();
+			if (auto mesh = filters[i]->GetMesh())
+			{
+				auto child = GameObject::Initialize(mesh->GetName(), go);
+				child->AddComponent<MeshRenderer>()->SetMesh(mesh, materialAt(filters[i]->materialSlot));
+				importedRoots.push_back(child);
+			}
+			go->DeleteComponent(filters[i]->GetId());
+		}
+
+		filter = filters[0];
+		filters[0]->Init();
+
+		if (filters[0]->materialSlot != 0 || materials.size() > 1)
+		{
+			const auto material = materialAt(filters[0]->materialSlot);
+			for (auto& [id, mc] : go->GetComponents<MaterialComponent>())
+				if (mc->slot > 0) go->DeleteComponent(id);
+			materials.resize(1);
+			if (material) SetMaterial(material);
+			filters[0]->materialSlot = 0;
+		}
+
+		UpdateAABB();
 		return true;
+	}
+
+	std::shared_ptr<Mesh> MeshRenderer::GetMesh() const
+	{
+		auto f = filter.lock();
+		if (!f)
+		{
+			auto go = gameObject.lock();
+			if (!go) return nullptr;
+			f = go->GetComponent<MeshFilter>();
+			filter = f;
+		}
+		return f ? f->GetMesh() : nullptr;
+	}
+
+	void MeshRenderer::SetMesh(const std::shared_ptr<Mesh>& mesh, const std::shared_ptr<Material>& material)
+	{
+		auto go = gameObject.lock();
+		if (!go) return;
+
+		auto f = filter.lock();
+		if (!f) f = go->GetComponent<MeshFilter>();
+		if (!f) f = go->AddComponent<MeshFilter>();
+		filter = f;
+
+		f->SetMesh(mesh);
+		if (material) SetMaterial(material);
+		UpdateAABB();
+
+		if (auto scene = SceneManager::GetActiveScene()) scene->MarkOctreeDirty(go);
+	}
+
+	void MeshRenderer::SetMaterial(const std::shared_ptr<Material>& m)
+	{
+		ReplaceMaterial(0, m);
+		if (auto go = gameObject.lock())
+		{
+			for (auto& [id, mc] : go->GetComponents<MaterialComponent>())
+				if (mc->slot == 0) return;
+			go->AddComponent<MaterialComponent>(m, 0);
+		}
 	}
 
 	void MeshRenderer::Render(const Matrix4x4& view, const Matrix4x4& projection, const std::shared_ptr<Frustum>)
@@ -70,32 +149,25 @@ namespace Engine
 	void MeshRenderer::Destroy()
 	{
 		primitive.reset();
-		DeleteModel();
+		aabbGpu.reset();
+
+		std::error_code ec;
+		if (!modelPath.empty() && FileSystem::HasValidMetaFile(modelPath, ec))
+			ResourceManager::Get().ReleaseResource(Json::Load<Meta>(FileSystem::GetMetaPath(modelPath, ec).string().c_str()).m_guid);
 	}
 
 	void MeshRenderer::AddMesh(const fs::path& path) {
 		if (path.empty()) return;
 		DeleteModel();
 
-		std::error_code ec;
-		UID id = 0;
-		id = Json::Load<Meta>(path.string().c_str()).m_guid;
+		UID id = Json::Load<Meta>(path.string().c_str()).m_guid;
 		if (id == 0) return;
 
 		auto meshRes = ResourceManager::Get().RequestResource<IndividualMesh>(id);
-		auto parent = GetGameObject();
-		if (!meshRes || !meshRes->m_mesh || !parent) return;
-		auto mesh = meshRes->m_mesh->Clone();
-		if (!mesh) return;
+		if (!meshRes || !meshRes->m_mesh) return;
 
-		parent->AddComponent(mesh);
-		meshes.push_back(mesh);
-		mesh->SetGameObject(parent);
-		mesh->Init();
-
+		SetMesh(meshRes->m_mesh, nullptr);
 		modelPath = path;
-
-		if (auto scene = SceneManager::GetActiveScene()) scene->MarkOctreeDirty();
 	}
 
 	void MeshRenderer::AddModel(const fs::path& path)
@@ -128,7 +200,6 @@ namespace Engine
 		if (!node->meshIndices.empty())
 		{
 			SceneManager::AttachNodeMeshes(model, *node, parent, *this);
-			for (auto& mesh : meshes) if (mesh) mesh->Init();
 		}
 
 		for (const ModelNode& child : node->children)
@@ -144,7 +215,14 @@ namespace Engine
 
 		modelPath = path;
 
-		if (auto scene = SceneManager::GetActiveScene()) scene->MarkOctreeDirty();
+		if (!IsModel())
+		{
+			modelPath = "";
+			importedRoots.clear();
+			parent->DeleteComponent(GetId());
+		}
+
+		if (auto scene = SceneManager::GetActiveScene()) if (auto go = gameObject.lock()) scene->MarkOctreeDirty(go);
 	}
 
 	void MeshRenderer::DeleteModel(const fs::path& path)
@@ -156,26 +234,17 @@ namespace Engine
 		auto owner = gameObject.lock();
 		const bool ownerAlive = owner && !owner->IsPendingDestroy() && !owner->IsDestroyed();
 
-		auto roots = std::move(importedRoots);
 		importedRoots.clear();
 		importedRootIds.clear();
-		if (ownerAlive) 
-			for (auto& r : roots) 
-				GameObject::Delete(r);
 
-		if (ownerAlive && !meshes.empty())
+		if (ownerAlive)
 		{
-			std::unordered_set<uint64_t> ids;
-			for (auto& mesh : meshes) if (mesh) ids.insert(mesh->GetId());
-			for (auto& [id, m] : owner->GetComponents<MaterialComponent>()) ids.insert(id);
-			owner->DeleteComponents(ids);
+			if (auto f = filter.lock()) f->SetMesh(nullptr);
+			UpdateAABB();
 		}
-
-		meshes.clear();
-		materials.clear();
 		modelPath = "";
 
-		if (auto scene = SceneManager::GetActiveScene()) scene->MarkOctreeDirty();
+		if (auto scene = SceneManager::GetActiveScene()) if (auto go = gameObject.lock()) scene->MarkOctreeDirty(go);
 	}
 
 	std::vector<uint64_t> MeshRenderer::GetImportedRootIds() const
@@ -211,26 +280,18 @@ namespace Engine
 
 	void MeshRenderer::AssignMaterialToAll(const std::shared_ptr<Material>& m)
 	{
-		if (!m || meshes.empty()) return;
-
-		if (materials.empty()) AddMaterial(m);
-		for (int i = 0; i < (int)materials.size(); ++i) ReplaceMaterial(i, m);
-		for (auto& mesh : meshes)
-			if (mesh && mesh->GetMaterialIndex() < 0) mesh->SetMaterialIndex(0);
+		if (m && IsModel()) SetMaterial(m);
 	}
 
-	void MeshRenderer::AssignMaterialToMesh(Mesh& mesh, const std::shared_ptr<Material>& m)
+	void MeshRenderer::AssignMaterialToMesh(Mesh&, const std::shared_ptr<Material>& m)
 	{
-		if (!m) return;
-		mesh.SetMaterialIndex(AddMaterial(m));
-		mesh.materialPath = m->GetPath().string();
+		if (m) SetMaterial(m);
 	}
 
-	const Material& MeshRenderer::GetMaterial(const Mesh& mesh) const
+	const Material& MeshRenderer::GetMaterial() const
 	{
 		static const Material fallback{};
-		const int i = mesh.GetMaterialIndex();
-		return (i >= 0 && i < (int)materials.size() && materials[i]) ? *materials[i] : fallback;
+		return (!materials.empty() && materials[0]) ? *materials[0] : fallback;
 	}
 
 	GPUMesh* MeshRenderer::GetPrimitive()
@@ -250,26 +311,63 @@ namespace Engine
 
 	void MeshRenderer::DrawGeometry()
 	{
-		if (IsModel()) { for (const auto& m : meshes) if (m) m->Draw(); }
+		if (auto mesh = GetMesh()) mesh->Draw();
 		else if (GPUMesh* p = GetPrimitive()) p->Draw();
+	}
+
+	void MeshRenderer::CreateAABB()
+	{
+		auto mesh = GetMesh();
+		auto go = GetGameObject();
+		if (!mesh || !go || mesh->GetVertices().empty())
+		{
+			aabb.SetVertices({});
+			return;
+		}
+
+		const Matrix4x4 world = go->transform->GetWorldMatrix();
+		Bounds b;
+		for (const Vertex& v : mesh->GetVertices()) b.Encapsulate(world.MultiplyPoint(v.position));
+
+		const Vector3 a = b.min, c = b.max;
+		aabb.SetVertices({
+			Vector3(a.x, a.y, a.z), Vector3(c.x, a.y, a.z), Vector3(c.x, c.y, a.z), Vector3(a.x, c.y, a.z),
+			Vector3(a.x, a.y, c.z), Vector3(c.x, a.y, c.z), Vector3(c.x, c.y, c.z), Vector3(a.x, c.y, c.z) });
 	}
 
 	void MeshRenderer::UpdateAABB()
 	{
-		for (const auto& mesh : meshes)
-			if (mesh) mesh->UpdateAABB();
+		CreateAABB();
+		UpdateAABBVBO();
+	}
+
+	void MeshRenderer::UpdateAABBVBO()
+	{
+		const std::vector<Vector3> corners = aabb.GetVertices();
+		if (corners.size() != 8) { aabbGpu.reset(); return; }
+
+		if (!aabbGpu)
+		{
+			const auto aabbIndices = aabb.GetIndices();
+			const std::vector<uint32_t> idx(aabbIndices.begin(), aabbIndices.end());
+
+			VertexLayout layout{};
+			layout.stride = sizeof(Vector3);
+			layout.attributes = { {0, 3, 0} };
+
+			aabbGpu = std::make_unique<GPUMesh>(corners.data(), sizeof(Vector3) * corners.size(),
+				idx.data(), (uint32_t)idx.size(), layout, GL_DYNAMIC_DRAW);
+		}
+		else aabbGpu->VB().SetSubData(0, corners.data(), sizeof(Vector3) * corners.size());
 	}
 
 	Bounds MeshRenderer::GetWorldBounds() const
 	{
 		Bounds b;
-		for (const auto& mesh : meshes)
+		if (aabb.GetVertices().size() == 8)
 		{
-			if (!mesh) continue;
-			const AABB box = mesh->GetAABB();
-			if (box.GetVertices().size() != 8) continue;
-			b.Encapsulate(box.GetMin());
-			b.Encapsulate(box.GetMax());
+			b.Encapsulate(aabb.GetMin());
+			b.Encapsulate(aabb.GetMax());
 		}
 		if (b.valid || verticesList.empty()) return b;
 

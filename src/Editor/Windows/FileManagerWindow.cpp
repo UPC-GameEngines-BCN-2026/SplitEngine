@@ -13,6 +13,7 @@
 #include "Utility/ImportableFormat.h"
 #include "Components/SubComponents/Texture.h"
 #include <Components/MeshRenderer.h>
+#include <Geometry/Model.h>
 #include <Components/CameraComponent.h>
 #include <Scene/SceneManager.h>
 #include <Utility/MainThread.h>

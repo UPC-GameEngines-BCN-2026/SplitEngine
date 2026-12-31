@@ -9,7 +9,6 @@
 #include "GameObject/GameObject.h"
 #include "IAsset.h"
 #include <PrintLog/Log.h>
-#include <Geometry/ModelImporter.h>
 #include <Utility/FileSystem.h>
 #include <Utility/Json.h>
 #include <Utility/MetaFiles/Meta.h>
@@ -264,8 +263,7 @@ namespace Engine
 		void ApplyMaterial(const std::shared_ptr<GameObject>& go, const std::shared_ptr<Material>& material)
 		{
 			if (auto* renderer = go->TryGetComponent<MeshRenderer>())
-				for (auto& m : renderer->meshes)
-					if (m) m->AddMaterial(material);
+				renderer->AssignMaterialToAll(material);
 
 			for (auto& [id, child] : go->GetChildren())
 				ApplyMaterial(child, material);

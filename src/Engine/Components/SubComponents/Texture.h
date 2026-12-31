@@ -4,6 +4,8 @@
 #include "Resources/Resource.h"
 #include "Utility/FileSystem.h"
 #include <unordered_set>
+#include <functional>
+#include <vector>
 
 namespace Engine
 {
@@ -17,7 +19,12 @@ namespace Engine
 		void Release() override;
 		void UpdateFrom(const Texture& other);
 
-		static bool DecodeImage(const std::string& path, const TextureMeta& settings, std::vector<unsigned char>& pixels, int& width, int& height);
+		using Decoder = std::function<bool(const std::string&, const TextureMeta&, std::vector<unsigned char>&, int&, int&)>;
+		static void SetDecoder(Decoder dec) { decoder = std::move(dec); }
+		static bool DecodeImage(const std::string& path, const TextureMeta& settings, std::vector<unsigned char>& pixels, int& width, int& height)
+		{
+			return decoder && decoder(path, settings, pixels, width, height);
+		}
 		bool Load(const std::string& path, const TextureMeta& settings = {});
 		bool LoadRaw(int width, int height, unsigned char channels, const unsigned char* data, const TextureMeta& settings = {});
 		void Destroy();
@@ -40,5 +47,6 @@ namespace Engine
 
 	private:
 		TextureMeta m_settings;
+		inline static Decoder decoder;
 	};
 }

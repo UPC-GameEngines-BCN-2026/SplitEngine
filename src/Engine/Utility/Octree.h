@@ -7,6 +7,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <unordered_map>
 #include <vector>
 
 namespace Engine
@@ -26,6 +27,9 @@ namespace Engine
 
 		bool Insert(const std::shared_ptr<GameObject>& gameObject);
 		bool Remove(const std::shared_ptr<GameObject>& gameObject);
+
+		bool Update(const std::shared_ptr<GameObject>& gameObject);
+		bool Contains(const std::shared_ptr<GameObject>& gameObject) const { return lookup.count(gameObject.get()) != 0; }
 		void Clear();
 
 		void DebugDraw() const;
@@ -50,6 +54,9 @@ namespace Engine
 		{
 			Vector3 min, max;
 			AABB box;
+			Node* parent = nullptr;
+			uint32_t depth = 0;
+			uint32_t subtreeCount = 0;
 			std::vector<Entry> entries;
 			std::array<std::unique_ptr<Node>, 8> children;
 
@@ -58,18 +65,25 @@ namespace Engine
 		};
 
 		std::unique_ptr<Node> root;
+		std::unordered_map<const GameObject*, Node*> lookup;
 		uint32_t maxDepth = 5;
 		uint32_t maxObjectsPerNode = 5;
 
-		void InsertInternal(Node& node, Entry entry, uint32_t depth);
-		bool RemoveInternal(Node& node, const std::shared_ptr<GameObject>& gameObject);
-		void Subdivide(Node& node);
+		static bool MakeEntry(const std::shared_ptr<GameObject>& go, Entry& out);
+		static bool Fits(const Node& node, const Entry& entry);
 		static Node* ChildContaining(Node& node, const Entry& entry);
 
-		void DebugDrawInternal(const Node& node, uint32_t depth) const;
-		void RayInternal(const Node& node, bool isRoot, const Vector3& origin, const Vector3& dir,
-			std::vector<std::shared_ptr<GameObject>>& objects) const;
-			void FrustumInternal(const Node& node, bool isRoot, const Frustum& frustum, std::vector<std::shared_ptr<GameObject>>& objects) const;
+		void InsertEntry(Entry entry);
+		void InsertInternal(Node& node, Entry entry);
+		void Subdivide(Node& node);
+		void CollapseFrom(Node* node);
+		void MoveEntriesUp(Node& from, Node& to);
+		void Grow(const Entry& entry);
+		static void TakeEntries(Node& node, std::vector<Entry>& out);
+
+		void DebugDrawInternal(const Node& node) const;
+		void RayInternal(const Node& node, bool isRoot, const Vector3& origin, const Vector3& dir, std::vector<std::shared_ptr<GameObject>>& objects) const;
+		void FrustumInternal(const Node& node, bool isRoot, const Frustum& frustum, std::vector<std::shared_ptr<GameObject>>& objects) const;
 		void VisibilityInternal(Node& node, bool isRoot, Frustum& frustum, Stats& stats);
 	};
 }

@@ -11,15 +11,13 @@
 #include <Utility/SelectionManager.h>
 #include <Scene/Scene.h>
 #include <GameObject/GameObject.h>
-#include <Components/Mesh.h>
+#include <Geometry/Mesh.h>
 #include <Components/MeshRenderer.h>
 #include <Components/SpriteRenderer.h>
 #include "Resources/ResourceManager.h"
 
 #include <Utility/MainThread.h>
 #include <Components/SubComponents/TextureManager.h>
-#include <il.h>
-#include <ilu.h>
 
 namespace Engine
 {
@@ -330,8 +328,6 @@ namespace Engine
 
     bool RenderModule::Init()
     {
-        ilInit();
-        iluInit();
         return true;
     }
 
@@ -518,10 +514,9 @@ namespace Engine
             shader.SetFloat("ambientStrength", ambientStrength);
             glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
-            for (const auto& mesh : r.GetMeshes())
+            if (auto mesh = r.GetMesh())
             {
-                if (!mesh) continue;
-                r.GetMaterial(*mesh).Bind(meshMaterialUniforms);
+                r.GetMaterial().Bind(meshMaterialUniforms);
                 mesh->Draw();
             }
 
@@ -583,7 +578,7 @@ namespace Engine
         shader.SetFloat("isTriangle", r.DrawsTriangleNormals() ? 1.f : 0.f);
 
         glLineWidth(1.f);
-        for (const auto& m : r.GetMeshes()) if (m) m->Draw();
+        if (auto m = r.GetMesh()) m->Draw();
     }
 
     void RenderModule::DrawAABBs(const MeshRenderer& r, const Matrix4x4& viewProj)
@@ -597,8 +592,7 @@ namespace Engine
 
         glLineWidth(1.5f);
         glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
-        for (const auto& m : r.GetMeshes())
-            if (m) if (const GPUMesh* box = m->GetAABBGPU()) box->Draw();
+        if (const GPUMesh* box = r.GetAABBGPU()) box->Draw();
         glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
         glLineWidth(1.f);
     }
